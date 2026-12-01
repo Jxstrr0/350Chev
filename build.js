@@ -413,8 +413,18 @@ function where(ps, off) {
 
 /* the four files as the browser gets them: checked plain (above), shipped without comments (tools/shrink.js) */
 function ship(out, chunk, late, sl) {
-  try { return { out: shrinkFile("index.html", out), chunk: shrinkFile(CHUNK, chunk), late: shrinkFile(LATE, late), sl: shrinkFile(SIMC, sl) }; }
+  let sh;
+  try { sh = { out: shrinkFile("index.html", out), chunk: shrinkFile(CHUNK, chunk), late: shrinkFile(LATE, late), sl: shrinkFile(SIMC, sl) }; }
   catch (e) { die(e.message + "\n  tools/shrink.js could not read that line safely: rewrite it in src/ (it is usually a regular expression right after a ) or a })."); }
+  /* belt and braces: what ships must still compile, the same way the plain build was checked */
+  const vm = require("vm"), bad = (name, e) => die(name + " no longer compiles once its comments are taken out (" + e.message + "): tools/shrink.js misread a line. Rewrite that line in src/ (usually a regular expression right after a ) or a }).");
+  let m, k = 0; const re = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g, txt = sh.out.toString("latin1");
+  while ((m = re.exec(txt))) { k++; try { new vm.Script(m[1], { filename: "block" + k }); } catch (e) { bad("index.html script block " + k, e); } }
+  for (const [name, b, wrap] of [[CHUNK, sh.chunk, true], [LATE, sh.late, false], [SIMC, sh.sl, true]]) {
+    const src = b.toString("latin1");
+    try { new vm.Script(wrap ? '"use strict";(function(){' + src + "\n})" : src, { filename: name }); } catch (e) { bad(name, e); }
+  }
+  return sh;
 }
 function cmdBuild() {
   const ps = parts(), plain = build(ps);
