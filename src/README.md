@@ -10,6 +10,10 @@ node build.js --check    # exit 1 if index.html != what src/ builds; names the f
 node build.js --absorb <edited.html> <base.html>   # port a pre-split branch (see below)
 ```
 
+## What the browser gets
+
+`node build.js` builds the plain page from these files byte for byte and runs every check on it. Then `tools/shrink.js` takes the comments out of `index.html`, `scenes.js`, `app-late.js` and `sim-late.js` before they are written (since 1.76.145.0). It keeps every newline, so a line number in the shipped page is the same line in the plain build: `node build.js --check` still names the src file and line. Keep writing comments in `src/` as before; they cost players nothing now.
+
 ## How the files fit together
 
 - The files are **slices of one page**, cut at section headers. A `.js` file may open or close in the middle of an IIFE or an object literal, so `node --check` on a single file is meaningless. Test the built `index.html` instead.
