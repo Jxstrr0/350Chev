@@ -55,7 +55,7 @@ function fmtDelta(r,base){if(!base)return"";const dh=Math.round(r.hp-base.peakHp
   if(Math.abs(dc)>=5)return`<i>${money(dc)}</i>`;
   return"<i>no change</i>";}
 function fillDeltas(root){if(!quick)return;root.querySelectorAll("button[data-k]").forEach(b=>{const d=b.querySelector(".d");if(!d)return;
-  if(b.classList.contains("on")){d.innerHTML="<i style=\"color:var(--orange2)\">fitted</i>";return;}if(b.classList.contains("lock")){d.innerHTML="";return;}
+  if(b.classList.contains("on")){d.innerHTML="<i style=\"color:var(--orange2)\">fitted</i>";return;}if(b.classList.contains("lock")){d.textContent=b.dataset.req?"needs "+b.dataset.req:"";return;}
   d.innerHTML=fmtDelta(probe(b.dataset.k,isNaN(+b.dataset.v)?b.dataset.v:b.dataset.v),quick);});}
 const fLabel=(f,c)=>(f.labelIf&&f.labelIf(c||S.cfg))||f.label;   // a FORM field can rename itself for the build (diesel timing / lambda)
 /* parts a build can take next to the current one (no carb on a diesel, nitrous for the other fuel family stays out of the way, a Wankel takes no diesel) */

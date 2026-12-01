@@ -255,7 +255,7 @@ html.noglass #rcBox{background:var(--panel);-webkit-backdrop-filter:none;backdro
 #rcard.out{opacity:0;transition:opacity .18s}#rcard.out #rcBox{translate:0 30px;transition:translate .18s}
 @keyframes rcfade{from{opacity:0}}@keyframes rcin{from{opacity:0;transform:translateY(40px) scale(.96)}}
 ::view-transition-group(rcmorph){animation-duration:.38s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
-.rcx{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
+.rcx{position:absolute;top:5px;right:5px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
 :root[data-theme=light] .rcx{background:rgba(20,20,19,.06)}
 .rckick{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rchero{display:flex;align-items:baseline;gap:8px;margin:6px 0 0;font-family:"Chakra Petch","Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;line-height:.95}

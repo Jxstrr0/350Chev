@@ -68,7 +68,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt$=n=>(n<0?"-$":"$")+Math.round(Math.abs(n)).toLocaleString("en-CA");
 const UPGRADES=[
   {id:"dyno2",name:"Engine dyno",desc:"Reads to 1,000 hp / 10,000 rpm. The chassis dyno tops out at 400 hp.",price:18000},
-  {id:"shop1",name:"Machine shop I",desc:"Forged pistons and rods, forged cranks, better bolts, baffled sump.",price:14000},
+  {id:"shop1",name:"Machine shop I",desc:"Forged 4032 pistons, 4340 rods and cranks, ARP bolts and studs, MLS gaskets, a baffled sump and the stronger pump and race fuels. The 2618 race pistons need Machine shop II.",price:14000},
   {id:"flow",name:"Flow bench",desc:"Variable valve timing and lift, individual throttles, tuned runners.",price:16000},
   {id:"boost",name:"Boost bench",desc:"Turbochargers, superchargers, intercoolers and the fuels that like them.",price:24000},
   {id:"bay1",name:"Second bay",desc:"Room for inline-5, inline-6, V8 (cross or flat-plane), flat-6 and three-rotor blocks.",price:36000},
@@ -86,7 +86,7 @@ const UPGRADES=[
 const STAFF=[
   {id:"machinist",name:"Machinist",wage:350,desc:"Runs the mill and the hone. Parts cost −8%, machining R&D 25% faster."},
   {id:"tuner",name:"Calibration engineer",wage:420,desc:"Maps timing and fuel properly. +1 octane number of knock margin on every build."},
-  {id:"dynotech",name:"Dyno technician",wage:300,desc:"Owns the test cell. Dyno pulls, endurance and over-rev runs are free."}
+  {id:"dynotech",name:"Dyno technician",wage:300,desc:"Owns the test cell. Dyno pulls, endurance and over-rev runs pay no cell rent; you still buy the fuel."}
 ];
 const RND=[
   {id:"peen",name:"Shot-peened rods",cost:9000,weeks:4,mach:true,desc:"Compressive surface stress on the beam. Every rod's fatigue limit +12%.",effect:{rodFat:1.12}},
@@ -134,7 +134,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.144.1";
+const VERSION="1.76.144.2";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 /* a new career. cv:2 = the team-season career (1.76.33); a save from before it starts over (hydrate) */
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}

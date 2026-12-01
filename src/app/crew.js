@@ -63,7 +63,7 @@ function crewBadRead(){return crewT("clumsy")>0&&crewRnd()<1/12;}
 function crewFx(role,L){L=L||1;const k=L-1;
   return role==="machinist"?`Unit cost −${8+k}%, machining R&D ${25+2.5*k}% faster.`
     :role==="tuner"?`+${(1+0.15*k).toFixed(k?2:0)} octane number of knock margin on every build; and auto-tune.`
-    :role==="dynotech"?`Dyno pulls, endurance and over-rev runs are free.`:"";}
+    :role==="dynotech"?`Dyno pulls, endurance and over-rev runs pay no cell rent; you still buy the fuel.`:"";}
 const CREW_HIST={eng:["built","engine","engines"],cal:["calibrated","engine","engines"],team:["crewed","team round","team rounds"],pulls:["ran","dyno pull","dyno pulls"],ev:["crewed at","event","events"],rnd:["saw through","R&D project","R&D projects"]};
 function crewHistTxt(p){const o=[];for(const k in CREW_HIST){const n=p.h[k]|0;if(n>0){const w=CREW_HIST[k];o.push(`${w[0]} ${n} ${n===1?w[1]:w[2]}`);}}return o.length?o.join(" · "):"Nothing on the board yet.";}
 const crewRole=r=>(STAFF.find(s=>s.id===r)||{name:r}).name;

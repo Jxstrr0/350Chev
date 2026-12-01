@@ -494,9 +494,14 @@ function pcRace(sat,T,b){T=T||pcTeam();if(!T||testing)return;if(C().week<T.due){
     const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start",behavior:"smooth"});},40);}
 /* Close week: a round due this week and not yet raced runs now, with the season engine (or sits out without one) */
 function pcDue(){return pcDueNow().map(pcDue1).join("\n\n");}
-function pcDue1(T){const ok=T.hash!=null&&!T.broken;
-  return ok?`Round ${T.round+1} for ${T.team} is this week. Close the week and race it with the season engine as it stands${T.wear>0?` (worn ${Math.round(T.wear)}%)`:""}?`
-    :`Round ${T.round+1} for ${T.team} is this week and ${T.hash==null?"there's no engine built for it":"the engine is broken"}. Close the week and sit it out?`;}
+function pcDue1(T){const ok=T.hash!=null&&!T.broken,n=T.round+1,wait=pcWaiting1(T);
+  /* a new build, change or rebuild that is ready on the bench only goes in through Race round: Close week never spends the budget for you */
+  const pend=wait?` The ${wait} on the bench is ready, but only Race round ${n} on the Team tab puts it in: Cancel, then tap Race round ${n}.`:"";
+  return ok?`Round ${n} for ${T.team} is this week.${pend} Close the week and race it with the season engine as it stands${T.wear>0?` (worn ${Math.round(T.wear)}%)`:""}?`
+    :`Round ${n} for ${T.team} is this week and ${T.hash==null?"there's no engine built for it":"the season engine is broken"}.${pend} Close the week and sit it out?`;}
+/* what is waiting on the bench for this team and ready to race ("new build", "engine change", "rebuild"), or "" */
+function pcWaiting1(T){if(pcBenchTeam()!==T)return "";let c;try{c=pcChecks(T);}catch(e){return "";}
+  return c.ok&&c.kind&&c.kind!=="none"?({build:"new build",change:"engine change",fix:"rebuild"}[c.kind]||"new build"):"";}
 function pcWeek(){const o=[],two=pcTeams().length>1;
   const run=T=>{const ok=T.hash!=null&&!T.broken&&T.cfg;if(!pcRun(T,null,!ok,true))return false;
     const L=pcS().last;o.push((two||L.end?L.team+": ":"")+`round ${L.round}, ${L.txt.toLowerCase()}`+(L.end?`; season over, ${L.end.pos===1?"champions":"P"+L.end.pos}`:""));return true;};
@@ -511,8 +516,9 @@ function pcWaiting(){if(!career())return "";const p=pcS(),d=pcDueNow();if(d.leng
 function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h);
   if(!T)return{cls:certOk?"ok":"none",txt:certOk?"CERTIFIED":"NO CERT",tip:certOk?"Certified on the dyno: it can race the events and go to a team.":"Run a dyno pull in Test to certify this build.",when:"No team",whenTip:"Sign a team below"};
   const c=pcChecks(T),N=pcTeam(),due=C().week>=N.due,wk=N.due-C().week,two=pcTeams().length>1;
-  const hard=c.res?pcHard(T,c.res):[],why=c.o.find(x=>!x.ok);
-  return{cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"READY":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"OVER BUDGET":"NOT READY",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
+  const hard=c.res?pcHard(T,c.res):[],why=c.o.find(x=>!x.ok),wait=C().week>=T.due?pcWaiting1(T):"";
+  const note=wait?`${two?T.team+": ":""}Race round ${T.round+1} puts the ${wait} in. Close week ${T.hash==null||T.broken?"sits the round out":"races the season engine as it stands"}.`:"";
+  return{note,cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"READY":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"OVER BUDGET":"NOT READY",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
     when:due?`R${N.round+1} this week`:`R${N.round+1} in ${wk} wk`,whenTip:`${two?N.team+": ":""}Round ${N.round+1} of ${PC_ROUNDS} · race week ${N.due}`};}
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);

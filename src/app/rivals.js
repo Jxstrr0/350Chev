@@ -183,7 +183,7 @@ function rivalsRender(){let sec=$("rivSec");
   const h=s.hist,chv=s.ch?s.ch.rv:null;
   const trend=id=>{const t=rivTrend(id),w=t.k==="up"?"up":t.k==="dn"?"down":"flat",a=t.k==="up"?"▲":t.k==="dn"?"▼":"—";   // rep vs 4 weeks ago (2+ on a young ring)
     return`<em class="rvt ${t.k}" role="img" aria-label="${t.n?`${w}, ${t.d>0?"+":""}${t.d} rep over ${t.n} weeks`:"no trend yet"}" title="${t.n?`${t.d>0?"+":""}${t.d} rep in ${t.n} wk`:"no trend yet"}">${a}</em>`;};
-  const last=v=>{const L=s.last[v.id];return!L?"No head-to-head yet":L.ns?`You never showed, wk ${L.w}`:`${L.pw?"Lost to you":"Beat you"} at ${RIV_EV_SHORT[L.ev]||"the track"}, wk ${L.w}`;};
+  const last=v=>{const L=s.last[v.id];return!L?"No head-to-head yet · team series score at season end":L.ns?`You never showed, wk ${L.w}`:`${L.pw?"Lost to you":"Beat you"} at ${RIV_EV_SHORT[L.ev]||"the track"}, wk ${L.w}`;};
   const board=rows.map((x,i)=>x.v
     ?`<div class="rvrow${x.v.id===chv?" pend":""}"><b class="rvn">${i+1}</b><span class="rvnm"><b>${x.v.name}${s.feud&&s.feud.rv===x.v.id?` <span class="mkc rvchip rvfeud">Feud</span>`:""}</b><i>${REP_TIERS[rivTier(x.r)][1]} · ${x.v.town}</i><i class="rvh">${x.v.id===chv?`<span class="mkc rvchip">${s.ch.st==="on"?"Challenge on":"Challenge"}</span>${s.ch.st==="on"?"run it":"answer"} by wk ${s.ch.exp}`:last(x.v)}</i></span><span class="rvp">${x.r}${trend(x.v.id)}</span></div>`
     :`<div class="rvrow you"><b class="rvn">${i+1}</b><span class="rvnm"><b>Your shop</b><i>${repTier()[1]}</i></span><span class="rvp">${x.r}${trend(null)}</span></div>`).join("");

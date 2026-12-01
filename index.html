@@ -1320,6 +1320,8 @@ html.desk #app.rkon #panel{padding-bottom:calc(var(--rkh) + 28px)}
 #app:not(.td) #tab-test #pinBase{flex:1 1 auto}
 /* Events has its own Run dock (it starts the event, with its launch control): the rail's Run steps aside there, kept in the DOM */
 #app:has(#tab-events.on) #rlRun{display:none}
+/* Team: Race round and Close week sit just above the rail while you scroll, so a dyno pull's Run there was one slip away. Build and Test keep it */
+#app.rkon:has(#tab-market.on) #rlRun{display:none}
 /* Events shows the run's result once, in the panel under its launch control (with the event's own sheets): the rail keeps the peaks and the curve */
 #app:has(#tab-events.on) #rlV{display:none}
 /* ---- phone space ---- (v1.61 B: a shorter view off Build, 44 px touch targets, no iOS input zoom, clipped-text fixes) */
@@ -1669,7 +1671,7 @@ html.troom #phBtn{display:none!important}
 #sStats{margin:0 0 8px}
 #upSec{margin-top:8px}
 #upSec>h2{margin-bottom:8px}
-#upChips{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}
+#upChips{flex-wrap:wrap;gap:6px;margin:0 0 8px}   /* wraps: a chip that ran off the right edge of a phone was easy to miss */
 #upChips[hidden]{display:none}
 #upChips::-webkit-scrollbar{display:none}
 #upChips button{flex:0 0 auto;min-width:0;min-height:44px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
@@ -1680,6 +1682,7 @@ html.troom #phBtn{display:none!important}
 #upgrades .up.ur p{margin:1px 0 0;font-size:13px;line-height:1.3;white-space:nowrap}
 #upgrades .up.ur .btn{min-height:44px;min-width:84px;padding:6px 10px;white-space:nowrap}
 #upgrades .up.ur .utag{font-style:normal;font-size:12px;font-weight:500;color:var(--warn)}
+#upgrades .up.ur .uwk{font-style:normal;font-size:12px;font-weight:500;font-family:var(--mono);color:var(--muted)}   /* the weekly overhead it adds (career.js upWeek) */
 #upgrades .up.ur.lock>div:first-child{opacity:.72}
 #upgrades .up.ur .btn:disabled{opacity:.5}
 #upOwn{margin:10px 0 0}
@@ -2262,7 +2265,7 @@ html.noglass #rcBox{background:var(--panel);-webkit-backdrop-filter:none;backdro
 #rcard.out{opacity:0;transition:opacity .18s}#rcard.out #rcBox{translate:0 30px;transition:translate .18s}
 @keyframes rcfade{from{opacity:0}}@keyframes rcin{from{opacity:0;transform:translateY(40px) scale(.96)}}
 ::view-transition-group(rcmorph){animation-duration:.38s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
-.rcx{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
+.rcx{position:absolute;top:5px;right:5px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
 :root[data-theme=light] .rcx{background:rgba(20,20,19,.06)}
 .rckick{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rchero{display:flex;align-items:baseline;gap:8px;margin:6px 0 0;font-family:"Chakra Petch","Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;line-height:.95}
@@ -6168,7 +6171,7 @@ const ENGINE_SIM = (function () {
     }),
     P({
       id: "l36", name: "Three-eight pushrod V6", basedOn: "GM 3800 Series II", starter: true,
-      blurb: "3.8 L 90° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever — the biggest engine the starter bay can build.",
+      blurb: "3.8 L 60° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever — the biggest engine the starter bay can build.",
       soundProfile: null, realHp: 205, realRpm: 5200, realNm: 312,
       cfg: {
         layout: "V6", bore: 96.5, stroke: 86.4, rodRatio: 1.7, cr: 9.0,
@@ -20831,7 +20834,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt$=n=>(n<0?"-$":"$")+Math.round(Math.abs(n)).toLocaleString("en-CA");
 const UPGRADES=[
   {id:"dyno2",name:"Engine dyno",desc:"Reads to 1,000 hp / 10,000 rpm. The chassis dyno tops out at 400 hp.",price:18000},
-  {id:"shop1",name:"Machine shop I",desc:"Forged pistons and rods, forged cranks, better bolts, baffled sump.",price:14000},
+  {id:"shop1",name:"Machine shop I",desc:"Forged 4032 pistons, 4340 rods and cranks, ARP bolts and studs, MLS gaskets, a baffled sump and the stronger pump and race fuels. The 2618 race pistons need Machine shop II.",price:14000},
   {id:"flow",name:"Flow bench",desc:"Variable valve timing and lift, individual throttles, tuned runners.",price:16000},
   {id:"boost",name:"Boost bench",desc:"Turbochargers, superchargers, intercoolers and the fuels that like them.",price:24000},
   {id:"bay1",name:"Second bay",desc:"Room for inline-5, inline-6, V8 (cross or flat-plane), flat-6 and three-rotor blocks.",price:36000},
@@ -20849,7 +20852,7 @@ const UPGRADES=[
 const STAFF=[
   {id:"machinist",name:"Machinist",wage:350,desc:"Runs the mill and the hone. Parts cost −8%, machining R&D 25% faster."},
   {id:"tuner",name:"Calibration engineer",wage:420,desc:"Maps timing and fuel properly. +1 octane number of knock margin on every build."},
-  {id:"dynotech",name:"Dyno technician",wage:300,desc:"Owns the test cell. Dyno pulls, endurance and over-rev runs are free."}
+  {id:"dynotech",name:"Dyno technician",wage:300,desc:"Owns the test cell. Dyno pulls, endurance and over-rev runs pay no cell rent; you still buy the fuel."}
 ];
 const RND=[
   {id:"peen",name:"Shot-peened rods",cost:9000,weeks:4,mach:true,desc:"Compressive surface stress on the beam. Every rod's fatigue limit +12%.",effect:{rodFat:1.12}},
@@ -20897,7 +20900,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.144.1";
+const VERSION="1.76.144.2";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 /* a new career. cv:2 = the team-season career (1.76.33); a save from before it starts over (hydrate) */
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -21259,7 +21262,7 @@ function fmtDelta(r,base){if(!base)return"";const dh=Math.round(r.hp-base.peakHp
   if(Math.abs(dc)>=5)return`<i>${money(dc)}</i>`;
   return"<i>no change</i>";}
 function fillDeltas(root){if(!quick)return;root.querySelectorAll("button[data-k]").forEach(b=>{const d=b.querySelector(".d");if(!d)return;
-  if(b.classList.contains("on")){d.innerHTML="<i style=\"color:var(--orange2)\">fitted</i>";return;}if(b.classList.contains("lock")){d.innerHTML="";return;}
+  if(b.classList.contains("on")){d.innerHTML="<i style=\"color:var(--orange2)\">fitted</i>";return;}if(b.classList.contains("lock")){d.textContent=b.dataset.req?"needs "+b.dataset.req:"";return;}
   d.innerHTML=fmtDelta(probe(b.dataset.k,isNaN(+b.dataset.v)?b.dataset.v:b.dataset.v),quick);});}
 const fLabel=(f,c)=>(f.labelIf&&f.labelIf(c||S.cfg))||f.label;   // a FORM field can rename itself for the build (diesel timing / lambda)
 /* parts a build can take next to the current one (no carb on a diesel, nitrous for the other fuel family stays out of the way, a Wankel takes no diesel) */
@@ -24336,7 +24339,7 @@ function achFacts(x){
     if(R.topBy&&typeof R.topBy==="object")for(const L of Object.values(R.topBy))if(Array.isArray(L))for(const e of L)if(e&&e.mph>(f.mph||0))f.mph=e.mph;
     if(career()&&C().enduranceOk)f.hours=100;if(career()&&C().boostedCert)f.boosted=true;
     if(P.length){f.pullDone=true;if(P.some(e=>e.full))f.full=true;}if(R.bog&&typeof R.bog==="object"&&Object.values(R.bog).some(e=>e&&e.c))f.bogThru=true;if(R.bestFinish<=5)f.qualified=true;
-    if(S.firstFireDone)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
+    if(S.firstFireDone&&!S.ffSkipped)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
     if(R.lsr&&typeof R.lsr==="object"){const pb=R.lsr.pb&&typeof R.lsr.pb==="object"?Object.values(R.lsr.pb):[];if(pb.length)f.saltMph=Math.max.apply(null,pb.map(e=>e&&e.mph||0));if(R.lsr.rec&&Object.values(R.lsr.rec).some(e=>e&&e.mph))f.saltRec=true;}
     for(const k in R)if(k==="oval"||k.indexOf("oval_")===0){const O=R[k];if(O&&typeof O==="object")for(const e of Object.values(O))if(e){if(e.feats>0)f.ovalFin=true;if(e.wins>0)f.ovalWin=true;}}
     if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}}
@@ -24672,6 +24675,8 @@ var SW_READY=true;   // a var (hoisted, undefined until here): recompute() may c
 const degC=t=>`${t<0?"−"+(-t):t} °C`;
 /* weekly overhead: $500, plus 2% of what the plant you own cost (some late plant counts less, u.oh), plus wages */
 function overhead(){const plant=UPGRADES.reduce((a,u)=>a+(C().owned[u.id]?u.price*(u.oh||1):0),0);return 500+Math.round(plant*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10+wages();}
+/* about what one upgrade adds to weekly overhead (its share of the plant charge above), for its card and buy prompt */
+function upWeek(u){return Math.round(u.price*(u.oh||1)*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10;}
 function rndNeed(r){return r.mach&&staffed("machinist")?Math.ceil(r.weeks*(0.75-0.025*crewL("machinist"))):r.weeks;}   // machinist: machining projects 25% shorter
 function rndPass(){const a=C().rndActive;if(!a)return;const r=RND.find(x=>x.id===a.id);if(!r)return;a.done+=1;
   if(a.done>=rndNeed(r)){C().rnd[r.id]=C().week;C().rndActive=null;crewWork("rnd",{r});if(r.unlock)for(const u of r.unlock)C().unlocks[u]=true;syncShop();C().rep+=8;logEvent(`R&D complete: ${r.name} — ${r.desc.split(".")[1]||r.desc}`,"good");toast(`R&D COMPLETE · ${r.name.toUpperCase()}`);renderBuild();renderPresets();recompute();}}
@@ -24682,7 +24687,7 @@ function advanceWeek(){const rd=pcWeek();C().week++;ENGINE_VIS.setMood(C().week)
   t+=loanWeek();
   if(wages())t+=` (wages ${fmt$(wages())})`;
   logEvent(t,"");crewWeek();rndPass();prestigePass();spWeek();crateWeek();rivalsWeek();pcWeekAfter();checkGoals();achCheck({type:"week"});
-  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Team`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
+  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Team › Sponsors & Rivals`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
   if(C().cash<FORECLOSE_AT)logEvent("The bank has called the loan. The shop is in receivership.","bad");
   else if(C().cash<-5000)toast("The bank is calling. Win something.");}
 /* ===================== SPONSORS (career) =====================
@@ -24832,7 +24837,7 @@ function renderShop(){
   pcRender();crateRender();spRender();rivalsRender();
   $("foreclose").style.display=C().cash<FORECLOSE_AT?"":"none";
   const dc=dynoCap();$("sStats").innerHTML=`<span>Dyno reads to <b>${dc.hp.toLocaleString()} hp</b></span>${C().loan>0?`<span>Bank loan <b>${fmt$(C().loan)}</b></span>`:""}${C().cash<0?`<span><b class="warnc">${fmt$(C().cash)}</b> in the red</span>`:""}`;   // cash is in the header; the upgrade count sits in the list heading
-  {const eng=engineName(),st=pcStrip();$("mkEng").textContent=eng;$("mkEng").title=eng;$("mkCert").className="mkc "+st.cls;$("mkCert").textContent=st.txt;$("mkCert").title=st.tip;$("mkBoard").textContent=st.when;$("mkBoard").title=st.whenTip||"";$("mkWhy").hidden=!st.why;$("mkWhy").textContent=st.why?"Not ready: "+st.why:"";
+  {const eng=engineName(),st=pcStrip();$("mkEng").textContent=eng;$("mkEng").title=eng;$("mkCert").className="mkc "+st.cls;$("mkCert").textContent=st.txt;$("mkCert").title=st.tip;$("mkBoard").textContent=st.when;$("mkBoard").title=st.whenTip||"";$("mkWhy").hidden=!(st.why||st.note);$("mkWhy").textContent=st.why?"Not ready: "+st.why:st.note||"";
     const sk=pcSkip();$("nextWeek").textContent=sk?"To race week":"Close week";$("nextWeek").title=sk?`Closes ${sk} weeks: overhead for each, then round ${pcTeam().round+1} is due`:"";$("oneWeek").hidden=!sk;}
   const canBorrow=C().loan+LOAN_STEP<=LOAN_MAX;$("borrow").disabled=!canBorrow;$("borrow").textContent=canBorrow?`Draw ${fmt$(LOAN_STEP)}`:"Line maxed";$("repay").disabled=!(C().loan>0&&C().cash>0);$("repay").textContent=C().loan>0?`Repay ${fmt$(Math.min(C().loan,Math.max(0,C().cash)))}`:"Nothing owed";
   $("bankHint").textContent=`Draw up to ${fmt$(LOAN_MAX)} in ${fmt$(LOAN_STEP)} steps. Each week the bank takes ${(loanRate()*100).toFixed(1)}% interest and repays ${(LOAN_PAY*100).toFixed(0)}% of the balance (at least ${fmt$(LOAN_MIN_PAY)}) from cash${C().loan>0?` — ${fmt$(loanInt())} interest + ${fmt$(loanPay())} repayment = ${fmt$(loanInt()+loanPay())} this week`:` — a full ${fmt$(LOAN_MAX)} would cost ${fmt$(Math.round(LOAN_MAX*LOAN_RATE)+Math.round(LOAN_MAX*LOAN_PAY))} the first week`}. Repay early to save interest. Below ${fmt$(FORECLOSE_AT)} cash the bank takes the shop.`;
@@ -24864,11 +24869,12 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
   const due=pcDue();if(due&&!confirm(due))return;
-  const w0=C().week;let oh=0;
+  const w0=C().week;let oh=0,why="";
   for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;advanceWeek();oh+=overhead();
-    if(C().cash<FORECLOSE_AT||spS().offers.length>so||(rd&&!C().rndActive))break;}
-  save();hud();renderShop();const k=C().week-w0;
-  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${C().loan>0?" · BANK "+fmt$(loanInt()+loanPay()):""}`);
+    why=C().cash<FORECLOSE_AT?"the bank is calling":spS().offers.length>so?"a sponsor called":rd&&!C().rndActive?"R&D finished":"";
+    if(why)break;}
+  save();hud();renderShop();const k=C().week-w0,early=why&&k<n;   // stopped short of race week: say why, or the skip looks broken
+  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${C().loan>0?" · BANK "+fmt$(loanInt()+loanPay()):""}${early?` · PAUSED: ${why.toUpperCase()}`:""}`);
   setTimeout(()=>buRemind(),3200);}   // between weeks is a calm moment for the backup reminder (app/savecode.js)
 $("nextWeek").addEventListener("click",()=>closeWeeks(pcSkip()||1));
 $("oneWeek").addEventListener("click",()=>closeWeeks(1));
@@ -24893,7 +24899,7 @@ function upRender(){
   $("upCnt").textContent=left.length?`${nCan?nCan+" to buy now · ":""}${left.length} left`:"all built";
   const row=u=>{const n=need(u),r=u.rep>c.rep,lk=n||r,ok=can(u);
     const tag=lk?`<em class="utag">${[n?"needs "+n:"",r?"rep "+u.rep:""].filter(Boolean).join(" · ")}</em>`:"";
-    return `<div class="up ur${lk?" lock":ok?" can":""}"><div><h3>${u.name}${tag}</h3><p>${u.desc}</p></div><button class="btn sm ${ok?"pri":""}" data-buy="${u.id}" ${lk?"disabled":""}>${fmt$(u.price)}</button></div>`;};
+    return `<div class="up ur${lk?" lock":ok?" can":""}"><div><h3>${u.name}${tag}<em class="uwk" title="Adds about ${fmt$(upWeek(u))} a week to overhead">+${fmt$(upWeek(u))}/wk</em></h3><p>${u.desc}</p></div><button class="btn sm ${ok?"pri":""}" data-buy="${u.id}" ${lk?"disabled":""}>${fmt$(u.price)}</button></div>`;};
   const shown=left.filter(u=>f==="all"||(f==="buy"?can(u):upCat(u)===f));
   $("upgrades").innerHTML=left.length?shopOrder(shown,can).map(row).join(""):`<p class="hint">Every upgrade is installed.</p>`;
   const od=$("upOwn");od.hidden=!own.length;$("upOwnCnt").textContent=`${own.length} / ${UPGRADES.length}`;
@@ -24902,7 +24908,7 @@ function upRender(){
 }
 $("upChips").addEventListener("click",e=>{const b=e.target.closest("[data-upf]");if(!b)return;S.shopCat=b.dataset.upf;save();renderShop();buzz(4);});
 $("upOwn").addEventListener("toggle",e=>{const o=e.currentTarget.open;if(!!S.shopOwn!==o){S.shopOwn=o;save();}});
-function bigSpend(what,price){return price<=C().cash*0.4||confirm(`${what} costs ${fmt$(price)} — ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash. Buy it?`);}
+function bigSpend(what,price,wk){return price<=C().cash*0.4||confirm(`${what} costs ${fmt$(price)} — ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash${wk?`, and adds about ${fmt$(wk)} a week to overhead`:""}. Buy it?`);}
 $("rnd").addEventListener("click",e=>{const b=e.target.closest("[data-rnd]");if(!b||b.disabled)return;const r=RND.find(x=>x.id===b.dataset.rnd);if(C().rndActive||C().rnd[r.id])return;if(C().cash<r.cost){toast(`Need ${fmt$(r.cost-C().cash)} more`);return;}if(!bigSpend(r.name,r.cost))return;
   C().cash-=r.cost;C().rndActive={id:r.id,done:0};logEvent(`Funded R&D: ${r.name} (${r.weeks} weeks)`,"");save();hud();renderShop();toast(`R&D STARTED · ${r.weeks} WEEKS`);buzz(20);});
 $("prestige").addEventListener("click",e=>{const b=e.target.closest("[data-prestige]");if(!b)return;const pp=PRESTIGE.find(x=>x.id===b.dataset.prestige);if(C().cash<pp.price){toast(`Need ${fmt$(pp.price-C().cash)} more`);return;}if(!bigSpend(pp.name,pp.price))return;
@@ -24911,7 +24917,7 @@ $("borrow").addEventListener("click",()=>{if(C().loan+LOAN_STEP>LOAN_MAX)return;
 $("repay").addEventListener("click",()=>{const amt=Math.min(C().loan,Math.max(0,C().cash));if(amt<=0)return;C().loan-=amt;C().cash-=amt;logEvent(`Repaid ${fmt$(amt)} to the bank`,"good");achCheck({type:"loan"});save();hud();renderShop();toast(C().loan>0?`${fmt$(C().loan)} still owed`:"Loan cleared");});
 function benchUnlock(){if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;}}   // a fresh career can't keep a locked build on the bench
 $("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept."))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
-$("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price))return;
+$("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price,upWeek(u)))return;
   const oh0=overhead();C().cash-=u.price;C().owned[u.id]=true;C().rep+=5;{const dOh=overhead()-oh0;if(dOh>0)logEvent(`${u.name} raised weekly overhead by ${fmt$(dOh)} (plant is charged a share of its price each week)`,"");}save();hud();renderShop();renderBuild();renderPresets();recompute();ENGINE_VIS.buildGarage(garageOwned());toast(`${u.name.toUpperCase()} · INSTALLED`);buzz(30);});
 $("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept."))
   {S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("Fresh start. $20,000 and a dream.");}});
@@ -25154,7 +25160,7 @@ function rivalsRender(){let sec=$("rivSec");
   const h=s.hist,chv=s.ch?s.ch.rv:null;
   const trend=id=>{const t=rivTrend(id),w=t.k==="up"?"up":t.k==="dn"?"down":"flat",a=t.k==="up"?"▲":t.k==="dn"?"▼":"—";   // rep vs 4 weeks ago (2+ on a young ring)
     return`<em class="rvt ${t.k}" role="img" aria-label="${t.n?`${w}, ${t.d>0?"+":""}${t.d} rep over ${t.n} weeks`:"no trend yet"}" title="${t.n?`${t.d>0?"+":""}${t.d} rep in ${t.n} wk`:"no trend yet"}">${a}</em>`;};
-  const last=v=>{const L=s.last[v.id];return!L?"No head-to-head yet":L.ns?`You never showed, wk ${L.w}`:`${L.pw?"Lost to you":"Beat you"} at ${RIV_EV_SHORT[L.ev]||"the track"}, wk ${L.w}`;};
+  const last=v=>{const L=s.last[v.id];return!L?"No head-to-head yet · team series score at season end":L.ns?`You never showed, wk ${L.w}`:`${L.pw?"Lost to you":"Beat you"} at ${RIV_EV_SHORT[L.ev]||"the track"}, wk ${L.w}`;};
   const board=rows.map((x,i)=>x.v
     ?`<div class="rvrow${x.v.id===chv?" pend":""}"><b class="rvn">${i+1}</b><span class="rvnm"><b>${x.v.name}${s.feud&&s.feud.rv===x.v.id?` <span class="mkc rvchip rvfeud">Feud</span>`:""}</b><i>${REP_TIERS[rivTier(x.r)][1]} · ${x.v.town}</i><i class="rvh">${x.v.id===chv?`<span class="mkc rvchip">${s.ch.st==="on"?"Challenge on":"Challenge"}</span>${s.ch.st==="on"?"run it":"answer"} by wk ${s.ch.exp}`:last(x.v)}</i></span><span class="rvp">${x.r}${trend(x.v.id)}</span></div>`
     :`<div class="rvrow you"><b class="rvn">${i+1}</b><span class="rvnm"><b>Your shop</b><i>${repTier()[1]}</i></span><span class="rvp">${x.r}${trend(null)}</span></div>`).join("");
@@ -25563,7 +25569,7 @@ function crewBadRead(){return crewT("clumsy")>0&&crewRnd()<1/12;}
 function crewFx(role,L){L=L||1;const k=L-1;
   return role==="machinist"?`Unit cost −${8+k}%, machining R&D ${25+2.5*k}% faster.`
     :role==="tuner"?`+${(1+0.15*k).toFixed(k?2:0)} octane number of knock margin on every build; and auto-tune.`
-    :role==="dynotech"?`Dyno pulls, endurance and over-rev runs are free.`:"";}
+    :role==="dynotech"?`Dyno pulls, endurance and over-rev runs pay no cell rent; you still buy the fuel.`:"";}
 const CREW_HIST={eng:["built","engine","engines"],cal:["calibrated","engine","engines"],team:["crewed","team round","team rounds"],pulls:["ran","dyno pull","dyno pulls"],ev:["crewed at","event","events"],rnd:["saw through","R&D project","R&D projects"]};
 function crewHistTxt(p){const o=[];for(const k in CREW_HIST){const n=p.h[k]|0;if(n>0){const w=CREW_HIST[k];o.push(`${w[0]} ${n} ${n===1?w[1]:w[2]}`);}}return o.length?o.join(" · "):"Nothing on the board yet.";}
 const crewRole=r=>(STAFF.find(s=>s.id===r)||{name:r}).name;
@@ -26429,9 +26435,14 @@ function pcRace(sat,T,b){T=T||pcTeam();if(!T||testing)return;if(C().week<T.due){
     const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start",behavior:"smooth"});},40);}
 /* Close week: a round due this week and not yet raced runs now, with the season engine (or sits out without one) */
 function pcDue(){return pcDueNow().map(pcDue1).join("\n\n");}
-function pcDue1(T){const ok=T.hash!=null&&!T.broken;
-  return ok?`Round ${T.round+1} for ${T.team} is this week. Close the week and race it with the season engine as it stands${T.wear>0?` (worn ${Math.round(T.wear)}%)`:""}?`
-    :`Round ${T.round+1} for ${T.team} is this week and ${T.hash==null?"there's no engine built for it":"the engine is broken"}. Close the week and sit it out?`;}
+function pcDue1(T){const ok=T.hash!=null&&!T.broken,n=T.round+1,wait=pcWaiting1(T);
+  /* a new build, change or rebuild that is ready on the bench only goes in through Race round: Close week never spends the budget for you */
+  const pend=wait?` The ${wait} on the bench is ready, but only Race round ${n} on the Team tab puts it in: Cancel, then tap Race round ${n}.`:"";
+  return ok?`Round ${n} for ${T.team} is this week.${pend} Close the week and race it with the season engine as it stands${T.wear>0?` (worn ${Math.round(T.wear)}%)`:""}?`
+    :`Round ${n} for ${T.team} is this week and ${T.hash==null?"there's no engine built for it":"the season engine is broken"}.${pend} Close the week and sit it out?`;}
+/* what is waiting on the bench for this team and ready to race ("new build", "engine change", "rebuild"), or "" */
+function pcWaiting1(T){if(pcBenchTeam()!==T)return "";let c;try{c=pcChecks(T);}catch(e){return "";}
+  return c.ok&&c.kind&&c.kind!=="none"?({build:"new build",change:"engine change",fix:"rebuild"}[c.kind]||"new build"):"";}
 function pcWeek(){const o=[],two=pcTeams().length>1;
   const run=T=>{const ok=T.hash!=null&&!T.broken&&T.cfg;if(!pcRun(T,null,!ok,true))return false;
     const L=pcS().last;o.push((two||L.end?L.team+": ":"")+`round ${L.round}, ${L.txt.toLowerCase()}`+(L.end?`; season over, ${L.end.pos===1?"champions":"P"+L.end.pos}`:""));return true;};
@@ -26446,8 +26457,9 @@ function pcWaiting(){if(!career())return "";const p=pcS(),d=pcDueNow();if(d.leng
 function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h);
   if(!T)return{cls:certOk?"ok":"none",txt:certOk?"CERTIFIED":"NO CERT",tip:certOk?"Certified on the dyno: it can race the events and go to a team.":"Run a dyno pull in Test to certify this build.",when:"No team",whenTip:"Sign a team below"};
   const c=pcChecks(T),N=pcTeam(),due=C().week>=N.due,wk=N.due-C().week,two=pcTeams().length>1;
-  const hard=c.res?pcHard(T,c.res):[],why=c.o.find(x=>!x.ok);
-  return{cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"READY":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"OVER BUDGET":"NOT READY",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
+  const hard=c.res?pcHard(T,c.res):[],why=c.o.find(x=>!x.ok),wait=C().week>=T.due?pcWaiting1(T):"";
+  const note=wait?`${two?T.team+": ":""}Race round ${T.round+1} puts the ${wait} in. Close week ${T.hash==null||T.broken?"sits the round out":"races the season engine as it stands"}.`:"";
+  return{note,cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"READY":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"OVER BUDGET":"NOT READY",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
     when:due?`R${N.round+1} this week`:`R${N.round+1} in ${wk} wk`,whenTip:`${two?N.team+": ":""}Round ${N.round+1} of ${PC_ROUNDS} · race week ${N.due}`};}
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);
@@ -27472,7 +27484,7 @@ function evhubSet(t){EH.t=t||"";evhubRender();}
 function evhubPush(){try{if(!(history.state&&history.state.pewEv))history.pushState({pewEv:1},"");}catch(e){}}
 /* go into an event: the old chip's path (evApply, then pickTest renders the page). force skips the lock check (lessons) */
 function evhubEnter(t,force){if(testing){toast("Let the run finish first");return;}
-  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}`);buzz(8);return;}
+  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}${(t==="drag"||t==="bracket")&&career()&&!has("race")?". Your own drag nights are outlaw racing; street drags come through a team on the Team tab":""}`);buzz(8);return;}
   evApply(t);EH.t=t;pickTest(S.env.testType);evhubPush();tabScroll.events=0;$("panel").scrollTop=0;}
 /* back to the grid. The Back button goes through history when this visit pushed an entry, so the entry is spent too */
 function evhubLeave(){if(!EH.t)return;EH.t="";evhubRender();}
@@ -27561,7 +27573,7 @@ function ffSet(ph){ff.phase=ph;ff.t0=performance.now();const P=ffCur();
   $("ffStep").textContent=P.last?"First Fire · done":`First Fire · ${ff.step+1} of ${FF_STEPS.length}`;$("ffTitle").textContent=P.t;$("ffText").textContent=P.x();
   $("ffNext").textContent=typeof P.n==="function"?P.n():P.n||"Next";$("ffSkip").style.display=P.last?"none":"";ffTick();}
 function ffStep(i){ff.step=i;ff.ref=S.last;ffSet(i===0&&run.idle?"ok":"go");ffShow();}
-function ffNext(){if(!ff)return;if(ff.step>=FF_STEPS.length-1)ffEnd();else ffStep(ff.step+1);}
+function ffNext(){if(!ff)return;if(ff.step>=FF_STEPS.length-1){if(ffCur().last)ff.done=true;ffEnd();}else ffStep(ff.step+1);}   // done: the award is for finishing, not for Skip
 // bring the current target back: its tab, its accordion section, then scroll it into the top third
 function ffShow(){if(!ff)return;const t=FFT[ffCur().tgt];if(t.tab&&curTab!==t.tab)showTab(t.tab);
   if(t.sec){const a=document.querySelector(`#buildForm [data-sec="${t.sec}"]`);if(a&&!openSec[t.sec])toggleSec(a);}
@@ -27600,10 +27612,10 @@ function ffStart(to){if(ff)return;if(testing){toast("Let the dyno finish first")
 function ffEnd(){if(!ff)return;$("ff").hidden=true;if(testing){ff.ending=true;return;}ffFinish(true);}
 function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("ff").hidden=true;const b=f.back;
   run.idle=b.idle;$("idleBtn").classList.toggle("on",run.idle);
-  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true});curTab=b.tab;
+  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)curTab=b.tab;
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
-  resetBase();achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
+  resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
 // if the page goes away mid-run, leave the player's own game in storage, not the scratch V6
 function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,sound:S.sound},b=ff.back;
   Object.assign(S,{mode:ff.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,sound:b.sound});save();Object.assign(S,keep);}

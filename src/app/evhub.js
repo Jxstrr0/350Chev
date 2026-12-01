@@ -60,7 +60,7 @@ function evhubSet(t){EH.t=t||"";evhubRender();}
 function evhubPush(){try{if(!(history.state&&history.state.pewEv))history.pushState({pewEv:1},"");}catch(e){}}
 /* go into an event: the old chip's path (evApply, then pickTest renders the page). force skips the lock check (lessons) */
 function evhubEnter(t,force){if(testing){toast("Let the run finish first");return;}
-  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}`);buzz(8);return;}
+  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}${(t==="drag"||t==="bracket")&&career()&&!has("race")?". Your own drag nights are outlaw racing; street drags come through a team on the Team tab":""}`);buzz(8);return;}
   evApply(t);EH.t=t;pickTest(S.env.testType);evhubPush();tabScroll.events=0;$("panel").scrollTop=0;}
 /* back to the grid. The Back button goes through history when this visit pushed an entry, so the entry is spent too */
 function evhubLeave(){if(!EH.t)return;EH.t="";evhubRender();}
