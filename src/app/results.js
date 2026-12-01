@@ -380,7 +380,7 @@ function achFacts(x){
     if(R.topBy&&typeof R.topBy==="object")for(const L of Object.values(R.topBy))if(Array.isArray(L))for(const e of L)if(e&&e.mph>(f.mph||0))f.mph=e.mph;
     if(career()&&C().enduranceOk)f.hours=100;if(career()&&C().boostedCert)f.boosted=true;
     if(P.length){f.pullDone=true;if(P.some(e=>e.full))f.full=true;}if(R.bog&&typeof R.bog==="object"&&Object.values(R.bog).some(e=>e&&e.c))f.bogThru=true;if(R.bestFinish<=5)f.qualified=true;
-    if(S.firstFireDone)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
+    if(S.firstFireDone&&!S.ffSkipped)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
     if(R.lsr&&typeof R.lsr==="object"){const pb=R.lsr.pb&&typeof R.lsr.pb==="object"?Object.values(R.lsr.pb):[];if(pb.length)f.saltMph=Math.max.apply(null,pb.map(e=>e&&e.mph||0));if(R.lsr.rec&&Object.values(R.lsr.rec).some(e=>e&&e.mph))f.saltRec=true;}
     for(const k in R)if(k==="oval"||k.indexOf("oval_")===0){const O=R[k];if(O&&typeof O==="object")for(const e of Object.values(O))if(e){if(e.feats>0)f.ovalFin=true;if(e.wins>0)f.ovalWin=true;}}
     if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}}

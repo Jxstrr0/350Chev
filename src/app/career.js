@@ -6,6 +6,8 @@
 const degC=t=>`${t<0?"−"+(-t):t} °C`;
 /* weekly overhead: $500, plus 2% of what the plant you own cost (some late plant counts less, u.oh), plus wages */
 function overhead(){const plant=UPGRADES.reduce((a,u)=>a+(C().owned[u.id]?u.price*(u.oh||1):0),0);return 500+Math.round(plant*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10+wages();}
+/* about what one upgrade adds to weekly overhead (its share of the plant charge above), for its card and buy prompt */
+function upWeek(u){return Math.round(u.price*(u.oh||1)*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10;}
 function rndNeed(r){return r.mach&&staffed("machinist")?Math.ceil(r.weeks*(0.75-0.025*crewL("machinist"))):r.weeks;}   // machinist: machining projects 25% shorter
 function rndPass(){const a=C().rndActive;if(!a)return;const r=RND.find(x=>x.id===a.id);if(!r)return;a.done+=1;
   if(a.done>=rndNeed(r)){C().rnd[r.id]=C().week;C().rndActive=null;crewWork("rnd",{r});if(r.unlock)for(const u of r.unlock)C().unlocks[u]=true;syncShop();C().rep+=8;logEvent(`R&D complete: ${r.name} — ${r.desc.split(".")[1]||r.desc}`,"good");toast(`R&D COMPLETE · ${r.name.toUpperCase()}`);renderBuild();renderPresets();recompute();}}
@@ -16,7 +18,7 @@ function advanceWeek(){const rd=pcWeek();C().week++;ENGINE_VIS.setMood(C().week)
   t+=loanWeek();
   if(wages())t+=` (wages ${fmt$(wages())})`;
   logEvent(t,"");crewWeek();rndPass();prestigePass();spWeek();crateWeek();rivalsWeek();pcWeekAfter();checkGoals();achCheck({type:"week"});
-  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Team`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
+  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Team › Sponsors & Rivals`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
   if(C().cash<FORECLOSE_AT)logEvent("The bank has called the loan. The shop is in receivership.","bad");
   else if(C().cash<-5000)toast("The bank is calling. Win something.");}
 /* ===================== SPONSORS (career) =====================
@@ -166,7 +168,7 @@ function renderShop(){
   pcRender();crateRender();spRender();rivalsRender();
   $("foreclose").style.display=C().cash<FORECLOSE_AT?"":"none";
   const dc=dynoCap();$("sStats").innerHTML=`<span>Dyno reads to <b>${dc.hp.toLocaleString()} hp</b></span>${C().loan>0?`<span>Bank loan <b>${fmt$(C().loan)}</b></span>`:""}${C().cash<0?`<span><b class="warnc">${fmt$(C().cash)}</b> in the red</span>`:""}`;   // cash is in the header; the upgrade count sits in the list heading
-  {const eng=engineName(),st=pcStrip();$("mkEng").textContent=eng;$("mkEng").title=eng;$("mkCert").className="mkc "+st.cls;$("mkCert").textContent=st.txt;$("mkCert").title=st.tip;$("mkBoard").textContent=st.when;$("mkBoard").title=st.whenTip||"";$("mkWhy").hidden=!st.why;$("mkWhy").textContent=st.why?"Not ready: "+st.why:"";
+  {const eng=engineName(),st=pcStrip();$("mkEng").textContent=eng;$("mkEng").title=eng;$("mkCert").className="mkc "+st.cls;$("mkCert").textContent=st.txt;$("mkCert").title=st.tip;$("mkBoard").textContent=st.when;$("mkBoard").title=st.whenTip||"";$("mkWhy").hidden=!(st.why||st.note);$("mkWhy").textContent=st.why?"Not ready: "+st.why:st.note||"";
     const sk=pcSkip();$("nextWeek").textContent=sk?"To race week":"Close week";$("nextWeek").title=sk?`Closes ${sk} weeks: overhead for each, then round ${pcTeam().round+1} is due`:"";$("oneWeek").hidden=!sk;}
   const canBorrow=C().loan+LOAN_STEP<=LOAN_MAX;$("borrow").disabled=!canBorrow;$("borrow").textContent=canBorrow?`Draw ${fmt$(LOAN_STEP)}`:"Line maxed";$("repay").disabled=!(C().loan>0&&C().cash>0);$("repay").textContent=C().loan>0?`Repay ${fmt$(Math.min(C().loan,Math.max(0,C().cash)))}`:"Nothing owed";
   $("bankHint").textContent=`Draw up to ${fmt$(LOAN_MAX)} in ${fmt$(LOAN_STEP)} steps. Each week the bank takes ${(loanRate()*100).toFixed(1)}% interest and repays ${(LOAN_PAY*100).toFixed(0)}% of the balance (at least ${fmt$(LOAN_MIN_PAY)}) from cash${C().loan>0?` — ${fmt$(loanInt())} interest + ${fmt$(loanPay())} repayment = ${fmt$(loanInt()+loanPay())} this week`:` — a full ${fmt$(LOAN_MAX)} would cost ${fmt$(Math.round(LOAN_MAX*LOAN_RATE)+Math.round(LOAN_MAX*LOAN_PAY))} the first week`}. Repay early to save interest. Below ${fmt$(FORECLOSE_AT)} cash the bank takes the shop.`;
@@ -198,11 +200,12 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
   const due=pcDue();if(due&&!confirm(due))return;
-  const w0=C().week;let oh=0;
+  const w0=C().week;let oh=0,why="";
   for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;advanceWeek();oh+=overhead();
-    if(C().cash<FORECLOSE_AT||spS().offers.length>so||(rd&&!C().rndActive))break;}
-  save();hud();renderShop();const k=C().week-w0;
-  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${C().loan>0?" · BANK "+fmt$(loanInt()+loanPay()):""}`);
+    why=C().cash<FORECLOSE_AT?"the bank is calling":spS().offers.length>so?"a sponsor called":rd&&!C().rndActive?"R&D finished":"";
+    if(why)break;}
+  save();hud();renderShop();const k=C().week-w0,early=why&&k<n;   // stopped short of race week: say why, or the skip looks broken
+  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${C().loan>0?" · BANK "+fmt$(loanInt()+loanPay()):""}${early?` · PAUSED: ${why.toUpperCase()}`:""}`);
   setTimeout(()=>buRemind(),3200);}   // between weeks is a calm moment for the backup reminder (app/savecode.js)
 $("nextWeek").addEventListener("click",()=>closeWeeks(pcSkip()||1));
 $("oneWeek").addEventListener("click",()=>closeWeeks(1));
@@ -227,7 +230,7 @@ function upRender(){
   $("upCnt").textContent=left.length?`${nCan?nCan+" to buy now · ":""}${left.length} left`:"all built";
   const row=u=>{const n=need(u),r=u.rep>c.rep,lk=n||r,ok=can(u);
     const tag=lk?`<em class="utag">${[n?"needs "+n:"",r?"rep "+u.rep:""].filter(Boolean).join(" · ")}</em>`:"";
-    return `<div class="up ur${lk?" lock":ok?" can":""}"><div><h3>${u.name}${tag}</h3><p>${u.desc}</p></div><button class="btn sm ${ok?"pri":""}" data-buy="${u.id}" ${lk?"disabled":""}>${fmt$(u.price)}</button></div>`;};
+    return `<div class="up ur${lk?" lock":ok?" can":""}"><div><h3>${u.name}${tag}<em class="uwk" title="Adds about ${fmt$(upWeek(u))} a week to overhead">+${fmt$(upWeek(u))}/wk</em></h3><p>${u.desc}</p></div><button class="btn sm ${ok?"pri":""}" data-buy="${u.id}" ${lk?"disabled":""}>${fmt$(u.price)}</button></div>`;};
   const shown=left.filter(u=>f==="all"||(f==="buy"?can(u):upCat(u)===f));
   $("upgrades").innerHTML=left.length?shopOrder(shown,can).map(row).join(""):`<p class="hint">Every upgrade is installed.</p>`;
   const od=$("upOwn");od.hidden=!own.length;$("upOwnCnt").textContent=`${own.length} / ${UPGRADES.length}`;
@@ -236,7 +239,7 @@ function upRender(){
 }
 $("upChips").addEventListener("click",e=>{const b=e.target.closest("[data-upf]");if(!b)return;S.shopCat=b.dataset.upf;save();renderShop();buzz(4);});
 $("upOwn").addEventListener("toggle",e=>{const o=e.currentTarget.open;if(!!S.shopOwn!==o){S.shopOwn=o;save();}});
-function bigSpend(what,price){return price<=C().cash*0.4||confirm(`${what} costs ${fmt$(price)} — ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash. Buy it?`);}
+function bigSpend(what,price,wk){return price<=C().cash*0.4||confirm(`${what} costs ${fmt$(price)} — ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash${wk?`, and adds about ${fmt$(wk)} a week to overhead`:""}. Buy it?`);}
 $("rnd").addEventListener("click",e=>{const b=e.target.closest("[data-rnd]");if(!b||b.disabled)return;const r=RND.find(x=>x.id===b.dataset.rnd);if(C().rndActive||C().rnd[r.id])return;if(C().cash<r.cost){toast(`Need ${fmt$(r.cost-C().cash)} more`);return;}if(!bigSpend(r.name,r.cost))return;
   C().cash-=r.cost;C().rndActive={id:r.id,done:0};logEvent(`Funded R&D: ${r.name} (${r.weeks} weeks)`,"");save();hud();renderShop();toast(`R&D STARTED · ${r.weeks} WEEKS`);buzz(20);});
 $("prestige").addEventListener("click",e=>{const b=e.target.closest("[data-prestige]");if(!b)return;const pp=PRESTIGE.find(x=>x.id===b.dataset.prestige);if(C().cash<pp.price){toast(`Need ${fmt$(pp.price-C().cash)} more`);return;}if(!bigSpend(pp.name,pp.price))return;
@@ -245,7 +248,7 @@ $("borrow").addEventListener("click",()=>{if(C().loan+LOAN_STEP>LOAN_MAX)return;
 $("repay").addEventListener("click",()=>{const amt=Math.min(C().loan,Math.max(0,C().cash));if(amt<=0)return;C().loan-=amt;C().cash-=amt;logEvent(`Repaid ${fmt$(amt)} to the bank`,"good");achCheck({type:"loan"});save();hud();renderShop();toast(C().loan>0?`${fmt$(C().loan)} still owed`:"Loan cleared");});
 function benchUnlock(){if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;}}   // a fresh career can't keep a locked build on the bench
 $("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept."))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
-$("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price))return;
+$("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price,upWeek(u)))return;
   const oh0=overhead();C().cash-=u.price;C().owned[u.id]=true;C().rep+=5;{const dOh=overhead()-oh0;if(dOh>0)logEvent(`${u.name} raised weekly overhead by ${fmt$(dOh)} (plant is charged a share of its price each week)`,"");}save();hud();renderShop();renderBuild();renderPresets();recompute();ENGINE_VIS.buildGarage(garageOwned());toast(`${u.name.toUpperCase()} · INSTALLED`);buzz(30);});
 $("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept."))
   {S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("Fresh start. $20,000 and a dream.");}});

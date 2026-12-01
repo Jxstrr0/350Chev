@@ -89,7 +89,7 @@
     }),
     P({
       id: "l36", name: "Three-eight pushrod V6", basedOn: "GM 3800 Series II", starter: true,
-      blurb: "3.8 L 90° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever — the biggest engine the starter bay can build.",
+      blurb: "3.8 L 60° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever — the biggest engine the starter bay can build.",
       soundProfile: null, realHp: 205, realRpm: 5200, realNm: 312,
       cfg: {
         layout: "V6", bore: 96.5, stroke: 86.4, rodRatio: 1.7, cr: 9.0,
