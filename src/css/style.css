@@ -710,6 +710,8 @@ textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 #tabs .dot.on{display:block}
 /* sheet */
 #sheet,#setPane{position:absolute;left:0;right:0;bottom:0;max-height:72%;background:var(--panel);border-top:1px solid var(--rule);border-radius:12px 12px 0 0;z-index:30;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column}
+/* a sheet opened from Settings (Back up, Restore) sits above the Settings pane; opening Settings closes any sheet first (PEW playtest, 30 Nov 2026) */
+#sheet{z-index:32}
 #sheet.on,#setPane.on{transform:none}#setPane{z-index:31;max-height:88%;visibility:hidden;transition:transform .25s,visibility 0s .25s}#setPane.on{visibility:visible;transition:transform .25s}
 #sheet header,#setPane header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;border-bottom:1px solid var(--rule)}
 #sheet h2,#setPane h2{font-size:17px;font-weight:700}
