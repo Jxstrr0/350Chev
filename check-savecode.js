@@ -75,7 +75,9 @@ const checks = [];
 const check = (name, fn) => checks.push([name, fn]);
 
 check("index.html carries the current savecode.js (run `node build.js` if not)", () => {
-  assert(fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes(fs.readFileSync(SRC, "utf8")));
+  /* the page ships without comments (tools/shrink.js), so look for savecode.js with its comments taken out the same way */
+  const { shrinkJs } = require("./tools/shrink.js");
+  assert(fs.readFileSync(path.join(ROOT, "index.html"), "latin1").includes(shrinkJs(fs.readFileSync(SRC, "latin1"), false)));
 });
 check("round trip: everything comes back on a fresh browser", () => {
   const a = load(); seed(a.localStorage); a.live = game();
