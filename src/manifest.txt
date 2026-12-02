@@ -50,6 +50,7 @@ sim/raid.js
 sim-late.js: sim/raid-run.js
 sim-late.js: sim/raid-wear.js
 sim-late.js: sim/raid-laps.js
+sim-late.js: sim/raid-build.js
 sim/tunemap.js
 html/ld-sim.html
 sound/profile.js
