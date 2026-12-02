@@ -46,6 +46,8 @@ sim/hill.js
 sim-late.js: sim/hill-run.js
 sim/oval.js
 sim-late.js: sim/oval-run.js
+sim/raid.js
+sim-late.js: sim/raid-run.js
 sim/tunemap.js
 html/ld-sim.html
 sound/profile.js

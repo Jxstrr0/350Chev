@@ -62,6 +62,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `sim/hill-run.js` | (`sim-late.js`, not in the page) the run itself: `hillCourse` (Pikes: 156 corners, elevation), `hillPrep` (simulate at five altitudes: NA, blower, turbo, carb), `hillCar`, `hillNew` (time-stepped run, cooling, corner calls and offs), `hillPass`, `hillAiPrep` |
 | `sim/oval.js` | dirt oval, what the page reads: OVAL_CLASSES (class by cubic inches), tyres, grilles, the tracks, `ovalNight` |
 | `sim/oval-run.js` | (`sim-late.js`) the race itself: `ovalPrep`, `ovalNew` (a time-stepped single-gear lap sim: banked-turn limit, friction circle, throttle response, heat, wear, failures), `ovalPass`, `ovalAiRes`, `ovalSetup` |
+| `sim/raid.js` | rally raid (working name), what the page reads: the ride sim's fixed numbers (`RAID_SIM`, `RAID_DAMPER_OIL`, `RAID_BUMP_STOP`), the three test mules (`RAID_MULES`), the ground recipes (`RAID_GROUND`), `raidTableMarks`. Translated from Bump Stop, number for number |
+| `sim/raid-run.js` | (`sim-late.js`) the ride itself, from Bump Stop: deterministic maths (`RAID_DET`, `raidExp` …), seeded random numbers (`raidRng`), the road builder (`raidProfile`), the 500-step-a-second ride model (`raidRideParams`, `raidStep`, `raidDrive`). `node tools/raid-parity.js` proves it gives Bump Stop's numbers |
 | `sim/tunemap.js` | tune map tools (`mapAxis`, `mapGrid`, `mapAutoTune` …) and **the ENGINE_SIM export object**. Add new exports here (a function from `sim-late.js` goes in `SIM_LATE` instead); `simLateRun` |
 | **ENGINE_SOUND** | |
 | `sound/profile.js` | `<script>`, firing-order table, exhaust voicing, profiles, `deriveProfile`, wave construction, static buffers |
