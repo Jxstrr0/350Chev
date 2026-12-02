@@ -45,8 +45,35 @@ const RAID_WX_W={thaw:["Thaw","The gravel goes soft: long, soft ruts, less grip,
   whiteout:["Whiteout","Blowing snow and hardly any view: the driver slows down, drifts and heaves hit harder, the wind is colder, and the tightest corner comes up unseen.","Blowing snow: the driver can hardly see."]};
 const RAID_FUEL_W={1:"a full tank",0.75:"three-quarters of a tank",0.5:"half a tank",0.25:"a quarter of a tank"};
 const RAID_WEAR_DAY=0.2;   // career: engine wear for a day's stage at Steady (a drag pass is 1; Conserve 0.8x, Push 1.4x)
+/* the engine and the underside (raid plan step 10, since 1.76.153.0; career only, where the engine wears): a dented oil pan
+   leaks, so the engine runs low on oil between top-ups and the day's wear grows with the dent (RAID_SUMP_OIL); one holed on a
+   rock adds RAID_SUMP_HOLE passes at once. The bivouac crew can service the engine (RAID_ENG_JOB: hours out of the night's,
+   the shop's cash; it takes off `cut` of the wear this raid has added so far, C().raidEw, once that is `from` passes or more). An engine past its wear budget may let go on a stage: RAID_ENG_RISK is the
+   day's chance, a + b × (wear − 1), at most c, drawn from the raid's seed so the same day always ends the same way; it ends the
+   raid there. A worn engine also makes less power, as in every event (rdEnter). */
+const RAID_SUMP_OIL=1.5,RAID_SUMP_HOLE=0.5,RAID_ENG_JOB={hours:2,cost:250,cut:0.5,from:0.3},RAID_ENG_RISK=[0.12,0.9,0.6];
+const rdHk=()=>career()&&typeof C().raidHk==="string"&&/^[0-9a-z]{1,12}$/.test(C().raidHk)?C().raidHk:null;
+/* the raid engine's wear: {passes, budget, w (share of the budget, up to 1.5)}, or null outside the career */
+function rdEngW(){const hk=rdHk();if(!hk)return null;const b=Number.isFinite(C().raidBud)&&C().raidBud>=1&&C().raidBud<=1e4?C().raidBud:10,W=C().wear&&typeof C().wear==="object"?C().wear:{};
+  const p=Number.isFinite(+W[hk])&&+W[hk]>=0?+W[hk]:0;return{passes:+p.toFixed(2),budget:b,w:Math.min(1.5,p/b)};}
+/* the wear this raid has added to the engine so far (C().raidEw, checked as it is read) */
+const rdEw=()=>career()&&Number.isFinite(C().raidEw)&&C().raidEw>=0&&C().raidEw<1e4?C().raidEw:0;
+function rdEwAdd(n){if(career())C().raidEw=+(rdEw()+n).toFixed(2);}
+/* the chance today's stage ends with the engine letting go */
+function rdEngRisk(e){return e&&e.w>=1?Math.min(RAID_ENG_RISK[2],RAID_ENG_RISK[0]+RAID_ENG_RISK[1]*(e.w-1)):0;}
+/* where on today's stage it lets go (m), or null: the same answer every time for this raid, day and wear */
+function rdEngGone(s,len){const e=rdEngW(),p=rdEngRisk(e);if(!p)return null;
+  const r=rnRng((Math.imul(SIM.raidSeedOf(s)>>>0,2654435761)^Math.imul(s.stage+1,40503)^Math.round(e.passes*100))>>>0);return r()<p?len*(0.1+0.85*r()):null;}
+/* the bivouac's engine service, as a job the night's hours and money checks count (raidDoJobs never sees it) */
+function rdEngJobOk(s){return !!rdEngW()&&rdEw()>=RAID_ENG_JOB.from&&!SIM.raidIsMarathonNight(s);}
+const rdEngCut=()=>Math.min(rdEngW().passes,rdEw()*RAID_ENG_JOB.cut);
+const rdEngJob=()=>({kind:"engine",part:"engine",index:0,hours:RAID_ENG_JOB.hours,cost:RAID_ENG_JOB.cost,spare:null});
+function rdEngHtml(s){const e=rdEngW();if(!e)return "";const p=rdEngRisk(e),c=e.w>=1?"rd-hot":e.w>0.6?"rd-warm":"rd-cool",sump=+s.under.sump||0;
+  let h=`<p class="hint ${c}">Engine: ${raidN(e.passes,1)} of ${e.budget} passes of wear (${Math.round(e.w*100)}%).${p?` Past its budget: about a ${Math.round(p*100)}% chance it lets go today, and that ends the raid.`:""}</p>`;
+  if(sump>=0.05)h+=`<p class="hint rd-warm">The dented oil pan leaks: between top-ups the engine runs low on oil, so today wears it about ${Math.round(RAID_SUMP_OIL*sump*100)}% more.</p>`;
+  return h;}
 const RAID_CLIPS_PER_LEG=7,RAID_BREAK_HOLD=1800;   // highlights shown per leg (about half a minute); how long a break holds after its replay (ms)
-const RDY={pace:"steady",cpPace:"steady",picked:new Set(),view:null,late:false,retire:0,ok:null};   // the screens' own state, not saved
+const RDY={pace:"steady",cpPace:"steady",picked:new Set(),view:null,late:false,retire:0,ok:null,engJob:false,eng:null,dead:null};   // the screens' own state, not saved
 let RS=null;   // the stage being driven
 
 /* ---------- words for numbers ---------- */
@@ -188,6 +215,7 @@ function rdRaidOutlook(truck,raid){const all=rdSegs(raid),pass=1-SIM.raidGuardSh
 function rdEntryHtml(){const T=rdT(),id=rdRaidPick(),dv=rdDrvPick(),R=T.raids[id],k=raidEnvFix(),c=raidClsOf(k),q=quick&&quick.rpms?quick:null;
   const km=R.stages.reduce((a,st)=>a+SIM.raidStageKm(st),0),mar=(R.marathonAfter||[]).length;
   let h=`<div class="lbl"><span>The raid</span></div><div class="seg wide">${RAID_FREE.map(r=>{const x=T.raids[r];return `<button data-rdd="raid" data-v="${r}" class="${r===id?"on":""}">${RAID_NAME[r][0]}<small>${rdRaidLock(r)||`${x.stages.length} days · ${Math.round(x.stages.reduce((a,st)=>a+SIM.raidStageKm(st),0))} km`}</small></button>`;}).join("")}</div>`;
+  const D=RDY.dead;if(D&&hasOwn(RAID_NAME,D.raid))h=`<p class="hint rd-hot"><b>The engine let go</b> at km ${D.km} on day ${D.day} of ${RAID_NAME[D.raid][0]}: out of the raid. It was past its wear budget. Freshen it (Test tab) before the next one.</p>`+h;
   h+=`<p class="hint">${RAID_NAME[id][1]} ${R.stages.length} stages · ${Math.round(km)} km.${mar?` ${mar===1?"One marathon night":mar+" marathon nights"} with no crew.`:""}${R.restAfter?" A rest day halfway.":""}</p>`;
   h+=`<div class="lbl"><span>Your driver</span></div><div class="seg wide">${T.driverIds.map(d=>`<button data-rdd="drv" data-v="${d}" class="${d===dv?"on":""}">${RAID_DRV[d][0]}<small>${rdDrvLock(d)||(career()?fmt$(rdFees(id,k,d).driver):RAID_DRV[d][1])}</small></button>`).join("")}</div>`;
   h+=`<p class="hint">${RAID_DRV[dv][0]}, ${RAID_DRV[dv][1]}. ${RAID_DRV[dv][2]}</p>`;
@@ -246,7 +274,7 @@ function rdMorningHtml(s){const T=rdT(),raid=SIM.raidOf(s),spec=raid.stages[s.st
     h+=nt.slowed.length?`In the dark the driver can't go faster than the truck can stop in the beam: ${nt.slowed.map(x=>`${(RAID_GROUND_W[x.ground]||x.ground).toLowerCase()} ${raidN(x.night*3.6)} km/h (not ${raidN(x.day*3.6)})`).join(", ")}. At steady that costs about ${rdLost(nt.lost)}.`:"The lamps reach far enough for steady on every piece of ground in the dark.";
     h+=`</p><p class="hint ${bd}">About ${raidN(nt.ruts)} ruts in the dark; the beam should show the driver ${raidN(nt.seen)}. The rest are hit at full speed (${rdBandW(bd).toLowerCase()}).</p>`;}
   h+=rdIceHtml(spec,truck,s.entry.driver);
-  h+=`<div class="lbl"><span>The truck</span><b>${Math.round(truck.mass).toLocaleString("en-CA")} kg · ${raidHp(truck.power)} hp</b></div>${rdCondHtml(s)}<p class="hint">Spares on board: ${rdSpares(s.spares)}.</p>`;
+  h+=`<div class="lbl"><span>The truck</span><b>${Math.round(truck.mass).toLocaleString("en-CA")} kg · ${raidHp(truck.power)} hp</b></div>${rdEngHtml(s)}${rdCondHtml(s)}<p class="hint">Spares on board: ${rdSpares(s.spares)}.</p>`;
   h+=raidTuneHtml(cls,b)+`<p class="hint">Today's settings and load. The parts are locked until the raid ends.</p>`;
   h+=`<div class="lbl"><span>Pace call · leg 1</span></div><div class="seg n3">${rdT().paces.map(p=>`<button data-rdd="pace" data-v="${p}" class="${RDY.pace===p?"on":""}">${RAID_PACE_W[p][0]}<small>${RAID_PACE_W[p][1].split(",")[0].replace(/\.$/,"")}</small></button>`).join("")}</div><p class="hint">${RAID_PACE_W[RDY.pace][1]} You call it again at each checkpoint.</p>`;
   return h+rdRetireHtml();}
@@ -257,6 +285,8 @@ function rdIceHtml(spec,truck,drv){if(!spec.ice)return "";
   return `<div class="lbl"><span>Lake ice</span></div><p class="hint" style="margin-top:0">${raidN(spec.ice.cm)} cm at the thinnest, somewhere on each lake (the roadbook doesn't say where). The truck weighs ${raidN(truck.runMass/1000,1)} t. Near the speed of the slow wave it pushes through the water under the ice, the ice bends more.</p><ul class="rdlist">${rows}</ul><p class="hint">Creaking is the warning. If it cracks, the truck stops, backs off onto thick ice and takes the shore track round, on packed snow, for the rest of that lake.</p>`;}
 function rdIceNote(n){return `km ${rdKm(n.at,1)}: the ice boomed and creaked under the truck (${raidN(n.use*100)}% of what it holds), and held.`;}
 function rdWinter(s){const r=SIM.raidOf(s);return !!(r&&r.season==="winter");}
+/* the Run button's price shows only when it starts a stage (the morning): entry fees, the results, the bivouac and the final cost nothing more */
+function raidDayCharges(){if(!SIM.simLateOk)return false;const s=raidDayFix();return !!s&&s.phase==="morning"&&RDY.view!=="results";}
 function rdRetireHtml(){const armed=Date.now()-RDY.retire<3000;return `<button class="btn sm ghost rdretire" data-rdd="retire">${armed?"Tap again to retire":"Retire from the raid"}</button>`;}
 /* a results table: place, who (with any trouble), the gap to the leader */
 function rdTable(title,rows,rec,s){const lead=rows.length?rows[0].time:0;
@@ -286,6 +316,8 @@ function rdResultsHtml(s){const n=s.results.length,rec=s.results[n-1],day=SIM.ra
   let h=`<div class="rdhead">Day ${n} done · ${RAID_TAG[spec.tag]||"The stage"}</div><p class="hint" style="margin-top:0"><b>Stage time ${rdClock(rec.time)}</b>: ${rdOrd(pos)} of ${day.length} on the day.</p>`;
   if(rec.late)h+=`<p class="hint rd-hot">${rec.stops.some(st=>st.fix==="sweep")?"Towed out by the sweep truck: the stage counts as lost, with the late penalty.":"Out of time: towed in after the stage closed, with a penalty."}</p>`;
   h+=rec.stops.length?`<ul class="rdlist">${rec.stops.map(st=>`<li class="rd-hot">${rdStopTxt(st)}</li>`).join("")}</ul>`+rdStopWhy(rec.stops,s.entry.build):`<p class="hint rd-cool">A clean run: no stops.</p>`;
+  const E=RDY.eng;if(career()&&E&&E.day===n){const tot=E.base+E.oil+E.hole;
+    h+=`<p class="hint${E.oil+E.hole>0?" rd-warm":""}">Engine wear today: ${raidN(tot,2)} passes${E.oil>0.005?`, ${raidN(E.oil,2)} of it from the dented oil pan running low on oil`:""}${E.hole?`${E.oil>0.005?", and":","} ${raidN(E.hole,1)} from the oil pan holed on a rock`:""}.</p>`;}
   if((rec.iceNotes||[]).length)h+=`<ul class="rdlist">${rec.iceNotes.map(n=>`<li class="rd-warm">${rdIceNote(n)}</li>`).join("")}</ul>`;
   const w=rec.weather;if(w&&w.comes)h+=`<p class="hint rd-warm">${rdWxName(w.kind)} from km ${raidN(w.at/1000)} to the finish.</p>`;else if(w)h+=`<p class="hint">The ${rdWxName(w.kind).toLowerCase()} in the forecast held off.</p>`;
   if(rec.limped)h+=`<p class="hint rd-hot">Too many stops in one leg: the crew limped to the checkpoint.</p>`;
@@ -303,7 +335,8 @@ function rdResultsHtml(s){const n=s.results.length,rec=s.results[n-1],day=SIM.ra
 function rdJobKey(j){return j.kind+":"+j.part+":"+j.index;}
 function rdBivouacHtml(s){const rest=SIM.raidIsRestDay(s),alone=SIM.raidIsMarathonNight(s),hrs=SIM.raidBivouacHours(s),jobs=SIM.raidBivouacJobs(s),T=rdT();
   const keys=new Set(jobs.map(rdJobKey));for(const k of [...RDY.picked])if(!keys.has(k))RDY.picked.delete(k);
-  const chosen=jobs.filter(j=>RDY.picked.has(rdJobKey(j))),used=chosen.reduce((a,j)=>a+j.hours,0),left=SIM.raidNightSpares(s);for(const j of chosen)if(j.spare)left[j.spare]--;
+  const ej=rdEngJobOk(s);if(!ej)RDY.engJob=false;
+  const chosen=jobs.filter(j=>RDY.picked.has(rdJobKey(j))).concat(RDY.engJob?[rdEngJob()]:[]),used=chosen.reduce((a,j)=>a+j.hours,0),left=SIM.raidNightSpares(s);for(const j of chosen)if(j.spare)left[j.spare]--;
   const cash=SIM.raidPartsMoney(s)-chosen.reduce((a,j)=>a+j.cost,0),hr=x=>raidN(x,2).replace(/\.?0+$/,"");
   let h=`<div class="rdhead">${rest?"Rest day, halfway":alone?`Marathon bivouac, night ${s.stage}`:`Bivouac, night ${s.stage}`}</div>`;
   h+=`<p class="hint" style="margin-top:0">${alone?`No crew tonight: they couldn't get through. The driver has ${hr(hrs)} hours to work on the truck alone, by headlamp, with the spares on board and the toolbox. No parts to buy, and no welder: a plate bolted over a crack has to do.`:rest?`Halfway: a whole day in the bivouac. The crew has ${hr(hrs)} hours today, twice a night's. Whatever is left worn carries into the second week.`:`The crew has ${hr(hrs)} hours tonight. Pick the jobs; whatever is left worn carries into tomorrow.`}</p>`;
@@ -318,6 +351,9 @@ function rdBivouacHtml(s){const rest=SIM.raidIsRestDay(s),alone=SIM.raidIsMarath
       if(j.spare)t+=` · uses a ${RAID_SPARE_W[j.spare][0]}`;if(j.cost>0)t+=` · ${fmt$(j.cost)}`;
       if(pb&&pb.kind==="spare")t=`No ${RAID_SPARE_W[pb.spare][0]} left`;else if(pb&&pb.kind==="hours")t+=" · not enough hours left";else if(pb&&pb.kind==="money")t+=" · not enough money left";
       return `<button data-rdj="${i}" aria-pressed="${on}"${pb?" disabled":""}>${RAID_JOB_W[j.kind]||"A job"}: ${rdPartName(j.part,j.index)}<small>${t}</small></button>`;}).join("")}</div>`;}
+  if(ej){const e=rdEngW(),pb=RDY.engJob?null:SIM.raidCheckJobs(s,chosen.concat([rdEngJob()])),after=Math.max(0,e.passes-rdEngCut());
+    let t=`${hr(RAID_ENG_JOB.hours)} h · ${raidN(e.passes,1)} → ${raidN(after,1)} of ${e.budget} passes of wear · ${fmt$(RAID_ENG_JOB.cost)}`;if(pb&&pb.kind==="hours")t+=" · not enough hours left";else if(pb&&pb.kind==="money")t+=" · not enough money left";
+    h+=`<p class="hint">The engine: fresh oil and a filter, plugs, the valve lash and a look at the belts. It takes off half the wear this raid has put on it, and shares the crew's hours with the truck.</p><div class="rdjobs"><button data-rdj="eng" aria-pressed="${RDY.engJob}"${pb?" disabled":""}>Service: the engine<small>${t}</small></button></div>`;}
   return h+rdRetireHtml();}
 /* 6. the final standings */
 function rdFinalHtml(s){const t=SIM.raidStandings(s),pos=t.findIndex(x=>x.who==="you")+1,mine=t[pos-1],P=s.pay;let h="";
@@ -337,19 +373,23 @@ function raidDayAct(){if(!SIM.simLateOk){toast("Loading the raids… a moment");
 function rdEnter(){const k=raidEnvFix(),id=rdRaidPick(),dv=rdDrvPick(),blk=rdEntryBlock(id,k,dv);let res,T;if(blk){toast(blk);return;}
   try{res=SIM.simulate(Object.assign({},S.cfg),stdEnv({testType:"pull"}));}catch(e){toast("The engine wouldn't run");return;}
   if(res.fails&&res.fails.length){toast(`Fix the engine first: ${String(res.fails[0]).toLowerCase()} on the dyno`);return;}
+  const wi=career()?wearInfo(res):null;if(wi&&wi.w>0){const f=1-0.05*Math.min(1,wi.w);res.peakHp*=f;res.peakTq*=f;res.power=res.power.map(t=>t*f);res.torque=res.torque.map(t=>t*f);}   // a worn engine makes less power, as in every event
   try{T=raidTruckFor(k,res);}catch(e){toast("That truck can't be built");return;}
   if(T.probs.length){toast("Can't enter: "+raidProbTxt(T.probs[0],k));return;}
-  let extra;if(career()){const f=rdFees(id,k,dv);C().cash-=f.fee+f.driver;C().raidWk=C().raidWk&&typeof C().raidWk==="object"?C().raidWk:{};C().raidWk[id]=C().week;C().raidHk=hKey(cfgHash(S.cfg));
+  let extra;if(career()){const f=rdFees(id,k,dv);C().cash-=f.fee+f.driver;C().raidWk=C().raidWk&&typeof C().raidWk==="object"?C().raidWk:{};C().raidWk[id]=C().week;C().raidHk=hKey(cfgHash(S.cfg));C().raidBud=wearBudget(res);C().raidEw=0;
     extra={budget:dev()?1e6:Math.max(0,Math.floor(C().cash))};logEvent(`Entered ${RAID_NAME[id][0]} (${raidClsOf(k).name.toLowerCase()})${f.fee+f.driver?", "+fmt$(f.fee+f.driver):""}`);hud();}
   rdKeep(SIM.raidEnterRaid(id,S.env.raidB[k],dv,{mass:T.eng.mass,cost:T.eng.cost,power:T.eng.power,torque:T.eng.torque},extra));
-  RDY.pace="steady";RDY.picked.clear();RDY.view=null;buzz(12);sfx("start");save();rdRedraw();toast(`Entered: ${RAID_NAME[id][0]}`);}
-function rdNight(s){const jobs=SIM.raidBivouacJobs(s).filter(j=>RDY.picked.has(rdJobKey(j)));
-  if(SIM.raidCheckJobs(s,jobs)){toast("Those jobs don't fit tonight");return;}
+  RDY.pace="steady";RDY.dead=null;RDY.eng=null;RDY.engJob=false;RDY.picked.clear();RDY.view=null;buzz(12);sfx("start");save();rdRedraw();toast(`Entered: ${RAID_NAME[id][0]}`);}
+function rdNight(s){const jobs=SIM.raidBivouacJobs(s).filter(j=>RDY.picked.has(rdJobKey(j))),eng=RDY.engJob&&rdEngJobOk(s);
+  if(SIM.raidCheckJobs(s,eng?jobs.concat([rdEngJob()]):jobs)){toast("Those jobs don't fit tonight");return;}
   try{SIM.raidDoJobs(s,jobs);}catch(e){toast("Those jobs don't fit tonight");return;}
-  const bill=jobs.reduce((a,j)=>a+j.cost,0);if(career()&&!dev()&&bill>0){C().cash-=bill;hud();toast(`Parts tonight: ${fmt$(bill)}`);}
+  if(eng){const hk=rdHk(),e=rdEngW(),cut=rdEngCut();C().wear[hk]=+Math.max(0,e.passes-cut).toFixed(2);rdEwAdd(-cut);s.spent=Math.min(SIM.raidPartsBudget(s),(s.spent||0)+RAID_ENG_JOB.cost);logEvent(`Serviced the engine at the bivouac, night ${s.stage}`);}
+  RDY.engJob=false;
+  const bill=jobs.reduce((a,j)=>a+j.cost,0)+(eng?RAID_ENG_JOB.cost:0);if(career()&&!dev()&&bill>0){C().cash-=bill;hud();toast(`Parts tonight: ${fmt$(bill)}`);}
   RDY.picked.clear();RDY.pace="steady";buzz(10);save();rdRedraw();if(curTab==="events")evTabSet("setup",true);}
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-rdd],[data-rdj]");if(!b||S.env.testType!=="raid"||S.env.raidMode!=="raid")return;if(testing&&!b.dataset.rdj){toast("Let the stage finish first");return;}
   const s=raidDayFix();
+  if(b.dataset.rdj==="eng"){if(!s||s.phase!=="bivouac"||testing||!rdEngJobOk(s))return;RDY.engJob=!RDY.engJob;buzz(5);rdRedraw();return;}
   if(b.dataset.rdj!=null){if(!s||s.phase!=="bivouac"||testing)return;const j=SIM.raidBivouacJobs(s)[+b.dataset.rdj];if(!j)return;const key=rdJobKey(j);
     if(RDY.picked.has(key))RDY.picked.delete(key);else{for(const k of [...RDY.picked]){const [,p,i]=k.split(":");if(p===j.part&&+i===j.index)RDY.picked.delete(k);}RDY.picked.add(key);}
     buzz(5);rdRedraw();return;}
@@ -369,6 +409,7 @@ function raidDayStart(){const s=raidDayFix();if(!s||s.phase!=="morning"){testing
   const d=run.truck.ride,K=273.15;
   RS={s,run,total:SIM.raidStageKm(run.spec)*1000,id:0,leg:0,shown:0,logged:0,turned:false,dark:false,timer:0,raf:0,clips:[],ci:-1,skip:false,phase:"drive",legEnd:0,
     warmC:Math.min(d.front.damper.warmFrom,d.rear.damper.warmFrom)-K,redC:Math.min(d.front.damper.redLine,d.rear.damper.redLine)-K,dims:raidViewDims({truck:run.truck}),hudT:0};
+  RS.gone=rdEngGone(s,RS.total);RS.dead=false;RS.sump0=Math.max(0,Math.min(1,+s.under.sump||0));
   RDY.cpPace=RDY.pace;$("app").classList.add("onstrip");ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("raidCtl").style.display="";$("raidSpdB").style.display="none";
   rdHudInit();renderEnv();$("testProg").classList.remove("done");$("testProg").style.width="0";sfx("start");scrollCtlIntoView("raidCtl");
   rdDriveLeg();}
@@ -381,12 +422,13 @@ function rdSkipBtn(){const b=$("raidSkip"),R=RS;if(!b||!R)return;b.style.display
 /* drive the leg in the sim, a few pieces of ground a tick so the page keeps drawing; then its highlights */
 function rdDriveLeg(){const R=RS;R.phase="drive";R.skip=false;$("rdsCard").innerHTML="";$("rdsCap").textContent="";rdSkipBtn();run.on=false;
   const step=()=>{if(RS!==R)return;const t0=performance.now();
-    try{do SIM.raidAdvanceStage(R.s,R.run);while(R.run.status==="driving"&&performance.now()-t0<14);}catch(e){console.error("[raid]",e);rdStop();toast("Something went wrong on the stage");return;}
+    try{do SIM.raidAdvanceStage(R.s,R.run);while(R.run.status==="driving"&&!(R.gone!=null&&R.run.at>=R.gone)&&performance.now()-t0<14);}catch(e){console.error("[raid]",e);rdStop();toast("Something went wrong on the stage");return;}
+    if(R.gone!=null&&R.run.at>=R.gone&&R.run.status==="driving")R.dead=true;
     const h=$("rdsHead");if(h)h.textContent=`Out on leg ${R.run.leg+1}… km ${rdKm(R.run.at)}`;
-    if(R.run.status==="driving"){R.timer=setTimeout(step,0);return;}
+    if(R.run.status==="driving"&&!R.dead){R.timer=setTimeout(step,0);return;}
     rdPlayLeg();};
   R.timer=setTimeout(step,30);}
-function rdPlayLeg(){const R=RS,run=R.run;R.legEnd=run.at;R.leg=run.leg;R.clips=SIM.raidLegHighlights(run.clips,run.leg,RAID_CLIPS_PER_LEG,[]);R.ci=-1;R.phase="play";rdSkipBtn();
+function rdPlayLeg(){const R=RS,run=R.run;R.legEnd=R.dead?R.gone:run.at;R.leg=run.leg;R.clips=SIM.raidLegHighlights(run.clips,run.leg,RAID_CLIPS_PER_LEG,[]).filter(c=>!R.dead||c.at<=R.gone);R.ci=-1;R.phase="play";rdSkipBtn();
   if(R.skip||!R.clips.length){rdEndLeg();return;}
   rdNextClip();R.raf=requestAnimationFrame(rdFrame);}
 function rdNextClip(){const R=RS;R.ci++;const c=R.clips[R.ci];if(!c){rdEndLeg();return;}
@@ -425,7 +467,12 @@ function rdShow(upTo,now){const R=RS,run=R.run,tr=run.trace;R.shown=upTo;
     raidPlot(cv,{xs,x0:0,x1:R.total/1000,lines:[{v:ys,col:"#d97757",w:2}],warm:R.warmC,limit:R.redC,small:true,marks:rdT().day.checkpoints.map(x=>({x:R.total*x/1000,t:""}))});}}}
 /* the leg is over: catch the card up, then the checkpoint or the finish */
 function rdEndLeg(){const R=RS;if(!R)return;cancelAnimationFrame(R.raf);R.quiet=true;rdShow(R.legEnd,0);R.quiet=false;run.on=false;
-  if(R.run.status==="checkpoint")rdCheckpoint();else rdFinish();}
+  if(R.dead)rdEngineOut();else if(R.run.status==="checkpoint")rdCheckpoint();else rdFinish();}
+/* the engine let go: the raid is over (retired), with a lump of wear and a line in the log */
+function rdEngineOut(){const R=RS,s=R.s,name=RAID_NAME[s.entry.raid][0],km=rdKm(R.gone);failFlash(400);buzz([80,60,160]);
+  if(career()){addWear(1,rdHk()||undefined);logEvent(`The engine let go at km ${km} of day ${s.stage+1} of ${name}: retired`);}
+  RDY.dead={raid:s.entry.raid,day:s.stage+1,km};rdKeep(null);RDY.view=null;RDY.picked.clear();rdStop();save();if(curTab==="events")evTabSet("setup",true);
+  toast(`The engine let go at km ${km}: out of the raid`);}
 function rdMostWorn(w){let best={part:"tire",index:0,damage:0};for(const part of ["tire","bottoming","axle","mount","frame"])w[part].forEach((f,index)=>{if(f.damage>best.damage)best={part,index,damage:f.damage};});return best;}
 function rdCheckpoint(){const R=RS,run=R.run,n=run.leg+1,mine=run.time,field=[mine].concat(run.rivals.map(x=>x.splits[run.leg])).sort((a,b)=>a-b),pos=field.indexOf(mine)+1;
   R.phase="cp";rdSkipBtn();buzz([20,40,20]);RDY.cpPace=run.paces[run.leg];
@@ -445,7 +492,9 @@ $("raidSkip").addEventListener("click",()=>{const R=RS;if(!R)return;if(R.phase==
 /* the stage is over: its record goes into the raid, then the results */
 function rdFinish(){const R=RS;let late=R.run.late;try{SIM.raidFinishStage(R.s,R.run);}catch(e){console.error("[raid]",e);}
   const rec=R.s.results[R.s.results.length-1];if(rec&&!rec.stops.length&&!late)winFlash();
-  if(career()&&rec){const pk={conserve:0.8,steady:1,push:1.4},p=rec.paces.reduce((a,x)=>a+(pk[x]||1),0)/Math.max(1,rec.paces.length);addWear(+(RAID_WEAR_DAY*p).toFixed(2),typeof C().raidHk==="string"&&/^[0-9a-z]{1,12}$/.test(C().raidHk)?C().raidHk:undefined);}
+  if(career()&&rec){const pk={conserve:0.8,steady:1,push:1.4},p=rec.paces.reduce((a,x)=>a+(pk[x]||1),0)/Math.max(1,rec.paces.length),base=RAID_WEAR_DAY*p;
+    const sump=(R.sump0+Math.max(0,Math.min(1,+R.s.under.sump||0)))/2,holes=rec.stops.filter(st=>st.kind==="sump").length,oil=base*RAID_SUMP_OIL*sump,hole=RAID_SUMP_HOLE*holes;
+    addWear(+(base+oil+hole).toFixed(2),rdHk()||undefined);rdEwAdd(base+oil+hole);RDY.eng={day:R.s.results.length,base,oil,hole};}
   if(R.s.phase==="done")try{rdSettle(R.s);}catch(e){console.error("[raid]",e);}
   RDY.view="results";rdStop();if(curTab==="events")evTabSet("setup",true);}
 /* back from the stage, whichever way it ended */
