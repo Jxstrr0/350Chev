@@ -4,11 +4,13 @@
  *   node tools/raid-parity.js          run every case in tools/raid-golden.json through PEW's raid physics and compare
  *   node tools/raid-parity.js --only sxs   only the cases (and number groups) whose name contains "sxs"
  *
- * What it is for: the raid's ride model (src/sim/raid.js and src/sim/raid-run.js) is translated by hand from Bump Stop's
+ * What it is for: the raid's physics (src/sim/raid.js, raid-run.js, raid-wear.js and raid-laps.js) is translated by hand from Bump Stop's
  * TypeScript (Jxstrr0/BumpStop). tools/raid-golden.json holds Bump Stop's own numbers for a fixed set of drives, made by a
  * scratch script outside both repos at the Bump Stop commit written in the file: each class's test mule over each ground
  * recipe with fixed seeds (the road it builds, the truck's sag and travel, damper heat, peaks, bottom-outs, oil temperatures
- * along the way and where everything ends up), plus the maths helpers and the random numbers. This runs the same cases on the
+ * along the way and where everything ends up), plus the maths helpers and the random numbers; and lap runs on the three
+ * test rigs for each mule and for the balance bot's weak-spot builds (every lap, the break, the trace before it, the wear,
+ * the history, the landings, the feel and the poses; long lists as a checksum). This runs the same cases on the
  * built page's physics (index.html + sim-late.js, like tools/sim-test.js) and fails on any number more than 0.01% out.
  * A translation that drifts gets caught here. Run it in every raid PR. Once the raid starts changing the physics on purpose
  * (your engine bolted in), only the cases that use the plain test mules stay in the golden file.
@@ -36,6 +38,30 @@ function merge(a, b) {
   if (b === null || typeof b !== "object" || Array.isArray(b)) return b;
   const out = Array.isArray(a) ? a.slice() : Object.assign({}, a);
   for (const k of Object.keys(b)) out[k] = (a && typeof a[k] === "object" && !Array.isArray(a[k])) ? merge(a[k], b[k]) : merge(undefined, b[k]);
+  return out;
+}
+
+/* the same flattening as the golden script: numbers as they are, booleans 0/1, null -1, strings a fixed code, long number
+   lists as [length, sum, sum of squares, first, last, min, max], objects in sorted key order. A missing or extra field shows
+   up as a different count. */
+function strCode(s) { let h = s.length * 1000; for (let i = 0; i < s.length; i++) h += s.charCodeAt(i) * (i + 1); return h; }
+function flat(v, out) {
+  out = out || [];
+  if (v === null || v === undefined) { out.push(-1); return out; }
+  if (typeof v === "number") { out.push(v); return out; }
+  if (typeof v === "boolean") { out.push(v ? 1 : 0); return out; }
+  if (typeof v === "string") { out.push(strCode(v)); return out; }
+  if (ArrayBuffer.isView(v) || (Array.isArray(v) && v.length > 8 && v.every(x => typeof x === "number"))) {
+    const a = Array.from(v);
+    let s = 0, q = 0, lo = Infinity, hi = -Infinity;
+    for (const x of a) { s += x; q += x * x; if (x < lo) lo = x; if (x > hi) hi = x; }
+    out.push(a.length, s, q, a.length ? a[0] : 0, a.length ? a[a.length - 1] : 0, a.length ? lo : 0, a.length ? hi : 0);
+    return out;
+  }
+  if (Array.isArray(v)) { out.push(v.length); for (const x of v) flat(x, out); return out; }
+  const ks = Object.keys(v).sort();
+  out.push(ks.length);
+  for (const k of ks) { out.push(strCode(k)); flat(v[k], out); }
   return out;
 }
 
@@ -103,6 +129,48 @@ function run() {
     out[c.name + "/stats"] = [st.steps, st.time, st.distance, st.airTime, ...st.damperEnergy, ...st.peakTemp, ...st.minDamping, ...st.bottomOuts, ...st.peakCompression, ...st.peakDroop, ...st.peakLoad];
     out[c.name + "/trace"] = [].concat(...r.trace.map(t => [t.t, t.x, ...t.oilTemp, ...t.compression]));
     out[c.name + "/end"] = [s.t, s.x, s.z, s.vz, s.pitch, s.vPitch, s.roll, s.vRoll, ...s.wheelZ, ...s.wheelV, ...s.roadPrev, ...s.oilTemp, ...s.bottomed.map(b => (b ? 1 : 0)), SIM.raidEnergy(s, p, prof)];
+  }
+
+  // lap runs (sim/raid-wear.js, sim/raid-laps.js): each test mule on each rig, and the balance bot's weak-spot builds
+  const RIGS = SIM.RAID_RIGS, want = c => !ONLY || c.name.includes(ONLY);
+  for (const c of G.lapCases) {
+    if (!want(c)) continue;
+    const r = SIM.raidRunLaps(c.ride, c.wear, RIGS[c.rig], c.seed, { airTemp: c.air });
+    out[c.name + "/laps"] = flat(r.laps);
+    out[c.name + "/broken"] = flat([r.broken, r.brokenLap]);
+    out[c.name + "/trace"] = flat(r.trace);
+    out[c.name + "/wear"] = flat([r.wear, SIM.raidDamageOf(r.wear), SIM.raidWorstDamage(r.wear)]);
+    out[c.name + "/history"] = flat(r.history);
+    out[c.name + "/landings"] = flat(r.landings);
+  }
+  const lapCase = name => G.lapCases.find(l => l.name === name);
+  // the same run a few steps at a time, the feel taken now and then, poses kept
+  for (const c of G.chunkCases) {
+    if (!want(c)) continue;
+    const src = lapCase(c.from), rig = RIGS[c.rig];
+    const r = SIM.raidStartLaps(src.ride, src.wear, rig, c.seed, { airTemp: c.air, poses: c.poses });
+    const feel = [];
+    let calls = 0, mid = [];
+    while (!r.done) {
+      SIM.raidAdvanceLaps(r, c.every);
+      calls++;
+      if (calls % 5 === 0) feel.push(...flat(SIM.raidTakeFeel(r)));
+      if (calls === 40) mid = [SIM.raidLastPoses(r.poses, 0.5), SIM.raidPosesSince(r.poses, r.s.t - 0.2)];
+    }
+    feel.push(...flat(SIM.raidTakeFeel(r)));
+    const res = SIM.raidLapResult(r);
+    out[c.name + "/feel"] = [calls, ...feel];
+    out[c.name + "/poses"] = flat([r.poses, mid, SIM.raidLastPoses(r.poses, 1)]);
+    out[c.name + "/result"] = flat([res.laps, res.broken, res.brokenLap, res.trace, res.wear, res.history, res.landings]);
+    out[c.name + "/road"] = [SIM.raidLapLength(rig), ...flat(SIM.raidRigRoad(rig, src.ride, c.seed).map(pr => [pr.length, pr.left, pr.right, pr.grip != null ? pr.grip : 1]))];
+  }
+  // one section driven with wear, as the raid's stages will
+  if (!ONLY || "section.light4x4.weak-mounts".includes(ONLY)) {
+    const wk = lapCase("laps.light4x4.weak-mounts");
+    const prof = SIM.raidProfile("rough", 1500, R(77)), p = SIM.raidRideParams(wk.ride), s = SIM.raidRest(293.15);
+    const run = SIM.raidWearRun(wk.wear, p, true), poses = SIM.raidPoseLog(4);
+    const st = SIM.raidDriveWithWear(s, p, run, prof, 22, undefined, poses);
+    out["section.light4x4.weak-mounts"] = flat([st, run.w, poses, s]);
   }
   return out;
 }

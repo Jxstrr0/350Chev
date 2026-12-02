@@ -8623,6 +8623,9 @@ const ENGINE_SIM = (function () {
 
 
 
+
+
+
   
   const RAID_SIM = {
     stepsPerSecond: 500,
@@ -8766,6 +8769,108 @@ const ENGINE_SIM = (function () {
 
 
 
+
+  const RAID_FAILURE_KINDS = ["fade", "bottoming", "mount", "axle", "tire", "frame"];
+  const RAID_FRAME_ZONES = ["front", "centre", "rear"];
+  const RAID_WEAR = {
+    fadeHold: 2,
+    traceRate: 100,
+    traceSeconds: 3
+  };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const RAID_MULE_WEAR = (function () {
+    const fat = (u, e, x, g) => ({ ultimate: u, endurance: e, exponent: x, gate: g });
+    const axleFat = () => fat(1, 0.35, 8, 0.05);
+    const mule = (a, frame) => ({ front: a, rear: JSON.parse(JSON.stringify(a)), frame: frame });
+    return {
+      light4x4: mule({
+        mount: fat(420000, 70000, 6, 4000), bottoming: fat(160000, 40000, 4, 5000),
+        axle: { strength: 9000, fatigue: axleFat(), armLength: 0.5, straightAt: 0.04, maxAngle: 0.45, angleLoss: 0.4, driveTorque: 300, spinUpTime: 0.25, spinMomentum: 120, wheelRadius: 0.4 },
+        tire: { bruiseFrom: 0.055, pinchAt: 0.1, sharpEdge: 0.6, bruise: fat(0.055, 0.012, 6, 0.002), studded: false }
+      }, { front: fat(680000, 110000, 6, 6000), rear: fat(680000, 110000, 6, 6000), centre: fat(220000, 38000, 6, 2000) }),
+      heavy: mule({
+        mount: fat(2300000, 350000, 6, 20000), bottoming: fat(1100000, 200000, 4, 30000),
+        axle: { strength: 52000, fatigue: axleFat(), armLength: 0.9, straightAt: 0.04, maxAngle: 0.26, angleLoss: 0.4, driveTorque: 2000, spinUpTime: 0.35, spinMomentum: 900, wheelRadius: 0.6 },
+        tire: { bruiseFrom: 0.09, pinchAt: 0.24, sharpEdge: 0.6, bruise: fat(0.08, 0.016, 6, 0.002), studded: false }
+      }, { front: fat(3200000, 500000, 6, 30000), rear: fat(3200000, 500000, 6, 30000), centre: fat(1400000, 220000, 6, 15000) }),
+      sxs: mule({
+        mount: fat(80000, 13000, 6, 1500), bottoming: fat(18000, 3000, 4, 600),
+        axle: { strength: 3500, fatigue: axleFat(), armLength: 0.45, straightAt: 0.05, maxAngle: 0.62, angleLoss: 0.4, driveTorque: 120, spinUpTime: 0.2, spinMomentum: 50, wheelRadius: 0.37 },
+        tire: { bruiseFrom: 0.075, pinchAt: 0.125, sharpEdge: 0.6, bruise: fat(0.06, 0.014, 6, 0.002), studded: false }
+      }, { front: fat(220000, 36000, 6, 2500), rear: fat(220000, 36000, 6, 2500), centre: fat(22000, 3600, 6, 300) })
+    };
+  })();
+
+
+
+
+
+  const RAID_CORNER_CHANNELS = ["oilTemp", "travel", "load", "hardStop", "tireSquash", "edge", "jointAngle", "jointTorque", "strengthUse", "mountDamage", "axleDamage", "tireDamage"];
+  const RAID_FRAME_CHANNELS = ["frameFront", "frameTwist", "frameRear", "frameDamageFront", "frameDamageCentre", "frameDamageRear"];
+  const RAID_WARM_SHARE = 0.8;
+
+
+
+  const RAID_FAILURES = {
+    fade: { kind: "fade", corner: ["oilTemp", "travel"], frame: [], fixes: ["damperSize", "compression", "lessRebound", "pace"] },
+    bottoming: { kind: "bottoming", corner: ["travel", "load", "hardStop"], frame: [], fixes: ["springRate", "spoolValve", "bumpStops", "rideHeight"] },
+    mount: { kind: "mount", corner: ["mountDamage", "load"], frame: [], fixes: ["mounts", "bumpStops"] },
+    axle: { kind: "axle", corner: ["jointAngle", "jointTorque", "strengthUse", "travel"], frame: [], fixes: ["limitStraps", "axles"] },
+    tire: { kind: "tire", corner: ["tireSquash", "edge", "tireDamage"], frame: [], fixes: ["tirePressure", "tireCasing", "beadlocks"] },
+    frame: { kind: "frame", corner: [], frame: ["frameDamageFront", "frameDamageCentre", "frameDamageRear", "frameTwist"], fixes: ["frame", "gussets"] }
+  };
+
+
+
+
+
+
+
+
+
+
+
+  const RAID_KMH = 1 / 3.6;
+  const RAID_RIGS = {
+    washboardLadder: { id: "washboardLadder", pieces: [{ ground: "washboard", length: 600, pace: 1 }, { ground: "rough", length: 1200, pace: 1 }], startSpeed: 40 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
+    tortureLoop: { id: "tortureLoop", pieces: [{ ground: "whoops", length: 400, pace: 0.9 }, { ground: "rocks", length: 250, pace: 0.6 }, { ground: "graded", length: 150, pace: 1 }, { ground: "jumps", length: 350, pace: 1 }], startSpeed: 30 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
+    jumpRig: { id: "jumpRig", pieces: [{ ground: "graded", length: 200, pace: 1, table: { at: 90, entry: 8, slope: 0.18, height: 1, top: 4, landing: 12 } }], startSpeed: 45 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 6 }
+  };
+  const RAID_RIG_HISTORY_STEP = 20;
+
+
+
+
+
+
+
+
+
+
+
+  const RAID_LANDING = { settle: 1.2, liftFrom: 1, minAir: 0.06, levelWithin: 4, perDegree: 1.5, bumpStop: 4, bottom: 8, bottomCap: 3, bounce: 6, gFrom: 3, perG: 1.5, gCap: 15, short: 8, flat: 8, clean: 80, firm: 50 };
+
+
+  const RAID_FEEL = { strikeAt: 2.5, strikeRearm: 1.3 };
+
+
+
+
+
+
   const MAP_LOADS = [20, 30, 40, 50, 60, 70, 85, 100];
   function mapAxis(cfg) {
     const red = Math.floor(clamp(cfg.redline, isDiesel(cfg) ? (isTwoStroke(cfg) ? 1200 : 1800) : 4000, 12500) / 100) * 100;
@@ -8900,7 +9005,7 @@ const ENGINE_SIM = (function () {
     VEHICLES: VEHICLES, VEH_GROUPS: VEH_GROUPS, SWAP_FIX: SWAP_FIX, engineDims: engineDims, swapFit: swapFit, swapFixSet: swapFixSet, swapDragVeh: swapDragVeh, swapLsrBody: swapLsrBody,
     hillZ: hillZ, HILL_CLASSES: HILL_CLASSES, HILL_TYRES: HILL_TYRES, HILL_AERO: HILL_AERO, HILL_SECTIONS: HILL_SECTIONS, HILL_ALTS: HILL_ALTS, HILL_TREE: HILL_TREE, HILL_ALT0: HILL_ALT0, HILL_ALT1: HILL_ALT1, HILL_HILLS: HILL_HILLS, hillAlts: hillAlts, hillAmbC: hillAmbC, HILL_CALL: HILL_CALL,
     ovalNight: ovalNight, ovalCi: ovalCi, OVAL_CLASSES: OVAL_CLASSES, OVAL_TYRES: OVAL_TYRES, OVAL_GRILLES: OVAL_GRILLES, OVAL: { R: OVAL_R, len: OVAL_LEN, ls: OVAL_LS, bank: OVAL_BANK, w: OVAL_W }, OVAL_TRACKS: OVAL_TRACKS, ovalTrack: ovalTrack,
-    RAID_SIM: RAID_SIM, RAID_DAMPER_OIL: RAID_DAMPER_OIL, RAID_BUMP_STOP: RAID_BUMP_STOP, RAID_LEAN: RAID_LEAN, RAID_RUT: RAID_RUT, RAID_MULES: RAID_MULES, RAID_GROUND: RAID_GROUND, RAID_GROUND_IDS: RAID_GROUND_IDS, RAID_WINTER_GROUND: RAID_WINTER_GROUND, raidTableMarks: raidTableMarks,
+    RAID_SIM: RAID_SIM, RAID_DAMPER_OIL: RAID_DAMPER_OIL, RAID_BUMP_STOP: RAID_BUMP_STOP, RAID_LEAN: RAID_LEAN, RAID_RUT: RAID_RUT, RAID_MULES: RAID_MULES, RAID_GROUND: RAID_GROUND, RAID_GROUND_IDS: RAID_GROUND_IDS, RAID_WINTER_GROUND: RAID_WINTER_GROUND, raidTableMarks: raidTableMarks, RAID_FAILURE_KINDS: RAID_FAILURE_KINDS, RAID_FRAME_ZONES: RAID_FRAME_ZONES, RAID_WEAR: RAID_WEAR, RAID_MULE_WEAR: RAID_MULE_WEAR, RAID_CORNER_CHANNELS: RAID_CORNER_CHANNELS, RAID_FRAME_CHANNELS: RAID_FRAME_CHANNELS, RAID_WARM_SHARE: RAID_WARM_SHARE, RAID_FAILURES: RAID_FAILURES, RAID_RIGS: RAID_RIGS, RAID_LANDING: RAID_LANDING,
     simulate: simulate, combos: combos, cfgLabel: cfgLabel,
     exhaustNoise: exhaustNoise, exhaustInfo: exhaustInfo, exhSysOf: exhSysOf, exhParts: exhParts
   };
@@ -8915,7 +9020,7 @@ const ENGINE_SIM = (function () {
 
 
 
-  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup raidMaths raidRng raidHash raidHeightAt raidProfile raidStampTable raidRideParams raidRest raidCloneState raidEmptyStats raidEmptyForces raidAxleOf raidDampMult raidDamperForce raidPosScale raidBypass raidCooling raidRoadUnder raidEnter raidStep raidDrive raidEnergy".split(" ").map(function (e) { return e.split(":")[0]; });
+  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup raidMaths raidRng raidHash raidHeightAt raidProfile raidStampTable raidRideParams raidRest raidCloneState raidEmptyStats raidEmptyForces raidAxleOf raidDampMult raidDamperForce raidPosScale raidBypass raidCooling raidRoadUnder raidEnter raidStep raidDrive raidEnergy raidDamageOf raidWorstDamage raidWearRun raidDriveWithWear raidBreakTrace raidPoseLog raidPosesHeld raidPoseAgo raidLastPoses raidPosesSince raidRigRoad raidLapLength raidStartLaps raidAdvanceLaps raidTakeFeel raidLapResult raidRunLaps".split(" ").map(function (e) { return e.split(":")[0]; });
   SIM_LATE.forEach(function (n) { SIM_OUT[n] = function () { throw new Error("ENGINE_SIM." + n + " is in sim-late.js, which has not loaded yet"); }; });
   SIM_OUT.simLateOk = false;
   SIM_OUT.simLateRun = function (txt) {
