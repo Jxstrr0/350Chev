@@ -19,9 +19,10 @@ node build.js            # rebuild index.html, scenes.js, app-late.js, sim-late.
 node build.js --check    # exit 1 if either is stale, a script block does not compile, or a function is declared twice
 node check-savecode.js   # 21 save-code checks: round trip, damaged and cut-off codes, storage full, old PEW2 codes, hidden markup, oversized codes, the engine guard, __proto__ keys, the career guard
 node tools/sim-test.js   # 500 sim numbers (ten engines, the dyno and all ten events) against tools/sim-baseline.json
+node tools/raid-parity.js # the rally raid's ride model against Bump Stop's own numbers (tools/raid-golden.json), 0.01%
 ```
 
-Run the first three before every commit. Run `node tools/sim-test.js` whenever `src/sim/` changes: it lists every number that moved. If the move was meant, `node tools/sim-test.js --update` and paste the list into the commit message; if it was not, you just found a bug. To play a local copy: `python3 -m http.server` in the repo root and open it in a browser. The service worker only registers on a real host (or with `?sw=1`), so local testing is never cached.
+Run the first three before every commit. Run `node tools/raid-parity.js` in every rally raid PR (the raid is being built from Bump Stop's sim, PR by PR, from the plan Kelbo picked on 2 December 2026; Bump Stop itself is read only). Run `node tools/sim-test.js` whenever `src/sim/` changes: it lists every number that moved. If the move was meant, `node tools/sim-test.js --update` and paste the list into the commit message; if it was not, you just found a bug. To play a local copy: `python3 -m http.server` in the repo root and open it in a browser. The service worker only registers on a real host (or with `?sw=1`), so local testing is never cached.
 
 ## Source and build
 

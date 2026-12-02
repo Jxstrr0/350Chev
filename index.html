@@ -8617,6 +8617,155 @@ const ENGINE_SIM = (function () {
 
 
 
+
+
+
+
+
+
+  
+  const RAID_SIM = {
+    stepsPerSecond: 500,
+    gravity: 9.81,
+    profileStep: 0.025,
+    profileTaper: 6,
+    zeroCelsius: 273.15
+  };
+
+
+
+
+  const RAID_DAMPER_OIL = {
+    referenceTemp: 313.15,
+    viscositySlope: 0.0065,
+    coldFrom: 273.15,
+    coldSlope: 0.017,
+    maxMultiplier: 3.2,
+    minMultiplier: 0.2,
+    aerationSpan: 40,
+    aerationFloor: 0.55
+  };
+
+
+
+  const RAID_BUMP_STOP = { dampingTime: 0.024, engage: 0.01 };
+  
+  const RAID_LEAN = { minTravel: 0.005 };
+
+
+
+  const RAID_RUT = { depth: [0.1, 0.22], length: [1.5, 3.2], edge: 1.8, bothTracks: 0.4 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  const RAID_MULES = (function () {
+    const C = RAID_SIM.zeroCelsius;
+    const dmp = (cl, ch, rl, rh, knee, cap, still, per, aer, red, warm) => ({ compLow: cl, compHigh: ch, rebLow: rl, rebHigh: rh, knee: knee, heatCapacity: cap, coolStill: still, coolPerSpeed: per, aerationTemp: C + aer, redLine: C + red, warmFrom: C + warm });
+    const axle = (o, damper) => Object.assign(o, { damper: damper });
+    return {
+
+      light4x4: {
+        sprungMass: 1650, pitchInertia: 2500, rollInertia: 600, cgToFront: 1.3, cgToRear: 1.5, track: 1.65,
+        front: axle({ unsprungMass: 75, springRate: 32000, bumpTravel: 0.17, droopTravel: 0.13, bumpStopLength: 0.06, bumpStopRate: 250000, bumpStopProgression: 8, hardStopRate: 5e6, limitStrapRate: 1e6, antiRollRate: 15000, tireRate: 280000, tireDamping: 300, footprint: 0.25 },
+          dmp(2600, 900, 4200, 1500, 0.15, 2400, 3, 0.25, 150, 130, 90)),
+        rear: axle({ unsprungMass: 75, springRate: 30000, bumpTravel: 0.17, droopTravel: 0.13, bumpStopLength: 0.06, bumpStopRate: 250000, bumpStopProgression: 8, hardStopRate: 5e6, limitStrapRate: 1e6, antiRollRate: 8000, tireRate: 280000, tireDamping: 300, footprint: 0.25 },
+          dmp(2400, 850, 4000, 1400, 0.15, 2400, 3, 0.25, 150, 130, 90))
+      },
+
+      heavy: {
+        sprungMass: 7600, pitchInertia: 30000, rollInertia: 6000, cgToFront: 2.1, cgToRear: 1.9, track: 2.1,
+        front: axle({ unsprungMass: 400, springRate: 130000, bumpTravel: 0.16, droopTravel: 0.12, bumpStopLength: 0.06, bumpStopRate: 1.2e6, bumpStopProgression: 8, hardStopRate: 4e7, limitStrapRate: 5e6, antiRollRate: 60000, tireRate: 1.4e6, tireDamping: 1500, footprint: 0.35 },
+          dmp(11000, 4000, 18000, 6500, 0.12, 12000, 14, 0.9, 150, 130, 90)),
+        rear: axle({ unsprungMass: 400, springRate: 140000, bumpTravel: 0.16, droopTravel: 0.12, bumpStopLength: 0.06, bumpStopRate: 1.2e6, bumpStopProgression: 8, hardStopRate: 4e7, limitStrapRate: 5e6, antiRollRate: 40000, tireRate: 1.4e6, tireDamping: 1500, footprint: 0.35 },
+          dmp(11500, 4200, 19000, 6800, 0.12, 12000, 14, 0.9, 150, 130, 90))
+      },
+
+      sxs: {
+        sprungMass: 820, pitchInertia: 700, rollInertia: 200, cgToFront: 1.15, cgToRear: 1.2, track: 1.6,
+        front: axle({ unsprungMass: 45, springRate: 13000, bumpTravel: 0.25, droopTravel: 0.2, bumpStopLength: 0.07, bumpStopRate: 120000, bumpStopProgression: 8, hardStopRate: 1.5e6, limitStrapRate: 5e5, antiRollRate: 5000, tireRate: 110000, tireDamping: 120, footprint: 0.2 },
+          dmp(1300, 450, 2000, 700, 0.18, 700, 1.4, 0.1, 140, 125, 85)),
+        rear: axle({ unsprungMass: 45, springRate: 12500, bumpTravel: 0.25, droopTravel: 0.2, bumpStopLength: 0.07, bumpStopRate: 120000, bumpStopProgression: 8, hardStopRate: 1.5e6, limitStrapRate: 5e5, antiRollRate: 2500, tireRate: 110000, tireDamping: 120, footprint: 0.2 },
+          dmp(1250, 430, 1900, 680, 0.18, 700, 1.4, 0.1, 140, 125, 85))
+      }
+    };
+  })();
+
+
+
+
+
+
+
+
+
+
+
+
+  const RAID_GRAVEL = 0.8;
+  const RAID_GROUND = {
+
+    graded: { id: "graded", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, roughness: 0.015, roughnessLength: 3, trackLink: 0.6, sampleLength: 300 },
+    washboard: { id: "washboard", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 300, roughness: 0.02, roughnessLength: 2.5, trackLink: 0.6,
+      washboard: { wavelength: [0.55, 1.1], amplitude: [0.01, 0.025], wander: 0.12, wanderLength: 40, depthWobble: 0.3, depthLength: 25 } },
+
+
+    rough: { id: "rough", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, roughness: 0.055, roughnessLength: 1.5, trackLink: 0.6, sampleLength: 300 },
+    whoops: { id: "whoops", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 600, roughness: 0.01, roughnessLength: 2, trackLink: 0.6,
+      whoops: { length: [5, 10], height: [0.12, 0.3], perSet: [4, 10], gap: [20, 60], stagger: 0.2 } },
+    rocks: { id: "rocks", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 400, roughness: 0.012, roughnessLength: 1.5, trackLink: 0.4,
+      rocks: { per100m: 10, length: [0.2, 0.7], height: [0.03, 0.16], bothTracks: 0.2 } },
+    jumps: { id: "jumps", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 1000, roughness: 0.008, roughnessLength: 2.5, trackLink: 0.6,
+      jumps: { spacing: [120, 300], runUp: [7, 12], height: [0.5, 1.1], top: [2, 6], drop: [2.5, 5] } },
+
+
+    iceHeaves: { id: "iceHeaves", grip: 0.3, studGrip: 0.36, sampleLength: 600, roughness: 0.005, roughnessLength: 3, trackLink: 0.7,
+      heaves: { per100m: 3, length: [3, 9], height: [0.06, 0.22], crack: [0.03, 0.08], crackAt: 0.6, stepUp: 0.5, oneTrack: 0.4 } },
+
+    ice: { id: "ice", grip: 0.12, studGrip: 0.18, sampleLength: 800, roughness: 0.004, roughnessLength: 4, trackLink: 0.8,
+      heaves: { per100m: 1, length: [4, 10], height: [0.03, 0.08], crack: [0.01, 0.03], crackAt: 0.5, stepUp: 0.5, oneTrack: 0 } },
+
+    snow: { id: "snow", grip: 0.3, studGrip: 0.36, roughness: 0.022, roughnessLength: 2.2, trackLink: 0.5, sampleLength: 300 }
+  };
+  const RAID_GROUND_IDS = ["graded", "washboard", "rough", "whoops", "rocks", "jumps", "iceHeaves", "ice", "snow"];
+  const RAID_WINTER_GROUND = ["iceHeaves", "ice", "snow"];
+
+
+
+
+  function raidTableMarks(j) {
+    const lip = j.at + j.entry + (j.height - (j.slope * j.entry) / 2) / j.slope;
+    return { lip: lip, topEnd: lip + j.top, landEnd: lip + j.top + j.landing };
+  }
+
+
+
+
+
+
   const MAP_LOADS = [20, 30, 40, 50, 60, 70, 85, 100];
   function mapAxis(cfg) {
     const red = Math.floor(clamp(cfg.redline, isDiesel(cfg) ? (isTwoStroke(cfg) ? 1200 : 1800) : 4000, 12500) / 100) * 100;
@@ -8751,6 +8900,7 @@ const ENGINE_SIM = (function () {
     VEHICLES: VEHICLES, VEH_GROUPS: VEH_GROUPS, SWAP_FIX: SWAP_FIX, engineDims: engineDims, swapFit: swapFit, swapFixSet: swapFixSet, swapDragVeh: swapDragVeh, swapLsrBody: swapLsrBody,
     hillZ: hillZ, HILL_CLASSES: HILL_CLASSES, HILL_TYRES: HILL_TYRES, HILL_AERO: HILL_AERO, HILL_SECTIONS: HILL_SECTIONS, HILL_ALTS: HILL_ALTS, HILL_TREE: HILL_TREE, HILL_ALT0: HILL_ALT0, HILL_ALT1: HILL_ALT1, HILL_HILLS: HILL_HILLS, hillAlts: hillAlts, hillAmbC: hillAmbC, HILL_CALL: HILL_CALL,
     ovalNight: ovalNight, ovalCi: ovalCi, OVAL_CLASSES: OVAL_CLASSES, OVAL_TYRES: OVAL_TYRES, OVAL_GRILLES: OVAL_GRILLES, OVAL: { R: OVAL_R, len: OVAL_LEN, ls: OVAL_LS, bank: OVAL_BANK, w: OVAL_W }, OVAL_TRACKS: OVAL_TRACKS, ovalTrack: ovalTrack,
+    RAID_SIM: RAID_SIM, RAID_DAMPER_OIL: RAID_DAMPER_OIL, RAID_BUMP_STOP: RAID_BUMP_STOP, RAID_LEAN: RAID_LEAN, RAID_RUT: RAID_RUT, RAID_MULES: RAID_MULES, RAID_GROUND: RAID_GROUND, RAID_GROUND_IDS: RAID_GROUND_IDS, RAID_WINTER_GROUND: RAID_WINTER_GROUND, raidTableMarks: raidTableMarks,
     simulate: simulate, combos: combos, cfgLabel: cfgLabel,
     exhaustNoise: exhaustNoise, exhaustInfo: exhaustInfo, exhSysOf: exhSysOf, exhParts: exhParts
   };
@@ -8765,7 +8915,7 @@ const ENGINE_SIM = (function () {
 
 
 
-  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup".split(" ").map(function (e) { return e.split(":")[0]; });
+  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup raidMaths raidRng raidHash raidHeightAt raidProfile raidStampTable raidRideParams raidRest raidCloneState raidEmptyStats raidEmptyForces raidAxleOf raidDampMult raidDamperForce raidPosScale raidBypass raidCooling raidRoadUnder raidEnter raidStep raidDrive raidEnergy".split(" ").map(function (e) { return e.split(":")[0]; });
   SIM_LATE.forEach(function (n) { SIM_OUT[n] = function () { throw new Error("ENGINE_SIM." + n + " is in sim-late.js, which has not loaded yet"); }; });
   SIM_OUT.simLateOk = false;
   SIM_OUT.simLateRun = function (txt) {

@@ -138,6 +138,7 @@
     VEHICLES: VEHICLES, VEH_GROUPS: VEH_GROUPS, SWAP_FIX: SWAP_FIX, engineDims: engineDims, swapFit: swapFit, swapFixSet: swapFixSet, swapDragVeh: swapDragVeh, swapLsrBody: swapLsrBody,
     hillZ: hillZ, HILL_CLASSES: HILL_CLASSES, HILL_TYRES: HILL_TYRES, HILL_AERO: HILL_AERO, HILL_SECTIONS: HILL_SECTIONS, HILL_ALTS: HILL_ALTS, HILL_TREE: HILL_TREE, HILL_ALT0: HILL_ALT0, HILL_ALT1: HILL_ALT1, HILL_HILLS: HILL_HILLS, hillAlts: hillAlts, hillAmbC: hillAmbC, HILL_CALL: HILL_CALL,
     ovalNight: ovalNight, ovalCi: ovalCi, OVAL_CLASSES: OVAL_CLASSES, OVAL_TYRES: OVAL_TYRES, OVAL_GRILLES: OVAL_GRILLES, OVAL: { R: OVAL_R, len: OVAL_LEN, ls: OVAL_LS, bank: OVAL_BANK, w: OVAL_W }, OVAL_TRACKS: OVAL_TRACKS, ovalTrack: ovalTrack,
+    RAID_SIM: RAID_SIM, RAID_DAMPER_OIL: RAID_DAMPER_OIL, RAID_BUMP_STOP: RAID_BUMP_STOP, RAID_LEAN: RAID_LEAN, RAID_RUT: RAID_RUT, RAID_MULES: RAID_MULES, RAID_GROUND: RAID_GROUND, RAID_GROUND_IDS: RAID_GROUND_IDS, RAID_WINTER_GROUND: RAID_WINTER_GROUND, raidTableMarks: raidTableMarks,
     simulate: simulate, combos: combos, cfgLabel: cfgLabel,
     exhaustNoise: exhaustNoise, exhaustInfo: exhaustInfo, exhSysOf: exhSysOf, exhParts: exhParts
   };
@@ -152,7 +153,7 @@
      SIM_LATE: each export name, or "export:local" where the function is exported under another name. build.js checks the list:
      every name in it is declared in sim-late.js, and nothing in the page's physics uses a name from that file.
      Node (tools/sim-test.js) loads it the same way. */
-  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup".split(" ").map(function (e) { return e.split(":")[0]; });
+  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup raidMaths raidRng raidHash raidHeightAt raidProfile raidStampTable raidRideParams raidRest raidCloneState raidEmptyStats raidEmptyForces raidAxleOf raidDampMult raidDamperForce raidPosScale raidBypass raidCooling raidRoadUnder raidEnter raidStep raidDrive raidEnergy".split(" ").map(function (e) { return e.split(":")[0]; });
   SIM_LATE.forEach(function (n) { SIM_OUT[n] = function () { throw new Error("ENGINE_SIM." + n + " is in sim-late.js, which has not loaded yet"); }; });
   SIM_OUT.simLateOk = false;
   SIM_OUT.simLateRun = function (txt) {

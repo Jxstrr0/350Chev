@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+/* Prairie Engine Works: the rally raid parity check.
+ *
+ *   node tools/raid-parity.js          run every case in tools/raid-golden.json through PEW's raid physics and compare
+ *   node tools/raid-parity.js --only sxs   only the cases (and number groups) whose name contains "sxs"
+ *
+ * What it is for: the raid's ride model (src/sim/raid.js and src/sim/raid-run.js) is translated by hand from Bump Stop's
+ * TypeScript (Jxstrr0/BumpStop). tools/raid-golden.json holds Bump Stop's own numbers for a fixed set of drives, made by a
+ * scratch script outside both repos at the Bump Stop commit written in the file: each class's test mule over each ground
+ * recipe with fixed seeds (the road it builds, the truck's sag and travel, damper heat, peaks, bottom-outs, oil temperatures
+ * along the way and where everything ends up), plus the maths helpers and the random numbers. This runs the same cases on the
+ * built page's physics (index.html + sim-late.js, like tools/sim-test.js) and fails on any number more than 0.01% out.
+ * A translation that drifts gets caught here. Run it in every raid PR. Once the raid starts changing the physics on purpose
+ * (your engine bolted in), only the cases that use the plain test mules stay in the golden file.
+ * Zero dependencies. Run node build.js first. */
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const ROOT = path.join(__dirname, "..");
+const arg = process.argv.slice(2), oi = arg.indexOf("--only"), ONLY = oi >= 0 ? arg[oi + 1] : null;
+const TOL = 1e-4;            // 0.01%
+const ABS = 1e-12;           // numbers this close to zero count as equal whatever the percentage
+
+function loadSim() {
+  const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), i = h.indexOf("Prairie Engine Works v2 — physics core");
+  if (i < 0) throw new Error("index.html has no physics block; run node build.js");
+  const m = { exports: {} };
+  vm.runInThisContext("(function(module,exports){" + h.slice(h.lastIndexOf("<script>", i) + 8, h.indexOf("</script>", i)) + "\n})", { filename: "sim (index.html)" })(m, m.exports);
+  m.exports.simLateRun(fs.readFileSync(path.join(ROOT, "sim-late.js"), "utf8"));
+  return m.exports;
+}
+const SIM = loadSim();
+const G = JSON.parse(fs.readFileSync(path.join(__dirname, "raid-golden.json"), "utf8"));
+
+/* a patch deep-merged into a test mule: objects merge, everything else replaces (the golden script does the same) */
+function merge(a, b) {
+  if (b === null || typeof b !== "object" || Array.isArray(b)) return b;
+  const out = Array.isArray(a) ? a.slice() : Object.assign({}, a);
+  for (const k of Object.keys(b)) out[k] = (a && typeof a[k] === "object" && !Array.isArray(a[k])) ? merge(a[k], b[k]) : merge(undefined, b[k]);
+  return out;
+}
+
+/* the same numbers, in the same order, as the golden script writes */
+function run() {
+  const out = {}, M = SIM.raidMaths(), R = SIM.raidRng;
+  const xs = [-700, -20, -3.3, -1, -0.5, -1e-3, 0, 1e-3, 0.37, 1, 2.5, 7.77, 50, 700];
+  out["det.exp"] = xs.map(x => M.exp(x));
+  const ps = [1e-300, 1e-8, 0.003, 0.5, 0.7071, 1, 1.41, 2, 3.7, 1e5, 6.5e7, 1e300];
+  out["det.log"] = ps.map(x => M.log(x));
+  out["det.pow"] = ps.map(p => M.pow(p, 0.4)).concat(ps.map(p => M.pow(p, -1.7)));
+  out["det.powInt"] = [M.powInt(1.5, 7), M.powInt(-2.2, 3), M.powInt(3, -4), M.powInt(0.9, 0)];
+  const as = [-1000, -31.4, -7, -3.2, -1.57, -0.4, 0, 0.1, 0.785, 1.6, 3.14159, 4.8, 9.99, 250, 1e4];
+  out["det.sin"] = as.map(x => M.sin(x));
+  out["det.cos"] = as.map(x => M.cos(x));
+  out["det.atan"] = as.map(x => M.atan(x));
+  out["det.atan2"] = as.map((a, i) => M.atan2(a, as[(i * 7) % as.length])).concat([M.atan2(1, 0), M.atan2(-1, 0), M.atan2(0, 0), M.atan2(0, -1)]);
+  out["det.sCurve"] = as.map(x => M.sCurve(x));
+  for (const seed of [0, 1, 42, 12345, 4294967295]) {
+    const r = R(seed), v = [];
+    for (let i = 0; i < 8; i++) v.push(r.next());
+    for (let i = 0; i < 4; i++) v.push(r.range(-3, 5));
+    for (let i = 0; i < 6; i++) v.push(r.int(2, 9));
+    v.push(r.chance(0.3) ? 1 : 0, r.chance(0.7) ? 1 : 0);
+    v.push(r.pick([10, 20, 30, 40, 50]));
+    v.push(r.weighted([{ item: 1, weight: 0.2 }, { item: 2, weight: 1.5 }, { item: 3, weight: 0.3 }]));
+    v.push(...r.shuffle([1, 2, 3, 4, 5, 6, 7]));
+    const f = r.fork("washboard");
+    v.push(f.state, f.next(), f.fork("drift").next(), r.state);
+    out["rng." + seed] = v;
+  }
+  out["rng.hash"] = ["", "rough-shared", "rough-left", "rough-right", "washboard", "drift", "depth", "whoops", "rocks", "jumps", "heaves", "night-ruts"].map(SIM.raidHash);
+  const temps = [243.15, 263.15, 273.15, 293.15, 313.15, 353.15, 393.15, 423.15, 443.15, 473.15];
+  for (const k of ["light4x4", "heavy", "sxs"]) {
+    const d = SIM.RAID_MULES[k].front.damper;
+    out["damp." + k + ".mult"] = temps.map(t => SIM.raidDampMult(t, d));
+    out["damp." + k + ".multSpool"] = temps.map(t => SIM.raidDampMult(t, Object.assign({}, d, { oilSense: 0.5 })));
+    out["damp." + k + ".force"] = [-3, -0.5, -0.1, 0, 0.05, 0.2, 1.5, 4].map(v => SIM.raidDamperForce(v, d));
+    out["damp." + k + ".cool"] = [0, 5, 20].map(v => SIM.raidCooling(d, v));
+  }
+  const d0 = SIM.RAID_MULES.light4x4.front.damper;
+  const spool = Object.assign({}, d0, { position: { mid: 0.9, zone: 0.35, end: 3.5 } });
+  const ext = Object.assign({}, d0, { zones: { mid: 0.85, steps: [{ from: 0.45, scale: 1.2 }, { from: 0.66, scale: 1.55 }, { from: 0.85, scale: 2.1 }], port: 0.06 } });
+  const cs = [-0.2, -0.12, -0.08, -0.03, 0, 0.04, 0.08, 0.11, 0.14, 0.17, 0.2];
+  out["pos.spool"] = [].concat(...cs.map(c => [SIM.raidPosScale(c, 1, spool, 0.17, 0.13), SIM.raidPosScale(c, -1, spool, 0.17, 0.13)]));
+  out["pos.bypass"] = [].concat(...cs.map(c => [SIM.raidPosScale(c, 1, ext, 0.17, 0.13), SIM.raidPosScale(c, -1, ext, 0.17, 0.13)]));
+  out["pos.bypassScale"] = [0, 0.3, 0.44, 0.47, 0.5, 0.6, 0.67, 0.7, 0.86, 0.95, 1.2].map(o => SIM.raidBypass(o, ext.zones));
+
+  for (const c of G.cases) {
+    if (ONLY && !c.name.includes(ONLY)) continue;
+    const setup = merge(SIM.RAID_MULES[c.cls], c.patch || {});
+    const prof = SIM.raidProfile(c.ground, c.length, R(c.seed), c.mod);
+    if (c.table) SIM.raidStampTable(prof, c.table);
+    const n = prof.left.length;
+    let sl = 0, sr = 0, qq = 0;
+    for (let i = 0; i < n; i++) { sl += prof.left[i]; sr += prof.right[i]; qq += prof.left[i] * prof.left[i] + prof.right[i] * prof.right[i]; }
+    const at = [0, 0.1, 0.33, 0.5, 0.77, 0.999].map(f => Math.floor(f * (n - 1)));
+    out[c.name + "/profile"] = [n, prof.length, prof.grip != null ? prof.grip : 1, sl, sr, qq, ...at.map(i => prof.left[i]), ...at.map(i => prof.right[i]),
+      SIM.raidHeightAt(prof.left, prof.step, 123.4567), SIM.raidRoadUnder(prof, 1, 77.7, 0.3), SIM.raidRoadUnder(prof, 2, 210.01, 0.25)];
+    const p = SIM.raidRideParams(setup);
+    out[c.name + "/params"] = [...p.staticCompression, ...p.staticTire, ...p.bumpTravel, ...p.droopTravel, ...p.barRest, ...p.bumpStopStart, ...p.bumpStopRise, ...p.cornerY];
+    const s = SIM.raidRest(c.air, c.oil != null ? c.oil : c.air);
+    const r = SIM.raidDrive(s, p, prof, { speed: c.speed, traceEvery: G.traceEvery });
+    const st = r.stats;
+    out[c.name + "/stats"] = [st.steps, st.time, st.distance, st.airTime, ...st.damperEnergy, ...st.peakTemp, ...st.minDamping, ...st.bottomOuts, ...st.peakCompression, ...st.peakDroop, ...st.peakLoad];
+    out[c.name + "/trace"] = [].concat(...r.trace.map(t => [t.t, t.x, ...t.oilTemp, ...t.compression]));
+    out[c.name + "/end"] = [s.t, s.x, s.z, s.vz, s.pitch, s.vPitch, s.roll, s.vRoll, ...s.wheelZ, ...s.wheelV, ...s.roadPrev, ...s.oilTemp, ...s.bottomed.map(b => (b ? 1 : 0)), SIM.raidEnergy(s, p, prof)];
+  }
+  return out;
+}
+
+/* JSON keeps Infinity as null; read both sides the same way */
+const num = v => (v === null ? Infinity : v);
+const t0 = Date.now(), got = run();
+let checked = 0, groups = 0, worst = 0, worstAt = "";
+const bad = [];
+for (const k of Object.keys(G.out)) {
+  if (ONLY && !k.includes(ONLY)) continue;
+  const want = G.out[k], have = got[k];
+  if (!have) { bad.push(k + ": PEW made no numbers for this"); continue; }
+  if (have.length !== want.length) { bad.push(k + ": " + have.length + " numbers, Bump Stop has " + want.length); continue; }
+  groups++;
+  for (let i = 0; i < want.length; i++) {
+    const a = num(want[i]), b = num(have[i]); checked++;
+    if (a === b || (isNaN(a) && isNaN(b))) continue;
+    const d = Math.abs(a - b), rel = d / Math.max(Math.abs(a), Math.abs(b));
+    if (d <= ABS) continue;
+    if (rel > worst) { worst = rel; worstAt = k + " #" + i; }
+    if (rel > TOL) bad.push(k + " #" + i + ": Bump Stop " + a + ", PEW " + b + " (" + (rel * 100).toPrecision(3) + "% out)");
+  }
+}
+const secs = ((Date.now() - t0) / 1000).toFixed(1);
+if (bad.length) {
+  console.log(bad.slice(0, 40).join("\n") + (bad.length > 40 ? "\n… and " + (bad.length - 40) + " more" : ""));
+  console.log("\nFAIL: " + bad.length + " of " + checked + " numbers are more than 0.01% off Bump Stop (" + G.from + ")");
+  process.exit(1);
+}
+console.log("all " + checked + " raid numbers in " + groups + " groups match Bump Stop (" + G.from + ")" + (worst ? ", worst " + (worst * 100).toPrecision(2) + "% at " + worstAt : ", exactly") + " (" + secs + " s)");

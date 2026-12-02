@@ -2318,5 +2318,629 @@
     return { ratio: G, vc: vc, rpmC: rpmC, rpmE: rpmE, tqC: at(rpmC), tqE: at(rpmE), topKmh: top * 3.6, topMs: top, redline: red, vTop: CV.vTop * TR.vTopK };
   }
 
-;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  const RAID_PI = 3.141592653589793;
+  const RAID_DET = (function () {
+    const LN2_HI = 6.93147180369123816490e-01, LN2_LO = 1.90821492927058770002e-10, INV_LN2 = 1.44269504088896338700e+00;
+    const SQRT2 = 1.4142135623730951, SQRT1_2 = 0.7071067811865476;
+    const HALF_PI_HI = 1.5707963267341256e+00;
+    const HALF_PI_LO = 6.0771005065061922e-11;
+    const INV_HALF_PI = 6.36619772367581382433e-01;
+
+    const POW2 = new Float64Array(2046);
+    POW2[1022] = 1;
+    for (let k = 1; k <= 1023; k++) POW2[1022 + k] = POW2[1021 + k] * 2;
+    for (let k = 1; k <= 1022; k++) POW2[1022 - k] = POW2[1023 - k] * 0.5;
+    const E1 = 1, E2 = 1 / 2, E3 = 1 / 6, E4 = 1 / 24, E5 = 1 / 120, E6 = 1 / 720, E7 = 1 / 5040;
+    const E8 = 1 / 40320, E9 = 1 / 362880, E10 = 1 / 3628800, E11 = 1 / 39916800, E12 = 1 / 479001600;
+    function exp(x) {
+      if (x > 709) return Infinity;
+      if (x < -708) return 0;
+      const k = Math.round(x * INV_LN2);
+      const r = x - k * LN2_HI - k * LN2_LO;
+      const p = 1 + r * (E1 + r * (E2 + r * (E3 + r * (E4 + r * (E5 + r * (E6 + r * (E7 + r * (E8 + r * (E9 + r * (E10 + r * (E11 + r * E12)))))))))));
+      return p * POW2[k + 1022];
+    }
+    const L3 = 1 / 3, L5 = 1 / 5, L7 = 1 / 7, L9 = 1 / 9, L11 = 1 / 11, L13 = 1 / 13, L15 = 1 / 15, L17 = 1 / 17, L19 = 1 / 19;
+    function log(x) {
+      if (!(x > 0)) return x === 0 ? -Infinity : NaN;
+      if (x === Infinity) return Infinity;
+      let e = 0, m = x;
+      while (m >= 65536) { m *= 1 / 65536; e += 16; }
+      while (m < 1 / 65536) { m *= 65536; e -= 16; }
+      while (m >= SQRT2) { m *= 0.5; e += 1; }
+      while (m < SQRT1_2) { m *= 2; e -= 1; }
+      const s = (m - 1) / (m + 1);
+      const s2 = s * s;
+      const p = 2 * s * (1 + s2 * (L3 + s2 * (L5 + s2 * (L7 + s2 * (L9 + s2 * (L11 + s2 * (L13 + s2 * (L15 + s2 * (L17 + s2 * L19)))))))));
+      return e * LN2_HI + (p + e * LN2_LO);
+    }
+
+    function pow(a, b) {
+      if (a === 0) return b > 0 ? 0 : Infinity;
+      return exp(b * log(a));
+    }
+
+    function powInt(a, n) {
+      let r = 1;
+      const k = n < 0 ? -n : n;
+      for (let i = 0; i < k; i++) r *= a;
+      return n < 0 ? 1 / r : r;
+    }
+    const S3 = -1 / 6, S5 = 1 / 120, S7 = -1 / 5040, S9 = 1 / 362880, S11 = -1 / 39916800, S13 = 1 / 6227020800, S15 = -1 / 1307674368000;
+    const C2 = -1 / 2, C4 = 1 / 24, C6 = -1 / 720, C8 = 1 / 40320, C10 = -1 / 3628800, C12 = 1 / 479001600, C14 = -1 / 87178291200, C16 = 1 / 20922789888000;
+    function sinPoly(r) {
+      const r2 = r * r;
+      return r + r * r2 * (S3 + r2 * (S5 + r2 * (S7 + r2 * (S9 + r2 * (S11 + r2 * (S13 + r2 * S15))))));
+    }
+    function cosPoly(r) {
+      const r2 = r * r;
+      return 1 + r2 * (C2 + r2 * (C4 + r2 * (C6 + r2 * (C8 + r2 * (C10 + r2 * (C12 + r2 * (C14 + r2 * C16)))))));
+    }
+    function sin(x) {
+      const q = Math.round(x * INV_HALF_PI);
+      const r = x - q * HALF_PI_HI - q * HALF_PI_LO;
+      const k = ((q % 4) + 4) % 4;
+      return k === 0 ? sinPoly(r) : k === 1 ? cosPoly(r) : k === 2 ? -sinPoly(r) : -cosPoly(r);
+    }
+    function cos(x) {
+      const q = Math.round(x * INV_HALF_PI);
+      const r = x - q * HALF_PI_HI - q * HALF_PI_LO;
+      const k = ((q % 4) + 4) % 4;
+      return k === 0 ? cosPoly(r) : k === 1 ? -sinPoly(r) : k === 2 ? -cosPoly(r) : sinPoly(r);
+    }
+    const SQRT3 = 1.7320508075688772, TAN_PI_12 = 0.2679491924311227, PI_6 = 0.5235987755982988, PI_2 = 1.5707963267948966;
+    const A3 = -1 / 3, A5 = 1 / 5, A7 = -1 / 7, A9 = 1 / 9, A11 = -1 / 11, A13 = 1 / 13, A15 = -1 / 15;
+    const A17 = 1 / 17, A19 = -1 / 19, A21 = 1 / 21, A23 = -1 / 23, A25 = 1 / 25;
+    function atan(x) {
+      let sign = 1;
+      if (x < 0) { x = -x; sign = -1; }
+      let base = 0, inverted = false;
+      if (x > 1) { x = 1 / x; inverted = true; }
+      if (x > TAN_PI_12) { x = (x * SQRT3 - 1) / (x + SQRT3); base = PI_6; }
+      const x2 = x * x;
+      let a = x + x * x2 * (A3 + x2 * (A5 + x2 * (A7 + x2 * (A9 + x2 * (A11 + x2 * (A13 + x2 * (A15 + x2 * (A17 + x2 * (A19 + x2 * (A21 + x2 * (A23 + x2 * A25)))))))))));
+      a += base;
+      if (inverted) a = PI_2 - a;
+      return sign * a;
+    }
+    function atan2(y, x) {
+      if (x > 0) return atan(y / x);
+      if (x < 0) return y >= 0 ? atan(y / x) + RAID_PI : atan(y / x) - RAID_PI;
+      return y > 0 ? PI_2 : y < 0 ? -PI_2 : 0;
+    }
+
+    function sCurve(x) { return 0.5 + (0.5 * x) / (1 + (x < 0 ? -x : x)); }
+    return { exp: exp, log: log, pow: pow, powInt: powInt, sin: sin, cos: cos, atan: atan, atan2: atan2, sCurve: sCurve };
+  })();
+  
+  function raidMaths() { return RAID_DET; }
+  const raidExp = RAID_DET.exp, raidLog = RAID_DET.log, raidPow = RAID_DET.pow, raidPowInt = RAID_DET.powInt, raidSin = RAID_DET.sin, raidCos = RAID_DET.cos, raidAtan = RAID_DET.atan, raidAtan2 = RAID_DET.atan2, raidSCurve = RAID_DET.sCurve;
+
+
+
+
+
+
+  function raidRng(seed) {
+    let s = seed >>> 0;
+    const r = {
+      get state() { return s; },
+      nextU32() {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return (t ^ (t >>> 14)) >>> 0;
+      },
+      next() { return r.nextU32() / 4294967296; },
+      range(min, max) { return min + (max - min) * r.next(); },
+      int(min, max) {
+        if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) throw new RangeError("raidRng.int: bad range [" + min + ", " + max + "]");
+        return min + Math.floor(r.next() * (max - min + 1));
+      },
+      chance(p) { return r.next() < p; },
+      pick(items) {
+        if (items.length === 0) throw new RangeError("raidRng.pick: empty array");
+        return items[r.int(0, items.length - 1)];
+      },
+      weighted(items) {
+        let total = 0;
+        for (const it of items) { if (it.weight < 0) throw new RangeError("raidRng.weighted: negative weight"); total += it.weight; }
+        if (total <= 0) throw new RangeError("raidRng.weighted: weights sum to 0");
+        let roll = r.next() * total;
+        for (const it of items) { roll -= it.weight; if (roll < 0) return it.item; }
+        return items[items.length - 1].item;
+      },
+      shuffle(items) {
+        const out = items.slice();
+        for (let i = out.length - 1; i > 0; i--) { const j = r.int(0, i), tmp = out[i]; out[i] = out[j]; out[j] = tmp; }
+        return out;
+      },
+      fork(label) { return raidRng(raidHash(label) ^ s); }
+    };
+    return r;
+  }
+  
+  function raidHash(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+
+
+
+
+  const RAID_TWO_PI = 2 * RAID_PI;
+  
+  function raidHeightAt(track, step, x) {
+    const last = track.length - 1, f = x / step;
+    if (f <= 0) return track[0];
+    if (f >= last) return track[last];
+    const i = Math.floor(f), a = track[i];
+    return a + (track[i + 1] - a) * (f - i);
+  }
+  function raidPick(rng, r) { return rng.range(r[0], r[1]); }
+  
+  function raidRough(rng, n, step, rms, length) {
+    const out = new Float64Array(n);
+    if (rms <= 0) return out;
+
+    for (let i = 0; i < n; i++) out[i] = 2 * rng.next() - 1;
+    const a = raidExp(-step / length);
+    let y = 0;
+    for (let i = 0; i < n; i++) { y = a * y + (1 - a) * out[i]; out[i] = y; }
+    y = 0;
+    for (let i = n - 1; i >= 0; i--) { y = a * y + (1 - a) * out[i]; out[i] = y; }
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += out[i] * out[i];
+    const now = Math.sqrt(sum / n), scale = now > 0 ? rms / now : 0;
+    for (let i = 0; i < n; i++) out[i] = out[i] * scale;
+    return out;
+  }
+  
+  function raidHump(u) { return 0.5 - 0.5 * raidCos(RAID_TWO_PI * u); }
+  function raidRise(u) { return 0.5 - 0.5 * raidCos(RAID_PI * u); }
+  
+  function raidStamp(track, step, x0, len, h) {
+    const i0 = Math.max(0, Math.ceil(x0 / step)), i1 = Math.min(track.length - 1, Math.floor((x0 + len) / step));
+    for (let i = i0; i <= i1; i++) { const u = (i * step - x0) / len; track[i] = track[i] + h(u); }
+  }
+
+
+
+
+
+  function raidProfile(ground, length, rng, mod) {
+    const recipe = RAID_GROUND[ground], step = RAID_SIM.profileStep;
+    const n = Math.max(2, Math.floor(length / step) + 1);
+    const left = new Float64Array(n), right = new Float64Array(n);
+    const feat = mod && mod.features != null ? mod.features : 1;
+    const rms = recipe.roughness * (mod && mod.roughness != null ? mod.roughness : 1);
+    const ripple = recipe.roughnessLength * (mod && mod.roughnessLength != null ? mod.roughnessLength : 1);
+
+
+    const shared = raidRough(rng.fork("rough-shared"), n, step, rms, ripple);
+    const ownL = raidRough(rng.fork("rough-left"), n, step, rms, ripple);
+    const ownR = raidRough(rng.fork("rough-right"), n, step, rms, ripple);
+    const k = recipe.trackLink, kOwn = Math.sqrt(1 - k * k);
+    for (let i = 0; i < n; i++) { left[i] = k * shared[i] + kOwn * ownL[i]; right[i] = k * shared[i] + kOwn * ownR[i]; }
+
+    if (recipe.washboard) {
+      const w = recipe.washboard, r = rng.fork("washboard");
+      const baseLength = raidPick(r, w.wavelength), baseAmp = raidPick(r, w.amplitude) * feat;
+
+      const drift = raidRough(r.fork("drift"), n, step, 1, w.wanderLength);
+      const depth = raidRough(r.fork("depth"), n, step, 1, w.depthLength);
+      let phase = r.range(0, RAID_TWO_PI);
+      for (let i = 0; i < n; i++) {
+        const lambda = baseLength * (1 + w.wander * drift[i]);
+        phase += (RAID_TWO_PI * step) / lambda;
+        const amp = baseAmp * (1 + w.depthWobble * depth[i]);
+        const h = amp * raidSin(phase);
+        left[i] = left[i] + h; right[i] = right[i] + h;
+      }
+    }
+
+    if (recipe.whoops) {
+      const w = recipe.whoops, r = rng.fork("whoops");
+
+      let x = r.range(0, (w.gap[0] + w.gap[1]) / 2);
+      while (x < length) {
+        const count = Math.round(raidPick(r, w.perSet));
+        for (let j = 0; j < count && x < length; j++) {
+          const len = raidPick(r, w.length), h = raidPick(r, w.height) * feat;
+          raidStamp(left, step, x, len, u => h * raidHump(u));
+          raidStamp(right, step, x + r.range(-w.stagger, w.stagger), len, u => h * raidHump(u));
+          x += len;
+        }
+        x += raidPick(r, w.gap);
+      }
+    }
+
+    if (recipe.rocks) {
+      const w = recipe.rocks, r = rng.fork("rocks");
+      const count = Math.round((w.per100m * length) / 100);
+      for (let j = 0; j < count; j++) {
+        const x = r.range(0, length), len = raidPick(r, w.length), h = raidPick(r, w.height) * feat;
+
+        const shape = u => { const s = raidSin(RAID_PI * u); return h * s * s; };
+        if (r.chance(w.bothTracks)) { raidStamp(left, step, x, len, shape); raidStamp(right, step, x, len, shape); }
+        else raidStamp(r.chance(0.5) ? left : right, step, x, len, shape);
+      }
+    }
+
+    if (recipe.jumps) {
+      const w = recipe.jumps, r = rng.fork("jumps");
+
+      let x = r.range(0, (w.spacing[0] + w.spacing[1]) / 2);
+      while (x < length) {
+        const up = raidPick(r, w.runUp), h = raidPick(r, w.height) * feat, top = raidPick(r, w.top), drop = raidPick(r, w.drop);
+        const total = up + top + drop;
+        const shape = u => {
+          const d = u * total;
+          if (d < up) return h * raidRise(d / up);
+          if (d < up + top) return h;
+          return h * (1 - raidRise((d - up - top) / drop));
+        };
+        raidStamp(left, step, x, total, shape);
+        raidStamp(right, step, x, total, shape);
+        x += total + raidPick(r, w.spacing);
+      }
+    }
+
+    if (recipe.heaves) {
+      const w = recipe.heaves, r = rng.fork("heaves");
+      const count = Math.round((w.per100m * length) / 100);
+      for (let j = 0; j < count; j++) {
+        const x = r.range(0, length), len = raidPick(r, w.length), h = raidPick(r, w.height) * feat, crack = raidPick(r, w.crack) * feat;
+        const up = r.chance(w.stepUp), at = w.crackAt;
+
+
+        const shape = up
+          ? u => h * raidHump(u) + (u >= at ? crack * (1 - raidRise((u - at) / (1 - at))) : 0)
+          : u => h * raidHump(u) + (u < at ? crack * raidRise(u / at) : 0);
+        if (r.chance(w.oneTrack)) raidStamp(r.chance(0.5) ? left : right, step, x, len, shape);
+        else { raidStamp(left, step, x, len, shape); raidStamp(right, step, x, len, shape); }
+      }
+    }
+
+
+
+    if (mod && mod.ruts && mod.ruts > 0) {
+      const r = rng.fork("night-ruts");
+      const expected = (mod.ruts * length) / 1000;
+
+      const count = Math.floor(expected) + (r.chance(expected - Math.floor(expected)) ? 1 : 0);
+      for (let j = 0; j < count; j++) {
+        const x = r.range(0, length), len = raidPick(r, RAID_RUT.length), d = raidPick(r, RAID_RUT.depth);
+
+        const shape = u => -d * Math.min(1, RAID_RUT.edge * raidSin(RAID_PI * u));
+        if (r.chance(RAID_RUT.bothTracks)) { raidStamp(left, step, x, len, shape); raidStamp(right, step, x, len, shape); }
+        else raidStamp(r.chance(0.5) ? left : right, step, x, len, shape);
+      }
+    }
+
+
+    const taper = Math.min(RAID_SIM.profileTaper, length / 4);
+    for (let i = 0; i < n; i++) {
+      const x = i * step, edge = x < taper ? x / taper : x > length - taper ? (length - x) / taper : 1;
+      if (edge < 1) { const e = raidRise(edge < 0 ? 0 : edge); left[i] = left[i] * e; right[i] = right[i] * e; }
+    }
+
+    const out = { ground: ground, step: step, length: (n - 1) * step, left: left, right: right };
+    if (mod && mod.grip !== 1) out.grip = mod.grip;
+    return out;
+  }
+
+
+  function raidStampTable(profile, j) {
+    const m = raidTableMarks(j), lip = m.lip, topEnd = m.topEnd, landEnd = m.landEnd;
+    const curveTop = (j.slope * j.entry) / 2;
+    const heightAtX = x => {
+      const d = x - j.at;
+      if (d <= 0 || x >= landEnd) return 0;
+      if (d < j.entry) return (j.slope * d * d) / (2 * j.entry);
+      if (x < lip) return curveTop + j.slope * (d - j.entry);
+      if (x < topEnd) return j.height;
+      return j.height * (1 - (x - topEnd) / j.landing);
+    };
+    const n = profile.left.length;
+    for (let i = 0; i < n; i++) {
+      const h = heightAtX(i * profile.step);
+      if (h === 0) continue;
+      profile.left[i] = profile.left[i] + h;
+      profile.right[i] = profile.right[i] + h;
+    }
+  }
+
+  
+  const RAID_CORNERS = 4, RAID_DT = 1 / RAID_SIM.stepsPerSecond, RAID_G = RAID_SIM.gravity;
+
+
+
+
+
+
+  function raidRideParams(setup) {
+    const a = setup.cgToFront, b = setup.cgToRear, w = setup.track / 2, y = setup.cgLeft != null ? setup.cgLeft : 0;
+    const axle = [setup.front, setup.front, setup.rear, setup.rear];
+
+    const axleCorner = [0, 1, 2, 3].map(i => (setup.sprungMass * RAID_G * (i < 2 ? b : a)) / (a + b) / 2);
+
+    const lean = axleCorner.map((f, i) => (i % 2 === 0 ? 1 : -1) * ((f * y) / w));
+    const cornerLoad = axleCorner.map((f, i) => f + lean[i]);
+
+    const twist = axle.map((ax, i) => (2 * lean[i]) / (ax.springRate + 2 * ax.antiRollRate));
+
+    const lift = (base, i, sign) => { const d = twist[i]; return d === 0 ? base : Math.max(RAID_LEAN.minTravel, base + (sign * d) / 2); };
+    const bumpTravel = axle.map((ax, i) => lift(ax.bumpTravel, i, -1));
+    const droopTravel = axle.map((ax, i) => lift(ax.droopTravel, i, 1));
+    return {
+      setup: setup,
+      sprungMass: setup.sprungMass,
+      pitchInertia: setup.pitchInertia,
+      rollInertia: setup.rollInertia,
+      cornerX: [a, a, -b, -b],
+      cornerY: [w - y, -w - y, w - y, -w - y],
+      axle: axle,
+      damper: axle.map(ax => ax.damper),
+      staticCompression: axle.map((ax, i) => (cornerLoad[i] - ax.antiRollRate * twist[i]) / ax.springRate),
+      staticTire: axle.map((ax, i) => (cornerLoad[i] + ax.unsprungMass * RAID_G) / ax.tireRate),
+      bumpTravel: bumpTravel,
+      droopTravel: droopTravel,
+      barRest: twist,
+      bumpStopStart: axle.map((ax, i) => bumpTravel[i] - ax.bumpStopLength),
+      bumpStopRise: axle.map(ax => (ax.bumpStopRate * (ax.bumpStopProgression - 1)) / (2 * ax.bumpStopLength))
+    };
+  }
+
+
+
+
+
+  function raidRest(airTemp, oilTemp) {
+    const o = oilTemp == null ? airTemp : oilTemp;
+    return { t: 0, x: 0, z: 0, vz: 0, pitch: 0, vPitch: 0, roll: 0, vRoll: 0, wheelZ: [0, 0, 0, 0], wheelV: [0, 0, 0, 0], roadPrev: [0, 0, 0, 0], oilTemp: [o, o, o, o], bottomed: [false, false, false, false], airTemp: airTemp };
+  }
+  function raidCloneState(s) {
+    return Object.assign({}, s, { wheelZ: s.wheelZ.slice(), wheelV: s.wheelV.slice(), roadPrev: s.roadPrev.slice(), oilTemp: s.oilTemp.slice(), bottomed: s.bottomed.slice() });
+  }
+
+
+
+
+  function raidEmptyStats() {
+    return { steps: 0, time: 0, distance: 0, damperEnergy: [0, 0, 0, 0], peakTemp: [0, 0, 0, 0], minDamping: [Infinity, Infinity, Infinity, Infinity], bottomOuts: [0, 0, 0, 0], peakCompression: [0, 0, 0, 0], peakDroop: [0, 0, 0, 0], peakLoad: [0, 0, 0, 0], airTime: 0 };
+  }
+
+
+
+  function raidEmptyForces() {
+    return { strut: [0, 0, 0, 0], hardStop: [0, 0, 0, 0], tire: [0, 0, 0, 0], tireSquash: [0, 0, 0, 0], compression: [0, 0, 0, 0] };
+  }
+  function raidAxleOf(setup, corner) { return corner < 2 ? setup.front : setup.rear; }
+  
+  function raidDampMult(oilTemp, damper) {
+    const O = RAID_DAMPER_OIL;
+
+    const sense = damper.oilSense != null ? damper.oilSense : 1;
+    let m = raidExp(-O.viscositySlope * sense * (oilTemp - O.referenceTemp));
+
+    if (oilTemp < O.coldFrom) m *= raidExp(O.coldSlope * sense * (O.coldFrom - oilTemp));
+    const foam = (oilTemp - damper.aerationTemp) / O.aerationSpan;
+    if (foam > 0) m *= 1 - (1 - O.aerationFloor) * (foam > 1 ? 1 : foam);
+    if (m > O.maxMultiplier) m = O.maxMultiplier;
+    if (m < O.minMultiplier) m = O.minMultiplier;
+    return m;
+  }
+  
+  function raidDamperForce(speed, d) {
+    if (speed >= 0) return speed <= d.knee ? d.compLow * speed : d.compLow * d.knee + d.compHigh * (speed - d.knee);
+    const s = -speed;
+    return -(s <= d.knee ? d.rebLow * s : d.rebLow * d.knee + d.rebHigh * (s - d.knee));
+  }
+
+
+
+
+  function raidPosScale(c, v, d, bumpTravel, droopTravel) {
+    const pd = d.position, z = d.zones;
+    if (!pd && !z) return 1;
+
+    let out = 0;
+    if (v > 0) out = bumpTravel > 0 ? c / bumpTravel : 0;
+    else if (v < 0) out = droopTravel > 0 ? -c / droopTravel : 0;
+    if (z) return raidBypass(out, z);
+    if (pd.zone <= 0) return pd.mid;
+    let into = (out - (1 - pd.zone)) / pd.zone;
+    if (into <= 0) return pd.mid;
+    if (into > 1) into = 1;
+    return pd.mid + (pd.end - pd.mid) * into * into;
+  }
+
+
+  function raidBypass(out, z) {
+    let k = z.mid;
+    for (const step of z.steps) {
+      let t = z.port > 0 ? (out - step.from) / z.port : out >= step.from ? 1 : 0;
+      if (t <= 0) break;
+      if (t > 1) t = 1;
+      k += (step.scale - k) * t * t * (3 - 2 * t);
+      if (t < 1) break;
+    }
+    return k;
+  }
+  
+  function raidCooling(d, speed) { return d.coolStill + d.coolPerSpeed * speed; }
+
+
+  function raidRoadUnder(profile, corner, x, footprint) {
+    const track = corner % 2 === 0 ? profile.left : profile.right, half = footprint / 2;
+    return (raidHeightAt(track, profile.step, x - half) + raidHeightAt(track, profile.step, x) + raidHeightAt(track, profile.step, x + half)) / 3;
+  }
+  
+  function raidEnter(s, p, profile) {
+    s.x = p.setup.cgToRear;
+    for (let i = 0; i < RAID_CORNERS; i++) s.roadPrev[i] = raidRoadUnder(profile, i, s.x + p.cornerX[i], p.axle[i].footprint);
+  }
+
+  const raidComp = [0, 0, 0, 0], raidCompSpeed = [0, 0, 0, 0];
+
+
+  function raidStep(s, p, profile, speed, stats, forces) {
+    const comp = raidComp, compSpeed = raidCompSpeed, DT = RAID_DT, G = RAID_G;
+
+    for (let i = 0; i < RAID_CORNERS; i++) {
+      const cx = p.cornerX[i], cy = p.cornerY[i];
+      const bodyZ = s.z + cx * s.pitch + cy * s.roll, bodyV = s.vz + cx * s.vPitch + cy * s.vRoll;
+      comp[i] = s.wheelZ[i] - bodyZ;
+      compSpeed[i] = s.wheelV[i] - bodyV;
+    }
+    let bodyForce = 0, pitchMoment = 0, rollMoment = 0, wheelsDown = 0;
+    for (let i = 0; i < RAID_CORNERS; i++) {
+      const ax = p.axle[i], dm = p.damper[i], c = comp[i], v = compSpeed[i], bump = p.bumpTravel[i], droop = p.droopTravel[i];
+
+      const springLen = p.staticCompression[i] + c;
+      let load = springLen > 0 ? ax.springRate * springLen : 0;
+
+      if (c < -droop) load -= ax.limitStrapRate * (-droop - c);
+
+      const e = c - p.bumpStopStart[i];
+      if (e > 0) {
+        load += ax.bumpStopRate * e + p.bumpStopRise[i] * e * e;
+
+        const bsd = ax.bumpStopDamping || 0;
+        if (bsd > 0 && v > 0) load += bsd * v * (e < RAID_BUMP_STOP.engage ? e / RAID_BUMP_STOP.engage : 1);
+      }
+
+      const hard = c - bump, hardForce = hard > 0 ? ax.hardStopRate * hard : 0;
+      if (hard > 0) {
+        load += hardForce;
+        if (!s.bottomed[i]) { s.bottomed[i] = true; if (stats) stats.bottomOuts[i] = stats.bottomOuts[i] + 1; }
+      } else if (s.bottomed[i] && e < 0) {
+
+
+        s.bottomed[i] = false;
+      }
+
+
+      const other = i % 2 === 0 ? i + 1 : i - 1;
+      const bar = ax.antiRollRate * (c - comp[other] + p.barRest[i]);
+
+
+      const temp = s.oilTemp[i], mult = raidDampMult(temp, dm);
+      const damp = raidDamperForce(v, dm) * mult * (dm.position || dm.zones ? raidPosScale(c, v, dm, bump, droop) : 1);
+      const power = damp * v;
+      const strut = load + bar + damp;
+
+      const road = raidRoadUnder(profile, i, s.x + p.cornerX[i], ax.footprint);
+      const roadV = (road - s.roadPrev[i]) / DT;
+      s.roadPrev[i] = road;
+      const squash = p.staticTire[i] + road - s.wheelZ[i];
+      let tire = 0;
+      if (squash > 0) {
+        tire = ax.tireRate * squash + ax.tireDamping * (roadV - s.wheelV[i]);
+        if (tire < 0) tire = 0;
+        wheelsDown++;
+      }
+
+      const wheelAcc = (tire - strut) / ax.unsprungMass - G;
+      s.wheelV[i] = s.wheelV[i] + wheelAcc * DT;
+      bodyForce += strut;
+      pitchMoment += strut * p.cornerX[i];
+      rollMoment += strut * p.cornerY[i];
+
+      const cool = raidCooling(dm, speed) * (temp - s.airTemp);
+      s.oilTemp[i] = temp + ((power - cool) * DT) / dm.heatCapacity;
+      if (forces) {
+        forces.strut[i] = strut; forces.hardStop[i] = hardForce; forces.tire[i] = tire;
+        forces.tireSquash[i] = squash > 0 ? squash : 0; forces.compression[i] = c;
+      }
+      if (stats) {
+        stats.damperEnergy[i] = stats.damperEnergy[i] + power * DT;
+        if (temp > stats.peakTemp[i]) stats.peakTemp[i] = temp;
+        if (mult < stats.minDamping[i]) stats.minDamping[i] = mult;
+        if (c > stats.peakCompression[i]) stats.peakCompression[i] = c;
+        if (-c > stats.peakDroop[i]) stats.peakDroop[i] = -c;
+        if (load > stats.peakLoad[i]) stats.peakLoad[i] = load;
+      }
+    }
+
+    s.vz += (bodyForce / p.sprungMass - G) * DT;
+    s.vPitch += (pitchMoment / p.pitchInertia) * DT;
+    s.vRoll += (rollMoment / p.rollInertia) * DT;
+    s.z += s.vz * DT;
+    s.pitch += s.vPitch * DT;
+    s.roll += s.vRoll * DT;
+    for (let i = 0; i < RAID_CORNERS; i++) s.wheelZ[i] = s.wheelZ[i] + s.wheelV[i] * DT;
+    s.x += speed * DT;
+    s.t += DT;
+    if (stats) {
+      stats.steps++;
+      stats.time += DT;
+      stats.distance += speed * DT;
+      if (wheelsDown === 0) stats.airTime += DT;
+    }
+  }
+
+
+  function raidDrive(s, p, profile, opts) {
+    raidEnter(s, p, profile);
+    const stats = raidEmptyStats(), trace = [];
+    const usable = profile.length - p.setup.cgToFront - p.setup.cgToRear;
+    const steps = opts.speed > 0 ? Math.max(0, Math.floor(usable / (opts.speed * RAID_DT))) : 0;
+    const every = opts.traceEvery || 0;
+    for (let n = 0; n < steps; n++) {
+      raidStep(s, p, profile, opts.speed, stats);
+      if (every > 0 && n % every === 0) trace.push({ t: s.t, x: s.x, oilTemp: s.oilTemp.slice(), compression: raidComp.slice() });
+    }
+    for (let i = 0; i < RAID_CORNERS; i++) if (stats.minDamping[i] === Infinity) stats.minDamping[i] = 1;
+    return { stats: stats, trace: trace };
+  }
+
+
+  function raidEnergy(s, p, profile) {
+    let e = 0.5 * p.sprungMass * s.vz * s.vz + 0.5 * p.pitchInertia * s.vPitch * s.vPitch + 0.5 * p.rollInertia * s.vRoll * s.vRoll + p.sprungMass * RAID_G * s.z;
+    const c = [];
+    for (let i = 0; i < RAID_CORNERS; i++) c[i] = s.wheelZ[i] - (s.z + p.cornerX[i] * s.pitch + p.cornerY[i] * s.roll);
+    for (let i = 0; i < RAID_CORNERS; i++) {
+      const ax = p.axle[i], ci = c[i], wv = s.wheelV[i];
+      e += 0.5 * ax.unsprungMass * wv * wv + ax.unsprungMass * RAID_G * s.wheelZ[i];
+      const len = p.staticCompression[i] + ci;
+      if (len > 0) e += 0.5 * ax.springRate * len * len;
+      const droop = p.droopTravel[i];
+      if (ci < -droop) e += 0.5 * ax.limitStrapRate * (-droop - ci) * (-droop - ci);
+      const bs = ci - p.bumpStopStart[i];
+      if (bs > 0) e += 0.5 * ax.bumpStopRate * bs * bs + (p.bumpStopRise[i] * bs * bs * bs) / 3;
+      const hard = ci - p.bumpTravel[i];
+      if (hard > 0) e += 0.5 * ax.hardStopRate * hard * hard;
+      if (i % 2 === 0) { const diff = ci - c[i + 1] + p.barRest[i]; e += 0.5 * ax.antiRollRate * diff * diff; }
+      const road = raidRoadUnder(profile, i, s.x + p.cornerX[i], ax.footprint);
+      const squash = p.staticTire[i] + road - s.wheelZ[i];
+      if (squash > 0) e += 0.5 * ax.tireRate * squash * squash;
+    }
+    return e;
+  }
+;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup,raidMaths:raidMaths,raidRng:raidRng,raidHash:raidHash,raidHeightAt:raidHeightAt,raidProfile:raidProfile,raidStampTable:raidStampTable,raidRideParams:raidRideParams,raidRest:raidRest,raidCloneState:raidCloneState,raidEmptyStats:raidEmptyStats,raidEmptyForces:raidEmptyForces,raidAxleOf:raidAxleOf,raidDampMult:raidDampMult,raidDamperForce:raidDamperForce,raidPosScale:raidPosScale,raidBypass:raidBypass,raidCooling:raidCooling,raidRoadUnder:raidRoadUnder,raidEnter:raidEnter,raidStep:raidStep,raidDrive:raidDrive,raidEnergy:raidEnergy})
 //# sourceURL=sim-late.js
