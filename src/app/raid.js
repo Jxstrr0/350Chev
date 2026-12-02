@@ -24,6 +24,17 @@ const RAID_DRV_TERMS={mechanic:[1200,0],veteran:[2000,0],charger:[2400,10],grave
 const RAID_SPARE_PRICE={tire:300,shock:500,cv:400};   // spares used on a raid are bought again afterwards (light 4x4, times RAID_MONEY)
 const RAID_GAP=4;
 const raidCash=(v,k)=>Math.round(v*(RAID_MONEY[k]||1)/10)*10;
+/* the raids', the teams' and the days' names (PEW's own; Kelbo said yes on 2 December 2026): here in the page, since the raid team
+   series (app/team-raid.js) names its stages and rivals too */
+const RAID_NAME={summerSprint:["Deadfall Sprint","Three short summer stages on logging roads, rock and an old burn. Where a new truck proves itself."],
+  summerRaid:["Jackpine Classic","Five long summer days: eskers, rock country and hot haul roads. Damage piles up."],
+  midsummerSprint:["Midsummer Dash","Three hot, quick days on eskers, fast gravel and the mine roads."],
+  nationalRaid:["Treeline Crossing","Seven days across the middle of the north. The works teams turn up for this one."],
+  autumnRaid:["Northern Lights Run","Five cold days at the end of the season, as the nights draw in: each day gets dark sooner, and the last runs all night."],
+  longOne:["The Long Portage","Two weeks across the whole north, end to end, with a rest day halfway. Win it once and they remember your name."]};
+const RAID_TEAM={brannigan:"Fireweed Racing",highbank:"Pine Marten Motorsport",privateer:"Privateer",hardpan:"Bull Moose Haulage",jackrabbit:"Whisky Jack Racing"};
+const RAID_TAG={loggingRoads:"Logging roads",rockCountry:"Rock country",oldBurn:"The old burn",eskers:"Eskers and washboard",haulRoads:"Hot haul roads",minesRoad:"The mine roads",longGravel:"Long fast gravel",
+  iceRoads:"Ice roads over the lakes",frostHeaves:"Frost-heaved forest roads",bigLake:"Across the big lake",tundra:"Wind-scoured tundra"};
 const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;   // the same ground every run, so a change shows; 20 °C
 const RAID_SLOT_N={frame:"Frame",frontSusp:"Front suspension",rearSusp:"Rear suspension",dampers:"Dampers",bumpStops:"Bump stops",antiRoll:"Anti-roll bars",axles:"Axles and CVs",wheels:"Wheels",tires:"Tyres",protection:"Protection",recovery:"Recovery kit"};
 /* each axle's settings: [key, words, unit, SI to screen, digits]. The clicks only show when the fitted dampers have that adjuster */

@@ -22,20 +22,11 @@
    worked out again from the raid's own seed. A stage being driven is not saved: a reload starts it again.
    The names (raids, teams, drivers) are PEW's own; Kelbo said yes on 2 December 2026. ---- */
 const RAID_FREE=["summerSprint","summerRaid","midsummerSprint","nationalRaid","autumnRaid","longOne"];   // the raids free play offers (winter comes with plan step 9)
-const RAID_NAME={summerSprint:["Deadfall Sprint","Three short summer stages on logging roads, rock and an old burn. Where a new truck proves itself."],
-  summerRaid:["Jackpine Classic","Five long summer days: eskers, rock country and hot haul roads. Damage piles up."],
-  midsummerSprint:["Midsummer Dash","Three hot, quick days on eskers, fast gravel and the mine roads."],
-  nationalRaid:["Treeline Crossing","Seven days across the middle of the north. The works teams turn up for this one."],
-  autumnRaid:["Northern Lights Run","Five cold days at the end of the season, as the nights draw in: each day gets dark sooner, and the last runs all night."],
-  longOne:["The Long Portage","Two weeks across the whole north, end to end, with a rest day halfway. Win it once and they remember your name."]};
-const RAID_TEAM={brannigan:"Fireweed Racing",highbank:"Pine Marten Motorsport",privateer:"Privateer",hardpan:"Bull Moose Haulage",jackrabbit:"Whisky Jack Racing"};
 /* the hired drivers: name, trade, what they're like (Bump Stop's driver pool, a name each) */
 const RAID_DRV={veteran:["Lorne Brightwater","the veteran","Smooth and steady, kind to the truck. Reads rock gardens like a book."],
   charger:["Jody Fairbanks","the charger","Quick, and hard on the kit. Flies the whoops and jumps."],
   gravelAce:["Tessa Rainville","the gravel ace","A touch quick, neither smooth nor rough. Finds time on fast gravel."],
   mechanic:["Walt Kuzyk","the mechanic","Steady and fairly smooth. Fixes things at the roadside in two-thirds the time."]};
-const RAID_TAG={loggingRoads:"Logging roads",rockCountry:"Rock country",oldBurn:"The old burn",eskers:"Eskers and washboard",haulRoads:"Hot haul roads",minesRoad:"The mine roads",longGravel:"Long fast gravel",
-  iceRoads:"Ice roads over the lakes",frostHeaves:"Frost-heaved forest roads",bigLake:"Across the big lake",tundra:"Wind-scoured tundra"};
 const RAID_GROUND_W={graded:"Graded road",washboard:"Washboard",rough:"Rough gravel",whoops:"Whoops",rocks:"Rock garden",jumps:"Jumps",iceHeaves:"Frost heaves",ice:"Ice road",snow:"Packed snow"};
 const RAID_PACE_W={conserve:["Conserve","Slower, cooler, kinder to the truck."],steady:["Steady","The speed the truck can hold all day."],push:["Push","Faster, and everything runs hotter."]};
 const RAID_STOP_FIX={spare:"Fitted a spare.",bodge:"No spare, so the crew bodged it.",cool:"Stopped to let the dampers cool.",patch:"Patched it."};
