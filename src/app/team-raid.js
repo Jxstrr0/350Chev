@@ -8,7 +8,8 @@
    pace the race-morning map sets (Safe: Conserve, Race: Steady, Hero: Push), against the season's field: the class's works
    teams and privateers from the raids, filled up to PC_RAID_N with more privateers drawn at the signing. The stage's own
    trouble counts (roadside fixes, getting stuck, the sweep truck), plus a worn engine letting go part way along. The truck
-   is rebuilt between rounds: only the engine wears, as in every series. Points as the oval's. Watch it comes in plan step 8b. */
+   is rebuilt between rounds: only the engine wears, as in every series. Points as the oval's. Watch it (since 1.76.151.0) drives the
+   stage again from the round's recipe (pcwRaidRec) and plays its highlights in 3D (pcwRaidGo in app/raid-day.js). */
 Object.assign(PC_EVENTS,{
   raidsxs:{ev:"raid",cls:"sxs",n:"Side-by-side raid series",tier:0,rep:0,budget:[1500,3000],pay:[60000,80000],ban:false,tip:"Long stages in a light, long-travel buggy: a small engine that keeps cool and keeps going."},
   raidlight:{ev:"raid",cls:"light4x4",n:"Light 4x4 raid series",tier:1,rep:40,budget:[2500,5500],pay:[130000,170000],ban:false,tip:"The class the works teams fight over. The truck has to stay between 1,800 and 2,200 kg with your engine in it."},
@@ -30,11 +31,14 @@ function pcRaidStageTxt(id,i){if(!SIM.simLateOk)return"";let sp=null;try{const R
   return`${Math.round(SIM.raidStageKm(sp))} km of ${(RAID_TAG[sp.tag]||"gravel").toLowerCase()}${id===PC_RAID_FIN?": the finale":""}`;}
 /* a rival's name from its raid id (brannigan7: Fireweed Racing #7) */
 function pcRaidRivalN(id){const m=/^([a-z]+)(\d+)$/.exec(id);return m?`${RAID_TEAM[m[1]]||"Privateer"} #${m[2]}`:"Privateer";}
-/* the stage's field: the raids' own rivals by id, the season's privateers on the raids' privateer, every number kept in range
-   (a team can come from a save) */
-function pcRaidField(T,k){const base=SIM.raidRivalsIn(k),tpl=base.find(x=>x.team==="privateer")||base[0],cl=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d;},up=1+PC_FIELD_UP*PC_RAID_UP*T.round;
-  return T.rivals.map((rv,i)=>{const b=base.find(x=>x.id===rv.id),f=b?Object.assign({},b):Object.assign({},tpl,{id:"pc"+i,number:cl(rv.num,1,999,0)|0,pace:cl(rv.pace,0.85,1.2,1.05),spread:cl(rv.spread,0.01,0.08,0.04),risk:cl(rv.risk,0.05,0.6,0.25)});
-    f.pace/=up;return f;});}
+/* the stage's field, as a list kept for Watch it: each rival's id, door number and pace on the day (the raids' own rivals keep their
+   spread and risk; the season's privateers bring theirs), the field quicker a little every round and in dense air */
+function pcRaidList(T,k,W){const base=SIM.raidRivalsIn(k),up=(1+PC_FIELD_UP*PC_RAID_UP*T.round)*Math.pow(W.k,PC_RAID_AIR),r4=v=>+(+v).toFixed(4);
+  return T.rivals.map(rv=>{const b=base.find(x=>x.id===rv.id);return b?{id:b.id,pace:r4(b.pace/up)}:{id:"",num:rv.num,pace:r4((+rv.pace||1.05)/up),spread:rv.spread,risk:rv.risk};});}
+/* the field the sim drives from that list: every number kept in range (a list can come from a save) */
+function pcRaidFieldOf(list,k){const base=SIM.raidRivalsIn(k),tpl=base.find(x=>x.team==="privateer")||base[0],cl=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
+  return(Array.isArray(list)?list:[]).slice(0,12).map((x,i)=>{x=x&&typeof x==="object"?x:{};const b=typeof x.id==="string"&&x.id?base.find(y=>y.id===x.id):null,pace=cl(x.pace,0.7,1.3,1.05);
+    return b?Object.assign({},b,{pace}):Object.assign({},tpl,{id:"pc"+i,number:cl(x.num,1,999,0)|0,pace,spread:cl(x.spread,0.01,0.08,0.04),risk:cl(x.risk,0.05,0.6,0.25)});});}
 /* the team's truck for this engine: your build sheet for the class when it fits, else the stock truck. {build, truck, own, probs} */
 function pcRaidTruck(k,eng){const raw=S.env.raidB&&typeof S.env.raidB==="object"?S.env.raidB[k]:null,tries=raw?[[raidSafeBuild(raw,k),true],[SIM.raidStockBuild(k),false]]:[[SIM.raidStockBuild(k),false]];let last=null;
   for(const [b,own] of tries){const truck=SIM.raidBuildTruck(b,eng),probs=SIM.raidCheckBuild(truck.build,eng,{});last={build:b,truck,own,probs};if(!probs.length)return last;}
@@ -42,13 +46,13 @@ function pcRaidTruck(k,eng){const raw=S.env.raidB&&typeof S.env.raidB==="object"
 /* race day on a raid stage: the team's truck and your engine against the season's field, ranked by stage time */
 function pcRaidDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,st=PC_STYLES[T.style],rs=pcRoundSeed(T),r=rnRng((rs^0x4A1D)>>>0),W=pcWx(T,true);
   const day=W.site&&W.site.id?[W.site.id,W.site.i]:pcRaidDayOf(T),Rd=SIM.raidDayTables().raids[day[0]],si=Math.min(Rd.stages.length-1,day[1]),pace=PC_RAID_PACE[T.map]||"steady";
-  const field=pcRaidField(T,k).map(f=>Object.assign(f,{pace:f.pace/Math.pow(W.k,PC_RAID_AIR)})),lines=[`Round ${T.round+1}: ${pcWxTxt(W,false,T)}.`];
+  const list=pcRaidList(T,k,W),field=pcRaidFieldOf(list,k),lines=[`Round ${T.round+1}: ${pcWxTxt(W,false,T)}.`];
   /* the engine on the day, in the truck; sitting out, the stock truck stands in so the field's stage still runs */
   let res=null,rel=0,tk;
   if(!sat){res=pcMapRes(SIM.simulate(cfg,Object.assign({},S.env,stdCell(),pcWxEnv(W),{testType:"pull"})),o.M);rel=Math.max(0,res.rel-T.wear);tk=pcRaidTruck(k,SIM.raidEngineFit(k,res));}
   else tk={build:SIM.raidStockBuild(k),own:false,probs:[]};
-  const eng=sat||tk.probs.length?SIM.raidRefEngine(k):SIM.raidEngineFit(k,res);
-  const state=SIM.raidEnterRaid(day[0],tk.build,PC_RAID_DRV[pcSub(T)?"rookie":T.style]||"veteran",eng,{seed:rs%1000000007,field});state.stage=si;
+  const eng=pcRaidEng(sat||tk.probs.length?SIM.raidRefEngine(k):SIM.raidEngineFit(k,res));
+  const drv=PC_RAID_DRV[pcSub(T)?"rookie":T.style]||"veteran",seed=rs%1000000007,state=SIM.raidEnterRaid(day[0],tk.build,drv,eng,{seed,field});state.stage=si;
   const run=SIM.raidStartStage(state,SIM.raidMorningTruck(state),pace),len=SIM.raidStageKm(run.spec)*1000;
   const nm=`${RAID_NAME[day[0]][0]}, day ${si+1}`,km=Math.round(len/1000),tag=(RAID_TAG[run.spec.tag]||"gravel").toLowerCase();
   const rowsOf=me=>{const all=run.rivals.map((x,i)=>({n:T.rivals[i]?T.rivals[i].n:"A privateer",i,t:x.time}));if(me)all.push(me);   // run.rivals keeps the field's order, which is T.rivals'
@@ -71,7 +75,12 @@ function pcRaidDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,st=PC_STYLES[T.s
   if(rec){const sp=rec.stops.length,peak=Math.max(...run.trace.oil)-273.15;
     lines.push(`${rec.late?"Towed out by the sweep truck: the stage's longest time":sp?`${sp} stop${sp>1?"s":""} at the roadside`:"A clean run, no stops"} · shock oil peaked at ${Math.round(peak)} °C${rec.fuelStops?` · ${rec.fuelStops} fuel stop${rec.fuelStops>1?"s":""}`:""}.`);}
   lines.push(top5(all));
-  return{place,of:all.length,broke:dnf,dnf,why,lines,best:time,rpos,sat:false,rel,watch:null};}
+  return{place,of:all.length,broke:dnf,dnf,why,lines,best:time,rpos,sat:false,rel,watch:pcwRaidRec(k,day[0],si,seed,drv,pace,tk.build,eng,list,dnf?gone:null,T.num)};}
+/* the engine as the truck sees it, rounded so the recipe drives the same stage again */
+const pcRaidEng=e=>({mass:+(+e.mass).toFixed(2),cost:0,power:+(+e.power).toFixed(1),torque:+(+e.torque).toFixed(5)});
+/* Watch it (app/team-watch.js, app/raid-day.js): the round's recipe, so the same stage can be driven again; a few hundred bytes */
+function pcwRaidRec(k,rid,si,seed,drv,pace,b,eng,list,gone,num){try{return{kind:"raid",cls:k,rid,si,seed,drv,pace,b:JSON.parse(JSON.stringify(b)),e:pcRaidEng(eng),
+  f:list,gone:gone==null?null:Math.round(gone),num:num|0};}catch(e){return null;}}
 /* words for numbers, the page's own (app/raid-day.js keeps the raids' screens' in app-late.js) */
 const rdClockP=x=>{const s=Math.max(0,Math.round(+x||0)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=s%60;return`${h}:${String(m).padStart(2,"0")}:${String(z).padStart(2,"0")}`;};
 const rdGapP=x=>{const s=Math.max(0,Math.round(+x||0));return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:rdClockP(s);};

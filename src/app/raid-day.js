@@ -440,3 +440,50 @@ function rdStop(){const R=RS;if(R){clearTimeout(R.timer);cancelAnimationFrame(R.
   $("testProg").classList.add("done");setTimeout(()=>{$("testProg").style.width="0";},700);ENGINE_VIS.setAutoRotate(null);
   setTimeout(()=>{if(!testing){if(ENGINE_VIS.setRaid)ENGINE_VIS.setRaid({on:false});$("app").classList.remove("onstrip");}},1500);
   save();renderTest();}
+/* ---------- Watch it for a raid team's round (raid plan step 8b, since 1.76.151.0) ----------
+   The Team tab's Watch it (app/team-watch.js) opens the view (pcwOpen) and calls pcwRaidWatch once this file is in (LATE_FNS). The round
+   kept only its recipe (pcwRaidRec, app/team-raid.js); it is made safe first (a save can hold anything), then the stage is driven again
+   through the same sim, a few pieces of ground a tick, up to where a worn engine let go. Then up to PCW_RAID_CLIPS highlights a leg play
+   in 3D (a clip that ends on a break in slow motion, as on a raid), and the result holds for PCW_RAID_HOLD ms. Watching moves nothing:
+   no money, wear or records. */
+const PCW_RAID_CLIPS=3,PCW_RAID_HOLD=3500;
+function pcwRaidWatch(){const L=pcS().last;if(!pcwOk(L)||PCW||testing)return;const P=pcwOpen(L);try{pcwRaidGo(P);}catch(e){pcwFail(e);}}
+/* the recipe, every id checked against the tables and every number kept in range; throws on one that can't be a raid */
+function pcwRaidSafe(w){const T=rdT(),k=SIM.RAID_CLASSES.some(c=>c.id===w.cls)?w.cls:null,R=k&&typeof w.rid==="string"&&hasOwn(T.raids,w.rid)?T.raids[w.rid]:null;if(!R)throw new Error("not a raid round");
+  const cl=(v,a,b)=>{v=+v;if(!isFinite(v))throw new Error("a number that isn't one");return Math.min(b,Math.max(a,v));},E=w.e&&typeof w.e==="object"?w.e:{};
+  return{k,rid:w.rid,si:Math.max(0,Math.min(R.stages.length-1,Math.floor(cl(w.si,0,99)))),seed:Math.floor(cl(w.seed,0,2e9)),drv:hasOwn(RAID_DRV,w.drv)?w.drv:"veteran",pace:T.paces.includes(w.pace)?w.pace:"steady",
+    b:raidSafeBuild(w.b,k),eng:{mass:cl(E.mass,1,20000),cost:0,power:cl(E.power,0,5e6),torque:cl(E.torque,0.3,3)},field:pcRaidFieldOf(w.f,k),gone:w.gone==null?null:cl(w.gone,0,1e7)};}
+function pcwRaidGo(P){const w=pcwRaidSafe(P.w),state=SIM.raidEnterRaid(w.rid,w.b,w.drv,w.eng,{seed:w.seed,field:w.field});state.stage=w.si;
+  const rr=SIM.raidStartStage(state,SIM.raidMorningTruck(state),w.pace),out=()=>w.gone!=null&&rr.at>=w.gone;
+  Object.assign(P,{r:w,state,rr,total:SIM.raidStageKm(rr.spec)*1000,dims:raidViewDims({truck:rr.truck}),color:carPaint(),clips:[],ci:-1,cid:0,phase:"drive",hudT:0,timer:0,skip:false,dnf:false});
+  pcwHudInit("km/h","leg","km");$("pcwN").innerHTML=pcwEv("",`${esc(RAID_NAME[w.rid][0])}, day ${w.si+1}: driving the stage again…`);
+  const step=()=>{if(PCW!==P)return;const t0=performance.now();
+    try{do{if(rr.status==="checkpoint")SIM.raidLeaveCheckpoint(rr,w.pace);else SIM.raidAdvanceStage(state,rr);}while(rr.status!=="finished"&&!out()&&performance.now()-t0<14);}catch(e){pcwFail(e);return;}
+    $("pcwLap").textContent=rdKm(rr.at);
+    if(rr.status!=="finished"&&!out()){P.timer=setTimeout(step,0);return;}
+    P.dnf=rr.status!=="finished";
+    for(let leg=0;leg<rr.legs.length;leg++)P.clips.push(...SIM.raidLegHighlights(rr.clips,leg,PCW_RAID_CLIPS,[]).filter(c=>!P.dnf||c.at<=w.gone));
+    P.phase="play";pcwRaidNext(P);P.last=performance.now();requestAnimationFrame(pcwRaidStep);};
+  P.timer=setTimeout(step,30);}
+/* the clock at `at` metres into the stage, from the run's own clock marks */
+function pcwRaidClock(rr,at){const A=rr.clock.at,T=rr.clock.time;let i=0;while(i<A.length-2&&A[i+1]<at)i++;const a0=A[i],a1=A[Math.min(A.length-1,i+1)];
+  return a1>a0?T[i]+(T[Math.min(T.length-1,i+1)]-T[i])*Math.max(0,Math.min(1,(at-a0)/(a1-a0))):T[i];}
+function pcwRaidNext(P){P.ci++;const c=P.clips[P.ci],now=performance.now();P.skip=false;
+  if(!c){P.phase="end";P.endAt=now+PCW_RAID_HOLD;if(P.dnf)failFlash(300);else if(P.L.win){winFlash();buzz([30,40,30,40,90]);}return;}
+  const p=c.poses,span=p[p.length-1].t-p[0].t;P.cid++;P.cStart=now;P.ends0=null;P.brkAt=0;P.cDur=1000*(c.broken?span/RAID_VIEW.slow:span)+(c.broken?RAID_BREAK_HOLD:0);if(c.broken)failFlash(220);}
+function pcwRaidStep(){const P=PCW;if(!P||P.kind!=="raid"||P.phase==="drive")return;const now=performance.now(),dt=Math.min(0.1,(now-P.last)/1000);P.last=now;
+  try{if(P.phase==="end"){run.on=false;const w=P.r;
+      pcwHud(P,dt,true,0,String(P.dnf?Math.min(P.rr.legs.length,P.rr.leg+1):P.rr.legs.length),rdKm(P.dnf?w.gone:P.total),rdClock(P.rr.time),P.dnf?pcwEv("bad",`THE ENGINE LET GO · KM ${rdKm(w.gone)}`):pcwEv(P.L.win?"good":"",`FINISH · ${esc(String(P.L.txt||"").toUpperCase())}`));
+      if(now>=P.endAt){pcwEnd();return;}requestAnimationFrame(pcwRaidStep);return;}
+    if(P.skip){pcwRaidNext(P);requestAnimationFrame(pcwRaidStep);return;}
+    const c=P.clips[P.ci],p=c.poses,span=p[p.length-1].t-p[0].t,played=Math.min(span,(now-P.cStart)/1000*(c.broken?RAID_VIEW.slow:1)),bk=c.broken;
+    let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,cls:P.r.k,color:P.color,dims:P.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:P.cid,rate:bk?RAID_VIEW.slow:1,
+      focus:bk?{corner:bk.corner,kind:bk.kind,zone:bk.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
+    const pz=p[Math.min(p.length-1,Math.floor(played*50))],v=pz?pz.speed:c.speed,at=c.at+played*c.speed;run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:v});
+    const msg=bk&&hasOwn(RAID_FAIL_W,bk.kind)?pcwEv("bad",`SLOW MOTION · ${esc(RAID_FAIL_W[bk.kind].n.toUpperCase())}`):`<div class="hl-c">${esc(RAID_GROUND_W[c.ground]||"Gravel")} · ${RAID_PACE_W[P.r.pace][0]} · round ${esc(String(P.L.round))}</div>`;
+    pcwHud(P,dt,false,Math.round(v*3.6),String(c.leg+1),rdKm(at),rdClock(pcwRaidClock(P.rr,at)),msg);
+    let done=now-P.cStart>P.cDur+3000;   // never longer than this, whatever the view says
+    if(st){if(bk){if(P.ends0==null)P.ends0=st.ends;if(!P.brkAt&&st.ends>P.ends0)P.brkAt=now+RAID_BREAK_HOLD;if(P.brkAt&&now>=P.brkAt)done=true;}else if(st.want&&now-P.cStart>400)done=true;}
+    else if(now-P.cStart>=P.cDur)done=true;
+    if(done)pcwRaidNext(P);}catch(e){pcwFail(e);return;}
+  requestAnimationFrame(pcwRaidStep);}
