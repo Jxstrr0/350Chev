@@ -4,8 +4,11 @@
    the chart and the records. The run itself, with its live card, is app/raid-run.js (app-late.js).
    Raid plan step 4: the washboard ladder only, and no 3D yet (step 5). Raids, rivals and money come later.
    What is kept in the save: S.env.raidCls (the class), S.env.raidB (one build per class: parts by slot, front and rear
-   settings, the load) and S.env.raidSpd (playback speed). A save can come from anyone, so raidEnvFix rebuilds every build
-   through raidSafeBuild before anything reads it, and every word on the report comes from the tables here, looked up by id. */
+   settings, the load), S.env.raidSpd (playback speed) and S.env.raidMode ("track", the washboard ladder, or "raid"). A save
+   can come from anyone, so raidEnvFix rebuilds every build through raidSafeBuild before anything reads it, and every word on
+   the report comes from the tables here, looked up by id.
+   Raid plan step 6b: the raids themselves (S.raid, the raid in progress) are app/raid-day.js (app-late.js). While a raid is on,
+   its class and parts are locked here too (raidDayLock): the settings and the load can still change each morning. */
 let RD=null;   // the run going on (app/raid-run.js)
 const RAID_FEE=150;   // career: a day on the test track (the money for the raids comes with the career step)
 const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;   // the same ground every run, so a change shows; 20 °C
@@ -47,8 +50,12 @@ function raidSafeBuild(raw,cls){const b=SIM.raidStockBuild(cls),o=raw&&typeof ra
 function raidEnvFix(){const e=S.env,ids=SIM.RAID_CLASSES.map(c=>c.id);if(!ids.includes(e.raidCls))e.raidCls=ids[0];
   const raw=e.raidB&&typeof e.raidB==="object"&&!Array.isArray(e.raidB)?e.raidB:{},B={};
   for(const id of ids)if(hasOwn(raw,id))B[id]=raidSafeBuild(raw[id],id);
+  const L=raidLockNow();if(L){e.raidCls=L.cls;B[L.cls]=SIM.raidTidyBuild(Object.assign({},B[L.cls]||SIM.raidStockBuild(L.cls),{parts:Object.assign({},L.parts)}));}   // a raid is on: its truck
   if(!B[e.raidCls])B[e.raidCls]=SIM.raidStockBuild(e.raidCls);
-  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;return e.raidCls;}
+  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;if(e.raidMode!=="raid")e.raidMode="track";return e.raidCls;}
+/* the raid in progress, if any: { cls, parts, name } (app/raid-day.js, once app-late.js is in) */
+function raidLockNow(){return typeof raidDayLock==="function"?raidDayLock():null;}
+const RAID_LOCK_T="Locked for the raid: retire from it (on Raids) to change the class or the parts";
 /* your engine in this class's truck: { eng, truck, probs }. res: a simulate result for the engine (the setup screen uses `quick`) */
 function raidTruckFor(k,res){const eng=SIM.raidEngineFit(k,res),truck=SIM.raidBuildTruck(S.env.raidB[k],eng);return{eng,truck,probs:SIM.raidCheckBuild(truck.build,eng,{})};}
 function raidProbTxt(p,k){const c=raidClsOf(k);
@@ -60,18 +67,30 @@ function raidGate(){if(career()&&!evCert()){toast("Certify this engine on the dy
   const k=raidEnvFix();if(!quick)return false;try{const T=raidTruckFor(k,quick);if(T.probs.length){toast("Can't run: "+raidProbTxt(T.probs[0],k));return true;}}catch(e){}return false;}
 /* where you stand: the best run per class (most laps lasted, then the fastest lap reached) */
 function raidBest(k){const b=recBucket("raid")[k];return b&&typeof b==="object"&&isFinite(+b.laps)?b:null;}
-function raidHint(){return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. The raids themselves come later.`;}
-/* the setup screen: class, what your engine makes of the truck, the parts, each axle, the load, playback */
-function raidEnvHtml(){const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k);
+function raidHint(){if(S.env.raidMode==="raid")return `<b>Jackpine 500 raids</b> · a few days of long stages in the jack pines. Your driver drives; you call the pace at each checkpoint and pick the jobs at each night's bivouac. Whatever is left worn carries into the next day.`;
+  return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. Then take the truck on a raid (Raids, above).`;}
+/* the Run button's words: the ladder, or the raid's next step (app/raid-day.js) */
+function raidRunLabel(){if(S.env.raidMode!=="raid")return "Onto the ladder · Jackpine 500";return typeof raidDayLabel==="function"?raidDayLabel():"Raids · loading…";}
+/* the two halves of the event: the test track (the washboard ladder) and the raids */
+function raidModeHtml(){const m=S.env.raidMode;return `<div class="seg n2"><button data-rdk="mode" data-rdv="track" class="${m!=="raid"?"on":""}">Test track<small>the washboard ladder</small></button><button data-rdk="mode" data-rdv="raid" class="${m==="raid"?"on":""}">Raids<small>days of long stages</small></button></div>`;}
+/* the setup screen: the test track or the raids; the test track has the class, what your engine makes of the truck, the parts,
+   each axle, the load, playback */
+function raidEnvHtml(){raidEnvFix();if(S.env.raidMode==="raid")return raidModeHtml()+(typeof raidDayHtml==="function"?raidDayHtml():`<p class="hint">Loading the raids…</p>`);
+  const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k),L=raidLockNow();
   let T=null;if(q)try{T=raidTruckFor(k,q);}catch(err){}
   const rig=SIM.RAID_RIGS.washboardLadder;
-  let h=`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
+  let h=raidModeHtml()+`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
   h+=`<div class="lbl"><span>Class</span></div><div class="seg wide">${SIM.RAID_CLASSES.map(x=>`<button data-rdk="cls" data-rdv="${x.id}" class="${k===x.id?"on":""}">${x.name}<small>${x.minMass.toLocaleString("en-CA")}–${x.maxMass.toLocaleString("en-CA")} kg</small></button>`).join("")}</div>`;
   if(T){const pr=T.probs[0];h+=`<p class="hint">${c.info} Your engine goes in at ${Math.round(T.eng.mass)} kg and ${raidHp(T.eng.power)} hp${T.eng.torque!==1?`, with ${T.eng.torque>1?"more":"less"} pull than the class's test mule (×${T.eng.torque.toFixed(2)} at the wheels)`:""}. ${pr?`<b class="rdbad">Too ${pr.kind==="tooLight"?"light":"heavy"} to run: ${raidProbTxt(pr,k)}.</b> ${pr.kind==="tooHeavy"?"A lighter engine, a lighter class part, or less fuel.":"A heavier class, or more fuel and kit."}`:`The truck weighs in at ${Math.round(T.truck.mass).toLocaleString("en-CA")} kg: inside the class.`}</p>`;}
-  h+=`<div class="lbl"><span>The truck</span></div>`;
+  h+=`<div class="lbl"><span>The truck</span></div>`;if(L)h+=`<p class="hint" style="margin-top:0"><b>Locked for the ${esc(L.name)}</b>: the class and the parts stay as entered until the raid ends. The settings and the load can still change.</p>`;
   for(const s of SIM.RAID_SLOTS){const ps=SIM.raidPartsFor(k,s),cur=SIM.raidFindPart(b.parts[s]);
     h+=`<details class="rdslot" data-rdslot="${s}"${RAID_OPEN.has(s)?" open":""}><summary><span>${RAID_SLOT_N[s]}</span><b>${cur?esc(cur.name):"—"}</b></summary><div class="seg wide">${ps.map(p=>`<button data-rdk="part" data-rds="${s}" data-rdv="${p.id}" class="${b.parts[s]===p.id?"on":""}">${esc(p.name)}<small>${p.mass&&p.mass[k]!=null?p.mass[k]+" kg":""}</small></button>`).join("")}</div>${cur?`<p class="hint">${esc(cur.info)}</p>`:""}</details>`;}
-  h+=`<div class="lbl"><span>Tune</span></div>`;
+  h+=raidTuneHtml(k,b);
+  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
+  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
+  return h;}
+/* each axle's settings, the fuel and where the tools ride: the test track's and each raid morning's */
+function raidTuneHtml(k,b){let h=`<div class="lbl"><span>Tune</span></div>`;
   const damp=SIM.raidFindPart(b.parts.dampers),bars=SIM.raidFindPart(b.parts.antiRoll),kit=SIM.RAID_KITS[k],rg=kit.ranges;
   for(const a of ["front","rear"]){const A=b[a];
     h+=`<details class="rdaxle" data-rdend="${a}"${RAID_OPEN.has(a)?" open":""}><summary><span>${a==="front"?"Front axle":"Rear axle"}</span><b>${Math.round(A.springRate/1000)} N/mm · ${Math.round(A.tirePressure/1000)} kPa</b></summary>`;
@@ -85,8 +104,6 @@ function raidEnvHtml(){const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],
   const ld=b.load||SIM.RAID_STOCK_LOAD;
   h+=`<div class="lbl"><span>Fuel</span></div><div class="seg n4">${SIM.RAID_FUEL_STEPS.map(f=>`<button data-rdk="fuel" data-rdv="${f}" class="${ld.fuel===f?"on":""}">${f===1?"Full":f===0.5?"Half":f*4+"/4"}<small>${Math.round(SIM.raidFuelMass(k,f))} kg</small></button>`).join("")}</div>`;
   h+=`<div class="lbl"><span>Tools and spares</span><b>${Math.round(SIM.RAID_CLASS_LOAD[k].tools)} kg</b></div><div class="rdspots">${SIM.RAID_SPOT_IDS.map(id=>`<button data-rdk="tools" data-rdv="${id}" class="${ld.tools===id?"on":""}" aria-label="Tools ${id.replace("-"," ")}">${ld.tools===id?"■":""}</button>`).join("")}</div><p class="hint">Where the tools ride, seen from above with the nose up the screen: weight up front loads the front springs, off to one side leans the truck.</p>`;
-  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
-  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
   return h;}
 const RAID_OPEN=new Set();   // the part and axle folds left open, so a redraw keeps them
 function raidBuildNow(){raidEnvFix();return S.env.raidB[S.env.raidCls];}
@@ -94,6 +111,8 @@ function raidSetChanged(){const sc=$("panel").scrollTop;renderEnv();$("panel").s
 $("envBox").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.rdslot,details.rdaxle"))return;const id=d.dataset.rdslot||d.dataset.rdend;if(d.open)RAID_OPEN.add(id);else RAID_OPEN.delete(id);},true);
 $("envBox").addEventListener("click",e=>{const btn=e.target.closest("[data-rdk]");if(!btn||S.env.testType!=="raid")return;if(testing){toast("Let the run finish first");return;}
   const k=btn.dataset.rdk,v=btn.dataset.rdv;raidEnvFix();const b=S.env.raidB[S.env.raidCls];
+  if((k==="cls"||k==="part")&&raidLockNow()){toast(RAID_LOCK_T);return;}
+  if(k==="mode"){S.env.raidMode=v==="raid"?"raid":"track";buzz(6);save();renderTest();return;}
   if(k==="cls"){if(!SIM.RAID_CLASSES.some(c=>c.id===v))return;S.env.raidCls=v;raidEnvFix();}
   else if(k==="part"){const s=btn.dataset.rds,p=SIM.raidFindPart(v);if(!p||p.slot!==s||!SIM.raidFitsClass(p,S.env.raidCls))return;b.parts[s]=v;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);}
   else if(k==="fuel"){b.load=SIM.raidTidyLoad({tools:(b.load||SIM.RAID_STOCK_LOAD).tools,fuel:+v});}

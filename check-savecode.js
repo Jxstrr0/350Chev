@@ -380,6 +380,54 @@ check("the raid guard keeps every truck the game can build, and turns a hand-mad
   }
 });
 
+/* ---- the raids in progress (raidSafeDay in src/app/raid-day.js): a save holds the raid's whole state ---- */
+function loadDayGuard() {
+  const g = loadRaidGuard(), src = fs.readFileSync(path.join(ROOT, "src", "app", "raid-day.js"), "utf8");
+  const cut = (head) => { const a = src.indexOf(head); if (a < 0) throw new Error(head.trim() + " not found in src/app/raid-day.js");
+    if (head.startsWith("\nconst")) return src.slice(a, src.indexOf(";", a) + 1);
+    let i = src.indexOf("{", a), depth = 0; for (; i < src.length; i++) { if (src[i] === "{") depth++; else if (src[i] === "}" && --depth === 0) break; } return src.slice(a, i + 1); };
+  Object.assign(g, { Number });
+  vm.runInContext(cut("\nconst RAID_FREE=") + cut("\nfunction raidSafeDay(") + "\nthis.raidSafeDay = raidSafeDay;", g, { filename: "raid-day.js" });
+  return g;
+}
+check("the raid-day guard keeps a raid the game played, and drops or mends one that doesn't add up", () => {
+  const g = loadDayGuard(), SIM = g.SIM, eng = { mass: 210, cost: 0, power: 1.1e5, torque: 1 };
+  /* real raids at every step: entered, mid-raid (morning and bivouac), and done */
+  const real = [];
+  for (const [raid, cls, drv] of [["summerSprint", "light4x4", "veteran"], ["autumnRaid", "heavy", "mechanic"], ["summerRaid", "sxs", "charger"]]) {
+    const st = SIM.raidEnterRaid(raid, SIM.raidTidyBuild(SIM.raidStockBuild(cls)), drv, eng);real.push(plain(st));
+    for (let d = 0; d < 3 && st.phase !== "done"; d++) {
+      const run = SIM.raidStartStage(st, SIM.raidMorningTruck(st), "steady");
+      SIM.raidDriveStage(st, run, ["steady", d ? "push" : "steady", "conserve"]); SIM.raidFinishStage(st, run); real.push(plain(st));
+      if (st.phase === "bivouac") { const jobs = []; for (const j of SIM.raidBivouacJobs(st)) if (!SIM.raidCheckJobs(st, jobs.concat([j]))) jobs.push(j); SIM.raidDoJobs(st, jobs); real.push(plain(st)); }
+    }
+    while (st.phase !== "done") { const run = SIM.raidStartStage(st, SIM.raidMorningTruck(st), "conserve"); SIM.raidDriveStage(st, run, ["conserve", "conserve", "conserve"]); SIM.raidFinishStage(st, run); if (st.phase === "bivouac") SIM.raidDoJobs(st, []); }
+    real.push(plain(st));
+  }
+  for (const r of real) assert.deepStrictEqual(plain(g.raidSafeDay(plain(r))), r, "a played raid was changed: " + r.entry.raid + " stage " + r.stage + " " + r.phase);
+  /* spoilt raids: null, or one the game can run (its standings, its morning, its bivouac) with every number real */
+  const mid = real[3], up = (f) => { const o = plain(mid); f(o); return o; };
+  const spoilt = [null, "x", 7, [], {}, { entry: null }, up(o => o.entry.raid = "__proto__"), up(o => o.entry.raid = "winterSprint"), up(o => o.entry.driver = "constructor"), up(o => o.entry.build.cls = "<img>"),
+    up(o => o.entry.engine.power = 1e300), up(o => o.entry.engine.mass = "200"), up(o => o.stage = 99), up(o => o.stage = 1.5), up(o => o.phase = "<b>"), up(o => o.phase = "done"), up(o => o.results = {}),
+    up(o => o.results.push(o.results[0])), up(o => o.results[0].time = -5), up(o => o.results[0].time = 1e12), up(o => o.results[0] = "x"),
+    up(o => { o.results[0].stops = [{ leg: 0, at: 100, kind: "<img src=x onerror=alert(1)>", corner: 0, lost: 60, fix: "spare" }, { leg: 9, at: -1, kind: "tire", corner: 99, lost: 1e9, fix: "spare" }].concat(Array(500).fill({ leg: 0, at: 5, kind: "tire", corner: 1, lost: 10, fix: "bodge" })); }),
+    up(o => { o.results[0].rivals = [{ id: "__proto__", time: -1e9 }]; o.results[0].weather = { kind: "<b>", comes: true, at: "x" }; o.results[0].night = { dark: -1, seen: 1e99 }; }),
+    up(o => { o.wear = { tire: "x", frame: [{ damage: 9, dir: 7, fresh: "yes" }], spin: [NaN, 1e99], t: -1 }; o.spares = { tire: 1e9, shock: -1, cv: 0.5, __proto__: { x: 1 } }; o.cond = { oil: [2, -1], spring: "x" }; o.under = { sump: 5 }; o.spent = 1e12; })];
+  let nulls = 0;
+  for (const raw of spoilt) {
+    const sent = JSON.stringify(raw), s = g.raidSafeDay(raw === undefined ? raw : JSON.parse(JSON.stringify(raw)));
+    if (s === null) { nulls++; continue; }
+    const walk = (v, at) => { if (typeof v === "number") assert(isFinite(v), at + " from " + sent); else if (typeof v === "string") assert(!/[<>]/.test(v), at + " from " + sent); else if (v && typeof v === "object") for (const k of Object.keys(v)) walk(v[k], at + "." + k); };
+    walk(plain(s), "state");
+    assert(s.results.length === s.stage && s.results.every(r => r.stops.length <= 60), "results from " + sent);
+    SIM.raidStandings(s); if (s.phase === "morning") SIM.raidStartStage(s, SIM.raidMorningTruck(s), "steady"); if (s.phase === "bivouac") SIM.raidCheckJobs(s, SIM.raidBivouacJobs(s));
+  }
+  assert(nulls > 5 && nulls <= spoilt.length - 3, "the spoilt raids: " + nulls + " of " + spoilt.length + " dropped");
+  assert.strictEqual(g.raidSafeDay(up(o => o.entry.raid = "__proto__")), null, "an unknown raid was kept");
+  assert.strictEqual(g.raidSafeDay(up(o => o.results[0].time = -5)), null, "an impossible stage time was kept");
+  const capped = g.raidSafeDay(spoilt[spoilt.length - 3]); assert(capped && capped.results[0].stops.length <= 60 && capped.results[0].stops.every(st => st.kind !== "<img src=x onerror=alert(1)>"), "stops not filtered");
+});
+
 let bad = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log("ok   " + name); }

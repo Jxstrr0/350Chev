@@ -351,6 +351,28 @@ details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hin
 .rd-sec div.on{border-color:var(--orange)}.rd-sec b{color:var(--chalk);font-weight:500}.rd-sec i{font-style:normal;font-size:12px}.rd-sec i.up{color:var(--good)}.rd-sec i.dn{color:var(--crit)}
 .rdbtns{margin-top:8px;gap:8px}.rdbtns .btn{min-height:46px}.rdbtns #roadSkip{flex:1.6}.rdbtns #roadSpd{flex:.8}.rdbtns #roadCamB{flex:1.5}.rdbtns .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
 .rtop.rdrec div{grid-template-columns:22px 64px 46px minmax(0,1fr) auto}
+/* Jackpine 500's raids (app/raid-day.js): the trace rule's three bands (always with words), the roadbook, the condition list, the
+   results tables, the bivouac's jobs and its counter, the stage's live card and the checkpoint card */
+.rd-cool{color:var(--chalk)}.hint.rd-warm,li.rd-warm{color:var(--warn)}.hint.rd-hot,li.rd-hot{color:var(--crit)}.hint.rd-cool{border-left:3px solid var(--good);padding-left:8px}
+.hint.rd-warm{border-left:3px solid var(--warn);padding-left:8px}.hint.rd-hot{border-left:3px solid var(--crit);padding-left:8px}
+.rdhead{font-family:var(--display);font-weight:700;font-size:18px;color:var(--chalk);margin:4px 0 6px}
+ol.rdbook{list-style:none;margin:0 0 8px;padding:0;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+ol.rdbook li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;border-top:1px dashed var(--rule);font-size:13px;color:var(--muted);align-items:baseline}
+ol.rdbook li:first-child{border-top:0}ol.rdbook li b{font-family:var(--mono);color:var(--chalk);text-align:right;font-weight:500}ol.rdbook li.cp span{color:var(--chalk);font-weight:600}
+ol.rdbook li.rd-warm span{color:var(--warn)}
+ul.rdlist,ul.rdlog{list-style:none;margin:0 0 8px;padding:0}ul.rdlist li,ul.rdlog li{padding:6px 0;border-top:1px dashed var(--rule);font-size:13px;line-height:1.35}ul.rdlist li:first-child,ul.rdlog li:first-child{border-top:0}
+ul.rdlist li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+ul.rdlog{max-height:150px;overflow-y:auto;margin-top:6px}#evHud ul.rdlog{max-height:2.9em;overflow:hidden;margin-top:3px}#evHud ul.rdlog li{font-size:12px;padding:2px 0;border:0}
+.rtop.rdtab{margin:0 0 8px}.rtop.rdtab div{grid-template-columns:20px minmax(0,1fr) auto}.rtop.rdtab div.me{color:var(--chalk)}.rtop.rdtab div.me .nm{font-weight:700}
+.rtop.rdtab .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtop.rdtab .nm small{display:block;font-size:12px;color:var(--warn);white-space:normal}
+.rdjobs{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.rdjobs button{min-height:48px;text-align:left;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);padding:8px 10px;font:inherit;font-size:14px}
+.rdjobs button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.rdjobs button[aria-pressed=true]{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}.rdjobs button[aria-pressed=true]::before{content:"✓ ";color:var(--accent,#d97757)}
+.rdjobs button:disabled{opacity:.55}
+.rdcount{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0 0 8px}.rdcount b{font-family:var(--mono);color:var(--chalk)}.rdcount small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.rdsbar{height:8px;border-radius:3px;background:var(--rule);overflow:hidden;margin-top:5px}.rdsbar i{display:block;height:100%;width:0;background:var(--accent,#d97757)}
+.rdsh{margin:0 0 4px;font-size:13px;color:var(--chalk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdscap{margin:4px 0 0;font-size:12px}#evHud .rdscap{display:none}#evHud .rdsh{font-size:12px}
+.rdcp{background:var(--panel);border:1px solid var(--accent,#d97757);border-radius:8px;padding:10px;margin:8px 0 0}.rdcp>b{font-family:var(--display);font-size:17px;color:var(--chalk)}.rdcpt{margin:4px 0;font-size:13px;line-height:1.4;color:var(--chalk)}
+.rdretire{margin:6px 0 4px;width:100%;min-height:44px}
 .rtop.e24rec div{grid-template-columns:22px 72px 76px minmax(0,1fr) auto}
 /* 24 Hours: event card, scrutineering, the live HUD (clock · positions · gaps · map), gauges, speed row, strategy, feed, report tables */
 .e24ev{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--orange);border-radius:8px;padding:10px 12px;margin-bottom:6px}

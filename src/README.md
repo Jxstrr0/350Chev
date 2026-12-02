@@ -101,7 +101,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, pines and boulders, summit house, thin-air sky, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |
 | `vis/raid-truck.js` | Jackpine 500 trucks: one per class (crew-cab pickup, cab-over, side-by-side) built from the class's real dimensions, wheels, links and dampers posed each frame from the sim (`raidTruck`, `raidTruckPose`), and how each break looks (`raidTruckBreak`) |
-| `vis/raid.js` | Jackpine 500 scene: the gravel road rebuilt from the sim's road profile for each clip, jack pine forest, start arch and section boards, dust and damper smoke, the director with five shots and the break replay (`ENGINE_VIS.setRaid`) |
+| `vis/raid.js` | Jackpine 500 scene: the gravel road rebuilt from the sim's road profile for each clip (with `stage` on, a raid stage: no start arch or section boards), jack pine forest, start arch and section boards, dust and damper smoke, the director with five shots and the break replay (`ENGINE_VIS.setRaid`) |
 | `vis/api.js` | **the `ENGINE_VIS` public object** (`setStrip`, `setPull`, `setSalt` …, and `_state`/`_root` debug hooks) |
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |
@@ -127,6 +127,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/hill-run.js` | (`app-late.js`) the climb as it is run: live card with corner calls, PUSH/LIFT, `hillStart`, `hillFinish` |
 | `app/raid.js` | Jackpine 500 (rally raid), what the page reads (RD): the setup screen (class, the truck's parts, each axle's settings, the load), `raidSafeBuild` (a saved truck made safe), `raidGate`, the break report (`raidVerdict`, `raidSheet`), the charts (`raidPlot`, `drawRaidChart`, `drawRaidTrace`), records |
 | `app/raid-run.js` | (`app-late.js`) the washboard ladder as it is run: live card with the oil heat so far, Skip and speed, `raidStart`, `raidFinish` (the trace kept small, the fixes, the record) |
+| `app/raid-day.js` | (`app-late.js`) the raids (free play): the names, the entry, the morning roadbook, the stage results and standings, the bivouac's jobs and the final standings (`raidDayHtml`, `raidDayLabel`, `raidDayAct`), the stage as it is driven (`raidDayStart`: each leg in the sim, its highlights in 3D, the checkpoint card), and `raidSafeDay` / `raidDayFix` (the saved raid, `S.raid`, made safe) |
 | `app/oval.js` | oval race night, what the page reads (OV): the setup screen, nights, the gate, the rivals' field, purses, records, the verdict and sheet |
 | `app/oval-run.js` | (`app-late.js`) the night as it is run: heat then feature, the live strip and PUSH / SAVE, flags, Watch it, `ovalFinish`, the Run button's words |
 | `app/results.js` | datalog `dl*`, `showResult`, achievements, teardown panel, `renderAnalysis`, `renderRecords` |
