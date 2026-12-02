@@ -8,11 +8,13 @@
    left and right wheel-track heights, so the washboard the wheels ride is the washboard on screen.
    With `stage` on (a raid's stage, app/raid-day.js) the clips come from a long stage instead: no start arch and no section
    boards, just the road through the trees.
+   With `winter` on (a winter raid, since 1.76.152.0) the forest floor is snow, the road packed snow or (ground "ice") a
+   ploughed ice road between snowbanks, the trees carry snow, the light is colder and the tyres throw snow, not dust.
    The trucks are vis/raid-truck.js.
    ==========================================================================*/
 var RAID_COLS=13, RAID_ROWS_MAX=2600, RAID_SHOTS=["side","trackside","chase","wheel","high"];
 var RAID_GLSL_GROUND=[
-  "uniform float uTrk;",
+  "uniform float uTrk; uniform float uSnow; uniform float uIce;",
   "vec3 stripSurf(vec3 w, out float rough){",
   "  vec2 p=w.xz; float az=abs(p.y);",
   "  float d=length(p-cameraPosition.xz), fine=1.0-smoothstep(15.0,90.0,d);",
@@ -27,11 +29,20 @@ var RAID_GLSL_GROUND=[
   "  float berm=smoothstep(2.2,2.7,az)*(1.0-smoothstep(2.9,3.4,az)); grav=mix(grav,grav*1.12+vec3(0.02),berm*0.5);",
   "  grav*=bkDirt(p,0.6);",
   "  float road=1.0-smoothstep(3.2,3.9,az);",
-  "  vec3 c=mix(moss,grav,road);",
+  "  vec3 c=mix(moss,grav,road); float rg=mix(0.97,0.9,road);",
+  /* winter: snow off the road, a packed-snow road with grey wheel tracks, or glassy blue-black lake ice with white cracks */
+  "  if(uSnow>0.5){",
+  "    vec3 sw=vec3(0.84,0.87,0.91)*(0.92+0.1*sn(p*0.05))*(0.95+0.07*sn(p*3.1)*fine);",
+  "    sw=mix(sw,sw*vec3(0.86,0.92,1.0),smoothstep(0.4,0.8,sn(p*0.21+3.0))*0.45);",
+  "    vec3 pk=vec3(0.74,0.75,0.77)*(0.9+0.1*sn(p*0.7)); pk=mix(pk,vec3(0.52,0.51,0.50),trk*0.6);",
+  "    vec3 ic=vec3(0.13,0.21,0.27)*(0.8+0.35*sn(p*0.09)); float crk=smoothstep(0.9,0.97,sn(p*vec2(0.8,2.6)+1.7));",
+  "    ic=mix(ic,vec3(0.72,0.8,0.86),crk*0.7+0.12*smoothstep(0.5,0.9,sn(p*0.4))); ic=mix(ic,pk,smoothstep(2.5,3.2,az));",
+  "    c=mix(sw,mix(pk,ic,uIce),road); rg=mix(0.8,mix(0.72,0.18,uIce),road);",
+  "  }",
   "#if STRIP_TIER>=1",
-  "  float gh, dh; vec3 gm=sfGrassFx(p,gh), dm=sfDirtFx(p,0.45,dh); c*=mix(gm,dm,road); gH=mix(gh,dh,road); gHK=1.0;",
+  "  float gh, dh; vec3 gm=sfGrassFx(p,gh), dm=sfDirtFx(p,0.45,dh); c*=mix(mix(gm,dm,road),vec3(1.0),uSnow*0.8); gH=mix(gh,dh,road)*(1.0-0.7*uSnow); gHK=1.0;",
   "#endif",
-  "  rough=mix(0.97,0.9,road);",
+  "  rough=rg;",
   "  return c;",
   "}"].join("\n");
 /* the banner on the start arch and the roadbook boards at each section's start (one canvas) */
@@ -61,7 +72,7 @@ function buildRaidScene(){
   sky.material.uniforms.uNight.value=0;
   S3.fog=new THREE.Fog(0xffffff, 110, 2300); RAID.fog=S3.fog;
   RAID.horLin=new THREE.Color(STRIP_HOR[0],STRIP_HOR[1],STRIP_HOR[2]); RAID.sunDir=STRIP_SUN_DAY;
-  var uTrk={value:0.82}; M.ground=stripSurfMat(RAID_GLSL_GROUND, {vertexColors:false}, {uTrk:uTrk}); M.ground.userData.uTrk=uTrk; M.ground.customProgramCacheKey=function(){ return "raid_ground"; };
+  var uTrk={value:0.82}, uSnow={value:0}, uIce={value:0}; M.ground=stripSurfMat(RAID_GLSL_GROUND, {vertexColors:false}, {uTrk:uTrk, uSnow:uSnow, uIce:uIce}); M.ground.userData.uTrk=uTrk; M.ground.userData.uSnow=uSnow; M.ground.userData.uIce=uIce; M.ground.customProgramCacheKey=function(){ return "raid_ground"; };
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), M.ground); ground.rotation.x=-PI/2; ground.position.set(100,-0.3,0); ground.receiveShadow=true; S3.add(ground); RAID.ground=ground;
   /* the road strip: rows along x, RAID_COLS across, heights from the sim's tracks (raidRoadBuild) */
   var pos=new Float32Array(RAID_ROWS_MAX*RAID_COLS*3), idx=new Uint32Array((RAID_ROWS_MAX-1)*(RAID_COLS-1)*6), n=0, r, c;
@@ -117,7 +128,7 @@ function raidTierSync(force){
 }
 /* the trees: a deterministic field from x -90 to 330; the camera side keeps a lane clear (wider for a longer truck) */
 function raidTrees(clear){
-  var T=RAID.trees; if(T.clear===clear) return; T.clear=clear;
+  var T=RAID.trees, win=!!RAID.winter; if(T.clear===clear&&T.win===win) return; T.clear=clear; T.win=win;
   var rng=function(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t); }, M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), P=new THREE.Vector3(), S=new THREE.Vector3(), C=new THREE.Color(), E=new THREE.Euler();
   var nc=0, nk=0;
   for(var i=0;i<T.n;i++){ var right=i%2===0, x=-90+rng(i)*420, dz=rng(i+0.37), z=right?5.6+48*dz*dz:-(clear+42*dz*dz), kind=rng(i+0.71), H=7+rng(i+0.13)*10, lean=(rng(i+0.9)-0.5)*0.08;
@@ -125,12 +136,25 @@ function raidTrees(clear){
     var birch=kind>0.9, spruce=!birch&&kind>0.55, tr=birch?0.13:spruce?0.12:0.16;
     E.set(lean,0,(rng(i+0.5)-0.5)*0.08); Q.setFromEuler(E); P.set(x,-0.3,z); S.set(tr*2, H, tr*2); M4.compose(P,Q,S); T.trunk.setMatrixAt(i,M4);
     C.set(birch?0xd9d6cc:0x4a3a2c).convertSRGBToLinear(); T.trunk.setColorAt(i,C);
-    if(spruce){ S.set(1.1+rng(i+3)*0.5, H*0.88, 1.1+rng(i+3)*0.5); P.set(x+lean*H*0.5,-0.3+H*0.14,z); M4.compose(P,Q,S); T.cone.setMatrixAt(nk,M4); C.setHSL(0.3,0.3,0.12+rng(i+4)*0.05).convertSRGBToLinear(); T.cone.setColorAt(nk,C); nk++; }
+    if(spruce){ S.set(1.1+rng(i+3)*0.5, H*0.88, 1.1+rng(i+3)*0.5); P.set(x+lean*H*0.5,-0.3+H*0.14,z); M4.compose(P,Q,S); T.cone.setMatrixAt(nk,M4); C.setHSL(0.3,0.3,0.12+rng(i+4)*0.05); if(win) C.lerp(RAID_SNOWY, 0.3+rng(i+6)*0.2); C.convertSRGBToLinear(); T.cone.setColorAt(nk,C); nk++; }
     else for(var k=0;k<3;k++){ var cr=birch?1.3:(1.25+rng(i+k+5)*0.6)*(k===2?0.7:1), cy=-0.3+H*(k===0?0.93:k===1?0.8:0.68), ox=(rng(i+k*3.1)-0.5)*1.6, oz=(rng(i+k*4.7)-0.5)*1.6;
       S.set(cr, cr*(birch?1.3:0.62), cr); P.set(x+ox+lean*H, cy, z+oz); M4.compose(P,Q,S); T.crown.setMatrixAt(nc,M4);
-      if(birch) C.setHSL(0.2,0.42,0.32+rng(i+k)*0.06); else C.setHSL(0.26+rng(i+k)*0.05,0.3,0.15+rng(i+k+2)*0.06); C.convertSRGBToLinear(); T.crown.setColorAt(nc,C); nc++; } }
+      if(birch&&win){ S.multiplyScalar(0.8); M4.compose(P,Q,S); T.crown.setMatrixAt(nc,M4); C.set(0x6e625a); }   /* a bare birch in winter: a grey-brown tangle of twigs */
+      else if(birch) C.setHSL(0.2,0.42,0.32+rng(i+k)*0.06); else { C.setHSL(0.26+rng(i+k)*0.05,0.3,0.15+rng(i+k+2)*0.06); if(win) C.lerp(RAID_SNOWY, 0.35+rng(i+k+8)*0.25); }
+      C.convertSRGBToLinear(); T.crown.setColorAt(nc,C); nc++; } }
   T.crown.count=nc; T.cone.count=nk;
   ["trunk","crown","cone"].forEach(function(k){ var im=T[k]; im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; instCull(im, 2); });
+}
+/* winter or summer for this clip: the ground's snow and ice, the light, the trees */
+var RAID_SNOWY=new THREE.Color(0xdde4ea);
+function raidSeason(o){
+  var win=!!o.winter, U=RAID.mats.ground.userData; U.uIce.value=win&&o.ground==="ice"?1:0;
+  if(RAID.winter===win) return; RAID.winter=win; U.uSnow.value=win?1:0;
+  RAID.hemi.color.set(win?0xd8e4f4:0xcfdcf0); RAID.hemi.groundColor.set(win?0xb8c2cc:0x4a4a30); RAID.hemi.intensity=win?0.42:0.22;
+  RAID.sun.color.set(win?0xfff1e0:0xffe6c4); RAID.sun.intensity=win?1.15:1.4;
+  RAID.sunDir=win?new THREE.Vector3(0.55,0.32,-0.77).normalize():STRIP_SUN_DAY;   /* a low winter sun */
+  RAID.exposure=win?0.76:0.9;   /* the snow is bright: a touch less exposure keeps it from burning out */
+  if(RAID.trees.clear>=0){ var c=RAID.trees.clear; RAID.trees.clear=-1; raidTrees(c); }
 }
 /* the road pieces under a clip, as {off (run distance of the piece's profile origin), P (its profile)} oldest first */
 function raidSegs(o, clip, ahead){
@@ -153,7 +177,8 @@ function raidRoadBuild(segs, x0, x1, hw){
   step=(x1-x0)/(rows-1);
   var Z=[-4.6,-3.4,-2.4,-hw-0.4,-hw,-hw+0.4,0,hw-0.4,hw,hw+0.4,2.4,3.4,4.6];
   for(r=0;r<rows;r++){ var x=x0+r*step, d=D0+x, hl=raidHAt(segs,d,0), hr=raidHAt(segs,d,1), av=(hl+hr)/2, o=r*RAID_COLS*3;
-    var Y=[-0.36, -0.12+av*0.3, av*0.6+0.03, 0.6*hl+0.4*av, hl, 0.6*hl+0.4*av, av+0.02, 0.6*hr+0.4*av, hr, 0.6*hr+0.4*av, av*0.6+0.03, -0.12+av*0.3, -0.36];
+    var bank=RAID.winter?0.48+0.1*Math.sin(x*0.37)+0.06*Math.sin(x*1.3):0;   /* winter: a ploughed snowbank either side */
+    var Y=[-0.36, -0.12+av*0.3+bank, av*0.6+0.03+bank*0.25, 0.6*hl+0.4*av, hl, 0.6*hl+0.4*av, av+0.02, 0.6*hr+0.4*av, hr, 0.6*hr+0.4*av, av*0.6+0.03+bank*0.25, -0.12+av*0.3+bank, -0.36];
     for(c=0;c<RAID_COLS;c++){ pos[o+c*3]=x; pos[o+c*3+1]=Y[c]; pos[o+c*3+2]=Z[c]; } }
   g.attributes.position.needsUpdate=true; g.setDrawRange(0, (rows-1)*(RAID_COLS-1)*6);
   g.computeVertexNormals();
@@ -225,7 +250,7 @@ function raidCoast(dt){
   return P;
 }
 function raidUpdate(o, dt){
-  raidTierSync(false);
+  raidTierSync(false); raidSeason(o);
   var V=raidSetTruck(o), U=V.userData;
   if(o.clip && o.clip.length && o.clipId!==RAID.clipId) raidTakeClip(o);
   if(!RAID.clip) return;
@@ -251,11 +276,11 @@ function raidUpdate(o, dt){
 var _rfA=new THREE.Vector3(), _rfB=new THREE.Vector3();
 /* dust behind the tyres (more with speed), a puff where a corner hits its bump stop, smoke off a hot damper, the break's own burst */
 function raidEffects(o, dt, V, P, dd){
-  var U=V.userData, F=RAID.fx, lite=GFX==="lite", v=Math.max(0,P.speed), slow=RAID.rate<0.9, rate=(lite?0.5:1.2)*v*dt*(slow?RAID.rate:1), i;
+  var U=V.userData, F=RAID.fx, lite=GFX==="lite", win=RAID.winter, v=Math.max(0,P.speed), slow=RAID.rate<0.9, rate=(lite?0.5:1.2)*v*dt*(slow?RAID.rate:1), i;
   var bump=o.dims&&o.dims.bump||[0.18,0.18], cx=[U.a,U.a,-U.b,-U.b];
   for(i=0;i<4;i++){ raidTruckHub(V, i, _rfA); var side=(i%2===0)?-1:1;
     if(i>=2 || v>12){ var n=rate*(i>=2?1:0.5); for(var k=0;k<4 && (n>=1||Math.random()<n); k++, n--)
-      F.emit(_rfA.x-(i<2?0.3:0.5)*U.rR, _rfA.y-U.rR*0.75, _rfA.z+side*0.1, v*0.12*(Math.random()-0.2), 0.4+Math.random()*0.6, side*(0.3+Math.random()*0.6), 1.6+Math.random()*1.6, 0.6+U.rR, 2.6+U.rR*3, 0.6, 0.53, 0.42, 0.34, {drag:1.1, buoy:0.25}); }
+      F.emit(_rfA.x-(i<2?0.3:0.5)*U.rR, _rfA.y-U.rR*0.75, _rfA.z+side*0.1, v*0.12*(Math.random()-0.2), 0.4+Math.random()*0.6, side*(0.3+Math.random()*0.6), 1.6+Math.random()*1.6, 0.6+U.rR, 2.6+U.rR*3, win?0.9:0.6, win?0.92:0.53, win?0.95:0.42, win?(o.ground==="ice"?0.12:0.3):0.34, {drag:1.1, buoy:0.25}); }
     /* a corner squashed to its bump stop kicks up a puff and jolts the camera */
     var comp=P.wheelZ[i]-(P.z+cx[i]*P.pitch+(-side)*U.hw*P.roll), lim=bump[i<2?0:1]*0.86;
     if(comp>lim && RAID.comp[i]<=lim && dd>0){ for(var q=0;q<(lite?3:7);q++) F.emit(_rfA.x+(Math.random()-0.5)*0.6, _rfA.y-U.rR*0.8, _rfA.z+(Math.random()-0.5)*0.5, (Math.random()-0.5)*1.5, 0.8+Math.random(), side*(0.5+Math.random()), 1.4, 0.5, 2.4, 0.58, 0.51, 0.4, 0.5, {drag:1.4, buoy:0.2}); RAID.shake=Math.max(RAID.shake, CALM?0:0.18); }

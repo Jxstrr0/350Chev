@@ -14,7 +14,7 @@ const RAID_FEE=150;   // career: a day on the test track
    rep it takes to enter (Bump Stop's tiers, data/career.ts, 2 December 2026, in PEW's rep). Money is a light 4x4's, times
    RAID_MONEY for the class (the same numbers as RAID_CLASS_MONEY in sim/raid-days.js). A raid is one week of the career
    (Kelbo, 2 December 2026): Close week waits until it ends, and the same raid runs again RAID_GAP weeks after you entered it. */
-const RAID_TIER_OF={summerSprint:"regional",midsummerSprint:"regional",summerRaid:"regional",nationalRaid:"national",autumnRaid:"national",longOne:"long"};
+const RAID_TIER_OF={summerSprint:"regional",midsummerSprint:"regional",summerRaid:"regional",nationalRaid:"national",autumnRaid:"national",longOne:"long",winterSprint:"regional",winterRaid:"national"};
 const RAID_TIERS={regional:{n:"Regional",fee:1000,prizes:[10000,7000,5000],rep:0,driverFee:0.6,repFor:[2,5,8]},   // repFor: finishing, a podium, a win
   national:{n:"National",fee:3000,prizes:[20000,13000,8500,4500],rep:60,driverFee:1,repFor:[3,7,12]},
   long:{n:"The big one",fee:7000,prizes:[50000,30000,18000,9000,4500],rep:120,driverFee:2,repFor:[5,12,20]}};
@@ -31,7 +31,9 @@ const RAID_NAME={summerSprint:["Deadfall Sprint","Three short summer stages on l
   midsummerSprint:["Midsummer Dash","Three hot, quick days on eskers, fast gravel and the mine roads."],
   nationalRaid:["Treeline Crossing","Seven days across the middle of the north. The works teams turn up for this one."],
   autumnRaid:["Northern Lights Run","Five cold days at the end of the season, as the nights draw in: each day gets dark sooner, and the last runs all night."],
-  longOne:["The Long Portage","Two weeks across the whole north, end to end, with a rest day halfway. Win it once and they remember your name."]};
+  longOne:["The Long Portage","Two weeks across the whole north, end to end, with a rest day halfway. Win it once and they remember your name."],
+  winterSprint:["Freeze-Up Sprint","Three early-winter days at about -25 °C: ice roads over the lakes while the ice is still thin, and frost-heaved forest roads. Fit studded tyres."],
+  winterRaid:["Ice Road Classic","Four late-winter days on thicker ice but longer lakes, out to the wind-scoured tundra. Studs, and a light truck if it's a heavy one."]};
 const RAID_TEAM={brannigan:"Fireweed Racing",highbank:"Pine Marten Motorsport",privateer:"Privateer",hardpan:"Bull Moose Haulage",jackrabbit:"Whisky Jack Racing"};
 const RAID_TAG={loggingRoads:"Logging roads",rockCountry:"Rock country",oldBurn:"The old burn",eskers:"Eskers and washboard",haulRoads:"Hot haul roads",minesRoad:"The mine roads",longGravel:"Long fast gravel",
   iceRoads:"Ice roads over the lakes",frostHeaves:"Frost-heaved forest roads",bigLake:"Across the big lake",tundra:"Wind-scoured tundra"};

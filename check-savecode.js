@@ -394,7 +394,7 @@ check("the raid-day guard keeps a raid the game played, and drops or mends one t
   const g = loadDayGuard(), SIM = g.SIM, eng = { mass: 210, cost: 0, power: 1.1e5, torque: 1 };
   /* real raids at every step: entered, mid-raid (morning and bivouac), and done */
   const real = [];
-  for (const [raid, cls, drv] of [["summerSprint", "light4x4", "veteran"], ["autumnRaid", "heavy", "mechanic"], ["summerRaid", "sxs", "charger"]]) {
+  for (const [raid, cls, drv] of [["summerSprint", "light4x4", "veteran"], ["autumnRaid", "heavy", "mechanic"], ["summerRaid", "sxs", "charger"], ["winterSprint", "heavy", "veteran"]]) {
     const st = SIM.raidEnterRaid(raid, SIM.raidTidyBuild(SIM.raidStockBuild(cls)), drv, eng);real.push(plain(st));
     for (let d = 0; d < 3 && st.phase !== "done"; d++) {
       const run = SIM.raidStartStage(st, SIM.raidMorningTruck(st), "steady");
@@ -406,6 +406,7 @@ check("the raid-day guard keeps a raid the game played, and drops or mends one t
   }
   real.push(plain(SIM.raidEnterRaid("nationalRaid", SIM.raidTidyBuild(SIM.raidStockBuild("heavy")), "gravelAce", eng, { budget: 54321 })));   // a career entry: the shop's cash for parts
   { const d = plain(real.find(r => r.phase === "done")); d.pay = { place: 2, of: 5, time: 20000, purse: 7000, rep: 5, restock: 300 }; real.push(d); }   // what the end of a career raid paid
+  assert(real.some(r => r.results.some(x => x.iceNotes.length)), "no real raid had the ice creak: the winter case tests nothing");
   for (const r of real) assert.deepStrictEqual(plain(g.raidSafeDay(plain(r))), r, "a played raid was changed: " + r.entry.raid + " stage " + r.stage + " " + r.phase);
   { const d = plain(real[real.length - 1]); d.pay = { place: "<b>", of: 5, time: 1, purse: 1e12, rep: 5, restock: 0 }; const back = g.raidSafeDay(d); assert(back && back.pay === undefined, "a spoilt pay was kept");
     const e = plain(real[real.length - 2]); e.entry.budget = -5; assert.strictEqual(g.raidSafeDay(e).entry.budget, undefined, "a spoilt budget was kept"); }
@@ -415,6 +416,7 @@ check("the raid-day guard keeps a raid the game played, and drops or mends one t
     up(o => o.entry.engine.power = 1e300), up(o => o.entry.engine.mass = "200"), up(o => o.stage = 99), up(o => o.stage = 1.5), up(o => o.phase = "<b>"), up(o => o.phase = "done"), up(o => o.results = {}),
     up(o => o.results.push(o.results[0])), up(o => o.results[0].time = -5), up(o => o.results[0].time = 1e12), up(o => o.results[0] = "x"),
     up(o => { o.results[0].stops = [{ leg: 0, at: 100, kind: "<img src=x onerror=alert(1)>", corner: 0, lost: 60, fix: "spare" }, { leg: 9, at: -1, kind: "tire", corner: 99, lost: 1e9, fix: "spare" }].concat(Array(500).fill({ leg: 0, at: 5, kind: "tire", corner: 1, lost: 10, fix: "bodge" })); }),
+    up(o => { o.results[0].iceNotes = [{ leg: "<b>", seg: 0, at: -1, use: 1e9 }, { leg: 0, seg: 0, at: 5, use: NaN }].concat(Array(300).fill({ leg: 0, seg: 1, at: 10, use: 0.9 })); }),
     up(o => { o.results[0].rivals = [{ id: "__proto__", time: -1e9 }]; o.results[0].weather = { kind: "<b>", comes: true, at: "x" }; o.results[0].night = { dark: -1, seen: 1e99 }; }),
     up(o => { o.wear = { tire: "x", frame: [{ damage: 9, dir: 7, fresh: "yes" }], spin: [NaN, 1e99], t: -1 }; o.spares = { tire: 1e9, shock: -1, cv: 0.5, __proto__: { x: 1 } }; o.cond = { oil: [2, -1], spring: "x" }; o.under = { sump: 5 }; o.spent = 1e12; })];
   let nulls = 0;
