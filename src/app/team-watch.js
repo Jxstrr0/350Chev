@@ -7,6 +7,8 @@
            the rival's car. The motion is rebuilt from those: x = L·(t/ET)^p, with p set so the speed at the stripe is the trap mph.
      oval  the round's seed, the grid, the rivals' power and luck, your lap times and where it broke. The rivals' races run
            again through the same sim (ovalCarRun is deterministic); your car follows your lap times on a rival's lap shape.
+     raid  the round's recipe (pcwRaidRec, app/team-raid.js): the stage is driven again through the same sim and its highlights play
+           (pcwRaidGo, app/raid-day.js, in app-late.js).
      pull, bog, boat, hill  the sim's own trace of the team's run, thinned to whole numbers (pcwPack; the hill's by distance), and
            the few facts the scene needs. The pull replays the hook that settled it (the pull-off if there was one), the boat
            drags the team's last pass of the night with the other lane rebuilt from its slip, the hill the whole climb at 4×.
@@ -14,8 +16,8 @@
    A kind with no watch recorded, and any older save, shows no button. Controls: #pcwCtl in the Events tab (html/body.html),
    styles in css/ui-team.css. */
 let PCW=null;
-const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill"},PCW_SPD={oval:4,hill:8};   // each kind's scene; the kinds with a speed button and their top speed
-const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
+const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill",raid:"setRaid"},PCW_SPD={oval:4,hill:8};   // each kind's scene; the kinds with a speed button and their top speed
+const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1,raid:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
 const pcwOk=L=>!!(L&&L.watch&&PCW_KINDS[L.watch.kind]);
 const pcw3=v=>v==null?null:+(+v).toFixed(3),pcw1=v=>v==null?null:+(+v).toFixed(1);
 /* ---- race day: what to keep ---- */
@@ -37,19 +39,22 @@ function pcwOvalRec(T,k,tk,seed,roster,ids,pr){try{
 /* ---- the replay ---- */
 function pcWatch(){const L=pcS().last;if(!pcwOk(L)||PCW)return;if(testing){toast("Let the run finish first");return;}
   if(SIMLATE_PC.includes(L.watch.kind)&&simWait(pcWatch,"Loading the replay…"))return;   // app/simlate.js
-  const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";   // the strip brings its own HUD; the oval's card goes on the view
+  if(L.watch.kind==="raid"){pcwRaidWatch();return;}   // the raid's replay is in app-late.js (app/raid-day.js); LATE_FNS waits for it
+  pcwOpen(L);const w=L.watch;
+  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
+/* the view and the controls for a replay; returns PCW */
+function pcwOpen(L){const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";   // the strip brings its own HUD; the oval's card goes on the view
   testing=true;PCW={kind:w.kind,w,L,t:0,last:performance.now(),speed:w.kind==="oval"?2:w.kind==="hill"?4:1};
   $("app").classList.add("onstrip");$("tab-events").classList.add("pcw");$("pcwSpd").hidden=!PCW_SPD[w.kind];$("pcwSpd").textContent=PCW.speed+"×";
   $("pcwLive").innerHTML=`<p class="hint">${esc(L.team)} · round ${L.round}: loading the race…</p>`;$("pcwCtl").style.display="";
-  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;
-  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
+  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;return PCW;}
 function pcwFail(e){if(e&&window.console)console.warn("Watch it:",e);pcwEnd();toast("Couldn't replay that race");}
 function pcwEnd(){const P=PCW;if(!P)return;PCW=null;
   if(P.kind==="drag"){ENGINE_VIS.setStrip({on:false});shudStop(0);}else{const off=ENGINE_VIS[PCW_OFF[P.kind]];if(off)off({on:false});}
   $("app").classList.remove("onstrip");$("pcwCtl").style.display="none";$("tab-events").classList.remove("pcw");$("pcwLive").innerHTML="";
   testing=false;run.on=false;run.rpm=0;run.load=0;ENGINE_VIS.setAutoRotate(null);renderTest();
   if(curTab==="events"){showTab("market");requestAnimationFrame(()=>{const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"});});}}
-function pcwSkip(){const P=PCW;if(!P||P.tEnd==null)return;
+function pcwSkip(){const P=PCW;if(P&&P.kind==="raid"){P.skip=true;return;}if(!P||P.tEnd==null)return;   // the raid: the next highlight (app/raid-day.js)
   if(P.kind==="drag"){if(P.sent>=2){if(!ENGINE_VIS.stripSkip())pcwEnd();}else P.t=Math.max(P.t,P.tEnd);}
   else P.t=Math.max(P.t,P.tEnd-4);}
 /* ---- the strip: both lanes rebuilt from the slip ---- */

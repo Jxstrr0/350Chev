@@ -21469,7 +21469,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.150.0";
+const VERSION="1.76.151.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -27767,6 +27767,7 @@ PC_KIND.hill={needHp:E=>SIM.HILL_CLASSES[E.cls].field.hp*1.1,
 
 
 
+
 Object.assign(PC_EVENTS,{
   raidsxs:{ev:"raid",cls:"sxs",n:"Side-by-side raid series",tier:0,rep:0,budget:[1500,3000],pay:[60000,80000],ban:false,tip:"Long stages in a light, long-travel buggy: a small engine that keeps cool and keeps going."},
   raidlight:{ev:"raid",cls:"light4x4",n:"Light 4x4 raid series",tier:1,rep:40,budget:[2500,5500],pay:[130000,170000],ban:false,tip:"The class the works teams fight over. The truck has to stay between 1,800 and 2,200 kg with your engine in it."},
@@ -27790,9 +27791,12 @@ function pcRaidStageTxt(id,i){if(!SIM.simLateOk)return"";let sp=null;try{const R
 function pcRaidRivalN(id){const m=/^([a-z]+)(\d+)$/.exec(id);return m?`${RAID_TEAM[m[1]]||"Privateer"} #${m[2]}`:"Privateer";}
 
 
-function pcRaidField(T,k){const base=SIM.raidRivalsIn(k),tpl=base.find(x=>x.team==="privateer")||base[0],cl=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d;},up=1+PC_FIELD_UP*PC_RAID_UP*T.round;
-  return T.rivals.map((rv,i)=>{const b=base.find(x=>x.id===rv.id),f=b?Object.assign({},b):Object.assign({},tpl,{id:"pc"+i,number:cl(rv.num,1,999,0)|0,pace:cl(rv.pace,0.85,1.2,1.05),spread:cl(rv.spread,0.01,0.08,0.04),risk:cl(rv.risk,0.05,0.6,0.25)});
-    f.pace/=up;return f;});}
+function pcRaidList(T,k,W){const base=SIM.raidRivalsIn(k),up=(1+PC_FIELD_UP*PC_RAID_UP*T.round)*Math.pow(W.k,PC_RAID_AIR),r4=v=>+(+v).toFixed(4);
+  return T.rivals.map(rv=>{const b=base.find(x=>x.id===rv.id);return b?{id:b.id,pace:r4(b.pace/up)}:{id:"",num:rv.num,pace:r4((+rv.pace||1.05)/up),spread:rv.spread,risk:rv.risk};});}
+
+function pcRaidFieldOf(list,k){const base=SIM.raidRivalsIn(k),tpl=base.find(x=>x.team==="privateer")||base[0],cl=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
+  return(Array.isArray(list)?list:[]).slice(0,12).map((x,i)=>{x=x&&typeof x==="object"?x:{};const b=typeof x.id==="string"&&x.id?base.find(y=>y.id===x.id):null,pace=cl(x.pace,0.7,1.3,1.05);
+    return b?Object.assign({},b,{pace}):Object.assign({},tpl,{id:"pc"+i,number:cl(x.num,1,999,0)|0,pace,spread:cl(x.spread,0.01,0.08,0.04),risk:cl(x.risk,0.05,0.6,0.25)});});}
 
 function pcRaidTruck(k,eng){const raw=S.env.raidB&&typeof S.env.raidB==="object"?S.env.raidB[k]:null,tries=raw?[[raidSafeBuild(raw,k),true],[SIM.raidStockBuild(k),false]]:[[SIM.raidStockBuild(k),false]];let last=null;
   for(const [b,own] of tries){const truck=SIM.raidBuildTruck(b,eng),probs=SIM.raidCheckBuild(truck.build,eng,{});last={build:b,truck,own,probs};if(!probs.length)return last;}
@@ -27800,13 +27804,13 @@ function pcRaidTruck(k,eng){const raw=S.env.raidB&&typeof S.env.raidB==="object"
 
 function pcRaidDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,st=PC_STYLES[T.style],rs=pcRoundSeed(T),r=rnRng((rs^0x4A1D)>>>0),W=pcWx(T,true);
   const day=W.site&&W.site.id?[W.site.id,W.site.i]:pcRaidDayOf(T),Rd=SIM.raidDayTables().raids[day[0]],si=Math.min(Rd.stages.length-1,day[1]),pace=PC_RAID_PACE[T.map]||"steady";
-  const field=pcRaidField(T,k).map(f=>Object.assign(f,{pace:f.pace/Math.pow(W.k,PC_RAID_AIR)})),lines=[`Round ${T.round+1}: ${pcWxTxt(W,false,T)}.`];
+  const list=pcRaidList(T,k,W),field=pcRaidFieldOf(list,k),lines=[`Round ${T.round+1}: ${pcWxTxt(W,false,T)}.`];
   
   let res=null,rel=0,tk;
   if(!sat){res=pcMapRes(SIM.simulate(cfg,Object.assign({},S.env,stdCell(),pcWxEnv(W),{testType:"pull"})),o.M);rel=Math.max(0,res.rel-T.wear);tk=pcRaidTruck(k,SIM.raidEngineFit(k,res));}
   else tk={build:SIM.raidStockBuild(k),own:false,probs:[]};
-  const eng=sat||tk.probs.length?SIM.raidRefEngine(k):SIM.raidEngineFit(k,res);
-  const state=SIM.raidEnterRaid(day[0],tk.build,PC_RAID_DRV[pcSub(T)?"rookie":T.style]||"veteran",eng,{seed:rs%1000000007,field});state.stage=si;
+  const eng=pcRaidEng(sat||tk.probs.length?SIM.raidRefEngine(k):SIM.raidEngineFit(k,res));
+  const drv=PC_RAID_DRV[pcSub(T)?"rookie":T.style]||"veteran",seed=rs%1000000007,state=SIM.raidEnterRaid(day[0],tk.build,drv,eng,{seed,field});state.stage=si;
   const run=SIM.raidStartStage(state,SIM.raidMorningTruck(state),pace),len=SIM.raidStageKm(run.spec)*1000;
   const nm=`${RAID_NAME[day[0]][0]}, day ${si+1}`,km=Math.round(len/1000),tag=(RAID_TAG[run.spec.tag]||"gravel").toLowerCase();
   const rowsOf=me=>{const all=run.rivals.map((x,i)=>({n:T.rivals[i]?T.rivals[i].n:"A privateer",i,t:x.time}));if(me)all.push(me);
@@ -27829,7 +27833,12 @@ function pcRaidDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,st=PC_STYLES[T.s
   if(rec){const sp=rec.stops.length,peak=Math.max(...run.trace.oil)-273.15;
     lines.push(`${rec.late?"Towed out by the sweep truck: the stage's longest time":sp?`${sp} stop${sp>1?"s":""} at the roadside`:"A clean run, no stops"} · shock oil peaked at ${Math.round(peak)} °C${rec.fuelStops?` · ${rec.fuelStops} fuel stop${rec.fuelStops>1?"s":""}`:""}.`);}
   lines.push(top5(all));
-  return{place,of:all.length,broke:dnf,dnf,why,lines,best:time,rpos,sat:false,rel,watch:null};}
+  return{place,of:all.length,broke:dnf,dnf,why,lines,best:time,rpos,sat:false,rel,watch:pcwRaidRec(k,day[0],si,seed,drv,pace,tk.build,eng,list,dnf?gone:null,T.num)};}
+
+const pcRaidEng=e=>({mass:+(+e.mass).toFixed(2),cost:0,power:+(+e.power).toFixed(1),torque:+(+e.torque).toFixed(5)});
+
+function pcwRaidRec(k,rid,si,seed,drv,pace,b,eng,list,gone,num){try{return{kind:"raid",cls:k,rid,si,seed,drv,pace,b:JSON.parse(JSON.stringify(b)),e:pcRaidEng(eng),
+  f:list,gone:gone==null?null:Math.round(gone),num:num|0};}catch(e){return null;}}
 
 const rdClockP=x=>{const s=Math.max(0,Math.round(+x||0)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=s%60;return`${h}:${String(m).padStart(2,"0")}:${String(z).padStart(2,"0")}`;};
 const rdGapP=x=>{const s=Math.max(0,Math.round(+x||0));return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:rdClockP(s);};
@@ -28009,9 +28018,11 @@ $("mkTeam").addEventListener("click",e=>{if(career()&&e.target.closest("[data-pc
 
 
 
+
+
 let PCW=null;
-const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill"},PCW_SPD={oval:4,hill:8};
-const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
+const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill",raid:"setRaid"},PCW_SPD={oval:4,hill:8};
+const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1,raid:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
 const pcwOk=L=>!!(L&&L.watch&&PCW_KINDS[L.watch.kind]);
 const pcw3=v=>v==null?null:+(+v).toFixed(3),pcw1=v=>v==null?null:+(+v).toFixed(1);
 
@@ -28033,19 +28044,22 @@ function pcwOvalRec(T,k,tk,seed,roster,ids,pr){try{
 
 function pcWatch(){const L=pcS().last;if(!pcwOk(L)||PCW)return;if(testing){toast("Let the run finish first");return;}
   if(SIMLATE_PC.includes(L.watch.kind)&&simWait(pcWatch,"Loading the replay…"))return;
-  const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";
+  if(L.watch.kind==="raid"){pcwRaidWatch();return;}
+  pcwOpen(L);const w=L.watch;
+  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
+
+function pcwOpen(L){const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";
   testing=true;PCW={kind:w.kind,w,L,t:0,last:performance.now(),speed:w.kind==="oval"?2:w.kind==="hill"?4:1};
   $("app").classList.add("onstrip");$("tab-events").classList.add("pcw");$("pcwSpd").hidden=!PCW_SPD[w.kind];$("pcwSpd").textContent=PCW.speed+"×";
   $("pcwLive").innerHTML=`<p class="hint">${esc(L.team)} · round ${L.round}: loading the race…</p>`;$("pcwCtl").style.display="";
-  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;
-  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
+  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;return PCW;}
 function pcwFail(e){if(e&&window.console)console.warn("Watch it:",e);pcwEnd();toast("Couldn't replay that race");}
 function pcwEnd(){const P=PCW;if(!P)return;PCW=null;
   if(P.kind==="drag"){ENGINE_VIS.setStrip({on:false});shudStop(0);}else{const off=ENGINE_VIS[PCW_OFF[P.kind]];if(off)off({on:false});}
   $("app").classList.remove("onstrip");$("pcwCtl").style.display="none";$("tab-events").classList.remove("pcw");$("pcwLive").innerHTML="";
   testing=false;run.on=false;run.rpm=0;run.load=0;ENGINE_VIS.setAutoRotate(null);renderTest();
   if(curTab==="events"){showTab("market");requestAnimationFrame(()=>{const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"});});}}
-function pcwSkip(){const P=PCW;if(!P||P.tEnd==null)return;
+function pcwSkip(){const P=PCW;if(P&&P.kind==="raid"){P.skip=true;return;}if(!P||P.tEnd==null)return;
   if(P.kind==="drag"){if(P.sent>=2){if(!ENGINE_VIS.stripSkip())pcwEnd();}else P.t=Math.max(P.t,P.tEnd);}
   else P.t=Math.max(P.t,P.tEnd-4);}
 
@@ -28883,7 +28897,7 @@ function ppSync(){try{const s=ppMake();if(!s)return;const j=JSON.stringify(s);if
 
 
 
-const LATE_FNS={raidStart:"toast:Loading the race…",raidDayStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
+const LATE_FNS={raidStart:"toast:Loading the race…",pcwRaidWatch:"toast:Loading the replay…",raidDayStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
 const LATE={ok:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};
 function lateStub(n,how){const toast1=how.startsWith("toast:")?how.slice(6):"";
   return (...a)=>{if(!how){LATE.q.push([n,a]);lateLoad(false);return;}
