@@ -101,7 +101,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, pines and boulders, summit house, thin-air sky, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |
 | `vis/raid-truck.js` | Jackpine 500 trucks: one per class (crew-cab pickup, cab-over, side-by-side) built from the class's real dimensions, wheels, links and dampers posed each frame from the sim (`raidTruck`, `raidTruckPose`), and how each break looks (`raidTruckBreak`) |
-| `vis/raid.js` | Jackpine 500 scene: the gravel road rebuilt from the sim's road profile for each clip (with `stage` on, a raid stage: no start arch or section boards), jack pine forest, start arch and section boards, dust and damper smoke, the director with five shots and the break replay (`ENGINE_VIS.setRaid`) |
+| `vis/raid.js` | Jackpine 500 scene: the gravel road rebuilt from the sim's road profile for each clip (with `stage` on, a raid stage: no start arch or section boards) and, with `winter` on, snow, ice roads and snowbanks (`raidSeason`), jack pine forest, start arch and section boards, dust and damper smoke, the director with five shots and the break replay (`ENGINE_VIS.setRaid`) |
 | `vis/api.js` | **the `ENGINE_VIS` public object** (`setStrip`, `setPull`, `setSalt` …, and `_state`/`_root` debug hooks) |
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |

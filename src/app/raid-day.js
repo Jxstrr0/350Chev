@@ -21,7 +21,7 @@
    entered again from the saved ids, every saved number is checked and copied over, and every stage's rivals and weather are
    worked out again from the raid's own seed. A stage being driven is not saved: a reload starts it again.
    The names (raids, teams, drivers) are PEW's own; Kelbo said yes on 2 December 2026. ---- */
-const RAID_FREE=["summerSprint","summerRaid","midsummerSprint","nationalRaid","autumnRaid","longOne"];   // the raids free play offers (winter comes with plan step 9)
+const RAID_FREE=["summerSprint","summerRaid","midsummerSprint","nationalRaid","autumnRaid","longOne","winterSprint","winterRaid"];   // the raids on offer (the two winter ones since 1.76.152.0)
 /* the hired drivers: name, trade, what they're like (Bump Stop's driver pool, a name each) */
 const RAID_DRV={veteran:["Lorne Brightwater","the veteran","Smooth and steady, kind to the truck. Reads rock gardens like a book."],
   charger:["Jody Fairbanks","the charger","Quick, and hard on the kit. Flies the whoops and jumps."],
@@ -109,7 +109,7 @@ function raidSafeDay(raw){
     const paces=Array.isArray(r.paces)&&r.paces.length>=1&&r.paces.length<=3&&r.paces.every(p=>typeof p==="string"&&T.paces.includes(p))?r.paces.slice():["steady"];
     const stops=(Array.isArray(r.stops)?r.stops:[]).filter(st=>ok(st)&&typeof st.kind==="string"&&KINDS.includes(st.kind)&&typeof st.fix==="string"&&FIXES.includes(st.fix)&&int(st.leg,0,2)&&num(st.at,0,km+1)&&num(st.lost,0,1e6)&&int(st.corner,-1,3)).slice(0,60)
       .map(st=>{const o={leg:st.leg,at:st.at,kind:st.kind,corner:st.corner,zone:["front","centre","rear"].includes(st.zone)?st.zone:null,lost:st.lost,fix:st.fix,estimated:st.estimated===true};if(num(st.depth,0,1))o.depth=st.depth;return o;});
-    const rec={time:late?close+T.day.latePenalty:r.time,paces,stops,late,limped:r.limped===true,rivals:run.rivals,iceNotes:[],weather:run.weather?Object.assign({},run.weather):null,
+    const rec={time:late?close+T.day.latePenalty:r.time,paces,stops,late,limped:r.limped===true,rivals:run.rivals,iceNotes:(Array.isArray(r.iceNotes)?r.iceNotes:[]).filter(n=>ok(n)&&int(n.leg,0,2)&&int(n.seg,0,999)&&num(n.at,0,km+1)&&num(n.use,0,5)).slice(0,30).map(n=>({leg:n.leg,seg:n.seg,at:n.at,use:n.use})),weather:run.weather?Object.assign({},run.weather):null,
       guardHits:int(r.guardHits,0,9999)?r.guardHits:0,leak:num(r.leak,0,1e6)?r.leak:0,fuelStops:int(r.fuelStops,0,99)?r.fuelStops:0,fuel:num(r.fuel,0,1e6)?r.fuel:0};
     if(run.dark!==null){const nt=ok(r.night)?r.night:{};rec.night={dark:run.dark,seen:num(nt.seen,0,1e5)?nt.seen:0,unseen:num(nt.unseen,0,1e5)?nt.unseen:0};}
     results.push(rec);}
@@ -245,10 +245,18 @@ function rdMorningHtml(s){const T=rdT(),raid=SIM.raidOf(s),spec=raid.stages[s.st
     h+=`<div class="lbl"><span>After dark</span></div><p class="hint" style="margin-top:0">${nt.dark<=0?`A night stage: all ${dark} km in the dark.`:`It gets dark at km ${raidN(nt.dark/1000)}: the last ${dark} km run at night.`} Every truck carries the same lamps, a roof bar and a pair of spots: they reach ${raidN(beam.reach)} m and light ${raidN(beam.spread*100)}% of the road. `;
     h+=nt.slowed.length?`In the dark the driver can't go faster than the truck can stop in the beam: ${nt.slowed.map(x=>`${(RAID_GROUND_W[x.ground]||x.ground).toLowerCase()} ${raidN(x.night*3.6)} km/h (not ${raidN(x.day*3.6)})`).join(", ")}. At steady that costs about ${rdLost(nt.lost)}.`:"The lamps reach far enough for steady on every piece of ground in the dark.";
     h+=`</p><p class="hint ${bd}">About ${raidN(nt.ruts)} ruts in the dark; the beam should show the driver ${raidN(nt.seen)}. The rest are hit at full speed (${rdBandW(bd).toLowerCase()}).</p>`;}
+  h+=rdIceHtml(spec,truck,s.entry.driver);
   h+=`<div class="lbl"><span>The truck</span><b>${Math.round(truck.mass).toLocaleString("en-CA")} kg · ${raidHp(truck.power)} hp</b></div>${rdCondHtml(s)}<p class="hint">Spares on board: ${rdSpares(s.spares)}.</p>`;
   h+=raidTuneHtml(cls,b)+`<p class="hint">Today's settings and load. The parts are locked until the raid ends.</p>`;
   h+=`<div class="lbl"><span>Pace call · leg 1</span></div><div class="seg n3">${rdT().paces.map(p=>`<button data-rdd="pace" data-v="${p}" class="${RDY.pace===p?"on":""}">${RAID_PACE_W[p][0]}<small>${RAID_PACE_W[p][1].split(",")[0].replace(/\.$/,"")}</small></button>`).join("")}</div><p class="hint">${RAID_PACE_W[RDY.pace][1]} You call it again at each checkpoint.</p>`;
   return h+rdRetireHtml();}
+/* winter (since 1.76.152.0): how the lake ice reads for this truck at each pace call, in the trace rule's words */
+const RAID_ICE_W={quiet:["rd-cool","Quiet"],creaking:["rd-warm","Booms and creaks"],cracks:["rd-hot","Cracks"]};
+function rdIceHtml(spec,truck,drv){if(!spec.ice)return "";
+  const rows=rdT().paces.map(p=>{const r=SIM.raidIceAtPace(spec,truck,drv,p),w=RAID_ICE_W[r.band];return `<li class="${w[0]}">${RAID_PACE_W[p][0]}: ${raidN(r.use*100)}% of what the ice holds · ${w[1]}</li>`;}).join("");
+  return `<div class="lbl"><span>Lake ice</span></div><p class="hint" style="margin-top:0">${raidN(spec.ice.cm)} cm at the thinnest, somewhere on each lake (the roadbook doesn't say where). The truck weighs ${raidN(truck.runMass/1000,1)} t. Near the speed of the slow wave it pushes through the water under the ice, the ice bends more.</p><ul class="rdlist">${rows}</ul><p class="hint">Creaking is the warning. If it cracks, the truck stops, backs off onto thick ice and takes the shore track round, on packed snow, for the rest of that lake.</p>`;}
+function rdIceNote(n){return `km ${rdKm(n.at,1)}: the ice boomed and creaked under the truck (${raidN(n.use*100)}% of what it holds), and held.`;}
+function rdWinter(s){const r=SIM.raidOf(s);return !!(r&&r.season==="winter");}
 function rdRetireHtml(){const armed=Date.now()-RDY.retire<3000;return `<button class="btn sm ghost rdretire" data-rdd="retire">${armed?"Tap again to retire":"Retire from the raid"}</button>`;}
 /* a results table: place, who (with any trouble), the gap to the leader */
 function rdTable(title,rows,rec,s){const lead=rows.length?rows[0].time:0;
@@ -268,12 +276,17 @@ function rdStopWhy(stops,build){const seen=new Set();let h="";
   for(const st of stops){if(!hasOwn(RAID_FAIL_W,st.kind)||seen.has(st.kind))continue;seen.add(st.kind);const W=RAID_FAIL_W[st.kind],end=st.corner>=2?"rear":"front";
     const fx=SIM.RAID_FAILURES[st.kind].fixes.find(t=>t!=="pace"&&raidFixOk(t,end,build)),j=fx?raidFixJump(fx,end,build):"",w=fx?RAID_FIX_W[st.kind+":"+fx]||RAID_FIX_W[fx]:"";
     h+=`<p class="hint"><b>${W.n}</b>: ${W.why}${w?` Next time: ${w.charAt(0).toLowerCase()+w.slice(1)}${j.startsWith("set:")?` (the ${end} axle's settings, which you can change tomorrow morning)`:j?" (a part: after the raid)":""}.`:""}</p>`;}
+  /* the winter stops (since 1.76.152.0): what to change */
+  const studs=/^studded/.test(String(build&&build.parts&&build.parts.tires||""));
+  if(stops.some(st=>st.kind==="slide"))h+=`<p class="hint"><b>Into the snowbank</b>: the tightest corner on ice or snow came up faster than the tyres could grip. Next time: ${studs?"one pace call lower on the ice and snow legs":"studded tyres (a part: after the raid), or Steady on the ice and snow legs"}.</p>`;
+  if(stops.some(st=>st.kind==="ice"))h+=`<p class="hint"><b>The ice cracked</b>: the truck was too heavy for the ice at that speed. Next time: Conserve on the ice legs (the lake's slow wave bends it most near a steady speed), or a lighter truck: fewer spares, less fuel, lighter parts.</p>`;
   return h;}
 /* 4. a stage's results */
 function rdResultsHtml(s){const n=s.results.length,rec=s.results[n-1],day=SIM.raidStandings(s,n-1),pos=day.findIndex(x=>x.who==="you")+1,spec=SIM.raidOf(s).stages[n-1],tk=SIM.raidMorningTruck(s,S.env.raidB[s.entry.build.cls]);
   let h=`<div class="rdhead">Day ${n} done · ${RAID_TAG[spec.tag]||"The stage"}</div><p class="hint" style="margin-top:0"><b>Stage time ${rdClock(rec.time)}</b>: ${rdOrd(pos)} of ${day.length} on the day.</p>`;
   if(rec.late)h+=`<p class="hint rd-hot">${rec.stops.some(st=>st.fix==="sweep")?"Towed out by the sweep truck: the stage counts as lost, with the late penalty.":"Out of time: towed in after the stage closed, with a penalty."}</p>`;
   h+=rec.stops.length?`<ul class="rdlist">${rec.stops.map(st=>`<li class="rd-hot">${rdStopTxt(st)}</li>`).join("")}</ul>`+rdStopWhy(rec.stops,s.entry.build):`<p class="hint rd-cool">A clean run: no stops.</p>`;
+  if((rec.iceNotes||[]).length)h+=`<ul class="rdlist">${rec.iceNotes.map(n=>`<li class="rd-warm">${rdIceNote(n)}</li>`).join("")}</ul>`;
   const w=rec.weather;if(w&&w.comes)h+=`<p class="hint rd-warm">${rdWxName(w.kind)} from km ${raidN(w.at/1000)} to the finish.</p>`;else if(w)h+=`<p class="hint">The ${rdWxName(w.kind).toLowerCase()} in the forecast held off.</p>`;
   if(rec.limped)h+=`<p class="hint rd-hot">Too many stops in one leg: the crew limped to the checkpoint.</p>`;
   if(rec.night){const u=Math.round(rec.night.unseen);h+=u>=1?`<p class="hint rd-warm">In the dark: the lamps showed the driver about ${raidN(rec.night.seen)} ruts; ${u} came up unseen and were hit at full speed.</p>`:`<p class="hint rd-cool">In the dark: the lamps showed the driver about ${raidN(rec.night.seen)} ruts, and none came up unseen.</p>`;}
@@ -386,7 +399,7 @@ function rdNextClip(){const R=RS;R.ci++;const c=R.clips[R.ci];if(!c){rdEndLeg();
 function rdFrame(now){const R=RS;if(!R||R.phase!=="play")return;const c=R.clips[R.ci];if(!c)return;
   const p=c.poses,span=p[p.length-1].t-p[0].t,played=Math.min(span,(now-R.cStart)/1000*(c.broken?RAID_VIEW.slow:1));
   rdShow(Math.max(R.shown,c.at+played*c.speed),now);
-  let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,cls:R.s.entry.build.cls,color:carPaint(),dims:R.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:R.cid,rate:c.broken?RAID_VIEW.slow:1,
+  let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,winter:rdWinter(R.s),ground:c.ground,cls:R.s.entry.build.cls,color:carPaint(),dims:R.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:R.cid,rate:c.broken?RAID_VIEW.slow:1,
     focus:c.broken?{corner:c.broken.corner,kind:c.broken.kind,zone:c.broken.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
   const pz=p[Math.min(p.length-1,Math.floor(played*50))];run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:pz?pz.speed:c.speed});$("rpmLbl").textContent=Math.round(run.rpm/10)*10;
   let done=now-R.cStart>R.cDur+3000;   // never longer than this, whatever the view says
@@ -405,6 +418,7 @@ function rdShow(upTo,now){const R=RS,run=R.run,tr=run.trace;R.shown=upTo;
   const due=[];
   while(R.logged<run.stops.length&&run.stops[R.logged].at<=upTo+1){const st=run.stops[R.logged++];due.push([st.at,`<li class="rd-hot">${rdStopTxt(st)}</li>`]);if(!R.quiet)buzz([40,30,60]);}
   if(!R.dark&&run.dark!==null&&run.dark>0&&run.dark<=upTo+1){R.dark=true;due.push([run.dark,`<li class="rd-warm">km ${rdKm(run.dark,1)}: dark. Lamps on.</li>`]);}
+  R.creaks=R.creaks||0;while(R.creaks<run.iceNotes.length&&run.iceNotes[R.creaks].at<=upTo+1){const n=run.iceNotes[R.creaks++];due.push([n.at,`<li class="rd-warm">${rdIceNote(n)}</li>`]);}
   const w=run.weather;if(!R.turned&&w&&SIM.raidWeatherOn(w,run.at)&&w.at<=upTo+1){R.turned=true;due.push([w.at,`<li class="rd-warm">km ${rdKm(w.at,1)}: ${rdWxName(w.kind).toLowerCase()} coming in. ${RAID_WX_W[w.kind][2]}</li>`]);}
   if(due.length){due.sort((a,b)=>a[0]-b[0]);const L=$("rdsLog");L.insertAdjacentHTML("beforeend",due.map(d=>d[1]).join(""));L.scrollTop=L.scrollHeight;}
   if(!now||now-R.hudT>120){R.hudT=now||0;const cv=$("rdsCv");if(cv&&i>0){const st=Math.max(1,Math.floor(i/240)),xs=[],ys=[];for(let k=0;k<=i;k+=st){xs.push(tr.distance[k]/1000);ys.push(tr.oil[k]-273.15);}
