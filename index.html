@@ -164,7 +164,7 @@ html:not(.desk) .evpick small{grid-column:2}html:not(.desk) .evpick button:not(.
 
 html:not(.desk) #evCtls{position:sticky;bottom:-24px;z-index:6;margin:0 -16px;padding:0 16px;background:var(--soot)}
 html:not(.desk) #evCtls>div:not([style*="none"]){padding:8px 0}
-#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"])) #runDock{display:none}
+#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"]),#raidCtl:not([style*="none"])) #runDock{display:none}
 html.desk .dockslot{bottom:-28px}html.desk #runDock{margin:14px -16px 0;padding:10px 16px}
 
 .advf{margin:6px 0 10px}
@@ -335,6 +335,21 @@ input[type=range]{width:100%;height:40px;margin:0 0 6px;accent-color:var(--orang
 
 #roadCtl{margin-bottom:10px}
 #hillCtl{margin-bottom:10px}.hlh{grid-template-columns:auto auto 1fr auto}.hlh .rd-lt b{font-size:22px}.hl-bar{height:10px}.hl-bar .fill{background:linear-gradient(90deg,rgba(217,119,87,.3),rgba(217,119,87,.8))}
+
+details.rdslot,details.rdaxle{background:var(--panel);border:1px solid var(--edge);border-radius:8px;margin:0 0 6px;padding:0 10px}
+details.rdslot>summary,details.rdaxle>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px}
+details.rdslot>summary::-webkit-details-marker,details.rdaxle>summary::-webkit-details-marker{display:none}
+details.rdslot>summary span,details.rdaxle>summary span{color:var(--muted)}details.rdslot>summary b,details.rdaxle>summary b{color:var(--chalk);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.rdslot>summary::after,details.rdaxle>summary::after{content:"▾";color:var(--muted);margin-left:2px}details[open].rdslot>summary::after,details[open].rdaxle>summary::after{content:"▴"}
+details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hint{margin:6px 0 0}
+.rdjump{outline:2px solid var(--accent,#d97757);outline-offset:2px;transition:outline-color 2s}
+.rdspots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:180px;margin:0 auto 4px}.rdspots button{min-height:44px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);font-size:16px}.rdspots button.on{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}
+.rdbad{color:var(--crit)}
+#raidCtl{margin-bottom:10px}.rdlh{grid-template-columns:auto auto 1fr 1fr}.rdlh .rd-lt b{font-size:22px}.rdlcv{display:block;width:100%;height:84px;margin-top:6px}
+.rdbtns #raidSkip{flex:1.4}.rdbtns #raidSpdB{flex:.8}
+.rdfixes{display:flex;flex-direction:column;gap:6px}.rdfixes .btn{text-align:left;white-space:normal;min-height:44px}.rdfixes .btn small{display:block;opacity:.7;font-size:12px;margin-top:2px}.rdfixes .hint{margin:2px 0}
+.rtop.rdlaps div{grid-template-columns:22px 70px 56px minmax(0,1fr) auto}.rtop.rdrec2 div{grid-template-columns:14px 58px 64px minmax(0,1fr) auto}
+.seg.rdch{margin-bottom:6px}.rdtr{display:block;width:100%;height:170px;margin:4px 0 8px}
 .hl-next{margin-top:8px;display:grid;gap:4px;min-height:58px}.hl-c{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
 .hl-c.dim{opacity:.6;font-size:12px}.hl-c b{color:var(--chalk);white-space:nowrap;word-spacing:.14em}.hl-c span{color:var(--muted);font-family:var(--body);font-size:12px}.hl-c em.dr{font-style:normal;color:var(--crit)}
 .hl-c i.call{margin-left:auto;font-style:normal;font-family:var(--body);font-size:12px;letter-spacing:.04em;padding:1px 6px;border-radius:3px;border:1px solid var(--rule);color:var(--muted)}
@@ -2419,6 +2434,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away — tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
         <div id="roadCtl" style="display:none"><div id="roadLive"></div><div class="row rdbtns"><button class="btn pri" id="roadSkip">SKIP ▸▸</button><button class="btn" id="roadSpd">2×</button><button class="btn" id="roadCamB">Cam · Auto</button></div></div>
         <div id="hillCtl" style="display:none"><div id="hillLive"></div><div class="row hlbtns"><button class="btn" id="hillLift">LIFT</button><button class="btn pri" id="hillPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="hillSkip">SKIP ▸▸</button><button class="btn" id="hillSpdB">4×</button><button class="btn" id="hillCamB">Cam · Auto</button></div></div>
+        <div id="raidCtl" style="display:none"><div id="raidLive"></div><div class="row rdbtns"><button class="btn" id="raidSkip">SKIP ▸▸</button><button class="btn" id="raidSpdB">2×</button></div></div>
         <div id="ovalCtl" style="display:none"><div id="ovalLive"></div><div class="row hlbtns"><button class="btn" id="ovalSave">SAVE</button><button class="btn pri" id="ovalPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="ovalSkip">SKIP ▸▸</button><button class="btn" id="ovalSpdB">4×</button><button class="btn" id="ovalCamB">Cam · Auto</button></div></div>
         <div id="pcwCtl" style="display:none"><div id="pcwLive"></div><div class="row rdbtns"><button class="btn" id="pcwSkip">SKIP ▸▸</button><button class="btn" id="pcwSpd">2×</button><button class="btn pri" id="pcwBack">Back to the team</button></div></div>
         <div id="boatCtl" style="display:none"><div id="boatLive"></div><div class="boatbtns"><button class="btn" id="boatTrimIn" aria-label="Trim in (down arrow)">TRIM IN<small>bow down</small></button><button class="btn pri" id="boatBtn">WAIT FOR THE GREEN</button><button class="btn" id="boatTrimOut" aria-label="Trim out (up arrow)">TRIM OUT<small>bow up</small></button></div></div>
@@ -21406,7 +21422,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.145.1";
+const VERSION="1.76.146.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -21541,7 +21557,7 @@ const CELL_KEYS=["ambientC","altitudeM","coolantC","oilC"];
 function stdCell(){const d=SIM.DEFAULT_ENV,o={};CELL_KEYS.forEach(k=>o[k]=d[k]);return o;}
 function careerCell(){const c=C();if(!c.cell||typeof c.cell!=="object")c.cell=stdCell();return c.cell;}
 function climateCtl(){return career()&&has("dyno3");}
-function trackEvt(t){return t==="drag"||t==="pull_sled"||t==="salt"||t==="road"||t==="race24"||t==="bog"||t==="boat"||t==="hill"||t==="oval";}
+function trackEvt(t){return t==="drag"||t==="pull_sled"||t==="salt"||t==="road"||t==="race24"||t==="bog"||t==="boat"||t==="hill"||t==="oval"||t==="raid";}
 function simEnv(extra){return Object.assign({},S.env,career()?(climateCtl()&&!trackEvt(S.env.testType)?careerCell():stdCell()):{},extra||{});}
 function stdEnv(extra){return Object.assign({},S.env,career()?stdCell():{},extra||{});}
 function isStdCell(e){const d=SIM.DEFAULT_ENV;return CELL_KEYS.every(k=>+e[k]===+d[k]);}
@@ -21568,9 +21584,9 @@ function fuelBill(){if(!career()||dev())return 0;const fu=SIM.fuelOf(S.cfg)||SIM
 
   const lph=hp*(fu.ci?0.23*(42.8e6/fu.lhv):0.32*(44e6/fu.lhv))*(fu.gas?0.745/fu.dens:1);const t=S.env.testType;
 
-  const hours=t==="endurance"?0.6*Math.sqrt(S.env.hours)*({highway:.2,mixed:.45,track:.9}[S.env.loadProfile]||.45):t==="drag"?0.012:t==="pull_sled"?0.01:t==="bog"?0.012:t==="boat"?0.008:t==="salt"?0.03:t==="road"?0.03:t==="hill"?0.04:t==="oval"?0.03:t==="race24"?0:t==="overrev"?0.008:0.02;
+  const hours=t==="endurance"?0.6*Math.sqrt(S.env.hours)*({highway:.2,mixed:.45,track:.9}[S.env.loadProfile]||.45):t==="drag"?0.012:t==="pull_sled"?0.01:t==="bog"?0.012:t==="boat"?0.008:t==="salt"?0.03:t==="road"?0.03:t==="hill"?0.04:t==="raid"?0.05:t==="oval"?0.03:t==="race24"?0:t==="overrev"?0.008:0.02;
   return Math.round(lph*hours*fu.costL);}
-function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.env.testType==="oval")return ovalCost();if(S.env.testType==="salt")return saltFee()+fuelBill();if(S.env.testType==="race24")return career()?E24_FEE:0;if(S.env.testType==="boat")return boatFee()+fuelBill();const tt=S.env.testType,cell=career()&&!(staffed("dynotech")&&(tt==="pull"||tt==="endurance"||tt==="overrev"))?({pull:75,endurance:450,overrev:150,drag:rnLive()?0:250,pull_sled:150,road:ROAD_FEE,bog:bogFee(S.env.bogCls),hill:hillFee(S.env.hillCls)}[S.env.testType]||75):0;return cell+fuelBill();}
+function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.env.testType==="oval")return ovalCost();if(S.env.testType==="salt")return saltFee()+fuelBill();if(S.env.testType==="race24")return career()?E24_FEE:0;if(S.env.testType==="boat")return boatFee()+fuelBill();const tt=S.env.testType,cell=career()&&!(staffed("dynotech")&&(tt==="pull"||tt==="endurance"||tt==="overrev"))?({pull:75,endurance:450,overrev:150,drag:rnLive()?0:250,pull_sled:150,road:ROAD_FEE,bog:bogFee(S.env.bogCls),hill:hillFee(S.env.hillCls),raid:RAID_FEE}[S.env.testType]||75):0;return cell+fuelBill();}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");toastPlace();clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600);toast.until=Date.now()+2600;}
 
 
@@ -22205,6 +22221,7 @@ function renderEnv(){
   if(t==="salt")h+=saltEnvHtml(sl);
   if(t==="bog")h+=bogEnvHtml(sl);
   if(t==="hill")h+=hillEnvHtml(sl);
+  if(t==="raid")h+=raidEnvHtml();
   if(t==="oval")h+=ovalEnvHtml(sl);
   if(t==="boat")h+=boatEnvHtml(sl);
   if(t==="endurance"){h+=sl("hours","Test length",5,1000,5," h",e.hours)+`<div class="lbl"><span>Load profile</span></div><div class="seg">${["highway","mixed","track"].map(p=>`<button data-lp="${p}" class="${e.loadProfile===p?"on":""}">${p[0].toUpperCase()+p.slice(1)}<small>${{highway:"steady 20% load",mixed:"street + spirited",track:"WOT, 1.3 g corners"}[p]}</small></button>`).join("")}</div>`;}
@@ -22309,7 +22326,7 @@ $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-lp]");i
   renderEnv();save();});
 
 
-const DYNO_T=["pull","endurance","overrev"],EV_T=["drag","bracket","pull_sled","salt","bog","boat","road","hill","oval","race24"];
+const DYNO_T=["pull","endurance","overrev"],EV_T=["drag","bracket","pull_sled","salt","bog","boat","road","hill","raid","oval","race24"];
 
 function evCur(){return S.env.testType==="drag"&&S.env.dragFmt==="bracket"&&S.env.dragQuick?"bracket":S.env.testType;}
 function evApply(t){if(t!==S.env.testType)wxVisit(t);if(t==="bracket"){S.env.dragFmt="bracket";S.env.dragQuick=true;S.env.testType="drag";}else{if(t==="drag"&&S.env.dragQuick){S.env.dragQuick=false;if(S.env.dragFmt==="bracket")S.env.dragFmt="test";}S.env.testType=t;}}
@@ -22323,7 +22340,7 @@ function evSync(tab){if(testing)return;
   if(tab==="events"){const cur=ev?evCur():S.evPick;t=EV_T.includes(cur)&&evStatus(cur).k!=="lock"?cur:(EV_T.find(x=>evStatus(x).k!=="lock")||"drag");if(t===evCur())t=null;}else if(tab==="test"&&ev)t=DYNO_T.includes(S.testPick)?S.testPick:"pull";
   if(!t)return;evApply(t);document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));if(climateCtl())recompute();save();}
 
-const EV_NAME={drag:"Drag strip",bracket:"Bracket night",pull_sled:"Truck pull",salt:"Salt flats",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",oval:"Oval racing",race24:"24 Hours",pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev"};
+const EV_NAME={drag:"Drag strip",bracket:"Bracket night",pull_sled:"Truck pull",salt:"Salt flats",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",raid:"Jackpine 500",oval:"Oval racing",race24:"24 Hours",pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev"};
 function corePlace(){const t=S.env.testType,ev=trackEvt(t),slot=$(ev?"evSlot":"testSlot"),dock=$(ev?"evDock":"testDock"),core=$("testCore"),rd=$("runDock");
   if(core.parentElement!==slot)slot.appendChild(core);if(rd.parentElement!==dock)dock.appendChild(rd);
   const busy=(id,on,txt)=>{const el=$(id);if(el.hidden!==!on)el.hidden=!on;if(on&&el.dataset.k!==txt){el.dataset.k=txt;el.innerHTML=txt;}};
@@ -22336,7 +22353,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 
 const BR_REP=5;
 const EV_IC={drag:"M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",bracket:"M3 5h6v4H3zM3 15h6v4H3zM9 7h4v10H9M13 12h8",pull_sled:"M12 3v11a3.5 3.5 0 1 1-3.5-3.5",
-  salt:"M4 17a8 8 0 1 1 16 0M12 17l5-3M3 21h18",bog:"M7 15a5 5 0 1 1 10 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0",boat:"M3 13h18l-3.5 4.5h-11zM12 4v9M12 5l6 6.5h-6M3 21c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0",road:"M7 21c0-5 10-4 10-9S9 8 9 3M15 3c0 3 2 4 4 5",hill:"M2 20l7-12 4 6 3-4 6 10zM9 8l-1.5 2.6M16 10l1.4 2",oval:"M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM12 4v3M12 17v3",race24:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"};
+  salt:"M4 17a8 8 0 1 1 16 0M12 17l5-3M3 21h18",bog:"M7 15a5 5 0 1 1 10 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0",boat:"M3 13h18l-3.5 4.5h-11zM12 4v9M12 5l6 6.5h-6M3 21c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0",road:"M7 21c0-5 10-4 10-9S9 8 9 3M15 3c0 3 2 4 4 5",hill:"M2 20l7-12 4 6 3-4 6 10zM9 8l-1.5 2.6M16 10l1.4 2",raid:"M3 15V9h10l3 3h4a1 1 0 0 1 1 1v2M3 15h18M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM2 21c3-1 5-1 8 0s5 1 8 0",oval:"M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM12 4v3M12 17v3",race24:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"};
 function evCert(){return !career()||!!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg));}
 function evStatus(t){const cr=career();let s="",k="";
   try{
@@ -22353,6 +22370,7 @@ function evStatus(t){const cr=career();let s="",k="";
     if(N){s=`${(BOAT_RND[N.stage]||"").toLowerCase()} · on now`;k="live";}else if(!evCert())s="certify first";else if(cr&&SIM.BOAT_CLASSES[c0]&&boatRanWk(c0))s=`ran · next night wk ${C().week+1}`;else s=b.length?`best ${Math.min(...b.map(x=>x.et)).toFixed(2)} s`:"no pass yet";}
   else if(t==="road"){const P=recBucket("road"),o=roadOpt(),r=P[roadKey(o.rk||o.ch,S.env.roadTrk)],any=Object.values(P).some(x=>x&&x.t);s=!evCert()?"certify first":r&&r.t?`best ${fmtLap(r.t,1)} · ${SIM.ROAD_TRACKS[S.env.roadTrk].n.split(" ")[0]}`:any?"no lap in this car yet":"no lap yet";}
   else if(t==="hill"){const P=recBucket("hill"),k0=S.env.hillCls,r=P[k0],any=Object.values(P).some(x=>x&&x.t);s=!evCert()?"certify first":cr&&SIM.HILL_CLASSES[k0]&&hillRanWk(k0)?`ran · next wk ${C().week+1}`:r&&r.t?`best ${fmtHill(r.t)}`:any?"no run in this class":"no run yet";}
+  else if(t==="raid"){const b=raidBest(S.env.raidCls);s=!evCert()?"certify first":b?(b.kind?`best lap ${raidN(b.laps)}`:`all ${raidN(b.laps)} laps`):"no run yet";}
   else if(t==="oval"){const o=ovalOpen(),b=Object.values(ovalRecs()).filter(x=>x&&x.lap),k0=S.env.ovalCls,n=SIM.OVAL_CLASSES[k0]?ovalNight(k0):null;
     if(o){s=`opens at ${o} rep`;k="lock";}else if(n&&n.stage==="feature"){s="feature next";k="live";}else if(!evCert())s="certify first";else if(cr&&n&&ovalRanWk(k0))s=`ran · next night wk ${C().week+1}`;else s=b.length?`best lap ${Math.min(...b.map(x=>x.lap)).toFixed(2)} s`:"no night yet";}
   else if(t==="race24"){const g=cr?e24Gate():null,P=recBucket("e24"),km=Object.values(P).reduce((m,x)=>Math.max(m,x&&x.km||0),0),nx=g&&/^Next running in week (\d+)/.exec(g);
@@ -22509,7 +22527,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{MON.k
 let testing=false;
 
 function chartRedraw(){const last=S.last&&S.last.hash===cfgHash(S.cfg)&&S.last.env.testType===S.env.testType?S.last:null;
-  if(last&&S.env.testType==="drag"&&last.res.drag)drawDragTrace(last.res.drag);else if(last&&S.env.testType==="pull_sled"&&last.res.pull)drawPullTrace(last.res.pull);else if(last&&S.env.testType==="salt"&&last.res.salt)drawSaltTrace(last.res.salt);else if(last&&S.env.testType==="road"&&last.res.road)drawRoadTrace(last.res.road);else if(last&&S.env.testType==="bog"&&last.res.bog)drawBogTrace(last.res.bog);else if(last&&S.env.testType==="boat"&&last.res.boat)drawBoatTrace(last.res.boat);else if(last&&S.env.testType==="race24"&&last.res.e24)drawE24Trace(last.res.e24);else if(last&&S.env.testType==="hill"&&last.res.hill)drawHillChart(last.res.hill);else if(last&&S.env.testType==="oval"&&last.res.oval)drawOvalChart(last.res.oval);else drawChart(last?last.res:null,null);
+  if(last&&S.env.testType==="drag"&&last.res.drag)drawDragTrace(last.res.drag);else if(last&&S.env.testType==="pull_sled"&&last.res.pull)drawPullTrace(last.res.pull);else if(last&&S.env.testType==="salt"&&last.res.salt)drawSaltTrace(last.res.salt);else if(last&&S.env.testType==="road"&&last.res.road)drawRoadTrace(last.res.road);else if(last&&S.env.testType==="bog"&&last.res.bog)drawBogTrace(last.res.bog);else if(last&&S.env.testType==="boat"&&last.res.boat)drawBoatTrace(last.res.boat);else if(last&&S.env.testType==="race24"&&last.res.e24)drawE24Trace(last.res.e24);else if(last&&S.env.testType==="hill"&&last.res.hill)drawHillChart(last.res.hill);else if(last&&S.env.testType==="raid"&&last.res.raid)drawRaidChart(last.res.raid);else if(last&&S.env.testType==="oval"&&last.res.oval)drawOvalChart(last.res.oval);else drawChart(last?last.res:null,null);
   return last;}
 function renderTest(){
   if(trackEvt(S.env.testType))S.evPick=evCur();else S.testPick=S.env.testType;corePlace();evPickRender();
@@ -22518,9 +22536,9 @@ function renderTest(){
   const last=chartRedraw();
   monIdle();
   const blk=testing?"":evBlock(S.env.testType);$("runTest").disabled=testing||!!blk;$("runTest").classList.toggle("pri",!blk);const cost=testCost();
-  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
+  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",raid:"Onto the ladder · Jackpine 500",race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
   $("pinBase").disabled=!last;$("baseChip").style.display=S.base?"":"none";$("baseChip").textContent=S.base?`vs ${S.base.label}`:"";
-  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
+  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="raid"?raidHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
     ? `<b>${dc.n}</b> · reads to ${dc.hp.toLocaleString()} hp and ${dc.rpm.toLocaleString()} rpm. A pull with no failures, inside those limits, certifies the engine for sale.`
     : `<b>${dc.n}</b> · no limits in the test cell. Figures update as you change the build; run a test to lock a result and pin it as a baseline.`;
   evRunBtn();
@@ -24216,6 +24234,181 @@ function hillRecHtml(){const P=recBucket("hill"),ks=Object.keys(SIM.HILL_CLASSES
 
 
 
+let RD=null;
+const RAID_FEE=150;
+const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;
+const RAID_SLOT_N={frame:"Frame",frontSusp:"Front suspension",rearSusp:"Rear suspension",dampers:"Dampers",bumpStops:"Bump stops",antiRoll:"Anti-roll bars",axles:"Axles and CVs",wheels:"Wheels",tires:"Tyres",protection:"Protection",recovery:"Recovery kit"};
+
+const RAID_SET=[["springRate","Spring rate"," N/mm",v=>v/1000,0],["preload","Preload (lifts the truck)"," mm",v=>v*1000,0],["bumpStop","Bump stop length"," mm",v=>v*1000,0],["droopLimit","Limit strap (droop)"," mm",v=>v*1000,0],
+  ["tirePressure","Tyre pressure"," kPa",v=>v/1000,0],["compLow","Low-speed compression"," clicks",v=>v,0],["compHigh","High-speed compression"," clicks",v=>v,0],["rebound","Rebound"," clicks",v=>v,0],["antiRoll","Anti-roll bar"," steps",v=>v,0]];
+const RAID_CORNER=["front left","front right","rear left","rear right"];
+
+const RAID_FAIL_W={
+  fade:{n:"Damper fade",why:"The oil got too hot, so the damper stopped damping and the wheel started to skip.",tr:"Oil temperature crossing the red line, then wheel travel going wild."},
+  bottoming:{n:"Bottomed out",why:"The spring and bump stop ran out of travel and the wheel hit metal to metal.",tr:"Wheel travel hitting the stop, with a spike in load."},
+  mount:{n:"Cracked mount",why:"Hit after hit wore out a shock and spring mount until it cracked.",tr:"The mount's damage filling up over the laps."},
+  axle:{n:"Snapped axle",why:"Too much torque through the axle or CV joint, worse at a steep angle or landing on a spinning wheel.",tr:"Joint angle and torque at the moment it let go."},
+  tire:{n:"Cut tyre",why:"The tyre squashed onto a sharp rock and the casing gave.",tr:"How far the tyre squashed, and how sharp the hit was."},
+  frame:{n:"Cracked frame",why:"The frame flexed one time too many and a crack opened.",tr:"The damage along the frame."}};
+
+const RAID_FIX_W={damperSize:"Bigger dampers, or remote reservoirs",compression:"Fewer clicks of compression",lessRebound:"Fewer clicks of rebound (softer)",pace:"A slower pace: you'll call the pace in the raids",
+  springRate:"Stiffer springs",spoolValve:"Spool-valve dampers: they firm up near the end of the travel",bumpStops:"Longer or hydraulic bump stops","mount:bumpStops":"Softer bump stops",rideHeight:"More ride height (preload)",
+  mounts:"Stronger mounts (the suspension part)",limitStraps:"Shorter limit straps (less droop)",axles:"Stronger axles or CVs",tirePressure:"More tyre pressure",tireCasing:"A tougher casing",beadlocks:"Beadlocks",frame:"A stiffer frame",gussets:"Gussets"};
+
+const RAID_CH_W={oilTemp:["Oil temperature","°C"],travel:["Wheel travel","cm"],load:["Strut load","kN"],hardStop:["Hard-stop force","kN"],tireSquash:["Tyre squash","cm"],edge:["Sharpness under the tyre","%"],
+  jointAngle:["Joint angle","°"],jointTorque:["Torque","kN·m"],strengthUse:["Strength in use","%"],mountDamage:["Mount damage","%"],axleDamage:["Axle damage","%"],tireDamage:["Casing damage","%"],
+  frameDamageFront:["Frame front damage","%"],frameDamageCentre:["Frame centre damage","%"],frameDamageRear:["Frame rear damage","%"],frameTwist:["Frame twist","kN·m"],frameFront:["Front crossmember load","kN"],frameRear:["Rear crossmember load","kN"]};
+let raidChOn=0;
+const raidN=(x,d)=>{const v=+x;return isFinite(v)?v.toFixed(d||0):"—";};
+const raidKmh=x=>raidN(x,0);
+function raidClsOf(k){return SIM.RAID_CLASSES.find(c=>c.id===k)||SIM.RAID_CLASSES[0];}
+
+
+function raidSafeBuild(raw,cls){const b=SIM.raidStockBuild(cls),o=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
+  const P=o.parts&&typeof o.parts==="object"?o.parts:{};
+  for(const s of SIM.RAID_SLOTS){const id=hasOwn(P,s)?P[s]:null,p=typeof id==="string"?SIM.raidFindPart(id):null;if(p&&p.slot===s&&SIM.raidFitsClass(p,cls))b.parts[s]=id;}
+  for(const a of ["front","rear"]){const A=o[a]&&typeof o[a]==="object"?o[a]:{};
+    for(const k of Object.keys(b[a])){const v=hasOwn(A,k)?A[k]:null;if(typeof v==="number"&&isFinite(v))b[a][k]=v;}}
+  if(o.load&&typeof o.load==="object"&&!Array.isArray(o.load))b.load={tools:o.load.tools,fuel:o.load.fuel};
+  return SIM.raidTidyBuild(b);}
+
+function raidEnvFix(){const e=S.env,ids=SIM.RAID_CLASSES.map(c=>c.id);if(!ids.includes(e.raidCls))e.raidCls=ids[0];
+  const raw=e.raidB&&typeof e.raidB==="object"&&!Array.isArray(e.raidB)?e.raidB:{},B={};
+  for(const id of ids)if(hasOwn(raw,id))B[id]=raidSafeBuild(raw[id],id);
+  if(!B[e.raidCls])B[e.raidCls]=SIM.raidStockBuild(e.raidCls);
+  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;return e.raidCls;}
+
+function raidTruckFor(k,res){const eng=SIM.raidEngineFit(k,res),truck=SIM.raidBuildTruck(S.env.raidB[k],eng);return{eng,truck,probs:SIM.raidCheckBuild(truck.build,eng,{})};}
+function raidProbTxt(p,k){const c=raidClsOf(k);
+  return p.kind==="tooHeavy"?`${Math.round(p.by).toLocaleString("en-CA")} kg too heavy for the ${c.name.toLowerCase()} class (${c.maxMass.toLocaleString("en-CA")} kg at most)`
+    :p.kind==="tooLight"?`${Math.round(p.by).toLocaleString("en-CA")} kg too light for the ${c.name.toLowerCase()} class (${c.minMass.toLocaleString("en-CA")} kg at least)`:"over budget";}
+const raidHp=w=>Math.round(w/745.7);
+
+function raidGate(){if(career()&&!evCert()){toast("Certify this engine on the dyno first");return true;}
+  const k=raidEnvFix();if(!quick)return false;try{const T=raidTruckFor(k,quick);if(T.probs.length){toast("Can't run: "+raidProbTxt(T.probs[0],k));return true;}}catch(e){}return false;}
+
+function raidBest(k){const b=recBucket("raid")[k];return b&&typeof b==="object"&&isFinite(+b.laps)?b:null;}
+function raidHint(){return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. The raids themselves come later.`;}
+
+function raidEnvHtml(){const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k);
+  let T=null;if(q)try{T=raidTruckFor(k,q);}catch(err){}
+  const rig=SIM.RAID_RIGS.washboardLadder;
+  let h=`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
+  h+=`<div class="lbl"><span>Class</span></div><div class="seg wide">${SIM.RAID_CLASSES.map(x=>`<button data-rdk="cls" data-rdv="${x.id}" class="${k===x.id?"on":""}">${x.name}<small>${x.minMass.toLocaleString("en-CA")}–${x.maxMass.toLocaleString("en-CA")} kg</small></button>`).join("")}</div>`;
+  if(T){const pr=T.probs[0];h+=`<p class="hint">${c.info} Your engine goes in at ${Math.round(T.eng.mass)} kg and ${raidHp(T.eng.power)} hp${T.eng.torque!==1?`, with ${T.eng.torque>1?"more":"less"} pull than the class's test mule (×${T.eng.torque.toFixed(2)} at the wheels)`:""}. ${pr?`<b class="rdbad">Too ${pr.kind==="tooLight"?"light":"heavy"} to run: ${raidProbTxt(pr,k)}.</b> ${pr.kind==="tooHeavy"?"A lighter engine, a lighter class part, or less fuel.":"A heavier class, or more fuel and kit."}`:`The truck weighs in at ${Math.round(T.truck.mass).toLocaleString("en-CA")} kg: inside the class.`}</p>`;}
+  h+=`<div class="lbl"><span>The truck</span></div>`;
+  for(const s of SIM.RAID_SLOTS){const ps=SIM.raidPartsFor(k,s),cur=SIM.raidFindPart(b.parts[s]);
+    h+=`<details class="rdslot" data-rdslot="${s}"${RAID_OPEN.has(s)?" open":""}><summary><span>${RAID_SLOT_N[s]}</span><b>${cur?esc(cur.name):"—"}</b></summary><div class="seg wide">${ps.map(p=>`<button data-rdk="part" data-rds="${s}" data-rdv="${p.id}" class="${b.parts[s]===p.id?"on":""}">${esc(p.name)}<small>${p.mass&&p.mass[k]!=null?p.mass[k]+" kg":""}</small></button>`).join("")}</div>${cur?`<p class="hint">${esc(cur.info)}</p>`:""}</details>`;}
+  h+=`<div class="lbl"><span>Tune</span></div>`;
+  const damp=SIM.raidFindPart(b.parts.dampers),bars=SIM.raidFindPart(b.parts.antiRoll),kit=SIM.RAID_KITS[k],rg=kit.ranges;
+  for(const a of ["front","rear"]){const A=b[a];
+    h+=`<details class="rdaxle" data-rdend="${a}"${RAID_OPEN.has(a)?" open":""}><summary><span>${a==="front"?"Front axle":"Rear axle"}</span><b>${Math.round(A.springRate/1000)} N/mm · ${Math.round(A.tirePressure/1000)} kPa</b></summary>`;
+    for(const [key,words,unit,sc,dg] of RAID_SET){let mn,mx,st;
+      if(key==="compLow"||key==="compHigh"||key==="rebound"){const n=damp?damp.clicks[key]:0;if(!n)continue;mn=-n;mx=n;st=1;}
+      else if(key==="antiRoll"){if(!bars||!bars.adjustable)continue;mn=-SIM.RAID_TUNE.antiRollPositions;mx=-mn;st=1;}
+      else{const r=key==="tirePressure"?{min:SIM.raidMinPressure(b),max:rg.tirePressure.max,step:rg.tirePressure.step}:rg[key];mn=sc(r.min);mx=sc(r.max);st=sc(r.step);}
+      const v=+sc(A[key]).toFixed(3),id=a+"."+key,shown=(v>0&&mx===-mn?"+":"")+v.toFixed(dg);
+      h+=`<div class="env"><div class="lbl"><span>${words}</span><b id="rdt-${a}-${key}">${shown}${unit}</b></div><div class="srow"><button class="nud" data-rdnud="-1" data-rdt="${id}" aria-label="Less ${words.toLowerCase()}">−</button><input type="range" data-rdt="${id}" min="${+mn.toFixed(3)}" max="${+mx.toFixed(3)}" step="${+st.toFixed(3)}" value="${v}" aria-label="${words}"><button class="nud" data-rdnud="1" data-rdt="${id}" aria-label="More ${words.toLowerCase()}">+</button></div></div>`;}
+    h+=`</details>`;}
+  const ld=b.load||SIM.RAID_STOCK_LOAD;
+  h+=`<div class="lbl"><span>Fuel</span></div><div class="seg n4">${SIM.RAID_FUEL_STEPS.map(f=>`<button data-rdk="fuel" data-rdv="${f}" class="${ld.fuel===f?"on":""}">${f===1?"Full":f===0.5?"Half":f*4+"/4"}<small>${Math.round(SIM.raidFuelMass(k,f))} kg</small></button>`).join("")}</div>`;
+  h+=`<div class="lbl"><span>Tools and spares</span><b>${Math.round(SIM.RAID_CLASS_LOAD[k].tools)} kg</b></div><div class="rdspots">${SIM.RAID_SPOT_IDS.map(id=>`<button data-rdk="tools" data-rdv="${id}" class="${ld.tools===id?"on":""}" aria-label="Tools ${id.replace("-"," ")}">${ld.tools===id?"■":""}</button>`).join("")}</div><p class="hint">Where the tools ride, seen from above with the nose up the screen: weight up front loads the front springs, off to one side leans the truck.</p>`;
+  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
+  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
+  return h;}
+const RAID_OPEN=new Set();
+function raidBuildNow(){raidEnvFix();return S.env.raidB[S.env.raidCls];}
+function raidSetChanged(){const sc=$("panel").scrollTop;renderEnv();$("panel").scrollTop=sc;save();}
+$("envBox").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.rdslot,details.rdaxle"))return;const id=d.dataset.rdslot||d.dataset.rdend;if(d.open)RAID_OPEN.add(id);else RAID_OPEN.delete(id);},true);
+$("envBox").addEventListener("click",e=>{const btn=e.target.closest("[data-rdk]");if(!btn||S.env.testType!=="raid")return;if(testing){toast("Let the run finish first");return;}
+  const k=btn.dataset.rdk,v=btn.dataset.rdv;raidEnvFix();const b=S.env.raidB[S.env.raidCls];
+  if(k==="cls"){if(!SIM.RAID_CLASSES.some(c=>c.id===v))return;S.env.raidCls=v;raidEnvFix();}
+  else if(k==="part"){const s=btn.dataset.rds,p=SIM.raidFindPart(v);if(!p||p.slot!==s||!SIM.raidFitsClass(p,S.env.raidCls))return;b.parts[s]=v;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);}
+  else if(k==="fuel"){b.load=SIM.raidTidyLoad({tools:(b.load||SIM.RAID_STOCK_LOAD).tools,fuel:+v});}
+  else if(k==="tools"){b.load=SIM.raidTidyLoad({tools:v,fuel:(b.load||SIM.RAID_STOCK_LOAD).fuel});}
+  else if(k==="spd"){S.env.raidSpd=+v;if(RD&&!RD.finished)RD.speed=+v;}
+  buzz(6);raidSetChanged();});
+
+function raidSetVal(id,shown){const [a,key]=id.split("."),row=RAID_SET.find(x=>x[0]===key);if(!row||(a!=="front"&&a!=="rear"))return;
+  const b=raidBuildNow(),unit=row[3](1);b[a][key]=shown/unit;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);
+  const nb=S.env.raidB[S.env.raidCls][a][key],lab=$("rdt-"+a+"-"+key),v=+row[3](nb).toFixed(3);
+  if(lab)lab.textContent=(v>0&&(key==="compLow"||key==="compHigh"||key==="rebound"||key==="antiRoll")?"+":"")+v.toFixed(row[4])+row[2];return v;}
+$("envBox").addEventListener("input",e=>{const r=e.target;if(!r.dataset||!r.dataset.rdt||r.type!=="range"||testing)return;raidSetVal(r.dataset.rdt,parseFloat(r.value));});
+$("envBox").addEventListener("change",e=>{const r=e.target;if(!r.dataset||!r.dataset.rdt||testing)return;raidSetChanged();});
+$("envBox").addEventListener("click",e=>{const n=e.target.closest("[data-rdnud]");if(!n||testing)return;const id=n.dataset.rdt,r=document.querySelector(`input[data-rdt="${id}"]`);if(!r)return;
+  const v=Math.min(+r.max,Math.max(+r.min,+r.value+(+n.dataset.rdnud)*(+r.step)));raidSetVal(id,v);buzz(4);raidSetChanged();});
+
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rdfix]");if(!b)return;const [kind,x,y]=b.dataset.rdfix.split(":");
+  if(kind==="slot"&&SIM.RAID_SLOTS.includes(x))RAID_OPEN.add(x);else if(kind==="set"&&(x==="front"||x==="rear"))RAID_OPEN.add(x);else return;
+  renderEnv();if(curTab==="events")evTabSet("setup",true);requestAnimationFrame(()=>{const inp=document.querySelector(`input[data-rdt="${x}.${y}"]`),el=kind==="slot"?document.querySelector(`details[data-rdslot="${x}"]`):inp&&inp.closest(".env");
+    if(!el)return;el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});el.classList.remove("rdjump");void el.offsetWidth;el.classList.add("rdjump");setTimeout(()=>el.classList.remove("rdjump"),2400);});});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rdch]");if(!b)return;raidChOn=+b.dataset.rdch||0;document.querySelectorAll("[data-rdch]").forEach(x=>x.classList.toggle("on",x===b));const l=lastForChart();if(l&&l.raid)drawRaidTrace(l.raid);});
+
+function raidVerdict(res){const r=res.raid,bk=r.broken,cn=esc(raidClsOf(r.cls).name.toLowerCase());
+  const stats=`<div class="vstats"><div><b>${raidN(r.laps)}</b><span>lap${+r.laps===1?"":"s"} of ${raidN(r.maxLaps)}</span></div><div><b>${raidKmh(r.topKmh)}</b><span>top km/h</span></div><div><b>${raidN(r.mass)}</b><span>kg</span></div><div><b>${raidN(r.hp)}</b><span>hp</span></div><div><b>${raidN(r.hotC)}</b><span>hottest oil °C</span></div><div><b>${raidN(r.bottoms)}</b><span>bottom-out${+r.bottoms===1?"":"s"}</span></div></div>`;
+  if(bk&&hasOwn(RAID_FAIL_W,bk.kind)){const W=RAID_FAIL_W[bk.kind],where=bk.kind==="frame"?(["front","centre","rear"].includes(bk.zone)?bk.zone+" of the frame":"the frame"):RAID_CORNER[+bk.corner]||"one corner";
+    return `<div class="verdict fail"><div style="flex:1"><div class="big">${W.n} · ${where}</div><p>Lap ${raidN(bk.lap)} at ${raidKmh(bk.kmh)} km/h, in the ${cn}. ${W.why}${r.pb?` · <b>Your best in this class</b>`:""}</p>${stats}</div></div>`;}
+  return `<div class="verdict pass"><div style="flex:1"><div class="big">All ${raidN(r.laps)} laps · nothing broke</div><p>Up to ${raidKmh(r.topKmh)} km/h in the ${cn} without breaking. The washboard ladder has nothing left to find: this truck is ready for rougher ground.</p>${stats}</div></div>`;}
+
+function raidSheet(res){const r=res.raid,bk=r.broken,W=bk&&hasOwn(RAID_FAIL_W,bk.kind)?RAID_FAIL_W[bk.kind]:null;let h=`<div class="sec"><h2>Break report</h2>`;
+  const ch=r.trace&&Array.isArray(r.trace.ch)?r.trace.ch.filter(c=>c&&hasOwn(RAID_CH_W,c.id)):[];
+  if(W){h+=`<p class="hint" style="margin-top:0"><b>The trace</b> · the last 3 seconds before it let go: ${W.tr.charAt(0).toLowerCase()+W.tr.slice(1)}</p>`;
+    h+=`<canvas id="rdTr" class="rdtr" role="img" aria-label="The last 3 seconds before the break, against the limit"></canvas>`;
+    if(ch.length>1)h+=`<div class="seg n4 rdch">${ch.map((c,i)=>`<button data-rdch="${i}" class="${i===Math.min(raidChOn,ch.length-1)?"on":""}">${RAID_CH_W[c.id][0]}<small>${RAID_CH_W[c.id][1]}</small></button>`).join("")}</div>`;}
+  const fx=Array.isArray(r.fixes)?r.fixes.filter(f=>f&&typeof f.t==="string"&&(hasOwn(RAID_FIX_W,f.t)||hasOwn(RAID_FIX_W,(bk&&bk.kind)+":"+f.t))).slice(0,3):[];
+  if(fx.length){h+=`<div class="lbl"><span>Where to fix it</span></div><div class="rdfixes">${fx.map(f=>{const w=RAID_FIX_W[(bk&&bk.kind)+":"+f.t]||RAID_FIX_W[f.t],j=raidJumpOk(f.j);
+    return j?`<button class="btn sm ghost" data-rdfix="${j}">${w}<small>${raidJumpTxt(j)}</small></button>`:`<p class="hint">${w}</p>`;}).join("")}</div>`;}
+  const was=r.was;if(was&&isFinite(+was.laps)){const d=(+r.laps)-(+was.laps),wb=was.kind&&hasOwn(RAID_FAIL_W,was.kind)?RAID_FAIL_W[was.kind].n.toLowerCase():null;
+    h+=`<p class="hint"><b>${d>0?"Better":d<0?"Worse":"Same"}</b> · last run: ${wb?`${wb} on lap ${raidN(was.laps)}`:`lasted all ${raidN(was.laps)} laps`}. ${d>0?`This one went ${d} lap${d===1?"":"s"} further.`:d<0?`This one broke ${-d} lap${d===-1?"":"s"} sooner.`:bk?"This one broke on the same lap.":""}</p>`;}
+  const rows=Array.isArray(r.lapRows)?r.lapRows.slice(-16):[];
+  if(rows.length)h+=`<div class="rtop rdlaps"><span>Lap by lap</span>${rows.map(l=>`<div><b>${raidN(l.lap)}</b><span>${raidKmh(l.kmh)} km/h</span><span style="color:${+l.oil>=+r.redC?"var(--crit)":+l.oil>=+r.warmC?"var(--warn)":""}">${raidN(l.oil)} °C</span><span>${+l.bot?raidN(l.bot)+" bottom-out"+(+l.bot===1?"":"s"):""}</span><span>${raidN(l.dmg)}% worn</span></div>`).join("")}</div>`;
+  return h+`</div>`;}
+
+function raidJumpOk(j){if(typeof j!=="string")return null;const [k,x,y]=j.split(":");
+  if(k==="slot"&&SIM.RAID_SLOTS.includes(x))return "slot:"+x;if(k==="set"&&(x==="front"||x==="rear")&&RAID_SET.some(s=>s[0]===y))return `set:${x}:${y}`;return null;}
+function raidJumpTxt(j){const [k,x,y]=j.split(":");return k==="slot"?`Goes to the ${RAID_SLOT_N[x].toLowerCase()} part`:`Goes to the ${x} axle's ${RAID_SET.find(s=>s[0]===y)[1].toLowerCase()} slider`;}
+
+function raidPlot(cv,o){const css=getComputedStyle(document.documentElement),INK=css.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(20,20,19,.45)":"rgba(237,234,225,.45)";
+  const dpr=Math.min(devicePixelRatio,2),W=cv.clientWidth,H=cv.clientHeight;
+  if(!W||!H){if(window.ResizeObserver&&!cv._rdWait){const ro=cv._rdWait=new ResizeObserver(()=>{if(!cv.clientWidth)return;ro.disconnect();cv._rdWait=null;raidPlot(cv,o);});ro.observe(cv);}return;}
+  const x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const F=getComputedStyle(document.body).fontFamily,sm=o.small;
+  const padL=sm?30:40,padR=10,padT=sm?8:24,padB=sm?16:26,cw=W-padL-padR,ch=H-padT-padB;let lo=Infinity,hi=-Infinity;
+  for(const L of o.lines)for(const v of L.v)if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v;}
+  for(const v of [o.warm,o.limit])if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  if(!isFinite(lo)){lo=0;hi=1;}if(o.zero)lo=Math.min(0,lo);const pad=(hi-lo)*0.08||1;lo-=o.zero&&lo===0?0:pad;hi+=pad;
+  const X=t=>padL+cw*(t-o.x0)/((o.x1-o.x0)||1),Y=v=>padT+ch*(1-(v-lo)/(hi-lo));
+  x.font=(sm?9:10)+"px "+F;x.strokeStyle=css.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.lineWidth=1;
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3||1))),st=(hi-lo)/step>8?step*2:step;
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const py=Y(v);x.beginPath();x.moveTo(padL,py);x.lineTo(W-padR,py);x.stroke();x.fillStyle=soft;x.textAlign="right";x.fillText(+v.toFixed(2),padL-4,py+3);}
+  if(o.marks){x.strokeStyle=soft;x.setLineDash([1,4]);for(const m of o.marks){const px=X(m.x);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();if(m.t&&!sm){x.fillStyle=soft;x.textAlign="center";x.fillText(m.t,px,H-8);}}x.setLineDash([]);}
+  if(o.xlab&&!sm){x.fillStyle=soft;x.textAlign="right";x.fillText(o.xlab,W-padR,H-8);}
+  const lvl=(v,col,txt)=>{if(v==null||!isFinite(v))return;x.strokeStyle=col;x.setLineDash([5,4]);x.lineWidth=1.2;x.beginPath();x.moveTo(padL,Y(v));x.lineTo(W-padR,Y(v));x.stroke();x.setLineDash([]);if(txt&&!sm){x.fillStyle=col;x.textAlign="left";x.fillText(txt,padL+4,Y(v)-4);}};
+  lvl(o.warm,"rgba(232,193,74,.9)",o.warmT);lvl(o.limit,"rgba(238,90,94,.95)",o.limitT);
+  for(const L of o.lines){x.strokeStyle=L.col;x.lineWidth=L.w||2;x.setLineDash(L.dash||[]);x.beginPath();let on=false;const n=L.v.length;
+    for(let i=0;i<n;i++){const v=L.v[i];if(!isFinite(v)){on=false;continue;}const px=X(o.xs?o.xs[i]:o.x0+(o.x1-o.x0)*i/Math.max(1,n-1)),py=Y(v);on?x.lineTo(px,py):x.moveTo(px,py);on=true;}x.stroke();x.setLineDash([]);}
+  if(o.title&&!sm){x.textAlign="left";x.font="11px "+F;let tx=padL+4;for(const [t,col] of o.title){x.fillStyle=col;x.fillText(t,tx,13);tx+=x.measureText(t).width+12;}}}
+
+function drawRaidTrace(r){const cv=$("rdTr"),tr=r&&r.trace,ch=tr&&Array.isArray(tr.ch)?tr.ch.filter(c=>c&&hasOwn(RAID_CH_W,c.id)&&Array.isArray(c.v)):[];if(!cv||!ch.length)return;
+  const c=ch[Math.min(raidChOn,ch.length-1)],n=c.v.length,w=RAID_CH_W[c.id],dt=+tr.dt||0.02,v=c.v.map(Number);
+  raidPlot(cv,{x0:-(n-1)*dt,x1:0,lines:[{v,col:"#d97757",w:2.4}],warm:c.warm!=null?+c.warm:null,limit:c.limit!=null?+c.limit:null,warmT:"warm",limitT:"limit",xlab:"seconds before the break",
+    title:[[`${w[0]} (${w[1]})`,"#d97757"]],marks:[{x:0,t:"break"}]});}
+
+function drawRaidChart(r){if(!r)return;const H=r.hist;if(!H||!Array.isArray(H.oil)||!H.oil.length)return;const xs=Array.isArray(H.d)?H.d.map(d=>+d/1000):H.oil.map((_,i)=>i),oil=H.oil.map(Number),wr=Array.isArray(H.wear)?H.wear.map(Number):[];
+  const top=+r.redC,sc=isFinite(top)&&top>0?top/100:1;
+  raidPlot(chart,{xs,x0:xs[0],x1:xs[xs.length-1],lines:[{v:oil,col:"#d97757",w:2.2},{v:wr.map(w=>w*sc),col:"rgba(120,169,221,.9)",w:1.6,dash:[4,3]}],warm:+r.warmC,limit:top,warmT:"warm",limitT:"red line",xlab:"km",
+    title:[["hottest damper oil (°C)","#d97757"],["worst wear (to scale)","rgba(120,169,221,.95)"]],marks:(Array.isArray(r.lapRows)?r.lapRows:[]).map(l=>({x:+l.end/1000,t:""})).filter(m=>isFinite(m.x))});}
+function raidRedraw(){const l=lastForChart();if(S.env.testType==="raid"&&l&&l.raid){drawRaidChart(l.raid);drawRaidTrace(l.raid);}}
+function raidRecHtml(){const P=recBucket("raid"),ks=SIM.RAID_CLASSES.map(c=>c.id).filter(k=>raidBest(k));if(!ks.length)return "";
+  return `<div class="rtop rdrec2"><span>${RAID_VENUE} · washboard ladder, best per class</span>${ks.map(k=>{const e=P[k],kd=e.kind&&hasOwn(RAID_FAIL_W,e.kind)?RAID_FAIL_W[e.kind].n.toLowerCase():"nothing broke";
+    return `<div><b>▲</b><span class="et">${e.kind?"lap "+raidN(e.laps):"all "+raidN(e.laps)}</span><span>${raidKmh(e.kmh)} km/h</span><span class="nm" title="${esc(e.n)}">${esc(raidClsOf(k).name)} · ${kd}</span><span>${e.w!=null?"wk "+raidN(e.w):e.d?new Date(+e.d).toLocaleDateString("en-CA",{month:"short",day:"numeric"}):""}</span></div>`;}).join("")}</div>`;}
+
+
+
+
+
+
+
+
 let OV=null;
 const OVAL_HEAT=8,OVAL_FEAT=25,OVAL_REP=10,OVAL_FPURSE=[3200,1700,1000,600,350,200],OVAL_HPURSE=[300,180,120,80],OVAL_PAY={1:1,2:1.8,3:3},OVAL_FREP=[4,3,2,1],OVAL_SB={};
 const OVAL_CAMS=[["auto","Auto","director"],["chase","Chase","behind the car"],["tv","Trackside","TV tower"],["heli","Blimp","from above"],["onboard","Onboard","driver's eye"]];
@@ -24577,6 +24770,7 @@ function showResult(res,env){
   if(env.testType==="race24"&&res.e24)v=e24Verdict(res);
   else if(env.testType==="road"&&res.road)v=roadVerdict(res);
   else if(env.testType==="hill"&&res.hill)v=hillVerdict(res);
+  else if(env.testType==="raid"&&res.raid)v=raidVerdict(res);
   else if(env.testType==="oval"&&res.oval)v=ovalVerdict(res);
   else if(env.testType==="pull_sled"&&res.pull)v=pullVerdict(res);
   else if(env.testType==="salt"&&res.salt)v=saltVerdict(res);
@@ -24609,11 +24803,12 @@ function showResult(res,env){
   if(env.testType==="bog"&&res.bog)extra+=bogSheet(res);
   if(env.testType==="boat"&&res.boat)extra+=boatSheet(res);
   if(env.testType==="hill"&&res.hill)extra+=hillSheet(res);
+  if(env.testType==="raid"&&res.raid)extra+=raidSheet(res);
   if(env.testType==="oval"&&res.oval)extra+=ovalSheet(res);
   if(env.testType==="drag"&&res.drag)extra+=dlCard("dlR",res);   
   if(env.testType==="overrev"&&res.overrev)extra+=`<div class="sec"><h2>What the missed shift did</h2><div class="log">${res.overrev.events.map(e=>`<div>${e}</div>`).join("")||"<div>Nothing. It shrugged it off.</div>"}</div></div>`;
   if((env.testType==="drag"&&res.drag)||(env.testType==="pull_sled"&&res.pull)||(env.testType==="salt"&&res.salt)||(env.testType==="bog"&&res.bog)||(env.testType==="boat"&&res.boat)||(env.testType==="road"&&res.road)||(env.testType==="race24"&&res.e24)||(env.testType==="hill"&&res.hill)||(env.testType==="oval"&&res.oval))extra=spSlipHtml()+extra;
-  $("testExtra").innerHTML=extra;if(env.testType==="drag"&&res.drag)dlMount();if(env.testType==="pull_sled"&&res.pull)pullRedraw();if(env.testType==="salt"&&res.salt)saltRedraw();if(env.testType==="bog"&&res.bog)bogRedraw();if(env.testType==="boat"&&res.boat)boatRedraw();if(env.testType==="road"&&res.road)roadRedraw();if(env.testType==="hill"&&res.hill)hillRedraw();if(env.testType==="oval"&&res.oval)ovalRedraw();if(env.testType==="race24"&&res.e24)drawE24Trace(res.e24);
+  $("testExtra").innerHTML=extra;if(env.testType==="drag"&&res.drag)dlMount();if(env.testType==="pull_sled"&&res.pull)pullRedraw();if(env.testType==="salt"&&res.salt)saltRedraw();if(env.testType==="bog"&&res.bog)bogRedraw();if(env.testType==="boat"&&res.boat)boatRedraw();if(env.testType==="road"&&res.road)roadRedraw();if(env.testType==="hill"&&res.hill)hillRedraw();if(env.testType==="raid"&&res.raid)raidRedraw();if(env.testType==="oval"&&res.oval)ovalRedraw();if(env.testType==="race24"&&res.e24)drawE24Trace(res.e24);
   $("stressSec").style.display="";$("stressCnt").textContent=`${res.tests.filter(t=>t.status==="good").length}/${res.tests.length} clear`;
   const order={crit:0,warn:1,good:2};const tests=res.tests.slice().sort((a,b)=>order[a.status]-order[b.status]||b.util-a.util);
   const stRow=t=>`<button class="st ${t.status}" data-st="${t.id}"><div class="n">${t.name}<small>${t.sub}</small></div><div class="bar"><i style="width:${Math.min(100,t.util/1.25*100)}%"></i></div><div class="p">${Math.round(t.util*100)}%</div><div class="stx" hidden><b>Measured:</b> ${t.physics}<br><b>Fix:</b> ${t.fix}</div></button>`;
@@ -24668,6 +24863,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="bog"){const k=bogEnvFix(),l=clsLocked(SIM.BOG_CLASSES,k);if(l){toast(`${SIM.BOG_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(bogHookedWk(k)){toast(`Already ran ${SIM.BOG_CLASSES[wkCls("bogWk")].n} this week — one class a week; the next mud bog is week ${C().week+1}`);return;}}
   if(S.env.testType==="hill"){const k=hillEnvFix(),l=clsLocked(SIM.HILL_CLASSES,k);if(l){toast(`${SIM.HILL_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(hillRanWk(k)){toast(`Already ran ${SIM.HILL_CLASSES[wkCls("hillWk")].n} this week — one class a week; the next running is week ${C().week+1}`);return;}}
   if(S.env.testType==="oval"&&ovalGate())return;
+  if(S.env.testType==="raid"&&raidGate())return;
   if(S.env.testType==="boat"){const k=boatEnvFix(),l=clsLocked(SIM.BOAT_CLASSES,k),lg=boatLegal(k);if(l){toast(`${SIM.BOAT_CLASSES[k].n} opens at ${l} rep`);return;}if(!lg.ok){toast(`Not legal for ${SIM.BOAT_CLASSES[k].n} — ${lg.why}`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(boatRanWk(k)&&!(boatLive()&&boatLive().cls===k)){toast(`Already ran ${SIM.BOAT_CLASSES[wkCls("boatWk")].n} this week — one class a week; the next night is week ${C().week+1}`);return;}}
   if(S.env.testType==="salt"){const k=saltEnvFix(),l=saltBodyLocked(k);if(l){toast(`${SIM.LSR_BODIES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}}
   if(S.env.testType==="pull"&&!pcLimitGate(cost))return;
@@ -24689,6 +24885,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="salt"){saltStart();return;}
   if(S.env.testType==="bog"){bogStart();return;}
   if(S.env.testType==="hill"){hillStart();return;}
+  if(S.env.testType==="raid"){raidStart();return;}
   if(S.env.testType==="oval"){ovalStart();return;}
   if(S.env.testType==="boat"){boatStart();return;}
   const snap=testSnap(),cfg0=snap.cfg;
@@ -25036,7 +25233,7 @@ function renderRecords(){const box=$("recBox");if(!box)return;const R=recs(),cr=
   const sub=e=>e.n?`<small>${esc(e.n)}${when(e)?" · "+when(e):""}</small>`:"<small>set earlier</small>";
   const top=R.top,be=cr&&C().bestEt||Infinity,best=top[0]&&top[0].et<=be?top[0]:(be<Infinity?{et:be}:null),hp=R.hp||(cr&&C().bestHp>0?{v:Math.round(C().bestHp)}:null),rel=R.rel||(cr&&C().bestRel>0?{v:C().bestRel}:null);
   $("recCnt").textContent=cr?"career":"sandbox";
-  const pr=dragRecHtml()+pullRecHtml()+bogRecHtml()+boatRecHtml()+saltRecHtml()+roadRecHtml()+hillRecHtml()+ovalRecHtml()+e24RecHtml();
+  const pr=dragRecHtml()+pullRecHtml()+bogRecHtml()+boatRecHtml()+saltRecHtml()+roadRecHtml()+hillRecHtml()+raidRecHtml()+ovalRecHtml()+e24RecHtml();
   if(!best&&!hp&&!rel&&!pr){box.innerHTML=`<p class="hint">No records yet. ${cr?"Certify an engine on the dyno or take it down the strip":"Pull an engine on the dyno or make a pass on the strip"} — the best numbers you set land here.</p>`;return;}
   box.innerHTML=`<div class="recs"><div class="rec big"><span>Quickest ET</span>${best?`<b>${best.et.toFixed(3)}<i>s${best.mph?" @ "+Math.round(best.mph)+" mph":""}</i></b>${sub(best)}`:`<b>—</b><small>no clean pass yet</small>`}</div>`
     +`<div class="rec"><span>${cr?"Top certified":"Top pulled"}</span>${hp?`<b>${hp.v.toLocaleString("en-CA")}<i>hp</i></b>${sub(hp)}`:`<b>—</b><small>${cr?"nothing certified":"no clean pull"} yet</small>`}</div>`
@@ -26283,7 +26480,7 @@ async function phoSave(c,fn,title,share){
 }
 const RC={armed:false,open:false,res:null,env:null,ghost:null,lastDyno:null,prev:{},cmp:null,trop:null,tropAt:0,wait:0,tries:0};
 const RC_DELAY=450,RC_WAIT=250,RC_TRIES=48;
-const RC_KICK={pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev",drag:"Drag pass",pull_sled:"Truck pull",salt:"Salt run",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",oval:"Dirt oval",race24:"24 Hours"};
+const RC_KICK={pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev",drag:"Drag pass",pull_sled:"Truck pull",salt:"Salt run",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",raid:"Jackpine 500",oval:"Dirt oval",race24:"24 Hours"};
 
 const RC_HERO={
   pull:res=>({v:Math.round(res.peakHp),u:"hp",n:res.peakHp,key:"dyno",d:0}),
@@ -27959,7 +28156,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-crate]");i
 
 
 var EH={t:""};
-const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",oval:"banners/olate.webp",race24:null};   
+const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",raid:null,oval:"banners/olate.webp",race24:null};   
 
 
 const EVH={
@@ -27971,6 +28168,7 @@ const EVH={
   boat:{h:190,v:"Cutbank Reach",d:"Heads-up over 1,000 ft of water: a slipping prop, the hump, then the plane.",cls:()=>Object.keys(SIM.BOAT_CLASSES).length+" classes"},
   road:{h:215,v:"Prairie Sky Raceway",d:"Your engine in a chassis: 0-100, the quarter, top speed and a flying lap.",cls:()=>Object.keys(SIM.ROAD_TRACKS).length+" circuits"},
   hill:{h:265,v:"Cloudsplitter Peak",d:"19.99 km and 156 turns, from 2,862 m up into thin air.",cls:()=>Object.keys(SIM.HILL_CLASSES).length+" classes"},
+  raid:{h:130,v:RAID_VENUE,d:"A rally-raid truck round your engine, on the washboard ladder until something gives.",cls:()=>SIM.RAID_CLASSES.length+" classes"},
   oval:{h:8,v:"Grid Road and Sundog Speedways",d:"A heat race, then the feature, in one gear on a banked oval.",cls:()=>Object.keys(SIM.OVAL_CLASSES).length+" classes"},
   race24:{h:235,v:"Prairie Sky Raceway",d:"A day and a night against twenty cars in three classes.",cls:()=>Object.keys(SIM.E24_CLASSES).length+" classes"}};
 
@@ -27984,6 +28182,7 @@ function evhMoney(t){if(!career())return["Entry","Free"];
   if(t==="oval")return["Feature",evhRange(evhTier(SIM.OVAL_CLASSES,OVAL_FPURSE[0],OVAL_PAY))];
   if(t==="boat")return["Winner",evhRange(Object.values(SIM.BOAT_CLASSES).map(c=>c.purse))];
   if(t==="salt")return["Record",evhRange(Object.values(SALT_PURSE))];
+  if(t==="raid")return["Entry",fmt$(RAID_FEE)];
   if(t==="race24")return["Class win",evhRange(Object.values(SIM.E24_CLASSES).map(c=>c.prize[0]))];
   return["Entry",fmt$(ROAD_FEE)];}
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
@@ -28492,7 +28691,7 @@ function ppSync(){try{const s=ppMake();if(!s)return;const j=JSON.stringify(s);if
 
 
 
-const LATE_FNS={glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
+const LATE_FNS={raidStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
 const LATE={ok:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};
 function lateStub(n,how){const toast1=how.startsWith("toast:")?how.slice(6):"";
   return (...a)=>{if(!how){LATE.q.push([n,a]);lateLoad(false);return;}
@@ -28551,9 +28750,9 @@ document.addEventListener("click",e=>{const o=e.target.closest&&e.target.closest
 
 
 
-const SIMLATE_EVTS=["race24","hill","drag","pull_sled","bog","road","salt","boat","oval"];
+const SIMLATE_EVTS=["race24","hill","raid","drag","pull_sled","bog","road","salt","boat","oval"];
 const SIMLATE_PC=["hill","drag","oval","pull","bog","boat"];
-const LATE_EVTS=["drag","pull_sled","bog","salt","boat","hill","oval","road","race24"];
+const LATE_EVTS=["drag","pull_sled","bog","salt","boat","hill","raid","oval","road","race24"];
 
 function evRunBtn(){const t=S.env.testType;if(simNeeds(t))return;if(t==="drag")rnRunBtn();else if(t==="pull_sled")pullRunBtn();else if(t==="boat")boatRunBtn();else if(t==="oval")ovalRunBtn();}
 const SIMLATE={st:0,t:0,retry:0,ask:null,chart:false};

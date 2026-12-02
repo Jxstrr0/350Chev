@@ -143,7 +143,7 @@ html:not(.desk) .evpick small{grid-column:2}html:not(.desk) .evpick button:not(.
 /* phone: the hold-to-run controls (strip, sled, salt, road) dock where the run button was, above the tab bar */
 html:not(.desk) #evCtls{position:sticky;bottom:-24px;z-index:6;margin:0 -16px;padding:0 16px;background:var(--soot)}
 html:not(.desk) #evCtls>div:not([style*="none"]){padding:8px 0}
-#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"])) #runDock{display:none}
+#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"]),#raidCtl:not([style*="none"])) #runDock{display:none}
 html.desk .dockslot{bottom:-28px}html.desk #runDock{margin:14px -16px 0;padding:10px 16px}
 /* the Advanced fold under an event's or test's essentials (open state per test type in S.advOpen) */
 .advf{margin:6px 0 10px}
@@ -314,6 +314,21 @@ input[type=range]{width:100%;height:40px;margin:0 0 6px;accent-color:var(--orang
 /* road test live card: speed · gear · lap clock · mini-map, the tach, sector splits */
 #roadCtl{margin-bottom:10px}
 #hillCtl{margin-bottom:10px}.hlh{grid-template-columns:auto auto 1fr auto}.hlh .rd-lt b{font-size:22px}.hl-bar{height:10px}.hl-bar .fill{background:linear-gradient(90deg,rgba(217,119,87,.3),rgba(217,119,87,.8))}
+/* Jackpine 500 (app/raid.js): the truck's parts and axles as folds, the tools grid, the live card, the report */
+details.rdslot,details.rdaxle{background:var(--panel);border:1px solid var(--edge);border-radius:8px;margin:0 0 6px;padding:0 10px}
+details.rdslot>summary,details.rdaxle>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px}
+details.rdslot>summary::-webkit-details-marker,details.rdaxle>summary::-webkit-details-marker{display:none}
+details.rdslot>summary span,details.rdaxle>summary span{color:var(--muted)}details.rdslot>summary b,details.rdaxle>summary b{color:var(--chalk);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.rdslot>summary::after,details.rdaxle>summary::after{content:"▾";color:var(--muted);margin-left:2px}details[open].rdslot>summary::after,details[open].rdaxle>summary::after{content:"▴"}
+details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hint{margin:6px 0 0}
+.rdjump{outline:2px solid var(--accent,#d97757);outline-offset:2px;transition:outline-color 2s}
+.rdspots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:180px;margin:0 auto 4px}.rdspots button{min-height:44px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);font-size:16px}.rdspots button.on{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}
+.rdbad{color:var(--crit)}
+#raidCtl{margin-bottom:10px}.rdlh{grid-template-columns:auto auto 1fr 1fr}.rdlh .rd-lt b{font-size:22px}.rdlcv{display:block;width:100%;height:84px;margin-top:6px}
+.rdbtns #raidSkip{flex:1.4}.rdbtns #raidSpdB{flex:.8}
+.rdfixes{display:flex;flex-direction:column;gap:6px}.rdfixes .btn{text-align:left;white-space:normal;min-height:44px}.rdfixes .btn small{display:block;opacity:.7;font-size:12px;margin-top:2px}.rdfixes .hint{margin:2px 0}
+.rtop.rdlaps div{grid-template-columns:22px 70px 56px minmax(0,1fr) auto}.rtop.rdrec2 div{grid-template-columns:14px 58px 64px minmax(0,1fr) auto}
+.seg.rdch{margin-bottom:6px}.rdtr{display:block;width:100%;height:170px;margin:4px 0 8px}
 .hl-next{margin-top:8px;display:grid;gap:4px;min-height:58px}.hl-c{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
 .hl-c.dim{opacity:.6;font-size:12px}.hl-c b{color:var(--chalk);white-space:nowrap;word-spacing:.14em}.hl-c span{color:var(--muted);font-family:var(--body);font-size:12px}.hl-c em.dr{font-style:normal;color:var(--crit)}
 .hl-c i.call{margin-left:auto;font-style:normal;font-family:var(--body);font-size:12px;letter-spacing:.04em;padding:1px 6px;border-radius:3px;border:1px solid var(--rule);color:var(--muted)}

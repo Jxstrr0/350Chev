@@ -342,6 +342,44 @@ check("the career guard drops a team, a last result or a sponsor deal that names
   for (const c of [null, "x", { cv: 2 }, { pc: null, spons: null }]) loadCareerGuard({ career: c }).careerGuard();   // no career, or none of it: nothing to do, no error
 });
 
+/* ---- the rally raid's trucks (raidSafeBuild in src/app/raid.js): a save holds one truck per class, and a save can come from anyone ---- */
+function loadRaidGuard() {
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), at = html.indexOf("Prairie Engine Works v2 — physics core");
+  const mod = { exports: {} };
+  vm.runInNewContext(html.slice(html.lastIndexOf("<script>", at) + 8, html.indexOf("</script>", at)), { module: mod, console }, { filename: "sim.js" });
+  const SIM = mod.exports; SIM.simLateRun(fs.readFileSync(path.join(ROOT, "sim-late.js"), "utf8"));
+  const src = fs.readFileSync(path.join(ROOT, "src", "app", "raid.js"), "utf8"), a = src.indexOf("\nfunction raidSafeBuild(");
+  if (a < 0) throw new Error("raidSafeBuild not found in src/app/raid.js");
+  let i = src.indexOf("{", a), depth = 0;
+  for (; i < src.length; i++) { if (src[i] === "{") depth++; else if (src[i] === "}" && --depth === 0) break; }
+  const ctx = { SIM, Object, Array, isFinite, hasOwn: (o, k) => Object.prototype.hasOwnProperty.call(o, k) };
+  vm.createContext(ctx); vm.runInContext(src.slice(a, i + 1) + "\nthis.raidSafeBuild = raidSafeBuild;", ctx, { filename: "raid.js" });
+  return ctx;
+}
+check("the raid guard keeps every truck the game can build, and turns a hand-made one back into a buildable truck", () => {
+  const g = loadRaidGuard(), SIM = g.SIM, eng = { mass: 200, power: 1e5, torque: 1, cost: 0 };
+  for (const c of SIM.RAID_CLASSES) {
+    const stock = SIM.raidStockBuild(c.id), was = plain(SIM.raidTidyBuild(stock));
+    assert.deepStrictEqual(plain(g.raidSafeBuild(plain(stock), c.id)), was, c.id + ": the stock truck was changed");
+    for (const s of SIM.RAID_SLOTS) for (const p of SIM.raidPartsFor(c.id, s)) {   // every part the class can fit, one at a time, comes through as it was
+      const b = plain(stock); b.parts[s] = p.id; const t = plain(SIM.raidTidyBuild(b));
+      assert.deepStrictEqual(plain(g.raidSafeBuild(b, c.id)), t, c.id + ": " + s + " " + p.id + " was changed");
+    }
+    const spoilt = [null, "x", 7, [], { parts: "x" }, { parts: { frame: "__proto__", dampers: "constructor", tires: 7, nope: "monotube" }, front: { springRate: "1e9", preload: NaN, rebound: Infinity, __proto__: { x: 1 } }, rear: null, load: { tools: "<img>", fuel: 1e9 } },
+      { parts: Object.fromEntries(SIM.RAID_SLOTS.map(s => [s, SIM.RAID_PARTS.find(p => p.slot === s && !SIM.raidFitsClass(p, c.id)) ? SIM.RAID_PARTS.find(p => p.slot === s && !SIM.raidFitsClass(p, c.id)).id : "zz"])) },
+      { front: { springRate: -1e12, preload: 1e12, compHigh: 99, antiRoll: -99, tirePressure: 0 }, rear: { droopLimit: 1e9, bumpStop: -5 } }];
+    for (const raw of spoilt) {
+      const b = g.raidSafeBuild(raw, c.id), sent = JSON.stringify(raw);
+      assert.strictEqual(b.cls, c.id);
+      for (const s of SIM.RAID_SLOTS) { const p = SIM.raidFindPart(b.parts[s]); assert(p && p.slot === s && SIM.raidFitsClass(p, c.id), c.id + " " + s + " from " + sent); }
+      for (const a of ["front", "rear"]) for (const k of Object.keys(b[a])) assert(typeof b[a][k] === "number" && isFinite(b[a][k]), c.id + " " + a + "." + k + " from " + sent);
+      assert.deepStrictEqual(plain(SIM.raidTidyBuild(b)), plain(b), c.id + ": not tidy from " + sent);
+      if (b.load) assert(SIM.RAID_SPOT_IDS.includes(b.load.tools) && SIM.RAID_FUEL_STEPS.includes(b.load.fuel), "load from " + sent);
+      SIM.raidBuildTruck(b, eng);   // and the truck builds
+    }
+  }
+});
+
 let bad = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log("ok   " + name); }

@@ -9,7 +9,7 @@
    Banner art: a later PR drops one 3:1 image per event into EV_BANNER (a path, e.g. "banners/drag.webp"); the card then
    draws it lazily over the gradient and icon, which stay as the fallback. */
 var EH={t:""};   // var: evPickRender can run before this file has on boot
-const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",oval:"banners/olate.webp",race24:null};   /* each a team series' banner (banners/<PC_EVENTS key>.webp); salt, road and the 24 Hours have no series yet */
+const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",raid:null,oval:"banners/olate.webp",race24:null};   /* each a team series' banner (banners/<PC_EVENTS key>.webp); salt, road and the 24 Hours have no series yet */
 /* h: the banner's hue; v: the venue (the home tracks have had names since 1.76.106.0: Section Line Dragway, Elevator Row
    Fairgrounds, Gumbo Flats, Cutbank Reach, and the two ovals, Grid Road Speedway on clay and Sundog Speedway on asphalt); d: one line on what it is; cls: what the classes cell says */
 const EVH={
@@ -21,6 +21,7 @@ const EVH={
   boat:{h:190,v:"Cutbank Reach",d:"Heads-up over 1,000 ft of water: a slipping prop, the hump, then the plane.",cls:()=>Object.keys(SIM.BOAT_CLASSES).length+" classes"},
   road:{h:215,v:"Prairie Sky Raceway",d:"Your engine in a chassis: 0-100, the quarter, top speed and a flying lap.",cls:()=>Object.keys(SIM.ROAD_TRACKS).length+" circuits"},
   hill:{h:265,v:"Cloudsplitter Peak",d:"19.99 km and 156 turns, from 2,862 m up into thin air.",cls:()=>Object.keys(SIM.HILL_CLASSES).length+" classes"},
+  raid:{h:130,v:RAID_VENUE,d:"A rally-raid truck round your engine, on the washboard ladder until something gives.",cls:()=>SIM.RAID_CLASSES.length+" classes"},
   oval:{h:8,v:"Grid Road and Sundog Speedways",d:"A heat race, then the feature, in one gear on a banked oval.",cls:()=>Object.keys(SIM.OVAL_CLASSES).length+" classes"},
   race24:{h:235,v:"Prairie Sky Raceway",d:"A day and a night against twenty cars in three classes.",cls:()=>Object.keys(SIM.E24_CLASSES).length+" classes"}};
 /* the money cell: [label, text]. Career reads the same tables the payouts do; the sandbox has no entry fees */
@@ -34,6 +35,7 @@ function evhMoney(t){if(!career())return["Entry","Free"];
   if(t==="oval")return["Feature",evhRange(evhTier(SIM.OVAL_CLASSES,OVAL_FPURSE[0],OVAL_PAY))];
   if(t==="boat")return["Winner",evhRange(Object.values(SIM.BOAT_CLASSES).map(c=>c.purse))];
   if(t==="salt")return["Record",evhRange(Object.values(SALT_PURSE))];
+  if(t==="raid")return["Entry",fmt$(RAID_FEE)];
   if(t==="race24")return["Class win",evhRange(Object.values(SIM.E24_CLASSES).map(c=>c.prize[0]))];
   return["Entry",fmt$(ROAD_FEE)];}
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";

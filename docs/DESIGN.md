@@ -59,7 +59,7 @@ Fuels cover pump grades, race grades, oxygenated fuels, E85 and flex blends, met
 
 ### Events (`src/sim/<event>.js` with `src/app/<event>.js` and `src/vis/<event>.js`)
 
-`EV_T` lists ten: `drag`, `bracket`, `pull_sled`, `salt`, `bog`, `boat`, `road`, `hill`, `oval`, `race24`.
+`EV_T` lists eleven: `drag`, `bracket`, `pull_sled`, `salt`, `bog`, `boat`, `road`, `hill`, `raid`, `oval`, `race24`.
 
 Weather (`app/weather.js`, since 1.76.83.0): the road test, the hill climb and the pull each get a day, a new one each visit in the test cell and one a week in a career. The day sets the air temperature and humidity the engine breathes. On the road and the hill it can rain (wet 0–1 takes grip off the tyres through `SIM.roadWetMu`, slicks most; the hill's rivals slow in it too), and on the pull it makes the dirt damp or dry. The test cell has New day and a Standard day switch; a career always has weather.
 
@@ -74,6 +74,7 @@ Home venues (the names on the event cards, since 1.76.106.0; the salt flats and 
 | Road test and track day | `road.js` | 7 chassis, 3 tracks, 4 tyres; a setup sheet shared with Cloudsplitter Peak (roll stiffness and balance, wing, diff, brake bias, tyre pressure, ride height) with three named saved-setup slots, a see-through pale blue ghost of your best lap on that track (and a pale dot on the map) to race against, and after a lap or climb the sheet names the one setup change that gains most (a "Use it" button loads it); track day is the career event (entry fee, needs a certified engine) |
 | Salt flats (Bitterwater) | `salt.js` | 4 bodies, 2 courses, 3 chutes, meets and records (the seeded book is 7% faster since 1.76.103.0; a record you hold stands) |
 | Cloudsplitter Peak hill climb | `hill.js`: 156 corners in 8 sections, power at five altitudes, cooling, offs; four shorter made-up hills from the same kit (`HILL_HILLS`) for the team series | 4 classes, 4 tyres, 4 aero |
+| Jackpine 500 rally raid (since 1.76.146.0, the test track only) | `raid*.js`: Bump Stop's truck sim (a 500 Hz ride model, damper heat, fatigue wear, six ways to break), with your engine as the truck's engine (`raidEngineFit`), checked number for number against Bump Stop (`tools/raid-parity.js`) | 3 classes by weight (light 4x4, heavy truck, side-by-side), 57 chassis parts in 11 slots, each axle's springs, preload, bump stops, limit straps, tyre pressure and damper clicks, fuel and where the tools ride. The washboard ladder (washboard and rough gravel, 5 km/h faster a lap, 16 laps) runs until something gives; the break report says what broke, where, why, shows the trace of its last 3 seconds and up to three fixes that jump to the part or slider. Raids, rivals, money and 3D come in later steps |
 | Dirt oval | `oval.js`: banked-turn limit, friction circle, heat, wear | 3 classes by cubic inches, 2 tracks (clay and paved half-mile), heat then feature |
 | 24 Hours of Prairie Sky | `e24.js`: time-stepped endurance with weather, fuel and fixes | 3 classes, 3 modes, a live race with a flag and records; Pit wall: you call the strategy, or a crew chief does (`e24Chief`, `E24_CHIEF` in `sim/e24.js`, since 1.76.102.0) |
 
