@@ -11,10 +11,16 @@ const RAID_SOLID=["solidAxleCoil","solidAxleLeaf","beamLeaf","beamCoil","coilLin
 function raidViewDims(T){const R=T.truck.ride,W=T.truck.wear,p=T.truck.build.parts;
   return{a:R.cgToFront,b:R.cgToRear,track:R.track,rF:W.front.axle.wheelRadius,rR:W.rear.axle.wheelRadius,solidF:RAID_SOLID.includes(p.frontSusp),solidR:RAID_SOLID.includes(p.rearSusp),
     bead:/bead/i.test(p.wheels||""),bump:[R.front.bumpTravel,R.rear.bumpTravel]};}
+/* the sound of what the view shows (1.76.154.0): a thunk for each bump-stop hit it plays, a clank when a part goes. st is
+   ENGINE_VIS.setRaid's answer, whose counts only grow (a fresh scene starts them again); o keeps what has been sounded. */
+function raidSnd(o,st){if(!o||!st)return;const t=+st.thumps||0,b=+st.brks||0;
+  if(o.t==null||t<o.t||b<o.b){o.t=t;o.b=b;return;}
+  if(t>o.t){o.t=t;sfx("thunk");}if(b>o.b){o.b=b;sfx("clank");}}
 /* one frame of the 3D view: the clip in hand, and the next one when the view has played it */
 function raidView(now){const V=RD.view,R=RD.r;if(!V||!ENGINE_VIS.setRaid)return null;
   const hot=R.s.oilTemp.map(t=>Math.max(0,Math.min(1.2,(t-RAID_AIR)/Math.max(1,RD.redC+273.15-RAID_AIR))));   // each damper's oil, air to red line
   const st=ENGINE_VIS.setRaid({on:true,cls:RD.k,color:carPaint(),dims:V.dims,road:R.road,lens:V.lens,lapLen:V.lap,clip:V.clip,clipId:V.id,rate:V.rate,focus:V.focus,coast:V.coast,hot});
+  raidSnd(V.snd||(V.snd={}),st);
   if(st&&!V.seen){V.seen=true;V.stageUntil=now+RAID_VIEW.stageMs;}   // the stage runs from the view's first frame (building the scene can take a moment)
   if(st&&st.want&&!R.done&&now>=V.stageUntil&&R.poses&&R.poses.count>10){V.clip=SIM.raidLastPoses(R.poses,RAID_VIEW.clip);V.id++;V.rate=1;}
   return st;}
@@ -131,5 +137,6 @@ function raidFinish(){
   const W=bk?RAID_FAIL_W[bk.kind]:null,sc=bk?`${W.n} on lap ${r.broken.lap} at ${Math.round(r.broken.kmh)} km/h`:`all ${r.laps} laps, nothing broke`;
   if(career()&&same){addWear(0.3,hKey(snap.h));logEvent(`${RAID_VENUE}: ${cls.name}, ${sc}`,bk?"":"good");hud();}
   toast(bk?sc:`Lasted ${sc}`);
+  if(same)achCheck({type:"raid",r});
   RD.r=null;save();recompute();renderTest();revealVerdict();
 }

@@ -443,6 +443,7 @@ function rdFrame(now){const R=RS;if(!R||R.phase!=="play")return;const c=R.clips[
   rdShow(Math.max(R.shown,c.at+played*c.speed),now);
   let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,winter:rdWinter(R.s),ground:c.ground,cls:R.s.entry.build.cls,color:carPaint(),dims:R.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:R.cid,rate:c.broken?RAID_VIEW.slow:1,
     focus:c.broken?{corner:c.broken.corner,kind:c.broken.kind,zone:c.broken.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
+  raidSnd(R.snd||(R.snd={}),st);
   const pz=p[Math.min(p.length-1,Math.floor(played*50))];run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:pz?pz.speed:c.speed});$("rpmLbl").textContent=Math.round(run.rpm/10)*10;
   let done=now-R.cStart>R.cDur+3000;   // never longer than this, whatever the view says
   if(st){if(c.broken){if(R.ends0==null)R.ends0=st.ends;if(!R.endAt&&st.ends>R.ends0)R.endAt=now+RAID_BREAK_HOLD;if(R.endAt&&now>=R.endAt)done=true;}else if(st.want&&now-R.cStart>400)done=true;}
@@ -458,13 +459,16 @@ function rdShow(upTo,now){const R=RS,run=R.run,tr=run.trace;R.shown=upTo;
   if(W){W.textContent=raidN(wear)+"%";W.style.color=wear>=100?"var(--crit)":wear>=50?"var(--warn)":"";}
   $("rdsFill").style.width=Math.min(100,100*upTo/R.total)+"%";$("testProg").style.width=Math.min(100,100*upTo/R.total)+"%";
   const due=[];
-  while(R.logged<run.stops.length&&run.stops[R.logged].at<=upTo+1){const st=run.stops[R.logged++];due.push([st.at,`<li class="rd-hot">${rdStopTxt(st)}</li>`]);if(!R.quiet)buzz([40,30,60]);}
+  while(R.logged<run.stops.length&&run.stops[R.logged].at<=upTo+1){const st=run.stops[R.logged++];due.push([st.at,`<li class="rd-hot">${rdStopTxt(st)}</li>`]);if(!R.quiet){buzz([40,30,60]);rdStopSnd(st);}}
   if(!R.dark&&run.dark!==null&&run.dark>0&&run.dark<=upTo+1){R.dark=true;due.push([run.dark,`<li class="rd-warm">km ${rdKm(run.dark,1)}: dark. Lamps on.</li>`]);}
-  R.creaks=R.creaks||0;while(R.creaks<run.iceNotes.length&&run.iceNotes[R.creaks].at<=upTo+1){const n=run.iceNotes[R.creaks++];due.push([n.at,`<li class="rd-warm">${rdIceNote(n)}</li>`]);}
+  R.creaks=R.creaks||0;while(R.creaks<run.iceNotes.length&&run.iceNotes[R.creaks].at<=upTo+1){const n=run.iceNotes[R.creaks++];due.push([n.at,`<li class="rd-warm">${rdIceNote(n)}</li>`]);if(!R.quiet)sfx("icecreak");}
   const w=run.weather;if(!R.turned&&w&&SIM.raidWeatherOn(w,run.at)&&w.at<=upTo+1){R.turned=true;due.push([w.at,`<li class="rd-warm">km ${rdKm(w.at,1)}: ${rdWxName(w.kind).toLowerCase()} coming in. ${RAID_WX_W[w.kind][2]}</li>`]);}
   if(due.length){due.sort((a,b)=>a[0]-b[0]);const L=$("rdsLog");L.insertAdjacentHTML("beforeend",due.map(d=>d[1]).join(""));L.scrollTop=L.scrollHeight;}
   if(!now||now-R.hudT>120){R.hudT=now||0;const cv=$("rdsCv");if(cv&&i>0){const st=Math.max(1,Math.floor(i/240)),xs=[],ys=[];for(let k=0;k<=i;k+=st){xs.push(tr.distance[k]/1000);ys.push(tr.oil[k]-273.15);}
     raidPlot(cv,{xs,x0:0,x1:R.total/1000,lines:[{v:ys,col:"#d97757",w:2}],warm:R.warmC,limit:R.redC,small:true,marks:rdT().day.checkpoints.map(x=>({x:R.total*x/1000,t:""}))});}}}
+/* what a stop sounds like as the card logs it (a break the view replays gets its clank from the view, raidSnd) */
+function rdStopSnd(st){if(hasOwn(RAID_UNDER_W,st.kind))sfx("thunk");else if(st.kind==="ice")sfx("icecrack");else if(st.kind==="slide"){if(typeof foley==="function")foley("gravel");}
+  else if(st.kind==="bogged"||st.kind==="hungUp")sfx("mudslap");else if(st.estimated)sfx("clank");}
 /* the leg is over: catch the card up, then the checkpoint or the finish */
 function rdEndLeg(){const R=RS;if(!R)return;cancelAnimationFrame(R.raf);R.quiet=true;rdShow(R.legEnd,0);R.quiet=false;run.on=false;
   if(R.dead)rdEngineOut();else if(R.run.status==="checkpoint")rdCheckpoint();else rdFinish();}
@@ -495,7 +499,8 @@ function rdFinish(){const R=RS;let late=R.run.late;try{SIM.raidFinishStage(R.s,R
   if(career()&&rec){const pk={conserve:0.8,steady:1,push:1.4},p=rec.paces.reduce((a,x)=>a+(pk[x]||1),0)/Math.max(1,rec.paces.length),base=RAID_WEAR_DAY*p;
     const sump=(R.sump0+Math.max(0,Math.min(1,+R.s.under.sump||0)))/2,holes=rec.stops.filter(st=>st.kind==="sump").length,oil=base*RAID_SUMP_OIL*sump,hole=RAID_SUMP_HOLE*holes;
     addWear(+(base+oil+hole).toFixed(2),rdHk()||undefined);rdEwAdd(base+oil+hole);RDY.eng={day:R.s.results.length,base,oil,hole};}
-  if(R.s.phase==="done")try{rdSettle(R.s);}catch(e){console.error("[raid]",e);}
+  if(R.s.phase==="done")try{rdSettle(R.s);if(R.s.pay&&typeof crowdAfter==="function")crowdAfter("raid",{won:R.s.pay.place<=3});}catch(e){console.error("[raid]",e);}
+  achCheck({type:"raidday",s:R.s});
   RDY.view="results";rdStop();if(curTab==="events")evTabSet("setup",true);}
 /* back from the stage, whichever way it ended */
 function rdStop(){const R=RS;if(R){clearTimeout(R.timer);cancelAnimationFrame(R.raf);}RS=null;
@@ -542,6 +547,7 @@ function pcwRaidStep(){const P=PCW;if(!P||P.kind!=="raid"||P.phase==="drive")ret
     const c=P.clips[P.ci],p=c.poses,span=p[p.length-1].t-p[0].t,played=Math.min(span,(now-P.cStart)/1000*(c.broken?RAID_VIEW.slow:1)),bk=c.broken;
     let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,cls:P.r.k,color:P.color,dims:P.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:P.cid,rate:bk?RAID_VIEW.slow:1,
       focus:bk?{corner:bk.corner,kind:bk.kind,zone:bk.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
+    raidSnd(P.snd||(P.snd={}),st);
     const pz=p[Math.min(p.length-1,Math.floor(played*50))],v=pz?pz.speed:c.speed,at=c.at+played*c.speed;run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:v});
     const msg=bk&&hasOwn(RAID_FAIL_W,bk.kind)?pcwEv("bad",`SLOW MOTION · ${esc(RAID_FAIL_W[bk.kind].n.toUpperCase())}`):`<div class="hl-c">${esc(RAID_GROUND_W[c.ground]||"Gravel")} · ${RAID_PACE_W[P.r.pace][0]} · round ${esc(String(P.L.round))}</div>`;
     pcwHud(P,dt,false,Math.round(v*3.6),String(c.leg+1),rdKm(at),rdClock(pcwRaidClock(P.rr,at)),msg);

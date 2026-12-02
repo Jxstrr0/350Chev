@@ -286,9 +286,9 @@ const ENGINE_VIS = {
     if(!scnNeed()) return;   /* the event scenes are still on their way (vis/scn.js): the app feeds this every frame, so the scene cuts in when they land */
     var now=performance.now(); if(!RAID.on){ freeOthers("raid"); RAID.on=true; if(!RAID.built) buildRaidScene(); raidReset(); RAID.snap=true; RAID.lastT=now; ENGINE_VIS.resize(); }
     var rdt=o.dt!=null ? +o.dt : (now-RAID.lastT)/1000; RAID.lastT=now; raidUpdate(o, clamp(rdt||0, 0, 0.1));
-    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId});
+    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId, thumps:RAID.thumps||0, brks:RAID.brks||0});   /* thumps, brks: bump-stop hits and breaks shown so far, for the sound */
   },
-  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, coast:!!RAID.coast, stats:RAID.stats,
+  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, thumps:RAID.thumps||0, coast:!!RAID.coast, stats:RAID.stats,
     truck:RAID.cur?{x:+RAID.cur.position.x.toFixed(2), y:+RAID.cur.userData.body.position.y.toFixed(3), len:+RAID.cur.userData.len.toFixed(2)}:null, road:RAID.roadX,
     cam:RAID.cam?RAID.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   /* harness */
   /* BOAT DRAGS: fed every frame {on, phase:"tree"|"run"|"done", cls, hull, drive, night, water:{wind, chop}, tree:{pre, stage, amb (0..3), green, redMe, redOpp},

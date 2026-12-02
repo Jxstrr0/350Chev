@@ -10821,6 +10821,16 @@ const ENGINE_SOUND = (function () {
     reap([o, bp, g], 0.32);
   }
 
+  
+  function chirp(type, f0, f1, dur, peak, ft, ff) {
+    if (!ctx || !bus) return;
+    var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ft ? ctx.createBiquadFilter() : null;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (f) { f.type = ft; f.frequency.value = ff; o.connect(f); f.connect(g); } else o.connect(g);
+    g.connect(bus); o.start(t); o.stop(t + dur + 0.02); reap(f ? [o, f, g] : [o, g], dur + 0.05);
+  }
+
   function pop(amp) {
     if (!ctx || !bus) return;
     var t = ctx.currentTime;
@@ -10987,6 +10997,32 @@ const ENGINE_SOUND = (function () {
         var tm = ctx.currentTime; if (tm - (st.slapT || -9) < 0.07) return; st.slapT = tm;
         noiseVoice(0.16 + Math.random() * 0.08, "lowpass", 300 + Math.random() * 160, 0.9, 0.20);
         noiseVoice(0.09, "bandpass", 1100 + Math.random() * 600, 1.4, 0.05);
+        break;
+      }
+      case "thunk": {
+        
+        var th = ctx.currentTime; if (th - (st.thunkT || -9) < 0.09) return; st.thunkT = th;
+        chirp("sine", 74 + Math.random() * 14, 38, 0.16, 0.30, "lowpass", 240);
+        noiseVoice(0.07, "lowpass", 260 + Math.random() * 120, 0.9, 0.10);
+        break;
+      }
+      case "clank": {
+        
+        chirp("square", 380 + Math.random() * 80, 85, 0.3, 0.34, "bandpass", 1700);
+        chirp("triangle", 1180 + Math.random() * 160, 1100, 0.7, 0.06, null, 0);
+        noiseVoice(0.22, "highpass", 2600, 0.7, 0.08);
+        break;
+      }
+      case "icecrack": {
+        
+        noiseVoice(0.05, "highpass", 3200, 0.7, 0.26);
+        chirp("sine", 2300 + Math.random() * 400, 280, 0.4, 0.06, null, 0);
+        chirp("sine", 150, 55, 0.6, 0.2, "lowpass", 300);
+        break;
+      }
+      case "icecreak": {
+        
+        chirp("sine", 1600 + Math.random() * 500, 240 + Math.random() * 80, 0.45, 0.035, null, 0);
         break;
       }
       case "kill": {
@@ -19506,9 +19542,9 @@ const ENGINE_VIS = {
     if(!scnNeed()) return;   
     var now=performance.now(); if(!RAID.on){ freeOthers("raid"); RAID.on=true; if(!RAID.built) buildRaidScene(); raidReset(); RAID.snap=true; RAID.lastT=now; ENGINE_VIS.resize(); }
     var rdt=o.dt!=null ? +o.dt : (now-RAID.lastT)/1000; RAID.lastT=now; raidUpdate(o, clamp(rdt||0, 0, 0.1));
-    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId});
+    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId, thumps:RAID.thumps||0, brks:RAID.brks||0});   
   },
-  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, coast:!!RAID.coast, stats:RAID.stats,
+  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, thumps:RAID.thumps||0, coast:!!RAID.coast, stats:RAID.stats,
     truck:RAID.cur?{x:+RAID.cur.position.x.toFixed(2), y:+RAID.cur.userData.body.position.y.toFixed(3), len:+RAID.cur.userData.len.toFixed(2)}:null, road:RAID.roadX,
     cam:RAID.cam?RAID.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   
 
@@ -21469,7 +21505,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.153.0";
+const VERSION="1.76.154.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -23432,6 +23468,7 @@ function crowdAfter(ev,o){o=o||{};if(o.skip)return;let id=null;
   else if(ev==="boat"||ev==="oval")id=o.won?"cheer":"applause";
   else if(ev==="salt")id=o.record?"cheer":null;
   else if(ev==="hill")id="summit";
+  else if(ev==="raid")id=o.won?"cheer":"applause";
   else if(ev==="e24")id=o.won?"cheer":o.classified?"applause":null;
   else if(ev==="dyno")id="dynoclap";
   crowd(id,o.delay);}
@@ -23452,7 +23489,7 @@ setInterval(ambSync,1000);
 const FOLEY={impact:{g:0.85,gap:250,grp:"shop"},ratchet:{g:0.8,gap:250,grp:"shop"},socket:{g:0.8,gap:250,grp:"shop"},torque:{g:0.85,gap:250,grp:"shop"},
   dynoup:{g:0.5,gap:1000},dynodown:{g:0.5,gap:1000},chute:{g:1,gap:1500},gravel:{g:0.95,gap:900},rooster:{g:0.9,gap:2000},mud:{g:0.7,gap:450}};
 const FOLEY_SHOP=["impact","ratchet","socket","torque"],FOLEY_DYNO=["dynoup","dynodown"];
-const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],boat:["rooster"],bog:["mud"]};
+const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],raid:["gravel"],boat:["rooster"],bog:["mud"]};
 const FX={out:null,n:0,last:{},live:[],want:""};
 function foleyFile(id){return "sounds/fx/"+id+".mp3";}
 function foleyLvl(){return S.vol==null?1:Math.max(0,Math.min(100,+S.vol||0))/100;}
@@ -25033,7 +25070,7 @@ $("runTest").addEventListener("click",()=>{
 
 const ACH_ICONS={flame:"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",bolt:"M13 2 5 14h6l-1 8 8-12h-6z",gauge:"M4 17a8 8 0 1 1 16 0M12 17l4-6",clock:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",flag:"M5 21V4M5 4h11l-2 4 2 4H5",shield:"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z",coin:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9 10c0-2 6-2 6 0s-6 2-6 4 6 2 6 0",star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",cloud:"M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1A4.5 4.5 0 0 1 17 18z",snow:"M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7",drop:"M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z",hook:"M12 3v11a3.5 3.5 0 1 1-3.5-3.5",trophy:"M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8",chev:"M6 7l6 5-6 5M12 7l6 5-6 5",wheel:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3v6.5M12 14.5V21M3.5 8l6.5 4M14 12l6.5 4",tree:"M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",cal:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",tick:"M5 12l5 5 9-10",engine:"M4 9h14l2 3v5H4zM8 9V6h6v3",target:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",people:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 10a2.5 2.5 0 1 0 0-5M18 15c2 .5 3 2.5 3 5"};
 const ACH_TIER={bronze:"Bronze",silver:"Silver",gold:"Gold"};
-const ACH_GROUPS=[["dyno","Dyno"],["diesel","Diesel"],["strip","Strip"],["n2o","Nitrous"],["pull","Pulling"],["bog","Mud bog"],["boat","Boat drags"],["hill","Cloudsplitter Peak"],["salt","Salt"],["oval","Oval"],["road","Road course"],["endure","Endurance"],["shop","Shop & career"]];
+const ACH_GROUPS=[["dyno","Dyno"],["diesel","Diesel"],["strip","Strip"],["n2o","Nitrous"],["pull","Pulling"],["bog","Mud bog"],["boat","Boat drags"],["hill","Cloudsplitter Peak"],["salt","Salt"],["oval","Oval"],["road","Road course"],["endure","Endurance"],["raid","Rally raid"],["shop","Shop & career"]];
 const ACH=[
   {g:"dyno",id:"firstfire",name:"First fire",desc:"Light an engine for the first time.",ic:"flame",tier:"bronze",check:x=>!!x.firstfire},
   {g:"dyno",id:"certified",name:"Certified",desc:"Pull a clean engine (career: certify one).",ic:"tick",tier:"bronze",check:x=>!!x.ok},
@@ -25092,6 +25129,16 @@ const ACH=[
   {g:"endure",id:"e24fin",name:"Saw the flag",desc:"Be classified at the end of the 24 Hours of Prairie Sky.",ic:"clock",tier:"bronze",check:x=>!!x.e24Fin},
   {g:"endure",id:"e24pod",name:"Sunday morning podium",desc:"Finish the 24 Hours on the class podium.",ic:"flag",tier:"silver",check:x=>!!x.e24Pod},
   {g:"endure",id:"e24win",name:"Prairie Sky winner",desc:"Win your class at the 24 Hours.",ic:"trophy",tier:"gold",check:x=>!!x.e24Win},
+
+  {g:"raid",id:"rdlap",name:"Washboard",desc:"Run a truck on the Jackpine test track's washboard ladder.",ic:"wheel",tier:"bronze",check:x=>x.raidLaps>0},
+  {g:"raid",id:"rdladder",name:"Nothing broke",desc:"Run every lap of the washboard ladder without a breakage.",ic:"shield",tier:"silver",check:x=>!!x.raidClean},
+  {g:"raid",id:"rdday",name:"To the bivouac",desc:"Finish a day of a raid.",ic:"flag",tier:"bronze",check:x=>x.raidDays>0},
+  {g:"raid",id:"rdfin",name:"Finisher",desc:"Finish a whole raid.",ic:"flag",tier:"silver",check:x=>!!x.raidFin},
+  {g:"raid",id:"rdpod",name:"Raid podium",desc:"Finish a raid in the top three of your class.",ic:"trophy",tier:"silver",check:x=>x.raidPos>0&&x.raidPos<=3},
+  {g:"raid",id:"rdwin",name:"Raid winner",desc:"Win your class in a raid.",ic:"trophy",tier:"gold",check:x=>x.raidPos===1},
+  {g:"raid",id:"rdice",name:"Ice road",desc:"Finish a winter raid.",ic:"snow",tier:"silver",check:x=>!!x.raidWinter},
+  {g:"raid",id:"rdlong",name:"They remember your name",desc:"Finish The Long Portage.",ic:"star",tier:"gold",check:x=>!!x.raidLong},
+  {g:"raid",id:"rdclean",name:"Clean sheet",desc:"Finish a raid without a single stop on any stage.",ic:"tick",tier:"gold",check:x=>!!x.raidNoStop},
   {g:"shop",id:"teamsign",name:"On the payroll",desc:"Sign your first race team.",ic:"people",tier:"bronze",check:()=>career()&&!!C().pc&&(!!C().pc.team||(C().pc.seasons||0)>0)},
   {g:"shop",id:"teampod",name:"Podium engine",desc:"Put a team on the podium at a round.",ic:"trophy",tier:"bronze",check:()=>career()&&!!C().pc&&(C().pc.podiums||0)>0},
   {g:"shop",id:"teamwin",name:"Round winner",desc:"Win a round with a team's engine.",ic:"flag",tier:"silver",check:()=>career()&&!!C().pc&&(C().pc.wins||0)>0},
@@ -25147,6 +25194,9 @@ function achFacts(x){
   else if(x.type==="salt"){const r=x.r;if(!x.failed&&r){if(r.valid&&r.mileMph>0)f.saltMph=r.mileMph;if(r.outcome==="record")f.saltRec=true;}}
   else if(x.type==="oval"){const r=x.r;if(!x.failed&&r&&r.stage==="feature"){f.ovalFin=true;if(r.place===1){f.ovalWin=true;if(r.gridMe>=6)f.ovalBack=true;if(r.surf==="asphalt")f.ovalPave=true;}}}
   else if(x.type==="road"){const r=x.r;if(!x.failed&&r&&r.lapT>0){f.roadT=r.lapT;if(r.zero100>0)f.roadZ=r.zero100;if(r.pb&&r.pb.was)f.roadRec=true;if(r.rivBeat)f.roadRiv=true;}}
+  else if(x.type==="raid"){const r=x.r;if(r&&r.laps>0){f.raidLaps=r.laps;if(!r.broken)f.raidClean=true;}}
+  else if(x.type==="raidday"){const s=x.s;if(s&&Array.isArray(s.results)){f.raidDays=s.results.length;const P=s.pay,id=s.entry&&s.entry.raid;
+    if(s.phase==="done"&&P){f.raidFin=true;f.raidPos=P.place;if(/^winter/.test(id))f.raidWinter=true;if(id==="longOne")f.raidLong=true;if(s.results.every(q=>!q.stops||!q.stops.length))f.raidNoStop=true;}}}
   else if(x.type==="pull"){const r=x.r;if(!x.failed){f.pullDone=true;if(r.full)f.full=true;if(r.place===1){f.pullWin=true;if(r.cls==="hotfarm")f.hotfarm=true;if(r.full&&r.pullOff!=null)f.pullOff=true;}}}
   else if(x.type==="retro"){const hp=R.hp?R.hp.v:career()&&C().bestHp>0?C().bestHp:0,rel=R.rel?R.rel.v:career()&&C().bestRel>0?C().bestRel:0,et=allBest(),P=R.pull&&typeof R.pull==="object"?Object.values(R.pull):[];
     if(hp>0){f.ok=true;f.hp=hp;}if(rel>0)f.rel=rel;if(et<Infinity)f.et=et;if(R.top&&R.top[0])f.mph=Math.max.apply(null,R.top.map(e=>e.mph||0));
@@ -25156,7 +25206,10 @@ function achFacts(x){
     if(S.firstFireDone&&!S.ffSkipped)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
     if(R.lsr&&typeof R.lsr==="object"){const pb=R.lsr.pb&&typeof R.lsr.pb==="object"?Object.values(R.lsr.pb):[];if(pb.length)f.saltMph=Math.max.apply(null,pb.map(e=>e&&e.mph||0));if(R.lsr.rec&&Object.values(R.lsr.rec).some(e=>e&&e.mph))f.saltRec=true;}
     for(const k in R)if(k==="oval"||k.indexOf("oval_")===0){const O=R[k];if(O&&typeof O==="object")for(const e of Object.values(O))if(e){if(e.feats>0)f.ovalFin=true;if(e.wins>0)f.ovalWin=true;}}
-    if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}}
+    if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}
+    if(R.raid&&typeof R.raid==="object")for(const e of Object.values(R.raid))if(e&&+e.laps>0){f.raidLaps=Math.max(f.raidLaps||0,+e.laps);if(!e.kind)f.raidClean=true;}
+    if(R.raids&&typeof R.raids==="object")for(const [k,e] of Object.entries(R.raids))if(e&&+e.runs>0){f.raidDays=1;f.raidFin=true;const b=+e.best;if(b>0&&!(f.raidPos<=b))f.raidPos=b;
+      if(/^winter/.test(k))f.raidWinter=true;if(/^longOne:/.test(k))f.raidLong=true;}}
   else if(x.type==="ff")f.firstfire=true;
   else if(x.type==="swap")Object.assign(f,x.f||{});
   f.nightsWon=R.nightsWon||0;
