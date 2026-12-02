@@ -35,7 +35,7 @@ function evhMoney(t){if(!career())return["Entry","Free"];
   if(t==="oval")return["Feature",evhRange(evhTier(SIM.OVAL_CLASSES,OVAL_FPURSE[0],OVAL_PAY))];
   if(t==="boat")return["Winner",evhRange(Object.values(SIM.BOAT_CLASSES).map(c=>c.purse))];
   if(t==="salt")return["Record",evhRange(Object.values(SALT_PURSE))];
-  if(t==="raid")return["Entry",fmt$(RAID_FEE)];
+  if(t==="raid")return["Raid win",evhRange(Object.keys(RAID_MONEY).flatMap(k=>Object.values(RAID_TIERS).map(T=>raidCash(T.prizes[0],k))))];
   if(t==="race24")return["Class win",evhRange(Object.values(SIM.E24_CLASSES).map(c=>c.prize[0]))];
   return["Entry",fmt$(ROAD_FEE)];}
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";

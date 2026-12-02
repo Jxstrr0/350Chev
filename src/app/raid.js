@@ -2,15 +2,28 @@
    A rally-raid truck round your own engine, from Bump Stop's sim (sim/raid*.js; the ride, the wear and the rigs come in
    sim-late.js). This file is the setup screen (class, the truck's parts, each axle's settings, the load), the break report,
    the chart and the records. The run itself, with its live card, is app/raid-run.js (app-late.js).
-   Raid plan step 4: the washboard ladder only, and no 3D yet (step 5). Raids, rivals and money come later.
    What is kept in the save: S.env.raidCls (the class), S.env.raidB (one build per class: parts by slot, front and rear
    settings, the load), S.env.raidSpd (playback speed) and S.env.raidMode ("track", the washboard ladder, or "raid"). A save
    can come from anyone, so raidEnvFix rebuilds every build through raidSafeBuild before anything reads it, and every word on
    the report comes from the tables here, looked up by id.
-   Raid plan step 6b: the raids themselves (S.raid, the raid in progress) are app/raid-day.js (app-late.js). While a raid is on,
+   Raid plan steps 6b and 7: the raids themselves (the raid in progress, its fees, prizes and records) are app/raid-day.js (app-late.js). While a raid is on,
    its class and parts are locked here too (raidDayLock): the settings and the load can still change each morning. */
 let RD=null;   // the run going on (app/raid-run.js)
-const RAID_FEE=150;   // career: a day on the test track (the money for the raids comes with the career step)
+const RAID_FEE=150;   // career: a day on the test track
+/* career raids (raid plan step 7; app/raid-day.js runs them). How big each raid is sets its entry fee, its prize money and the
+   rep it takes to enter (Bump Stop's tiers, data/career.ts, 2 December 2026, in PEW's rep). Money is a light 4x4's, times
+   RAID_MONEY for the class (the same numbers as RAID_CLASS_MONEY in sim/raid-days.js). A raid is one week of the career
+   (Kelbo, 2 December 2026): Close week waits until it ends, and the same raid runs again RAID_GAP weeks after you entered it. */
+const RAID_TIER_OF={summerSprint:"regional",midsummerSprint:"regional",summerRaid:"regional",nationalRaid:"national",autumnRaid:"national",longOne:"long"};
+const RAID_TIERS={regional:{n:"Regional",fee:1000,prizes:[10000,7000,5000],rep:0,driverFee:0.6,repFor:[2,5,8]},   // repFor: finishing, a podium, a win
+  national:{n:"National",fee:3000,prizes:[20000,13000,8500,4500],rep:60,driverFee:1,repFor:[3,7,12]},
+  long:{n:"The big one",fee:7000,prizes:[50000,30000,18000,9000,4500],rep:120,driverFee:2,repFor:[5,12,20]}};
+const RAID_MONEY={light4x4:1,heavy:3.5,sxs:0.6};
+const RAID_CLS_REP={light4x4:0,sxs:10,heavy:40};   // the rep it takes to enter a raid in each class (the test track is open to every class)
+const RAID_DRV_TERMS={mechanic:[1200,0],veteran:[2000,0],charger:[2400,10],gravelAce:[3200,30]};   // a hired driver's fee for a regional raid in a light 4x4, and the rep they want
+const RAID_SPARE_PRICE={tire:300,shock:500,cv:400};   // spares used on a raid are bought again afterwards (light 4x4, times RAID_MONEY)
+const RAID_GAP=4;
+const raidCash=(v,k)=>Math.round(v*(RAID_MONEY[k]||1)/10)*10;
 const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;   // the same ground every run, so a change shows; 20 °C
 const RAID_SLOT_N={frame:"Frame",frontSusp:"Front suspension",rearSusp:"Rear suspension",dampers:"Dampers",bumpStops:"Bump stops",antiRoll:"Anti-roll bars",axles:"Axles and CVs",wheels:"Wheels",tires:"Tyres",protection:"Protection",recovery:"Recovery kit"};
 /* each axle's settings: [key, words, unit, SI to screen, digits]. The clicks only show when the fitted dampers have that adjuster */
@@ -67,7 +80,7 @@ function raidGate(){if(career()&&!evCert()){toast("Certify this engine on the dy
   const k=raidEnvFix();if(!quick)return false;try{const T=raidTruckFor(k,quick);if(T.probs.length){toast("Can't run: "+raidProbTxt(T.probs[0],k));return true;}}catch(e){}return false;}
 /* where you stand: the best run per class (most laps lasted, then the fastest lap reached) */
 function raidBest(k){const b=recBucket("raid")[k];return b&&typeof b==="object"&&isFinite(+b.laps)?b:null;}
-function raidHint(){if(S.env.raidMode==="raid")return `<b>Jackpine 500 raids</b> · a few days of long stages in the jack pines. Your driver drives; you call the pace at each checkpoint and pick the jobs at each night's bivouac. Whatever is left worn carries into the next day.`;
+function raidHint(){if(S.env.raidMode==="raid")return `<b>Jackpine 500 raids</b> · a few days of long stages in the jack pines. Your driver drives; you call the pace at each checkpoint and pick the jobs at each night's bivouac. Whatever is left worn carries into the next day.${career()?` In the career a raid takes the week: entry from ${fmt$(raidCash(RAID_TIERS.regional.fee,"sxs"))}, prizes for the top three to five, and bigger raids and classes open with rep.`:""}`;
   return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. Then take the truck on a raid (Raids, above).`;}
 /* the Run button's words: the ladder, or the raid's next step (app/raid-day.js) */
 function raidRunLabel(){if(S.env.raidMode!=="raid")return "Onto the ladder · Jackpine 500";return typeof raidDayLabel==="function"?raidDayLabel():"Raids · loading…";}
