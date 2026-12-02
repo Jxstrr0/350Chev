@@ -73,7 +73,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `sim/tunemap.js` | tune map tools (`mapAxis`, `mapGrid`, `mapAutoTune` …) and **the ENGINE_SIM export object**. Add new exports here (a function from `sim-late.js` goes in `SIM_LATE` instead); `simLateRun` |
 | **ENGINE_SOUND** | |
 | `sound/profile.js` | `<script>`, firing-order table, exhaust voicing, profiles, `deriveProfile`, wave construction, static buffers |
-| `sound/synth.js` | module state, `init`, voice graph `buildGraph`, `applyProfile`, start/stop, `set()` hot path, `event()` transients, public API |
+| `sound/synth.js` | module state, `init`, voice graph `buildGraph`, `applyProfile`, start/stop, `set()` hot path, `event()` transients (the raid's `thunk`, `clank`, `icecrack`, `icecreak` since 1.76.154.0, with `chirp`), public API |
 | `sound/samples.js` | the ENGINE_SAMPLES module between `<!-- ENGINE_SAMPLES:BEGIN/END -->` (the whole `<script>` block) |
 | **ENGINE_VIS** (three.js) | |
 | `vis/core.js` | `<script>`, 0–6: math/noise, canvas textures, procedural materials (MAT), geometry helpers + merge, environment (the drawn room, `envPanoUse` for the Blender-rendered room pictures in `tex/`, `bakeUni` for the baked ground tiles), module state, cfg helpers |
@@ -126,7 +126,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/hill.js` | Cloudsplitter Peak, what the page reads (HC): classes, field, splits sheet, power-vs-altitude chart, records |
 | `app/hill-run.js` | (`app-late.js`) the climb as it is run: live card with corner calls, PUSH/LIFT, `hillStart`, `hillFinish` |
 | `app/raid.js` | Jackpine 500 (rally raid), what the page reads (RD): the raids', teams' and days' names (`RAID_NAME`, `RAID_TEAM`, `RAID_TAG`), the setup screen (class, the truck's parts, each axle's settings, the load), `raidSafeBuild` (a saved truck made safe), `raidGate`, the break report (`raidVerdict`, `raidSheet`), the charts (`raidPlot`, `drawRaidChart`, `drawRaidTrace`), records |
-| `app/raid-run.js` | (`app-late.js`) the washboard ladder as it is run: live card with the oil heat so far, Skip and speed, `raidStart`, `raidFinish` (the trace kept small, the fixes, the record) |
+| `app/raid-run.js` | (`app-late.js`) the washboard ladder as it is run: live card with the oil heat so far, Skip and speed, `raidStart`, `raidFinish` (the trace kept small, the fixes, the record); `raidSnd`, the thunk and clank of what the 3D view shows (since 1.76.154.0) |
 | `app/raid-day.js` | (`app-late.js`) the raids, free play and career: the names, the entry (career fees, rep and the 4-week gap: `rdEntryBlock`, `rdMoneyHtml`; records: `rdRecLine`), the morning roadbook, the stage results and standings, the bivouac's jobs and the final standings (`raidDayHtml`, `raidDayLabel`, `raidDayAct`), the stage as it is driven (`raidDayStart`: each leg in the sim, its highlights in 3D, the checkpoint card), the finish's purse, rep and restock (`rdSettle`), the engine on a raid (the oil pan's wear, the past-budget let-go, the bivouac service: `rdEngW`, `rdEngGone`, `rdEngineOut`, `RAID_ENG_JOB`), `raidSafeDay` / `raidDayFix` (the saved raid, `S.raid` or `C().raid`, made safe), and Watch it for a raid team round (`pcwRaidWatch`, `pcwRaidSafe`, `pcwRaidGo`: the stage driven again from its recipe, three highlights a leg in 3D) |
 | `app/oval.js` | oval race night, what the page reads (OV): the setup screen, nights, the gate, the rivals' field, purses, records, the verdict and sheet |
 | `app/oval-run.js` | (`app-late.js`) the night as it is run: heat then feature, the live strip and PUSH / SAVE, flags, Watch it, `ovalFinish`, the Run button's words |
@@ -136,7 +136,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/help.js` | onboarding tour, First Fire, help folds (the ⓘ on long hints) |
 | `app/passport-stamp.js` | the Longlight Passport kit, copied unchanged from Kelbo.Website `passport/kit/` (sets `LonglightPassport`) |
 | `app/passport.js` | builds the Passport stamp from the save (`ppMake`), keeps it under `pew2-passport` on every save (`ppSync`), the "Add to Longlight Passport" button |
-| `app/glossary.js` | (`app-late.js`, not in the page) glossary, tap-to-explain and the 17 guided lessons |
+| `app/glossary.js` | (`app-late.js`, not in the page) glossary, tap-to-explain and the 18 guided lessons |
 | `app/simlate.js` | loader for `sim-late.js` and its gates: `simNeeds`, `simTeamNeeds`, `simWait`, "Loading the track…" / Try again on the setup screen; `LATE_EVTS`, the events whose setup screen also waits for `app-late.js`; `evRunBtn`, the Run button's words for drag, pull, boat and oval once both have landed |
 | `app/late.js` | loader for `app-late.js`: `LATE_FNS` stand-ins, "Loading…" / Try again in the sheet, the Glossary, Lessons and glossary On/Off buttons |
 | `app/pwa.js` | PWA: service worker registration (https non-localhost, or `?sw=1`; never file://), the "New version ready — Reload" bar (`css/ui-pwa.css`), Settings › App: Install app / iOS Add to Home Screen tip |

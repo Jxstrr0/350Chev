@@ -58,6 +58,7 @@ function crowdAfter(ev,o){o=o||{};if(o.skip)return;let id=null;
   else if(ev==="boat"||ev==="oval")id=o.won?"cheer":"applause";
   else if(ev==="salt")id=o.record?"cheer":null;
   else if(ev==="hill")id="summit";
+  else if(ev==="raid")id=o.won?"cheer":"applause";   // the raid's finish ramp
   else if(ev==="e24")id=o.won?"cheer":o.classified?"applause":null;
   else if(ev==="dyno")id="dynoclap";
   crowd(id,o.delay);}

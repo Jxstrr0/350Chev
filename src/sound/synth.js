@@ -832,6 +832,16 @@
     reap([o, bp, g], 0.32);
   }
 
+  /* one pitched sweep from f0 to f1 Hz over dur s, peak level, through an optional filter (type, freq) */
+  function chirp(type, f0, f1, dur, peak, ft, ff) {
+    if (!ctx || !bus) return;
+    var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ft ? ctx.createBiquadFilter() : null;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (f) { f.type = ft; f.frequency.value = ff; o.connect(f); f.connect(g); } else o.connect(g);
+    g.connect(bus); o.start(t); o.stop(t + dur + 0.02); reap(f ? [o, f, g] : [o, g], dur + 0.05);
+  }
+
   function pop(amp) {
     if (!ctx || !bus) return;
     var t = ctx.currentTime;
@@ -998,6 +1008,32 @@
         var tm = ctx.currentTime; if (tm - (st.slapT || -9) < 0.07) return; st.slapT = tm;
         noiseVoice(0.16 + Math.random() * 0.08, "lowpass", 300 + Math.random() * 160, 0.9, 0.20);
         noiseVoice(0.09, "bandpass", 1100 + Math.random() * 600, 1.4, 0.05);
+        break;
+      }
+      case "thunk": {
+        /* the rally raid: a corner hitting its bump stop, a dull low knock through the truck (rate-limited) */
+        var th = ctx.currentTime; if (th - (st.thunkT || -9) < 0.09) return; st.thunkT = th;
+        chirp("sine", 74 + Math.random() * 14, 38, 0.16, 0.30, "lowpass", 240);
+        noiseVoice(0.07, "lowpass", 260 + Math.random() * 120, 0.9, 0.10);
+        break;
+      }
+      case "clank": {
+        /* the rally raid: a suspension part letting go, a hard metal bang and a short ring (the engine keeps running) */
+        chirp("square", 380 + Math.random() * 80, 85, 0.3, 0.34, "bandpass", 1700);
+        chirp("triangle", 1180 + Math.random() * 160, 1100, 0.7, 0.06, null, 0);
+        noiseVoice(0.22, "highpass", 2600, 0.7, 0.08);
+        break;
+      }
+      case "icecrack": {
+        /* lake ice giving under the truck: a sharp crack, the falling "pew" lake ice sings, and a low boom */
+        noiseVoice(0.05, "highpass", 3200, 0.7, 0.26);
+        chirp("sine", 2300 + Math.random() * 400, 280, 0.4, 0.06, null, 0);
+        chirp("sine", 150, 55, 0.6, 0.2, "lowpass", 300);
+        break;
+      }
+      case "icecreak": {
+        /* the ice talking as the truck crosses it: just the falling song, quietly */
+        chirp("sine", 1600 + Math.random() * 500, 240 + Math.random() * 80, 0.45, 0.035, null, 0);
         break;
       }
       case "kill": {

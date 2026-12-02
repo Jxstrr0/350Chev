@@ -1,4 +1,4 @@
-/*pew-late 1.76.153.0*/
+/*pew-late 1.76.154.0*/
 
 
 
@@ -1034,9 +1034,15 @@ function raidViewDims(T){const R=T.truck.ride,W=T.truck.wear,p=T.truck.build.par
   return{a:R.cgToFront,b:R.cgToRear,track:R.track,rF:W.front.axle.wheelRadius,rR:W.rear.axle.wheelRadius,solidF:RAID_SOLID.includes(p.frontSusp),solidR:RAID_SOLID.includes(p.rearSusp),
     bead:/bead/i.test(p.wheels||""),bump:[R.front.bumpTravel,R.rear.bumpTravel]};}
 
+
+function raidSnd(o,st){if(!o||!st)return;const t=+st.thumps||0,b=+st.brks||0;
+  if(o.t==null||t<o.t||b<o.b){o.t=t;o.b=b;return;}
+  if(t>o.t){o.t=t;sfx("thunk");}if(b>o.b){o.b=b;sfx("clank");}}
+
 function raidView(now){const V=RD.view,R=RD.r;if(!V||!ENGINE_VIS.setRaid)return null;
   const hot=R.s.oilTemp.map(t=>Math.max(0,Math.min(1.2,(t-RAID_AIR)/Math.max(1,RD.redC+273.15-RAID_AIR))));
   const st=ENGINE_VIS.setRaid({on:true,cls:RD.k,color:carPaint(),dims:V.dims,road:R.road,lens:V.lens,lapLen:V.lap,clip:V.clip,clipId:V.id,rate:V.rate,focus:V.focus,coast:V.coast,hot});
+  raidSnd(V.snd||(V.snd={}),st);
   if(st&&!V.seen){V.seen=true;V.stageUntil=now+RAID_VIEW.stageMs;}
   if(st&&st.want&&!R.done&&now>=V.stageUntil&&R.poses&&R.poses.count>10){V.clip=SIM.raidLastPoses(R.poses,RAID_VIEW.clip);V.id++;V.rate=1;}
   return st;}
@@ -1153,6 +1159,7 @@ function raidFinish(){
   const W=bk?RAID_FAIL_W[bk.kind]:null,sc=bk?`${W.n} on lap ${r.broken.lap} at ${Math.round(r.broken.kmh)} km/h`:`all ${r.laps} laps, nothing broke`;
   if(career()&&same){addWear(0.3,hKey(snap.h));logEvent(`${RAID_VENUE}: ${cls.name}, ${sc}`,bk?"":"good");hud();}
   toast(bk?sc:`Lasted ${sc}`);
+  if(same)achCheck({type:"raid",r});
   RD.r=null;save();recompute();renderTest();revealVerdict();
 }
 
@@ -1600,6 +1607,7 @@ function rdFrame(now){const R=RS;if(!R||R.phase!=="play")return;const c=R.clips[
   rdShow(Math.max(R.shown,c.at+played*c.speed),now);
   let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,winter:rdWinter(R.s),ground:c.ground,cls:R.s.entry.build.cls,color:carPaint(),dims:R.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:R.cid,rate:c.broken?RAID_VIEW.slow:1,
     focus:c.broken?{corner:c.broken.corner,kind:c.broken.kind,zone:c.broken.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
+  raidSnd(R.snd||(R.snd={}),st);
   const pz=p[Math.min(p.length-1,Math.floor(played*50))];run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:pz?pz.speed:c.speed});$("rpmLbl").textContent=Math.round(run.rpm/10)*10;
   let done=now-R.cStart>R.cDur+3000;
   if(st){if(c.broken){if(R.ends0==null)R.ends0=st.ends;if(!R.endAt&&st.ends>R.ends0)R.endAt=now+RAID_BREAK_HOLD;if(R.endAt&&now>=R.endAt)done=true;}else if(st.want&&now-R.cStart>400)done=true;}
@@ -1615,13 +1623,16 @@ function rdShow(upTo,now){const R=RS,run=R.run,tr=run.trace;R.shown=upTo;
   if(W){W.textContent=raidN(wear)+"%";W.style.color=wear>=100?"var(--crit)":wear>=50?"var(--warn)":"";}
   $("rdsFill").style.width=Math.min(100,100*upTo/R.total)+"%";$("testProg").style.width=Math.min(100,100*upTo/R.total)+"%";
   const due=[];
-  while(R.logged<run.stops.length&&run.stops[R.logged].at<=upTo+1){const st=run.stops[R.logged++];due.push([st.at,`<li class="rd-hot">${rdStopTxt(st)}</li>`]);if(!R.quiet)buzz([40,30,60]);}
+  while(R.logged<run.stops.length&&run.stops[R.logged].at<=upTo+1){const st=run.stops[R.logged++];due.push([st.at,`<li class="rd-hot">${rdStopTxt(st)}</li>`]);if(!R.quiet){buzz([40,30,60]);rdStopSnd(st);}}
   if(!R.dark&&run.dark!==null&&run.dark>0&&run.dark<=upTo+1){R.dark=true;due.push([run.dark,`<li class="rd-warm">km ${rdKm(run.dark,1)}: dark. Lamps on.</li>`]);}
-  R.creaks=R.creaks||0;while(R.creaks<run.iceNotes.length&&run.iceNotes[R.creaks].at<=upTo+1){const n=run.iceNotes[R.creaks++];due.push([n.at,`<li class="rd-warm">${rdIceNote(n)}</li>`]);}
+  R.creaks=R.creaks||0;while(R.creaks<run.iceNotes.length&&run.iceNotes[R.creaks].at<=upTo+1){const n=run.iceNotes[R.creaks++];due.push([n.at,`<li class="rd-warm">${rdIceNote(n)}</li>`]);if(!R.quiet)sfx("icecreak");}
   const w=run.weather;if(!R.turned&&w&&SIM.raidWeatherOn(w,run.at)&&w.at<=upTo+1){R.turned=true;due.push([w.at,`<li class="rd-warm">km ${rdKm(w.at,1)}: ${rdWxName(w.kind).toLowerCase()} coming in. ${RAID_WX_W[w.kind][2]}</li>`]);}
   if(due.length){due.sort((a,b)=>a[0]-b[0]);const L=$("rdsLog");L.insertAdjacentHTML("beforeend",due.map(d=>d[1]).join(""));L.scrollTop=L.scrollHeight;}
   if(!now||now-R.hudT>120){R.hudT=now||0;const cv=$("rdsCv");if(cv&&i>0){const st=Math.max(1,Math.floor(i/240)),xs=[],ys=[];for(let k=0;k<=i;k+=st){xs.push(tr.distance[k]/1000);ys.push(tr.oil[k]-273.15);}
     raidPlot(cv,{xs,x0:0,x1:R.total/1000,lines:[{v:ys,col:"#d97757",w:2}],warm:R.warmC,limit:R.redC,small:true,marks:rdT().day.checkpoints.map(x=>({x:R.total*x/1000,t:""}))});}}}
+
+function rdStopSnd(st){if(hasOwn(RAID_UNDER_W,st.kind))sfx("thunk");else if(st.kind==="ice")sfx("icecrack");else if(st.kind==="slide"){if(typeof foley==="function")foley("gravel");}
+  else if(st.kind==="bogged"||st.kind==="hungUp")sfx("mudslap");else if(st.estimated)sfx("clank");}
 
 function rdEndLeg(){const R=RS;if(!R)return;cancelAnimationFrame(R.raf);R.quiet=true;rdShow(R.legEnd,0);R.quiet=false;run.on=false;
   if(R.dead)rdEngineOut();else if(R.run.status==="checkpoint")rdCheckpoint();else rdFinish();}
@@ -1652,7 +1663,8 @@ function rdFinish(){const R=RS;let late=R.run.late;try{SIM.raidFinishStage(R.s,R
   if(career()&&rec){const pk={conserve:0.8,steady:1,push:1.4},p=rec.paces.reduce((a,x)=>a+(pk[x]||1),0)/Math.max(1,rec.paces.length),base=RAID_WEAR_DAY*p;
     const sump=(R.sump0+Math.max(0,Math.min(1,+R.s.under.sump||0)))/2,holes=rec.stops.filter(st=>st.kind==="sump").length,oil=base*RAID_SUMP_OIL*sump,hole=RAID_SUMP_HOLE*holes;
     addWear(+(base+oil+hole).toFixed(2),rdHk()||undefined);rdEwAdd(base+oil+hole);RDY.eng={day:R.s.results.length,base,oil,hole};}
-  if(R.s.phase==="done")try{rdSettle(R.s);}catch(e){console.error("[raid]",e);}
+  if(R.s.phase==="done")try{rdSettle(R.s);if(R.s.pay&&typeof crowdAfter==="function")crowdAfter("raid",{won:R.s.pay.place<=3});}catch(e){console.error("[raid]",e);}
+  achCheck({type:"raidday",s:R.s});
   RDY.view="results";rdStop();if(curTab==="events")evTabSet("setup",true);}
 
 function rdStop(){const R=RS;if(R){clearTimeout(R.timer);cancelAnimationFrame(R.raf);}RS=null;
@@ -1699,6 +1711,7 @@ function pcwRaidStep(){const P=PCW;if(!P||P.kind!=="raid"||P.phase==="drive")ret
     const c=P.clips[P.ci],p=c.poses,span=p[p.length-1].t-p[0].t,played=Math.min(span,(now-P.cStart)/1000*(c.broken?RAID_VIEW.slow:1)),bk=c.broken;
     let st=null;if(ENGINE_VIS.setRaid)try{st=ENGINE_VIS.setRaid({on:true,stage:true,cls:P.r.k,color:P.color,dims:P.dims,road:[c.road],lens:[c.road.length],lapLen:1e9,clip:p,clipId:P.cid,rate:bk?RAID_VIEW.slow:1,
       focus:bk?{corner:bk.corner,kind:bk.kind,zone:bk.zone||null}:null,coast:false,hot:null});}catch(e){st=null;}
+    raidSnd(P.snd||(P.snd={}),st);
     const pz=p[Math.min(p.length-1,Math.floor(played*50))],v=pz?pz.speed:c.speed,at=c.at+played*c.speed;run.on=true;run.load=0.45;run.rpm=raidRpm({lapSpeed:v});
     const msg=bk&&hasOwn(RAID_FAIL_W,bk.kind)?pcwEv("bad",`SLOW MOTION · ${esc(RAID_FAIL_W[bk.kind].n.toUpperCase())}`):`<div class="hl-c">${esc(RAID_GROUND_W[c.ground]||"Gravel")} · ${RAID_PACE_W[P.r.pace][0]} · round ${esc(String(P.L.round))}</div>`;
     pcwHud(P,dt,false,Math.round(v*3.6),String(c.leg+1),rdKm(at),rdClock(pcwRaidClock(P.rr,at)),msg);
@@ -2076,6 +2089,9 @@ const TROPHY_EV=[
     return{t:`${r.clsName||"Dirt oval"} feature — first`,what:`Won the ${r.N}-lap feature on ${r.night} ${r.surf==="asphalt"?"asphalt":"clay"} from ${ordN(r.gridMe)} on the grid, against ${r.of-1} others.`,nums:[["Time",fmtOvRace(r.time)],["Best lap",fmtOv(r.best)+" s"],["Started",ordN(r.gridMe)],["Field",r.of]],veh:r.clsName||"",u:"ovf"+(r.at||Date.now())};},
     extra:x=>{const r=x.r;if(x.failed||!r||r.stage!=="heat"||r.place!==1)return null;return{t:`${r.clsName||"Dirt oval"} heat — first`,tier:"bronze",what:`Won the ${r.N}-lap heat, which put the car on the front row for the feature.`,nums:[["Time",fmtOvRace(r.time)],["Best lap",fmtOv(r.best)+" s"],["Field",r.of]],veh:r.clsName||"",u:"ovh"+(r.at||Date.now())};}},
   {k:"boat",n:"Boat drags",shape:"prop",types:["boat","boatdrag","boat_drag"]},
+  {k:"raid",n:"Rally raids",shape:"tallcup",types:["raidday"],win:x=>{const s=x.s,P=s&&s.pay;if(!P||s.phase!=="done"||!(P.place<=3)||typeof RAID_NAME==="undefined"||!hasOwn(RAID_NAME,s.entry.raid))return null;const cls=raidClsOf(s.entry.build.cls).name;
+    return{t:P.place===1?`${RAID_NAME[s.entry.raid][0]} · class win`:`${RAID_NAME[s.entry.raid][0]} · ${ordN(P.place)}`,tier:P.place===1?"gold":P.place===2?"silver":"bronze",what:`${ordN(P.place)} of ${P.of} in the ${cls.toLowerCase()} class, over ${s.results.length} days.`,
+      nums:[["Time",rdClock(P.time)],["Days",s.results.length],["Field",P.of],["Prize",P.purse?fmt$(P.purse):"—"]],veh:cls,u:"rd"+SIM.raidSeedOf(s)+s.entry.raid};}},
   {k:"team",n:"Team championships",shape:"title",types:["team"],win:()=>{if(!career())return null;const L=pcS().last,X=L&&L.end;if(!X||X.pos!==1)return null;const E=PC_EVENTS[L.ev];
     return{t:`${E.n} champions`,what:`Supplied ${L.team} and ${L.name} to the ${E.n.toLowerCase()} title, season ${L.season}.`,nums:[["Points",X.pts],["Title bonus",fmt$(X.bonus)],["Budget used",`${fmt$(X.spent)} of ${fmt$(X.budget)}`]],veh:E.n,u:"tm"+L.season+L.ev};}},
   {k:"spon",n:"Sponsors",shape:"pennant",types:["sponsor"],win:()=>{if(!career())return null;const s=spS(),a=s.active[s.active.length-1];if(!a)return null;const b=spBrand(a.b),T=tropBook();if(T.log.some(e=>e.ev==="spon"&&e.brand===b.id))return null;
@@ -2579,7 +2595,18 @@ const GLOSSARY=[
 ["scavenge","Scavenging, delivery and trapping","scavenging|delivery ratio|trapping efficiency|short-circuits|short-circuit|loop-scavenged|uniflow","Scavenging is clearing the burnt gas out of a two-stroke's cylinder with fresh charge. The delivery ratio is how much fresh charge is pushed through per swept volume; the trapping efficiency is the share of it still inside when the exhaust port closes. The rest short-circuits out of the exhaust.","Loop scavenging aims the charge away from the exhaust; uniflow (Detroit, Napier) sweeps it straight up the bore and out of valves at the top, which traps the most but needs a blower.","twostroke,pipe"],
 ["pipe","Expansion chamber","expansion chamber|expansion chambers|tuned pipe|on the pipe","A two-stroke exhaust built as a long diverging cone, a belly and a converging cone. The diverging cone sends back a suction wave that pulls the cylinder empty; the converging cone sends back a pressure wave that pushes escaping charge back in just before the port closes.","It only works at the rpm it is cut for, which is why a racing two-stroke 'comes on the pipe' with a hit. A hot pipe carries its waves faster, so lean running moves the tune up and rich running moves it down.","twostroke,scavenge"],
 ["premix","Premix","premix|premix ratio","Two-stroke oil mixed into the fuel, at ratios from about 20:1 to 100:1. On a crankcase-scavenged engine there is no oil in the crankcase; the bearings, rings and skirt are oiled by what the mixture leaves behind.","Rich ratios smoke and foul plugs; lean ones free up a little friction and then seize the piston. An oil-injection pump meters by load instead.","twostroke"],
-["powervalve","Power valve","power valve|power valves|YPVS|RAVE","A guillotine or drum in a two-stroke's exhaust port that lowers the port roof at low rpm and lifts it on the pipe, so a racing port timing still pulls from low down.","It widens the band of a peaky two-stroke without giving up the top end.","pipe,twostroke"]
+["powervalve","Power valve","power valve|power valves|YPVS|RAVE","A guillotine or drum in a two-stroke's exhaust port that lowers the port roof at low rpm and lifts it on the pipe, so a racing port timing still pulls from low down.","It widens the band of a peaky two-stroke without giving up the top end.","pipe,twostroke"],
+["washboard","Washboard","washboard|corrugations|corrugated","Washboard is a gravel road worn into ripples across the track, a hand-width to a metre apart, by traffic bouncing over it. At speed every ripple is a hit on every wheel, many times a second.","It is how the Jackpine test track breaks trucks on purpose: the ladder runs each lap faster over the same washboard until a damper cooks or a part gives up, and the break report says which.","bumpstop,damperfade,rebound"],
+["bumpstop","Bump stop and bottoming","bump stop|bump stops|bottomed out|bottoming out|bottom out","The bump stop is the stiff cushion at the top of a wheel's travel. A wheel that uses all its travel lands on it; one that goes past it bottoms out, metal to metal.","Every bump-stop hit is a spike of load into the mounts, the frame and the underside, and a thunk you can hear. Longer stops, more spring or more preload keep a heavy truck off them; the trace shows each hit.","washboard,rebound,unsprung"],
+["damperfade","Damper fade","damper fade|shock fade|faded damper","A damper turns the wheel's movement into heat in its oil. Over a long rough stretch the oil gets hotter than it can shed, thins out, and the damper stops damping: the wheel skips and the truck wallows. That is fade.","The hottest oil is on the live card and the break report. A bigger damper body holds more oil and sheds more heat, softer compression makes less heat, and a slower pace call gives it time to cool.","rebound,bypass,washboard"],
+["rebound","Compression and rebound damping","rebound|compression damping|low-speed compression|high-speed compression","Compression damping slows the wheel going up into the truck; rebound damping slows it coming back down. Low-speed clicks set how the truck leans and pitches; high-speed clicks set how it takes sharp hits.","Too much compression slams every ripple into the frame and heats the oil; too little lets the wheel bottom. Too much rebound packs the wheel down over washboard; too little lets the truck bounce.","damperfade,bumpstop,bypass"],
+["unsprung","Unsprung mass","unsprung mass|unsprung weight|unsprung","Unsprung mass is everything the springs don't carry: wheels, tyres, brakes, hubs and most of a solid axle. The lighter it is, the faster a wheel can follow the ground and come back down.","A heavy wheel or a solid axle hits harder and wears the mounts sooner. Independent suspension and light wheels let a truck run faster over washboard.","bumpstop,washboard"],
+["bypass","Bypass damper","bypass shock|bypass shocks|bypass damper|bypass dampers","A bypass damper has tubes up its side that let oil skip round the piston in the middle of its travel, so it rides soft there and stiffens toward the ends.","It takes small ripples softly and still catches a big landing before the bump stop. Its larger body also carries more oil, so it fades later.","damperfade,rebound"],
+["bivouac","Bivouac","bivouac|bivouacs|marathon bivouac","The bivouac is the night camp at the end of a raid day, where the crew works on the truck. The hours are short, so you pick which jobs get done. On a marathon night the crew may not touch it.","What isn't fixed tonight starts tomorrow worn. A cooked shock, a dented oil pan and a tired engine all want the same few hours.","roadbook,oilpan"],
+["roadbook","Roadbook","roadbook|road book","The roadbook is the morning's notes for a stage: its length, the ground, the rough sections, the checkpoints, the weather on the way and, in winter, the lake ice.","Read it before you set the pace and the axles for the day: what kind of ground, how far between checkpoints, where it gets dark or icy.","pacecall,bivouac"],
+["pacecall","Pace call","pace call|pace calls","You don't drive in a raid: a hired driver does, at the pace you call for each leg. Conserve spares the truck, Steady is the middle, Push is quicker and harder on everything.","You can change it at every checkpoint. Push while the truck is fresh and the ground smooth; conserve when the oil is hot or a part is worn.","roadbook,damperfade"],
+["oilpan","Oil pan and skid plates","oil pan|oil pans|skid plates|full armour","The oil pan is the bowl under the engine that holds its oil, and on most trucks the lowest thing under the middle, so a rock that gets under the truck hits it first. Skid plates and full armour are steel underneath to take that hit instead.","A dented pan holds less oil, so the engine runs low between top-ups and wears faster every day it stays dented; a holed pan costs a lump of wear at once. Armour is heavy, which counts against the class's weight window.","bivouac,reliability"],
+["studded","Studded tyres","studded tyres|studded tyre|studded","Studded tyres have small hard metal pins in the tread that bite into ice and packed snow.","On a winter raid a truck on plain tyres slides wide at a pace a studded one holds. Studs don't stop lake ice cracking: the morning's ice note says how thick it is.","pacecall,roadbook"],
 ];
 
 
@@ -2764,6 +2791,15 @@ const LESSONS=[
   {tab:"events",sel:'#envBox [data-ek="dragDrive"]',up:2,title:"The tree",text:"Auto stages and leaves on the green with a good, human reaction time, every pass of the night. Drive it yourself and you tap on the green of your own tree. Leave before it and the light is red: an automatic loss, however quick the car is."},
   {tab:"events",sel:"#runTest",title:"Enter the night",text:"Tap to enter. Qualify, then take each round as it comes. A car in the other lane can break on the line or go red, and so can you. Entry is free in the sandbox; a career night costs an entry fee and pays out by the round."},
   {tab:"events",sel:"#dynoHint,#verdict",title:"Read the ladder",text:"The slip shows your reaction time and ET against the rival's, and who went through. Lost on a holeshot: your light was slow, so work on the launch. Lost on ET: the car is slow, so it is back to the Build tab. Wins pay cash and rep, and the brands notice race nights."}]},
+ {id:"raid",name:"Rally raid 101",sub:"class, the truck, the axles, the ladder",preset:"godzilla73",env:{testType:"raid",raidMode:"track"},steps:[
+  {tab:"events",sel:'#evHead',title:"Break it on purpose",text:"The Jackpine 500 builds a rally-raid truck round your engine and runs it over the test track's washboard. Each lap is quicker than the last until something gives, and the break report says what and why."},
+  {tab:"events",sel:'#envBox [data-rdk="cls"]',up:1,lbl:1,title:"Pick a class",text:"Side-by-side, light 4x4 or heavy truck. Each class has a weight window: your engine plus the truck has to land inside it, so a big iron V8 may want a lighter frame, and a small engine may need armour."},
+  {tab:"events",sel:'#envBox details[data-rdslot="dampers"]',title:"The parts",text:"Every part of the chassis is a choice. Dampers matter most here: a bigger body holds more oil and fades later. Bump stops, tyres and wheels decide how hard each hit lands."},
+  {tab:"events",sel:'#envBox details[data-rdend="front"]',title:"Set up each axle",text:"Spring rate, preload, bump stop length, tyre pressure and the damper clicks, front and rear. A heavy engine up front wants more spring and longer stops; washboard wants softer high-speed compression."},
+  {tab:"events",sel:'#envBox [data-rdk="fuel"]',up:1,lbl:1,title:"Fuel and spares",text:"Fuel and the tool box weigh too, and where the tools sit moves the balance. A full tank for a long raid day, less for the test track."},
+  {tab:"events",sel:"#runTest",title:"Run the ladder",text:"The driver runs the washboard faster each lap. Watch the hottest oil on the live card: once it crosses the red line, fade is close. Every thunk is a corner on its bump stop. Skip jumps to the end and replays the break."},
+  {tab:"events",sel:"#verdict",title:"Read the break report",text:"The report names the part, the corner and the lap, draws the trace that crossed its limit, and gives a fix button that jumps to the setting or the part. Change one thing and run it again."},
+  {tab:"events",sel:'#envBox [data-rdk="mode"]',up:1,title:"Then the raids",text:"Raids swaps the test track for raids of several days: long stages, a pace call at each checkpoint, the bivouac at night and damage that carries over. In a career a raid takes the week."}]},
  {id:"analysis",name:"Analysis 101",sub:"stress report, telemetry, combos, notes, records",preset:"k20a",env:{testType:"pull"},steps:[
   {tab:"test",sel:"#rlRun",title:"Pull first",text:"Everything in Analysis reads from the last dyno pull, so arm the dyno and pull. Below the curve, the Stress report lists every check the engine passed or failed: compressor flow, fuel delivery, detonation margin, crown strength, bearing load. Tap a line for the physics behind it."},
   {tab:"analysis",sel:"#combos",up:1,title:"Material and combo interactions",text:"Parts do not act alone. A forged piston with loose clearance, an aluminium head on an iron block, a long rod on a short stroke: each pairing has a note here on what it gains and what it costs. The count on the heading is how many are active in this build."},

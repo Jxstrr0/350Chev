@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.153.0*/
+/*pew-scenes 1.76.154.0*/
 
 
 
@@ -9293,6 +9293,7 @@ function raidTruckHub(g, i, out){ var w=g.userData.wheels[i]; return out.copy(w.
 
 
 
+
 var RAID_COLS=13, RAID_ROWS_MAX=2600, RAID_SHOTS=["side","trackside","chase","wheel","high"];
 var RAID_GLSL_GROUND=[
   "uniform float uTrk; uniform float uSnow; uniform float uIce;",
@@ -9544,7 +9545,7 @@ function raidUpdate(o, dt){
     P=raidPoseAt(clip, RAID.ct);
   }
   
-  if(RAID.focus && !RAID.brkOn && RAID.ct>=tEnd-1e-6){ RAID.brkOn=true; raidTruckBreak(V, RAID.focus); RAID.shake=CALM?0:0.5; raidBreakFx(V, RAID.focus, true); }
+  if(RAID.focus && !RAID.brkOn && RAID.ct>=tEnd-1e-6){ RAID.brkOn=true; RAID.brks=(RAID.brks||0)+1; raidTruckBreak(V, RAID.focus); RAID.shake=CALM?0:0.5; raidBreakFx(V, RAID.focus, true); }
   var dd=RAID.prevD==null?0:P.distance-RAID.prevD; RAID.prevD=P.distance;
   V.position.set(P.distance-RAID.D0, 0, 0);
   raidTruckPose(V, P, dd/Math.max(0.2,(U.rF+U.rR)/2));
@@ -9564,7 +9565,7 @@ function raidEffects(o, dt, V, P, dd){
       F.emit(_rfA.x-(i<2?0.3:0.5)*U.rR, _rfA.y-U.rR*0.75, _rfA.z+side*0.1, v*0.12*(Math.random()-0.2), 0.4+Math.random()*0.6, side*(0.3+Math.random()*0.6), 1.6+Math.random()*1.6, 0.6+U.rR, 2.6+U.rR*3, win?0.9:0.6, win?0.92:0.53, win?0.95:0.42, win?(o.ground==="ice"?0.12:0.3):0.34, {drag:1.1, buoy:0.25}); }
     
     var comp=P.wheelZ[i]-(P.z+cx[i]*P.pitch+(-side)*U.hw*P.roll), lim=bump[i<2?0:1]*0.86;
-    if(comp>lim && RAID.comp[i]<=lim && dd>0){ for(var q=0;q<(lite?3:7);q++) F.emit(_rfA.x+(Math.random()-0.5)*0.6, _rfA.y-U.rR*0.8, _rfA.z+(Math.random()-0.5)*0.5, (Math.random()-0.5)*1.5, 0.8+Math.random(), side*(0.5+Math.random()), 1.4, 0.5, 2.4, 0.58, 0.51, 0.4, 0.5, {drag:1.4, buoy:0.2}); RAID.shake=Math.max(RAID.shake, CALM?0:0.18); }
+    if(comp>lim && RAID.comp[i]<=lim && dd>0){ for(var q=0;q<(lite?3:7);q++) F.emit(_rfA.x+(Math.random()-0.5)*0.6, _rfA.y-U.rR*0.8, _rfA.z+(Math.random()-0.5)*0.5, (Math.random()-0.5)*1.5, 0.8+Math.random(), side*(0.5+Math.random()), 1.4, 0.5, 2.4, 0.58, 0.51, 0.4, 0.5, {drag:1.4, buoy:0.2}); RAID.shake=Math.max(RAID.shake, CALM?0:0.18); RAID.thumps=(RAID.thumps||0)+1; }
     RAID.comp[i]=comp;
     var hot=o.hot?+o.hot[i]||0:0, fade=RAID.brkOn&&RAID.focus.kind==="fade"&&RAID.focus.corner===i;
     if((hot>0.92||fade) && Math.random()<(fade?0.9:0.25)*(lite?0.5:1)) F.emit(_rfA.x+0.1, _rfA.y+U.rR*0.6, _rfA.z-side*0.2, 0.2, 0.6+Math.random()*0.4, side*0.2, 2.2, 0.25, fade?1.8:1.0, 0.62, 0.63, 0.66, fade?0.55:0.25, {drag:0.8, buoy:0.5}); }

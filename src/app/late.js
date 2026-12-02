@@ -1,7 +1,7 @@
 /* ===== APP-LATE: the second background file (since 1.76.136.0) =====
    Code the garage does not need at first paint is not in index.html. build.js writes it to app-late.js (the manifest lines marked
    "app-late.js:"; so far the trophy room, photo mode and the build sheet (app/trophy.js, app/photo.js, since 1.76.137.0) and the
-   glossary, tap-to-explain and the 17 lessons (app/glossary.js), since 1.76.140.0 the drag run (app/drag-run.js), since 1.76.141.0 the pull, bog, salt, boat and hill runs, and since 1.76.142.0 the oval, road test and 24 Hours runs), and lateSoon() fetches it once the garage
+   glossary, tap-to-explain and the 18 lessons (app/glossary.js), since 1.76.140.0 the drag run (app/drag-run.js), since 1.76.141.0 the pull, bog, salt, boat and hill runs, and since 1.76.142.0 the oval, road test and 24 Hours runs), and lateSoon() fetches it once the garage
    is up (boot.js start), just ahead of scenes.js. It runs as a classic <script>, so it sees every top-level name of the page and its
    functions become page globals, exactly as if it were still in the page.
    LATE_FNS: the late functions the page calls. Until the file has run, each is a stand-in (lateStub):
