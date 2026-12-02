@@ -4,7 +4,7 @@
  *   node tools/raid-parity.js          run every case in tools/raid-golden.json through PEW's raid physics and compare
  *   node tools/raid-parity.js --only sxs   only the cases (and number groups) whose name contains "sxs"
  *
- * What it is for: the raid's physics (src/sim/raid.js, raid-run.js, raid-wear.js, raid-laps.js and raid-build.js) is translated by hand from Bump Stop's
+ * What it is for: the raid's physics (src/sim/raid.js, raid-run.js, raid-wear.js, raid-laps.js, raid-build.js, raid-days.js, raid-stage.js and raid-day.js) is translated by hand from Bump Stop's
  * TypeScript (Jxstrr0/BumpStop). tools/raid-golden.json holds Bump Stop's own numbers for a fixed set of drives, made by a
  * scratch script outside both repos at the Bump Stop commit written in the file: each class's test mule over each ground
  * recipe with fixed seeds (the road it builds, the truck's sag and travel, damper heat, peaks, bottom-outs, oil temperatures
@@ -12,7 +12,10 @@
  * test rigs for each mule and for the balance bot's weak-spot builds (every lap, the break, the trace before it, the wear,
  * the history, the landings, the feel and the poses; long lists as a checksum); and about 200 truck builds (sim/raid-build.js)
  * with Bump Stop's own engines passed in, from every part swapped into the stock build to settings past their ranges and
- * every load, plus three built trucks round the torture loop. This runs the same cases on the
+ * every load, plus three built trucks round the torture loop. tools/raid-golden-days.json holds ten whole raids (every raid
+ * once, the three classes, all four drivers, a career entry with its own seed, hours, budget, spares and faster wear, a low
+ * truck that bottoms out, studded and plain tyres in winter): each morning's numbers, every stage's record, trace, clips,
+ * wear, condition, dents and standings, and each bivouac's jobs; plus the pieces on their own. This runs the same cases on the
  * built page's physics (index.html + sim-late.js, like tools/sim-test.js) and fails on any number more than 0.01% out.
  * A translation that drifts gets caught here. Run it in every raid PR. Once the raid starts changing the physics on purpose
  * (your engine bolted in), only the cases that use the plain test mules stay in the golden file.
@@ -34,6 +37,9 @@ function loadSim() {
 }
 const SIM = loadSim();
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, "raid-golden.json"), "utf8"));
+/* the raid days (sim/raid-days.js, raid-stage.js, raid-day.js) have their own file: whole raids, stage by stage */
+const GD = JSON.parse(fs.readFileSync(path.join(__dirname, "raid-golden-days.json"), "utf8"));
+for (const k of Object.keys(GD.out)) G.out[k] = GD.out[k];
 
 /* a patch deep-merged into a test mule: objects merge, everything else replaces (the golden script does the same) */
 function merge(a, b) {
@@ -198,7 +204,82 @@ function run() {
     const r = SIM.raidRunLaps(tk.ride, tk.wear, RIGS.tortureLoop, 21, { airTemp: 303.15 });
     out[name + "/laps"] = flat([r.laps, r.broken, r.brokenLap, r.history]);
   }
+  runDays(out, asPew, engineOf);
   return out;
+}
+
+/* Whole raids (sim/raid-day.js), the same calls as the golden script: each morning's roadbook numbers at every pace call,
+   the stage driven leg by leg with the case's pace calls (a look at the clock every 7th piece), the record, the trace, the
+   3D clips and highlights, the truck's wear, condition and dents, the standings, then the bivouac's jobs, taking them in
+   order while they fit. Then the pieces on their own: recovery, condition, rivals, ice, weather and night. */
+function runDays(out, asPew, engineOf) {
+  const T = SIM.raidDayTables(), PACES = ["conserve", "steady", "push"];
+  for (const c of GD.raidCases) {
+    if (ONLY && !c.name.includes(ONLY) && !"raid.".includes(ONLY)) continue;
+    const state = SIM.raidEnterRaid(c.raid, asPew(c.build), c.driver, engineOf(c.build), c.extra || undefined), raid = SIM.raidOf(state);
+    let i = 0;
+    while (state.phase !== "done") {
+      const pre = c.name + "/s" + i;
+      const set = c.settings && c.settings[i] ? Object.assign({}, state.entry.build, { load: c.settings[i] }) : undefined;
+      const truck = SIM.raidMorningTruck(state, set), spec = raid.stages[state.stage], segs = spec.segments;
+      out[pre + "/morning"] = flat({
+        power: SIM.raidPowerRatio(truck), legs: SIM.raidStageLegs(truck.build.cls, spec), w: SIM.raidDayWeather(state), mt: SIM.raidMarathonTonight(state), ml: SIM.raidMarathonLastNight(state),
+        h: SIM.raidHeightFactor(truck), g: SIM.raidGuardShare(truck), tools: SIM.raidKitTools(truck),
+        p: PACES.map(pace => ({
+          speeds: segs.map(s => SIM.raidGroundSpeed(truck, c.driver, s.ground, pace)), corners: segs.map(s => SIM.raidCornerSpeed(truck, s.ground)),
+          night: SIM.raidNightOutlook(spec, truck, c.driver, pace), ice: SIM.raidIceAtPace(spec, truck, c.driver, pace),
+          stuck: SIM.raidStuckOutlook(truck, segs, pace), under: SIM.raidUnderOutlook(truck, segs, pace), tow: [SIM.raidTowShare(truck, "bogged", pace), SIM.raidTowShare(truck, "hungUp", pace)]
+        }))
+      });
+      const paces = c.paces[i % c.paces.length], run = SIM.raidStartStage(state, truck, paces[0]);
+      out[pre + "/start"] = flat({ legs: run.legs, rivals: run.rivals, close: SIM.raidClosingTime(run), air: SIM.raidAirNow(run), nextFuel: run.nextFuel, truck: { ride: run.truck.ride, wear: run.truck.wear } });
+      let calls = 0;
+      const mid = [];
+      while (run.status !== "finished") {
+        if (run.status === "checkpoint") SIM.raidLeaveCheckpoint(run, paces[run.leg + 1]);
+        else {
+          SIM.raidAdvanceStage(state, run);
+          calls++;
+          if (calls % 7 === 0) mid.push(run.at, run.time, ...run.oil, run.legStops, run.eased, SIM.raidCoolingTime(run));
+        }
+      }
+      const rec = SIM.raidFinishStage(state, run);
+      out[pre + "/record"] = flat(rec);
+      out[pre + "/mid"] = flat([calls, mid]);
+      out[pre + "/trace"] = flat([run.trace.distance, run.trace.oil, run.trace.wear, run.clock.at, run.clock.time]);
+      out[pre + "/clips"] = flat(run.clips.map(k => ({ at: k.at, leg: k.leg, ground: k.ground, speed: k.speed, road: [k.road.length, k.road.step, k.road.left, k.road.right],
+        x: k.poses.map(p => p.x), z: k.poses.map(p => p.z), w: k.poses.map(p => p.wheelZ[2]), t: [k.poses[0].t, k.poses[k.poses.length - 1].t], broken: k.broken })));
+      out[pre + "/high"] = flat([0, 1, 2].map(leg => SIM.raidLegHighlights(run.clips, leg, 3, [run.legs[leg].from + 1500]).map(k => k.at)));
+      out[pre + "/state"] = flat({ wear: state.wear, cond: state.cond, under: state.under, spares: state.spares, spent: state.spent, phase: state.phase, all: SIM.raidStandings(state), one: SIM.raidStandings(state, i) });
+      if (state.phase === "bivouac") {
+        const jobs = SIM.raidBivouacJobs(state), chosen = [];
+        for (const j of jobs) if (!SIM.raidCheckJobs(state, chosen.concat([j]))) chosen.push(j);
+        out[pre + "/bivouac"] = flat({ hours: SIM.raidBivouacHours(state), spares: SIM.raidNightSpares(state), money: SIM.raidPartsMoney(state), marathon: SIM.raidIsMarathonNight(state), rest: SIM.raidIsRestDay(state), swept: SIM.raidSweptIn(state), jobs: jobs, all: SIM.raidCheckJobs(state, jobs), chosen: chosen.length });
+        SIM.raidDoJobs(state, chosen);
+        out[pre + "/after"] = flat({ wear: state.wear, cond: state.cond, under: state.under, spares: state.spares, spent: state.spent });
+      }
+      i++;
+    }
+  }
+  if (ONLY && !"raid.units".includes(ONLY)) return;
+  const u = [];
+  for (const cls of ["light4x4", "heavy", "sxs"]) {
+    const tk = SIM.raidBuildTruck(SIM.raidStockBuild(cls), SIM.raidRefEngine(cls));
+    for (const kind of ["bogged", "hungUp"]) for (const d of [0, 0.2, 0.5, 0.8, 1]) u.push(SIM.raidRecoveryFor(tk, kind, d));
+    u.push(SIM.raidSnowbankRecovery(tk), SIM.raidConditionEffect("oil", 0.5), SIM.raidConditionEffect("spring", 1.4), SIM.raidConditionEffect("bushing", 0.3));
+    const worn = SIM.raidWornTruck(tk, { oil: [0.4, 0.7], spring: [0.2, 0.9], bushing: [0.5, 0.1] });
+    u.push(worn.ride.front, worn.ride.rear, worn.wear.front.mount, worn.wear.rear.mount);
+    u.push(SIM.raidRivalStages(cls, [3000, 3600, 4200], 160, 0.45, 777, SIM.raidRivalsIn(cls), false), SIM.raidRivalStages(cls, [3000, 3600, 4200], 160, 0.9, 778, SIM.raidRivalsIn(cls), true));
+  }
+  const sheet = { thickness: 0.45, waveSpeed: 55 / 3.6 };
+  u.push([1000, 5000, 12000, 20000].map(m => SIM.raidIceSafeSpeed(m, sheet)), [0, 5, 10, 15, 20, 30].map(v => SIM.raidWaveFactor(v, 15)), SIM.raidIceReading(9000, 12, sheet), SIM.raidIceReading(14000, 14, sheet));
+  u.push([0, 0.2, 0.4, 0.5, 0.7, 0.9, 1].map(SIM.raidForecastWord));
+  for (const id of Object.keys(T.raids)) for (let s = 0; s < T.raids[id].stages.length; s++) {
+    const spec = T.raids[id].stages[s], km = spec.segments.reduce((a, x) => a + x.km, 0);
+    for (const seed of [11, 222, 3333]) { const w = SIM.raidStageWeather(seed, s, spec, T.raids[id].season, km); u.push(w, w ? [SIM.raidForecastAt(w, w.from - 1000), SIM.raidForecastAt(w, w.from + 10)] : null); }
+  }
+  for (const g of ["graded", "snow", "ice", "rocks"]) for (const st of [false, true]) { const b = SIM.raidBraking(g, st, 0.8); u.push(b, SIM.raidSightSpeed(190, b), SIM.raidStopDistance(20, b), SIM.raidUnseenShare(T.beam, 18, b)); }
+  out["raid.units"] = flat(u);
 }
 
 /* JSON keeps Infinity as null; read both sides the same way */

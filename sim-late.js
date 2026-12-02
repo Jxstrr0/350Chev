@@ -3835,5 +3835,1474 @@
     if (mc.cost > 0 && mc.cost > rules.budget) out.push({ kind: "overBudget", by: mc.cost - rules.budget, budget: rules.budget });
     return out;
   }
-;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup,raidMaths:raidMaths,raidRng:raidRng,raidHash:raidHash,raidHeightAt:raidHeightAt,raidProfile:raidProfile,raidStampTable:raidStampTable,raidRideParams:raidRideParams,raidRest:raidRest,raidCloneState:raidCloneState,raidEmptyStats:raidEmptyStats,raidEmptyForces:raidEmptyForces,raidAxleOf:raidAxleOf,raidDampMult:raidDampMult,raidDamperForce:raidDamperForce,raidPosScale:raidPosScale,raidBypass:raidBypass,raidCooling:raidCooling,raidRoadUnder:raidRoadUnder,raidEnter:raidEnter,raidStep:raidStep,raidDrive:raidDrive,raidEnergy:raidEnergy,raidDamageOf:raidDamageOf,raidWorstDamage:raidWorstDamage,raidWearRun:raidWearRun,raidDriveWithWear:raidDriveWithWear,raidBreakTrace:raidBreakTrace,raidPoseLog:raidPoseLog,raidPosesHeld:raidPosesHeld,raidPoseAgo:raidPoseAgo,raidLastPoses:raidLastPoses,raidPosesSince:raidPosesSince,raidRigRoad:raidRigRoad,raidLapLength:raidLapLength,raidStartLaps:raidStartLaps,raidAdvanceLaps:raidAdvanceLaps,raidTakeFeel:raidTakeFeel,raidLapResult:raidLapResult,raidRunLaps:raidRunLaps,raidEngineFit:raidEngineFit,raidFindPart:raidFindPart,raidFitsClass:raidFitsClass,raidPartsFor:raidPartsFor,raidPartIn:raidPartIn,raidSnap:raidSnap,raidMinPressure:raidMinPressure,raidTidyBuild:raidTidyBuild,raidStockBuild:raidStockBuild,raidClickScale:raidClickScale,raidKitWeights:raidKitWeights,raidMassAndCost:raidMassAndCost,raidSpotPlace:raidSpotPlace,raidSnapFuel:raidSnapFuel,raidTidyLoad:raidTidyLoad,raidIsStockLoad:raidIsStockLoad,raidFuelMass:raidFuelMass,raidFuelRangeKm:raidFuelRangeKm,raidFuelStops:raidFuelStops,raidLoadWeights:raidLoadWeights,raidLoadShift:raidLoadShift,raidBuildTruck:raidBuildTruck,raidCheckBuild:raidCheckBuild})
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  const RAID_PACES = ["conserve", "steady", "push"];
+  const RAID_PACE_SPEED = { conserve: 0.88, steady: 1, push: 1.12 };
+
+
+
+
+  const RAID_STEADY_KMH = {
+    light4x4: { graded: 85, washboard: 68, rough: 44, whoops: 27, rocks: 30, jumps: 48, iceHeaves: 58, ice: 50, snow: 62 },
+    heavy: { graded: 75, washboard: 62, rough: 42, whoops: 25, rocks: 48, jumps: 44, iceHeaves: 50, ice: 40, snow: 55 },
+    sxs: { graded: 78, washboard: 64, rough: 34, whoops: 24, rocks: 26, jumps: 35, iceHeaves: 48, ice: 48, snow: 58 }
+  };
+
+  const RAID_DAY = {
+    checkpoints: [1 / 3, 2 / 3],
+    powerExponent: 0.15,
+    powerLimits: [0.94, 1.08],
+    fastGround: ["graded", "washboard"],
+    harshGround: ["rough", "whoops", "rocks", "jumps", "iceHeaves"],
+    hardSpeed: 0.06,
+    easeSteps: 2,
+    maxStopsPerLeg: 4,
+    limpShare: 0.35,
+    closeAfter: 2,
+    latePenalty: 2 * 3600,
+    bivouacHours: 8,
+    jobFrom: 0.05,
+    coolMin: 10 * 60,
+    restDayHours: 2
+  };
+
+  
+  const RAID_CLASS_WORK = { light4x4: 1, heavy: 1.5, sxs: 0.8 };
+  
+  const RAID_CLASS_MONEY = { light4x4: 1, heavy: 3.5, sxs: 0.6 };
+
+  
+  const RAID_MARATHON = {
+    hours: 4,
+    work: 1.25,
+    minHours: 1,
+    rivalRisk: 1.3
+  };
+
+
+
+
+  const RAID_DRIVER_IDS = ["veteran", "charger", "gravelAce", "mechanic"];
+  const RAID_DRIVERS = {
+    veteran: { id: "veteran", speed: 0.97, hardness: -1, skill: ["rocks", "ice"], skillTime: 0.9, fixTime: 1 },
+    charger: { id: "charger", speed: 1.03, hardness: 1, skill: ["whoops", "jumps"], skillTime: 0.93, fixTime: 1 },
+    gravelAce: { id: "gravelAce", speed: 1.01, hardness: 0, skill: ["graded", "washboard", "rough", "snow"], skillTime: 0.98, fixTime: 1 },
+    mechanic: { id: "mechanic", speed: 0.99, hardness: -0.5, skill: [], skillTime: 1, fixTime: 0.7 }
+  };
+
+  
+  const RAID_SPARE_IDS = ["tire", "shock", "cv"];
+  const RAID_SPARES_CARRIED = { tire: 1, shock: 1, cv: 1 };
+
+
+  const RAID_ROADSIDE = {
+    tire: { spare: "tire", withSpare: 10 / 60, bodge: 1.2, bodgeWear: 0.6 },
+    bottoming: { spare: "shock", withSpare: 0.9, bodge: 1.5, bodgeWear: 0.7 },
+    axle: { spare: "cv", withSpare: 1, bodge: 2, bodgeWear: 0.8 },
+    mount: { spare: null, withSpare: 0, bodge: 1.2, bodgeWear: 0.6 },
+    frame: { spare: null, withSpare: 0, bodge: 1.5, bodgeWear: 0.7 }
+  };
+
+
+
+
+
+
+  const RAID_JOBS = {
+    newTire: { part: "tire", hours: 0.5, spare: "tire", cost: 0, keep: 0, who: "both" },
+    patchTire: { part: "tire", hours: 0.75, spare: null, cost: 25, keep: 0.5, who: "both" },
+    newShock: { part: "bottoming", hours: 1.5, spare: "shock", cost: 0, keep: 0, who: "both" },
+    rebuildShock: { part: "bottoming", hours: 1.25, spare: null, cost: 150, keep: 0.5, who: "crew" },
+    newCv: { part: "axle", hours: 1.5, spare: "cv", cost: 0, keep: 0, who: "both" },
+    weldMount: { part: "mount", hours: 2, spare: null, cost: 40, keep: 0.3, who: "crew" },
+    weldFrame: { part: "frame", hours: 3, spare: null, cost: 80, keep: 0.4, who: "crew" },
+    freshOil: { part: "oil", hours: 1, spare: null, cost: 120, keep: 0, who: "crew" },
+    newBushings: { part: "bushing", hours: 1.5, spare: null, cost: 180, keep: 0, who: "crew" },
+    resetSprings: { part: "spring", hours: 0.5, spare: null, cost: 0, keep: 0.5, who: "both" },
+    newSprings: { part: "spring", hours: 2, spare: null, cost: 450, keep: 0, who: "crew" },
+    weldSump: { part: "sump", hours: 1, spare: null, cost: 140, keep: 0, who: "crew" },
+    sealDiff: { part: "diff", hours: 1.25, spare: null, cost: 220, keep: 0, who: "crew" },
+    patchTank: { part: "tank", hours: 0.75, spare: null, cost: 110, keep: 0, who: "crew" },
+    plateMount: { part: "mount", hours: 1.5, spare: null, cost: 0, keep: 0.6, who: "driver" },
+    plateFrame: { part: "frame", hours: 2.5, spare: null, cost: 0, keep: 0.7, who: "driver" }
+  };
+  const RAID_JOB_KINDS = Object.keys(RAID_JOBS);
+
+  
+  const RAID_COND_PARTS = ["oil", "bushing", "spring"];
+  const RAID_CONDITION = {
+    oil: { perKelvin: 0.0004, hotBoost: 2, damping: 0.3, redDrop: 18 },
+    spring: { perBottomOut: 0.002, perHarshKm: 0.004, travel: 0.3 },
+    bushing: { perHarshKm: 0.005, perBottomOut: 0.0015, mount: 0.15 },
+    oneShock: 0.5,
+    paceLoad: { conserve: 0.6, steady: 1, push: 1.7 }
+  };
+  const RAID_FREE_PARTS_MONEY = 1500;
+
+
+
+
+
+
+  const raidRoute = (...pairs) => pairs.map(p => ({ ground: p[0], km: p[1] }));
+  const RAID_LONG_STAGES = {
+    logging: { tag: "loggingRoads", airC: 17, segments: raidRoute(["graded", 24], ["washboard", 10], ["graded", 20], ["rough", 8], ["graded", 22], ["jumps", 5], ["graded", 18], ["washboard", 8], ["rough", 5], ["graded", 20]) },
+    eskers: { tag: "eskers", airC: 21, segments: raidRoute(["graded", 18], ["washboard", 14], ["jumps", 6], ["graded", 16], ["rough", 10], ["washboard", 12], ["graded", 22], ["jumps", 5], ["rough", 8], ["graded", 24], ["washboard", 10], ["graded", 15]) },
+    rock: { tag: "rockCountry", airC: 24, segments: raidRoute(["graded", 20], ["rocks", 5], ["graded", 15], ["rough", 10], ["rocks", 4], ["washboard", 10], ["graded", 22], ["whoops", 4], ["graded", 15], ["rocks", 5], ["rough", 8], ["graded", 22]) },
+    haul: { tag: "haulRoads", airC: 28, segments: raidRoute(["graded", 26], ["rough", 12], ["washboard", 10], ["graded", 20], ["rough", 10], ["rocks", 4], ["graded", 24], ["washboard", 12], ["rough", 8], ["graded", 24], ["jumps", 4], ["graded", 16]) },
+    burn: { tag: "oldBurn", airC: 23, segments: raidRoute(["graded", 20], ["whoops", 5], ["rough", 8], ["graded", 18], ["jumps", 6], ["washboard", 10], ["graded", 16], ["whoops", 4], ["rocks", 4], ["graded", 20], ["rough", 8], ["jumps", 4], ["graded", 17]) },
+    mines: { tag: "minesRoad", airC: 20, segments: raidRoute(["graded", 24], ["rocks", 4], ["graded", 20], ["rough", 12], ["rocks", 3], ["graded", 25], ["washboard", 8], ["rocks", 3], ["graded", 22], ["rough", 6], ["graded", 15]) },
+    fast: { tag: "longGravel", airC: 19, segments: raidRoute(["graded", 34], ["washboard", 12], ["graded", 30], ["rough", 6], ["graded", 28], ["washboard", 10], ["graded", 32], ["jumps", 3], ["graded", 25]) }
+  };
+  const RAID_IDS = ["summerSprint", "summerRaid", "midsummerSprint", "nationalRaid", "autumnRaid", "longOne", "winterSprint", "winterRaid"];
+  const RAID_RAIDS = (function () {
+    const L = RAID_LONG_STAGES, with_ = (st, extra) => Object.assign({}, st, extra);
+    return {
+      summerSprint: { id: "summerSprint", season: "summer", seed: 7101, stages: [
+        { tag: "loggingRoads", airC: 18, segments: raidRoute(["graded", 18], ["washboard", 8], ["graded", 14], ["rough", 6], ["graded", 16], ["jumps", 4], ["graded", 14], ["washboard", 6], ["rough", 4], ["graded", 10]) },
+        { tag: "rockCountry", airC: 22, segments: raidRoute(["graded", 14], ["rocks", 4], ["graded", 10], ["rough", 8], ["washboard", 6], ["rocks", 4], ["graded", 18], ["whoops", 3], ["graded", 14], ["rocks", 3], ["graded", 16]) },
+        { tag: "oldBurn", airC: 25, segments: raidRoute(["graded", 16], ["whoops", 4], ["rough", 6], ["graded", 14], ["jumps", 6], ["washboard", 8], ["graded", 12], ["whoops", 3], ["rough", 6], ["graded", 15], ["jumps", 3], ["graded", 7]) }
+      ] },
+      summerRaid: { id: "summerRaid", season: "summer", seed: 7201, stages: [
+        { tag: "loggingRoads", airC: 17, segments: L.logging.segments },
+        { tag: "eskers", airC: 21, segments: L.eskers.segments },
+        { tag: "rockCountry", airC: 24, segments: L.rock.segments },
+        { tag: "haulRoads", airC: 28, segments: L.haul.segments },
+        { tag: "oldBurn", airC: 23, segments: L.burn.segments }
+      ], marathonAfter: [3] },
+      midsummerSprint: { id: "midsummerSprint", season: "summer", seed: 7301, stages: [
+        { tag: "eskers", airC: 24, segments: raidRoute(["graded", 14], ["washboard", 10], ["jumps", 5], ["graded", 16], ["rough", 6], ["washboard", 8], ["graded", 18], ["jumps", 4], ["graded", 12]) },
+        { tag: "longGravel", airC: 26, segments: raidRoute(["graded", 24], ["washboard", 10], ["graded", 20], ["rough", 5], ["graded", 22], ["washboard", 8], ["graded", 14]) },
+        { tag: "minesRoad", airC: 23, segments: raidRoute(["graded", 16], ["rocks", 4], ["graded", 14], ["rough", 8], ["rocks", 3], ["graded", 18], ["whoops", 3], ["graded", 16]) }
+      ] },
+      nationalRaid: { id: "nationalRaid", season: "summer", seed: 7401, stages: [L.fast, L.logging, L.eskers, L.rock, L.mines, L.haul, L.burn], marathonAfter: [4] },
+
+      autumnRaid: { id: "autumnRaid", season: "summer", seed: 7501, stages: [
+        with_(L.logging, { airC: 14, dark: 0.75 }), with_(L.burn, { airC: 15, dark: 0.6 }), with_(L.mines, { airC: 13, dark: 0.45 }),
+        with_(L.eskers, { airC: 14, dark: 0.3 }), with_(L.rock, { airC: 12, dark: 0 })
+      ], marathonAfter: [3] },
+      longOne: { id: "longOne", season: "summer", seed: 7601, stages: [
+        L.fast, L.logging, L.eskers, L.burn, L.rock, L.haul, L.mines, L.fast, L.eskers, L.rock, L.burn, L.mines, L.haul, L.logging
+      ], restAfter: 7, marathonAfter: [4, 11] },
+
+      winterSprint: { id: "winterSprint", season: "winter", seed: 8101, stages: [
+        { tag: "iceRoads", airC: -24, ice: { cm: 44, waveKmh: 60 }, segments: raidRoute(["snow", 10], ["ice", 18], ["snow", 8], ["iceHeaves", 4], ["ice", 22], ["snow", 10], ["ice", 14], ["snow", 6]) },
+        { tag: "frostHeaves", airC: -18, segments: raidRoute(["snow", 14], ["iceHeaves", 6], ["snow", 10], ["rocks", 3], ["iceHeaves", 5], ["snow", 14], ["iceHeaves", 6], ["rocks", 2], ["snow", 14], ["iceHeaves", 4], ["snow", 10]) },
+        { tag: "bigLake", airC: -28, ice: { cm: 46, waveKmh: 45 }, dark: 0.5, segments: raidRoute(["snow", 8], ["ice", 30], ["iceHeaves", 4], ["ice", 26], ["snow", 10], ["ice", 12], ["snow", 6]) }
+      ] },
+      winterRaid: { id: "winterRaid", season: "winter", seed: 8201, stages: [
+        { tag: "iceRoads", airC: -20, ice: { cm: 55, waveKmh: 55 }, segments: raidRoute(["snow", 15], ["ice", 30], ["snow", 12], ["iceHeaves", 6], ["ice", 35], ["snow", 15], ["ice", 25], ["snow", 12]) },
+        { tag: "frostHeaves", airC: -15, segments: raidRoute(["snow", 20], ["iceHeaves", 8], ["snow", 18], ["rocks", 4], ["iceHeaves", 8], ["snow", 25], ["iceHeaves", 8], ["rough", 6], ["snow", 20], ["iceHeaves", 6], ["snow", 17]) },
+        { tag: "bigLake", airC: -30, ice: { cm: 45, waveKmh: 55 }, segments: raidRoute(["snow", 10], ["ice", 45], ["iceHeaves", 5], ["ice", 40], ["snow", 12], ["ice", 30], ["snow", 13]) },
+        { tag: "tundra", airC: -22, ice: { cm: 65, waveKmh: 50 }, dark: 0.4, segments: raidRoute(["snow", 25], ["rough", 8], ["snow", 20], ["iceHeaves", 10], ["rocks", 4], ["snow", 25], ["iceHeaves", 8], ["snow", 22], ["ice", 20], ["snow", 18]) }
+      ], marathonAfter: [3] }
+    };
+  })();
+
+
+
+
+
+  const RAID_RIVAL_HARSH_AVERAGE = 0.3;
+  const RAID_RIVAL_WINTER_WEIGHT = 0.3;
+  const RAID_RIVALS = [
+    { id: "brannigan7", team: "brannigan", number: 7, cls: "light4x4", pace: 0.9, spread: 0.03, risk: 0.4, delay: [0.4, 1.6], trouble: ["axle", "tire", "bottoming"] },
+    { id: "highbank11", team: "highbank", number: 11, cls: "light4x4", pace: 0.93, spread: 0.02, risk: 0.18, delay: [0.3, 1.2], trouble: ["fade", "mount", "lost"] },
+    { id: "privateer31", team: "privateer", number: 31, cls: "light4x4", pace: 1.03, spread: 0.04, risk: 0.25, delay: [0.3, 1.5], trouble: ["tire", "stuck", "fade"] },
+    { id: "privateer47", team: "privateer", number: 47, cls: "light4x4", pace: 1.08, spread: 0.05, risk: 0.3, delay: [0.4, 2], trouble: ["tire", "axle", "lost"] },
+    { id: "hardpan501", team: "hardpan", number: 501, cls: "heavy", pace: 0.95, spread: 0.015, risk: 0.08, delay: [0.3, 1], trouble: ["tire", "stuck"] },
+    { id: "highbank505", team: "highbank", number: 505, cls: "heavy", pace: 0.91, spread: 0.02, risk: 0.22, delay: [0.5, 1.8], trouble: ["axle", "fade", "mount"] },
+    { id: "privateer512", team: "privateer", number: 512, cls: "heavy", pace: 1.05, spread: 0.04, risk: 0.25, delay: [0.5, 2], trouble: ["tire", "axle", "stuck"] },
+    { id: "jackrabbit301", team: "jackrabbit", number: 301, cls: "sxs", pace: 0.89, spread: 0.03, risk: 0.42, delay: [0.3, 1.3], trouble: ["fade", "fade", "bottoming"] },
+    { id: "highbank305", team: "highbank", number: 305, cls: "sxs", pace: 0.93, spread: 0.02, risk: 0.18, delay: [0.3, 1.2], trouble: ["fade", "mount", "lost"] },
+    { id: "privateer318", team: "privateer", number: 318, cls: "sxs", pace: 1.03, spread: 0.04, risk: 0.25, delay: [0.3, 1.4], trouble: ["tire", "stuck", "axle"] },
+    { id: "privateer322", team: "privateer", number: 322, cls: "sxs", pace: 1.07, spread: 0.05, risk: 0.3, delay: [0.3, 1.8], trouble: ["tire", "fade", "lost"] }
+  ];
+
+
+
+
+
+
+
+  const RAID_WEATHER_IDS = ["thaw", "whiteout", "dust"];
+  const RAID_SUMMER_GROUND = ["graded", "washboard", "rough", "whoops", "rocks", "jumps"];
+  const RAID_WEATHER = {
+    thaw: { id: "thaw", season: "summer", airC: [-99, 20], ground: ["graded", "washboard", "rough", "whoops", "jumps"],
+      mod: { roughness: 2.2, roughnessLength: 2.5, features: 1, grip: 0.7 }, speed: { light4x4: 0.85, heavy: 0.8, sxs: 0.88 }, airK: -4, corner: 1, rivalRisk: 1.3 },
+    whiteout: { id: "whiteout", season: "winter", airC: [-99, 99], ground: RAID_SUMMER_GROUND.concat(["iceHeaves", "ice", "snow"]),
+      mod: { roughness: 1.3, roughnessLength: 1, features: 1.2, grip: 1 }, speed: { light4x4: 0.75, heavy: 0.75, sxs: 0.75 }, airK: -6, corner: 0.72, rivalRisk: 1.4 },
+    dust: { id: "dust", season: "summer", airC: [19, 99], ground: RAID_SUMMER_GROUND,
+      mod: { roughness: 1, roughnessLength: 1, features: 1, grip: 1 }, speed: { light4x4: 0.8, heavy: 0.8, sxs: 0.8 }, airK: 5, corner: 1, rivalRisk: 1.4, unseen: 0.8 }
+  };
+  const RAID_CLEAR = { roughness: 1, roughnessLength: 1, features: 1, grip: 1 };
+
+
+  const RAID_WEATHER_ROLL = { forecast: 0.45, chances: [0.3, 0.6, 0.85], from: 0.25, to: 0.8, window: 0.2, update: { inside: 0.7, ahead: 0.5 } };
+  const RAID_FORECAST_WORDS = [{ below: 0.5, word: "possible" }, { below: 0.8, word: "likely" }, { below: 2, word: "expected" }];
+
+
+
+
+  const RAID_HEADLAMPS = { reach: 60, spread: 0.35 };
+  const RAID_LAMPS = { bar: { reach: 110, spread: 0.75 }, spots: { reach: 190, spread: 0.3 } };
+  const RAID_BEAM = {
+    reach: Math.max(RAID_HEADLAMPS.reach, RAID_LAMPS.bar.reach, RAID_LAMPS.spots.reach),
+    spread: Math.max(RAID_HEADLAMPS.spread, RAID_LAMPS.bar.spread, RAID_LAMPS.spots.spread)
+  };
+  const RAID_NIGHT = { reaction: 1, brakeShare: 0.6, airK: -4, rivalRisk: 1.3 };
+  const RAID_RUTS_PER_KM = { graded: 1.2, washboard: 1, rough: 2.5, whoops: 1.5, rocks: 1.5, jumps: 1.5, iceHeaves: 1.5, ice: 0.5, snow: 1.5 };
+
+
+
+
+
+  const RAID_ICE_CORNERS = { margin: 1.1, gripPower: 0.5, studSpeed: 0.25, from: 0.15, to: 0.85, digOut: 20 * 60 };
+  const RAID_ICE_ROAD = { thinFrom: 0.2, thinTo: 0.8, backOff: 30 * 60, shoreGround: "snow", shoreLength: 1.6 };
+  const RAID_ICE = { bearing: 70000, waveDamping: 0.35, warnFrom: 0.85 };
+
+
+
+
+  const RAID_UNDER_PARTS = ["sump", "diff", "tank"];
+  const RAID_UNDERSIDE = {
+    perKm: { rocks: 0.06, rough: 0.012, whoops: 0.015, jumps: 0.008, iceHeaves: 0.004 },
+    perBottomOut: 2,
+    pace: { conserve: 0.6, steady: 1, push: 1.7 },
+    heightPower: 1.5, heightLimits: [0.6, 2.5],
+    guards: { noGuards: 0, skidPlates: 0.65, fullArmour: 0.93 },
+    partShare: { sump: 0.4, diff: 0.35, tank: 0.25 },
+    hitDamage: [0.35, 0.6],
+    patchHours: { sump: 0.2, diff: 0.25, tank: 0.15 },
+    patchWorse: 1,
+    leakPerKm: { sump: 2, diff: 1.5, tank: 1.5 }
+  };
+
+
+
+
+
+  const RAID_STUCK_KINDS = ["bogged", "hungUp"];
+  const RAID_RECOVERY = {
+    bogPerKm: { snow: 0.0012 },
+    weatherBog: { thaw: { graded: 0.0018, washboard: 0.0018, rough: 0.005, whoops: 0.005, jumps: 0.005 }, whiteout: { snow: 0.0012 }, dust: {} },
+    hangPerKm: { rocks: 0.008, whoops: 0.003, jumps: 0.002, iceHeaves: 0.002 },
+    pace: { conserve: 0.6, steady: 1, push: 1.5 },
+    paceDepth: { conserve: 0.85, steady: 1, push: 1.2 },
+    classBog: { light4x4: 1, heavy: 1.4, sxs: 0.7 },
+    classHang: { light4x4: 1, heavy: 0.7, sxs: 1 },
+    weightPower: 2, weightLimits: [0.6, 2],
+    pressurePower: 0.7, pressureLimits: [0.6, 1.5],
+    depthPower: 1.5,
+    reach: { shovel: { bogged: 0.35, hungUp: 0.35 }, boards: { bogged: 0.75, hungUp: 0.5 }, jack: { bogged: 0.55, hungUp: 0.8 }, winch: { bogged: 1, hungUp: 1 } },
+    minutes: { shovel: 40, boards: 22, jack: 20, winch: 12 },
+    timeBase: 0.6,
+    nylonBoards: 0.75, ropeWinch: 0.8,
+    snowbank: { boards: 12 * 60, jack: 15 * 60, winch: 8 * 60 },
+    jackFix: 0.85,
+    sweepHours: 3, minHours: 2,
+    unbroken: 0.95
+  };
+
+
+
+
+  const RAID_CLIP = { seconds: 5, lead: 2, breakSeconds: 3.5, behind: 40, ahead: 75 };
+
+
+
+  const RAID_LONG_STAGE = { chunkLength: 5000, heatFollowsDamping: 0.4, restSteps: 8 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  function raidCopy(v) {
+    if (v === null || typeof v !== "object") return v;
+    if (ArrayBuffer.isView(v)) return v.slice();
+    if (Array.isArray(v)) return v.map(raidCopy);
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = raidCopy(v[k]);
+    return o;
+  }
+  const raidCap = x => (x > 1 ? 1 : x < 0 ? 0 : x);
+  const raidClampTo = (v, lh) => (v < lh[0] ? lh[0] : v > lh[1] ? lh[1] : v);
+
+
+
+  const RAID_STOCK_TRUCK = {};
+  function raidRefEngine(cls) { const r = RAID_ENGINE_REF[cls]; return { mass: r.kg, cost: 0, power: r.power, torque: 1 }; }
+  function raidStockTruck(cls) {
+    return RAID_STOCK_TRUCK[cls] || (RAID_STOCK_TRUCK[cls] = raidBuildTruck(raidStockBuild(cls), raidRefEngine(cls)));
+  }
+
+  
+  
+  function raidCarriedWear(w) {
+    const c = raidCopy(w);
+    c.broken = null; c.overRed = [0, 0, 0, 0]; c.t = 0; c.distance = 0;
+    return c;
+  }
+  
+  function raidWearParts(run) {
+    return [{ kind: "bottoming", list: run.w.bottoming }, { kind: "mount", list: run.w.mount }, { kind: "axle", list: run.w.axle }, { kind: "tire", list: run.w.tire }, { kind: "frame", list: run.w.frame }];
+  }
+  function raidDamages(run) { const out = []; for (const part of raidWearParts(run)) for (const f of part.list) out.push(f.damage); return out; }
+
+
+
+
+
+  function raidRunStage(setup, spec, seed, mode, wear, opts) {
+    mode = mode || "sampled"; opts = opts || {};
+    const p = raidRideParams(setup);
+
+    const run = wear ? raidWearRun(wear, p, false) : null;
+    if (run && opts.wear) run.w = raidCarriedWear(opts.wear);
+    const s = raidRest(spec.airTemp);
+    const oil = spec.oilTemp != null ? spec.oilTemp : spec.airTemp;
+    for (let i = 0; i < RAID_CORNERS; i++) s.oilTemp[i] = typeof oil === "number" ? oil : (oil[i] != null ? oil[i] : spec.airTemp);
+    const root = raidRng(seed);
+    const wheelbase = setup.cgToFront + setup.cgToRear;
+    const out = { distance: 0, time: 0, damperEnergy: [0, 0, 0, 0], peakTemp: s.oilTemp.slice(), endTemp: s.oilTemp.slice(), minDamping: [1, 1, 1, 1], bottomOuts: [0, 0, 0, 0], airTime: 0, checkpoints: [], stepsSimulated: 0, wear: null, trace: { distance: [], oil: [], wear: [] } };
+    for (let i = 0; i < RAID_CORNERS; i++) out.minDamping[i] = raidDampMult(s.oilTemp[i], p.damper[i]);
+    const note = (distance, o) => { out.trace.distance.push(distance); out.trace.oil.push(o); out.trace.wear.push(run ? raidWorstDamage(run.w) : 0); };
+    note(0, Math.max(...s.oilTemp));
+
+    let chunkIndex = 0;
+    for (const seg of spec.segments) {
+      if (run && run.w.broken) break;
+      if (!(seg.length > 0) || !(seg.speed > 0)) continue;
+      if (!RAID_GROUND[seg.ground]) throw new RangeError("Unknown ground: " + seg.ground);
+      const chunks = Math.ceil(seg.length / RAID_LONG_STAGE.chunkLength), chunkLen = seg.length / chunks;
+      for (let c = 0; c < chunks && !(run && run.w.broken); c++, chunkIndex++) {
+        const rng = root.fork("chunk-" + chunkIndex);
+
+        const driveLen = mode === "full" ? chunkLen : Math.min(chunkLen, RAID_GROUND[seg.ground].sampleLength);
+        const profile = raidProfile(seg.ground, driveLen + wheelbase, rng, seg.mod);
+        const sampleStart = s.oilTemp.slice();
+        const damageBefore = run ? raidDamages(run) : [];
+        let stats;
+        if (run) {
+          const log = opts.clips ? opts.clips.start({ chunk: chunkIndex, ground: seg.ground, speed: seg.speed, distance: out.distance, seconds: driveLen / seg.speed }) : null;
+          stats = raidDriveWithWear(s, p, run, profile, seg.speed, undefined, log);
+          if (log) opts.clips.end(log, profile, run.w.broken);
+          for (let i = 0; i < RAID_CORNERS; i++) if (stats.minDamping[i] === Infinity) stats.minDamping[i] = 1;
+        } else {
+          stats = raidDrive(s, p, profile, { speed: seg.speed }).stats;
+        }
+        out.stepsSimulated += stats.steps; out.time += stats.time; out.distance += stats.distance; out.airTime += stats.airTime;
+        for (let i = 0; i < RAID_CORNERS; i++) {
+          out.damperEnergy[i] += stats.damperEnergy[i];
+          out.bottomOuts[i] += stats.bottomOuts[i];
+          out.peakTemp[i] = Math.max(out.peakTemp[i], stats.peakTemp[i], s.oilTemp[i]);
+          out.minDamping[i] = Math.min(out.minDamping[i], stats.minDamping[i]);
+        }
+        note(out.distance, Math.max(...stats.peakTemp, ...s.oilTemp));
+
+
+        const rest = chunkLen - stats.distance;
+        if (rest > 0 && stats.time > 0 && !(run && run.w.broken)) {
+          const restTime = rest / seg.speed, scale = rest / stats.distance, pieceTime = restTime / RAID_LONG_STAGE.restSteps;
+          let fadeAt = null;
+          const hottest = new Array(RAID_LONG_STAGE.restSteps).fill(0);
+          for (let i = 0; i < RAID_CORNERS; i++) {
+            const dm = p.damper[i];
+            const cool = raidCooling(dm, seg.speed);
+            const sampleHeat = stats.damperEnergy[i] / stats.time;
+            const sampleDamping = raidDampMult((sampleStart[i] + s.oilTemp[i]) / 2, dm);
+            const decay = raidExp((-cool * pieceTime) / dm.heatCapacity);
+            let temp = s.oilTemp[i], heatMade = 0;
+            for (let k = 0; k < RAID_LONG_STAGE.restSteps; k++) {
+              const heat = sampleHeat * raidPow(raidDampMult(temp, dm) / sampleDamping, RAID_LONG_STAGE.heatFollowsDamping);
+
+              const settle = s.airTemp + heat / cool;
+              temp = settle + (temp - settle) * decay;
+              heatMade += heat * pieceTime;
+              out.peakTemp[i] = Math.max(out.peakTemp[i], temp);
+              if (temp > hottest[k]) hottest[k] = temp;
+
+              if (run && temp > dm.redLine && (!fadeAt || k < fadeAt.piece)) fadeAt = { corner: i, piece: k, temp: temp, limit: dm.redLine };
+            }
+            s.oilTemp[i] = temp;
+            out.damperEnergy[i] += heatMade;
+            out.bottomOuts[i] += stats.bottomOuts[i] * scale;
+            out.minDamping[i] = Math.min(out.minDamping[i], raidDampMult(out.peakTemp[i], dm));
+          }
+          out.airTime += stats.airTime * scale;
+
+          const worstBefore = run ? raidWorstDamage(run.w) : 0, startDistance = out.distance;
+          const share = run ? raidScaleWear(run, damageBefore, scale, rest, restTime, seg.speed, fadeAt) : 1;
+          out.time += restTime * share;
+          out.distance += rest * share;
+
+          const after = run ? raidWorstDamage(run.w) : 0;
+          const pieces = Math.max(1, Math.ceil(share * RAID_LONG_STAGE.restSteps));
+          for (let k = 0; k < pieces; k++) {
+            const u = Math.min(share, (k + 1) / RAID_LONG_STAGE.restSteps) / share;
+            out.trace.distance.push(startDistance + rest * share * u);
+            out.trace.oil.push(hottest[k]);
+            out.trace.wear.push(worstBefore + (after - worstBefore) * u);
+          }
+        }
+        out.checkpoints.push({ distance: out.distance, oilTemp: s.oilTemp.slice() });
+      }
+    }
+    out.endTemp = s.oilTemp.slice();
+    if (run) out.wear = { damage: raidDamageOf(run.w), broken: run.w.broken, state: run.w };
+    return out;
+  }
+
+
+  function raidScaleWear(run, before, scale, rest, restTime, speed, fadeAt) {
+    const w = run.w, parts = raidWearParts(run);
+    let share = 1, kind = null, corner = -1, zone = -1;
+    if (fadeAt) { share = (fadeAt.piece + 1) / RAID_LONG_STAGE.restSteps; kind = "fade"; corner = fadeAt.corner; }
+    let n = 0;
+    for (const part of parts) {
+      for (let idx = 0; idx < part.list.length; idx++) {
+        const f = part.list[idx], added = (f.damage - before[n++]) * scale;
+        if (added > 0 && f.damage + added >= 1 && (1 - f.damage) / added < share) {
+          share = (1 - f.damage) / added;
+          kind = part.kind;
+          corner = part.kind === "frame" ? -1 : idx;
+          zone = part.kind === "frame" ? idx : -1;
+        }
+      }
+    }
+    n = 0;
+    for (const part of parts) for (const f of part.list) { const added = (f.damage - before[n++]) * scale * share; if (added > 0) f.damage = Math.min(1, f.damage + added); }
+    w.t += restTime * share;
+    w.distance += rest * share;
+    if (kind) {
+      const fade = kind === "fade" && fadeAt !== null;
+      w.broken = { kind: kind, corner: corner, zone: zone >= 0 ? (RAID_FRAME_ZONES[zone] != null ? RAID_FRAME_ZONES[zone] : null) : null, t: w.t, distance: w.distance, speed: speed,
+        value: fade ? fadeAt.temp : 1, limit: fade ? fadeAt.limit : 1, fatigue: !fade, estimated: true };
+    }
+    return share;
+  }
+
+  
+  function raidNewCondition() { return { oil: [0, 0], bushing: [0, 0], spring: [0, 0] }; }
+  function raidAxleOfCorner(corner) { return corner < 2 ? 0 : 1; }
+
+
+  function raidTireCondition(c, truck, load) {
+    const km = load.distance / 1000, C = RAID_CONDITION;
+    for (let axle = 0; axle < 2; axle++) {
+      const d = (axle === 0 ? truck.ride.front : truck.ride.rear).damper;
+      let oil = 0, hits = 0;
+      for (const corner of [axle * 2, axle * 2 + 1]) {
+        const kelvin = (load.damperEnergy[corner] || 0) / d.heatCapacity;
+        const span = d.redLine - d.warmFrom;
+        const hot = span > 0 ? raidCap(((load.peakTemp[corner] || 0) - d.warmFrom) / span) : 0;
+        oil += kelvin * C.oil.perKelvin * (1 + (C.oil.hotBoost - 1) * hot);
+        hits += load.bottomOuts[corner] || 0;
+      }
+
+      c.oil[axle] = raidCap(c.oil[axle] + (oil / 2) * (load.oilWear != null ? load.oilWear : 1));
+      const harshKm = load.harsh ? km * C.paceLoad[load.pace || "steady"] : 0;
+      c.spring[axle] = raidCap(c.spring[axle] + (hits * C.spring.perBottomOut + harshKm * C.spring.perHarshKm) * (load.springSag != null ? load.springSag : 1));
+      c.bushing[axle] = raidCap(c.bushing[axle] + hits * C.bushing.perBottomOut + harshKm * C.bushing.perHarshKm);
+    }
+  }
+  
+  function raidConditionEffect(part, value) {
+    const v = raidCap(value), C = RAID_CONDITION;
+    return { damping: part === "oil" ? v * C.oil.damping : 0, fadeSooner: part === "oil" ? v * C.oil.redDrop : 0, travel: part === "spring" ? v * C.spring.travel : 0, mount: part === "bushing" ? v * C.bushing.mount : 0 };
+  }
+  
+  function raidWornTruck(truck, c) {
+    const t = raidCopy(truck), C = RAID_CONDITION;
+    for (let axle = 0; axle < 2; axle++) {
+      const a = axle === 0 ? t.ride.front : t.ride.rear;
+      const oil = raidCap(c.oil[axle] || 0);
+      if (oil > 0) {
+        const keep = 1 - oil * C.oil.damping, d = a.damper;
+        d.compLow *= keep; d.compHigh *= keep; d.rebLow *= keep; d.rebHigh *= keep;
+        d.redLine -= oil * C.oil.redDrop;
+        d.aerationTemp -= oil * C.oil.redDrop;
+      }
+      const sag = raidCap(c.spring[axle] || 0);
+      if (sag > 0) {
+
+        const lost = a.bumpTravel * sag * C.spring.travel;
+        a.bumpTravel -= lost; a.droopTravel += lost;
+        a.bumpStopLength = Math.min(a.bumpStopLength, a.bumpTravel);
+      }
+      const bush = raidCap(c.bushing[axle] || 0);
+      if (bush > 0) {
+        const m = (axle === 0 ? t.wear.front : t.wear.rear).mount, keep = 1 - bush * C.bushing.mount;
+        m.ultimate *= keep; m.endurance *= keep;
+      }
+    }
+    return t;
+  }
+
+  
+
+
+  function raidStageWeather(seed, stage, spec, season, km) {
+    const rng = raidRng(raidHash(seed + ":" + stage + ":weather")), R = RAID_WEATHER_ROLL;
+    if (!rng.chance(R.forecast)) return null;
+    const kinds = RAID_WEATHER_IDS.filter(id => { const w = RAID_WEATHER[id]; return w.season === season && spec.airC >= w.airC[0] && spec.airC <= w.airC[1]; });
+    if (!kinds.length) return null;
+    const kind = rng.pick(kinds), chance = rng.pick(R.chances), total = km * 1000;
+    const at = rng.range(R.from, R.to) * total, width = R.window * total;
+
+    const from = Math.max(0, at - rng.range(0, width)), to = Math.min(total, from + width);
+    const comes = rng.chance(chance);
+    return { kind: kind, chance: chance, from: from, to: to, comes: comes, at: at };
+  }
+  function raidForecastWord(chance) {
+    const f = RAID_FORECAST_WORDS.find(x => chance < x.below);
+    return (f || RAID_FORECAST_WORDS[RAID_FORECAST_WORDS.length - 1]).word;
+  }
+  
+  function raidForecastAt(w, at) {
+    const inside = at >= w.from, share = RAID_WEATHER_ROLL.update.inside * (inside ? 1 : RAID_WEATHER_ROLL.update.ahead);
+    return { chance: w.chance + ((w.comes ? 1 : 0) - w.chance) * share, from: inside ? at : w.from, to: w.to };
+  }
+  function raidWeatherOn(w, at) { return !!w && w.comes && at >= w.at - 0.5; }
+  function raidChangesGround(kind, ground) { return RAID_WEATHER[kind].ground.includes(ground); }
+  function raidGroundMod(kind, ground) { return raidChangesGround(kind, ground) ? RAID_WEATHER[kind].mod : undefined; }
+  function raidWeatherUnseen(kind, ground) { return raidChangesGround(kind, ground) ? (RAID_WEATHER[kind].unseen || 0) : 0; }
+  function raidWeatherSpeed(kind, cls, ground) { return raidChangesGround(kind, ground) ? RAID_WEATHER[kind].speed[cls] : 1; }
+  
+  function raidWeatherShare(w, start, length) {
+    if (!w || !w.comes) return 0;
+    const end = start + length;
+    if (end <= w.at) return 0;
+    return (end - Math.max(start, w.at)) / length;
+  }
+
+  
+  
+  function raidBraking(ground, studded, gripMod) {
+    const g = RAID_GROUND[ground];
+    return (studded ? g.studGrip : g.grip) * (gripMod != null ? gripMod : 1) * RAID_SIM.gravity * RAID_NIGHT.brakeShare;
+  }
+  function raidStopDistance(speed, brake) { return speed * RAID_NIGHT.reaction + (speed * speed) / (2 * brake); }
+  
+  function raidSightSpeed(reach, brake) { const t = RAID_NIGHT.reaction; return brake * (Math.sqrt(t * t + (2 * reach) / brake) - t); }
+  
+  function raidUnseenShare(beam, speed, brake) { return 1 - beam.spread * Math.min(1, beam.reach / raidStopDistance(speed, brake)); }
+  function raidUnseenRuts(ground, unseen) { return RAID_RUTS_PER_KM[ground] * unseen; }
+  
+  function raidDarkFrom(stage) {
+    if (stage.dark === undefined || stage.dark === null) return null;
+    const total = stage.segments.reduce((sum, s) => sum + s.km, 0) * 1000;
+    return Math.max(0, Math.min(1, stage.dark)) * total;
+  }
+  function raidDarkAt(dark, at) { return dark !== null && at >= dark; }
+
+  
+  const RAID_ICE_PEAK = Math.sqrt(1 - 2 * RAID_ICE.waveDamping * RAID_ICE.waveDamping);
+  function raidWaveFactor(speed, waveSpeed) {
+    const r0 = waveSpeed > 0 ? speed / waveSpeed : 0, r = r0 > RAID_ICE_PEAK ? RAID_ICE_PEAK : r0;
+    const a = 1 - r * r, b = 2 * RAID_ICE.waveDamping * r;
+    return 1 / Math.sqrt(a * a + b * b);
+  }
+  function raidIceHolds(ice) { return RAID_ICE.bearing * ice.thickness * ice.thickness; }
+  function raidIceReading(mass, speed, ice) {
+    const holds = raidIceHolds(ice), wave = raidWaveFactor(speed, ice.waveSpeed), load = mass * wave;
+    const use = holds > 0 ? load / holds : Infinity;
+    return { holds: holds, wave: wave, load: load, use: use, band: use >= 1 ? "cracks" : use >= RAID_ICE.warnFrom ? "creaking" : "quiet" };
+  }
+  
+  function raidIceSafeSpeed(mass, ice) {
+    const holds = raidIceHolds(ice);
+    if (mass >= holds) return 0;
+    const worst = raidWaveFactor(ice.waveSpeed * RAID_ICE_PEAK, ice.waveSpeed);
+    if (mass * worst < holds) return Infinity;
+    const k = (mass / holds) * (mass / holds), z = 2 * RAID_ICE.waveDamping * RAID_ICE.waveDamping, half = 1 - z;
+    const u = half - Math.sqrt(half * half - (1 - k));
+    return Math.sqrt(u > 0 ? u : 0) * ice.waveSpeed;
+  }
+
+  
+  function raidNewUnderside() { return { sump: 0, diff: 0, tank: 0 }; }
+  
+  function raidHeightFactor(truck) {
+    const U = RAID_UNDERSIDE, bump = (truck.ride.front.bumpTravel + truck.ride.rear.bumpTravel) / 2;
+    if (!(bump > 0)) return U.heightLimits[1];
+    const st = raidStockTruck(truck.build.cls), stock = (st.ride.front.bumpTravel + st.ride.rear.bumpTravel) / 2;
+    return raidClampTo(raidPow(stock / bump, U.heightPower), U.heightLimits);
+  }
+  function raidGuardShare(truck) { const g = RAID_UNDERSIDE.guards[raidPartIn(truck.build, "protection").id]; return g != null ? g : 0; }
+  function raidStrikeRate(truck, ground, pace) { return (RAID_UNDERSIDE.perKm[ground] || 0) * RAID_UNDERSIDE.pace[pace] * raidHeightFactor(truck); }
+  function raidExpectedStrikes(truck, ground, pace, metres, bottomOuts) {
+    return raidStrikeRate(truck, ground, pace) * (metres / 1000) + (RAID_UNDERSIDE.perKm[ground] || 0) * (bottomOuts || 0) * RAID_UNDERSIDE.perBottomOut;
+  }
+  
+  function raidPoisson(rng, mean) {
+    if (!(mean > 0)) return 0;
+    const floor = raidExp(-mean);
+    let k = 0, p = rng.next();
+    while (p > floor && k < 50) { k++; p *= rng.next(); }
+    return k;
+  }
+  function raidPickUnderPart(rng) {
+    let r = rng.next();
+    for (const part of RAID_UNDER_PARTS) { r -= RAID_UNDERSIDE.partShare[part]; if (r < 0) return part; }
+    return RAID_UNDER_PARTS[RAID_UNDER_PARTS.length - 1];
+  }
+  
+  function raidRollStrikes(rng, truck, ground, pace, metres, bottomOuts) {
+    const n = raidPoisson(rng, raidExpectedStrikes(truck, ground, pace, metres, bottomOuts)), guard = raidGuardShare(truck), out = [];
+    for (let k = 0; k < n; k++) {
+      const at = rng.next() * metres, taken = rng.next() < guard, part = taken ? null : raidPickUnderPart(rng);
+      const damage = part ? rng.range(RAID_UNDERSIDE.hitDamage[0], RAID_UNDERSIDE.hitDamage[1]) : 0;
+      out.push({ at: at, part: part, damage: damage });
+    }
+    return out.sort((a, b) => a.at - b.at);
+  }
+  function raidPatchHours(part, before) { return RAID_UNDERSIDE.patchHours[part] * (1 + raidCap(before) * RAID_UNDERSIDE.patchWorse); }
+  function raidLeakPerKm(u) { return RAID_UNDER_PARTS.reduce((sum, part) => sum + raidCap(u[part]) * RAID_UNDERSIDE.leakPerKm[part], 0); }
+  
+  function raidUnderOutlook(truck, segments, pace) {
+    const pass = 1 - raidGuardShare(truck);
+    return segments.reduce((sum, s) => sum + raidExpectedStrikes(truck, s.ground, pace, s.km * 1000), 0) * pass;
+  }
+  function raidRockyGround(ground) { return (RAID_UNDERSIDE.perKm[ground] || 0) > 0; }
+
+  
+  function raidStockMassPressure(cls) {
+    const b = raidStockBuild(cls);
+    return { mass: raidStockTruck(cls).mass, pressure: (b.front.tirePressure + b.rear.tirePressure) / 2 };
+  }
+  function raidWeightRatio(truck) { return truck.mass / raidStockMassPressure(truck.build.cls).mass; }
+  function raidWeightFactor(truck) { return raidClampTo(raidPow(raidWeightRatio(truck), RAID_RECOVERY.weightPower), RAID_RECOVERY.weightLimits); }
+  function raidPressureFactor(truck) {
+    const b = truck.build, ratio = (b.front.tirePressure + b.rear.tirePressure) / 2 / raidStockMassPressure(b.cls).pressure;
+    return raidClampTo(raidPow(ratio, RAID_RECOVERY.pressurePower), RAID_RECOVERY.pressureLimits);
+  }
+  
+  function raidBogRate(truck, ground, pace, weather) {
+    const R = RAID_RECOVERY, base = (R.bogPerKm[ground] || 0) + (weather ? (R.weatherBog[weather][ground] || 0) : 0);
+    if (!(base > 0)) return 0;
+    return base * R.pace[pace] * R.classBog[truck.build.cls] * raidWeightFactor(truck) * raidPressureFactor(truck);
+  }
+  function raidHangRate(truck, ground, pace) {
+    const R = RAID_RECOVERY, base = R.hangPerKm[ground] || 0;
+    if (!(base > 0)) return 0;
+    return base * R.pace[pace] * R.classHang[truck.build.cls] * raidHeightFactor(truck);
+  }
+  function raidDepthScale(truck, kind, pace) {
+    const own = kind === "bogged" ? raidClampTo(raidWeightRatio(truck), RAID_RECOVERY.weightLimits) : raidPow(raidHeightFactor(truck), 0.5);
+    return RAID_RECOVERY.paceDepth[pace] * own;
+  }
+  
+  function raidRollStuck(rng, truck, ground, pace, metres, weather) {
+    const km = metres / 1000, out = [];
+    for (const kind of RAID_STUCK_KINDS) {
+      const rate = kind === "bogged" ? raidBogRate(truck, ground, pace, weather || null) : raidHangRate(truck, ground, pace);
+      const n = raidPoisson(rng, rate * km);
+      for (let k = 0; k < n; k++) {
+        const at = rng.next() * metres;
+        const depth = Math.min(1, raidPow(rng.next(), RAID_RECOVERY.depthPower) * raidDepthScale(truck, kind, pace));
+        out.push({ at: at, kind: kind, depth: depth });
+      }
+    }
+    return out.sort((a, b) => a.at - b.at);
+  }
+  
+  function raidKitTools(truck) {
+    const kit = raidPartIn(truck.build, "recovery"), out = ["shovel"];
+    if (kit.boards !== "none") out.push("boards");
+    if (kit.jack) out.push("jack");
+    if (kit.winch !== "none") out.push("winch");
+    return out;
+  }
+  function raidHasKit(truck) { return raidKitTools(truck).length > 1; }
+  function raidKitReach(truck, kind) { return Math.max(...raidKitTools(truck).map(tool => RAID_RECOVERY.reach[tool][kind])); }
+  function raidToolMinutes(truck, tool) {
+    const kit = raidPartIn(truck.build, "recovery");
+    let m = RAID_RECOVERY.minutes[tool];
+    if (tool === "boards" && kit.boards === "nylon") m *= RAID_RECOVERY.nylonBoards;
+    if (tool === "winch" && kit.winch === "rope") m *= RAID_RECOVERY.ropeWinch;
+    return m;
+  }
+  
+  function raidRecoveryFor(truck, kind, depth) {
+    let best = null;
+    for (const tool of raidKitTools(truck)) {
+      if (depth > RAID_RECOVERY.reach[tool][kind]) continue;
+      const hours = (raidToolMinutes(truck, tool) / 60) * (RAID_RECOVERY.timeBase + depth) / (RAID_RECOVERY.timeBase + 0.5);
+      if (!best || hours < best.hours) best = { tool: tool, hours: hours };
+    }
+    return best;
+  }
+  
+  function raidSnowbankRecovery(truck) {
+    let best = { tool: "shovel", seconds: RAID_ICE_CORNERS.digOut };
+    for (const tool of raidKitTools(truck)) {
+      if (tool === "shovel") continue;
+      const seconds = RAID_RECOVERY.snowbank[tool] * (raidToolMinutes(truck, tool) / RAID_RECOVERY.minutes[tool]);
+      if (seconds < best.seconds) best = { tool: tool, seconds: seconds };
+    }
+    return best;
+  }
+  function raidJackFactor(truck) { return raidPartIn(truck.build, "recovery").jack ? RAID_RECOVERY.jackFix : 1; }
+  
+  function raidTowShare(truck, kind, pace) {
+    const reach = raidKitReach(truck, kind);
+    if (reach >= 1) return 0;
+    return 1 - Math.min(1, raidPow(reach / raidDepthScale(truck, kind, pace), 1 / RAID_RECOVERY.depthPower));
+  }
+  
+  function raidStuckOutlook(truck, segments, pace) {
+    let stuck = 0, tows = 0;
+    const bogTow = raidTowShare(truck, "bogged", pace), hangTow = raidTowShare(truck, "hungUp", pace);
+    for (const s of segments) {
+      const bogs = raidBogRate(truck, s.ground, pace) * s.km, hangs = raidHangRate(truck, s.ground, pace) * s.km;
+      stuck += bogs + hangs; tows += bogs * bogTow + hangs * hangTow;
+    }
+    return { stuck: stuck, tows: tows };
+  }
+
+  
+  function raidRivalsIn(cls) { return RAID_RIVALS.filter(r => r.cls === cls); }
+
+
+
+  function raidRivalStages(cls, legPar, km, harsh, seed, field, winter) {
+    field = field || raidRivalsIn(cls);
+    const par = legPar.reduce((a, b) => a + b, 0), close = par * RAID_DAY.closeAfter;
+    return field.map(rival => {
+      const rng = raidRng(raidHash(seed + ":" + rival.id));
+      const clean = rival.pace * (1 + rival.spread * rng.range(-1, 1));
+      const legs = legPar.map(p => p * clean * (1 + (rival.spread / 2) * rng.range(-1, 1)));
+      const chance = Math.min(0.9, rival.risk * (km / 100) * (harsh / RAID_RIVAL_HARSH_AVERAGE));
+      let trouble = null;
+      if (rng.chance(chance)) {
+        const leg = rng.int(0, legs.length - 1);
+        const lost = rng.range(rival.delay[0], rival.delay[1]) * 3600 * RAID_CLASS_WORK[cls];
+        let kind = rival.trouble[rng.int(0, rival.trouble.length - 1)];
+        if (winter && kind === "fade") kind = "stuck";
+        legs[leg] += lost;
+        trouble = { kind: kind, leg: leg, lost: lost };
+      }
+      const splits = [];
+      let sum = 0;
+      for (const t of legs) splits.push((sum += t));
+      const late = sum > close;
+      return { id: rival.id, splits: splits, time: late ? close + RAID_DAY.latePenalty : sum, trouble: trouble, late: late };
+    });
+  }
+
+  
+  function raidCutRoad(p, from, to) {
+    const a = Math.max(0, Math.floor(from / p.step)), b = Math.min(p.left.length, Math.ceil(to / p.step) + 1);
+    return { ground: p.ground, step: p.step, length: (b - 1 - a) * p.step, left: p.left.slice(a, b), right: p.right.slice(a, b) };
+  }
+  function raidActivity(a, b) {
+    let sum = Math.abs(b.z - a.z);
+    for (let i = 0; i < 4; i++) sum += Math.abs(b.wheelZ[i] - a.wheelZ[i]);
+    return sum;
+  }
+  
+  function raidPickClip(poses, roadLength, broken) {
+    const C = RAID_CLIP;
+    if (poses.length < 2) return null;
+    const first = poses[0], span = poses[poses.length - 1].t - first.t;
+    if (broken) {
+      const from = poses[poses.length - 1].t - C.breakSeconds;
+      const out = poses.filter(p => p.t >= from && p.x >= C.behind);
+      return out.length >= 2 ? out : null;
+    }
+    if (span < C.seconds) return null;
+    const okStart = p => p.x >= C.behind, okEnd = p => p.x + C.ahead <= roadLength;
+    let best = -1, bestScore = -1, j = 0, score = 0;
+    for (let i = 0; i < poses.length; i++) {
+      if (i > 0) score -= raidActivity(poses[i - 1], poses[i]);
+      while (j + 1 < poses.length && poses[j + 1].t - poses[i].t <= C.seconds) { score += raidActivity(poses[j], poses[j + 1]); j++; }
+      if (poses[j].t - poses[i].t < C.seconds * 0.95) break;
+      if (okStart(poses[i]) && okEnd(poses[j]) && score > bestScore) { best = i; bestScore = score; }
+    }
+    if (best < 0) return null;
+    let from = best;
+    while (from > 0 && okStart(poses[from - 1]) && poses[best].t - poses[from - 1].t <= C.lead) from--;
+    const out = [];
+    for (let k = from; k < poses.length && poses[k].t - poses[from].t <= C.seconds; k++) out.push(poses[k]);
+    return out;
+  }
+
+
+  function raidClipRecorder(out, leg, offset) {
+    let at = 0, ground = "graded", speed = 0;
+    return {
+      start(info) { at = offset + info.distance; ground = info.ground; speed = info.speed; return raidPoseLog(info.seconds + 1); },
+      end(log, profile, broken) {
+        const all = raidLastPoses(log, Infinity);
+        const poses = raidPickClip(all, profile.length, broken !== null);
+        if (!poses) return;
+        const from = poses[0].x - RAID_CLIP.behind, to = poses[poses.length - 1].x + RAID_CLIP.ahead;
+        const road = raidCutRoad(profile, from, to);
+        const shift = Math.max(0, Math.floor(from / profile.step)) * profile.step;
+        const first = poses[0].distance;
+        out.push({ at: at + (first - (all[0] ? all[0].distance : first)), leg: leg, ground: ground, speed: speed, road: road,
+          poses: poses.map(p => Object.assign({}, p, { x: p.x - shift, piece: 0 })), broken: broken });
+      }
+    };
+  }
+
+
+  function raidLegHighlights(clips, leg, max, must) {
+    const mine = clips.filter(c => c.leg === leg), picked = mine.filter(c => c.broken);
+    for (const at of must || []) {
+      let best = null;
+      for (const c of mine) { if (c.broken || picked.includes(c)) continue; if (!best || Math.abs(c.at - at) < Math.abs(best.at - at)) best = c; }
+      if (best) picked.push(best);
+    }
+    const others = mine.filter(c => !picked.includes(c)), room = Math.max(0, max - picked.length);
+    if (others.length <= room) picked.push(...others);
+    else for (let k = 0; k < room; k++) picked.push(others[Math.floor(((k + 0.5) * others.length) / room)]);
+    return picked.sort((a, b) => a.at - b.at);
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  function raidPowerRatio(truck) {
+    const st = raidStockTruck(truck.build.cls);
+    return truck.power / truck.runMass / (st.power / st.runMass);
+  }
+  
+  function raidPowerFactor(truck) { return raidClampTo(raidPow(raidPowerRatio(truck), RAID_DAY.powerExponent), RAID_DAY.powerLimits); }
+  function raidGripRatio(truck, ground) { const g = RAID_GROUND[ground]; return truck.wear.front.tire.studded ? g.studGrip / g.grip : 1; }
+  
+  function raidStudFactor(truck, ground) { return raidPow(raidGripRatio(truck, ground), RAID_ICE_CORNERS.studSpeed); }
+  
+  function raidCornerSpeed(truck, ground) {
+    if (!RAID_WINTER_GROUND.includes(ground)) return Infinity;
+    return RAID_STEADY_KMH[truck.build.cls][ground] * RAID_KMH * RAID_ICE_CORNERS.margin * raidPow(raidGripRatio(truck, ground), RAID_ICE_CORNERS.gripPower);
+  }
+  
+  function raidGroundSpeed(truck, driver, ground, pace, power) {
+    if (power === undefined) power = raidPowerFactor(truck);
+    const d = RAID_DRIVERS[driver];
+    let v = RAID_STEADY_KMH[truck.build.cls][ground] * RAID_KMH * RAID_PACE_SPEED[pace] * d.speed * raidStudFactor(truck, ground);
+    if (RAID_DAY.harshGround.includes(ground)) v *= 1 + RAID_DAY.hardSpeed * d.hardness;
+    if (RAID_DAY.fastGround.includes(ground)) v *= power;
+    return v;
+  }
+  
+  function raidLineFactor(driver, ground) { const d = RAID_DRIVERS[driver]; return d.skill.includes(ground) ? d.skillTime : 1; }
+  function raidEasedPace(pace, steps) { return RAID_PACES[Math.max(0, RAID_PACES.indexOf(pace) - steps)]; }
+  
+  function raidParTime(cls, segments) { return segments.reduce((sum, s) => sum + s.length / (RAID_STEADY_KMH[cls][s.ground] * RAID_KMH), 0); }
+  
+  function raidStageLegs(cls, stage) {
+    const total = stage.segments.reduce((sum, s) => sum + s.km, 0) * 1000;
+    const cuts = RAID_DAY.checkpoints.map(share => Math.round((total * share) / 1000) * 1000).concat([total]);
+    const legs = [];
+    let from = 0;
+    for (const to of cuts) {
+      const segments = [];
+      let pos = 0;
+      for (const s of stage.segments) {
+        const a = Math.max(pos, from), b = Math.min(pos + s.km * 1000, to);
+        if (b > a) segments.push({ ground: s.ground, length: b - a });
+        pos += s.km * 1000;
+      }
+      legs.push({ segments: segments, from: from, to: to, par: raidParTime(cls, segments) });
+      from = to;
+    }
+    return legs;
+  }
+  
+  function raidHarshShare(stage) {
+    const total = stage.segments.reduce((sum, s) => sum + s.km, 0);
+    const weight = g => (RAID_DAY.harshGround.includes(g) ? 1 : RAID_WINTER_GROUND.includes(g) ? RAID_RIVAL_WINTER_WEIGHT : 0);
+    const harsh = stage.segments.reduce((sum, s) => sum + s.km * weight(s.ground), 0);
+    return total > 0 ? harsh / total : 0;
+  }
+  function raidStageKm(stage) { return stage.segments.reduce((sum, s) => sum + s.km, 0); }
+  
+  function raidIceSheet(stage) { return stage.ice ? { thickness: stage.ice.cm / 100, waveSpeed: stage.ice.waveKmh * RAID_KMH } : null; }
+  
+  function raidIceAtPace(stage, truck, driver, pace) {
+    const sheet = raidIceSheet(stage);
+    if (!sheet) return null;
+    const r = raidIceReading(truck.runMass, raidGroundSpeed(truck, driver, "ice", pace), sheet);
+    return r;
+  }
+  
+  function raidDayWeather(state, stage) {
+    if (stage === undefined) stage = state.stage;
+    const raid = raidOf(state), spec = raid.stages[stage];
+    return spec ? raidStageWeather(raidSeedOf(state), stage, spec, raid.season, raidStageKm(spec)) : null;
+  }
+  
+  function raidWeatherLegs(cls, legs, w) {
+    if (!w || !w.comes) return legs.slice();
+    return legs.map(leg => {
+      let at = leg.from, par = 0;
+      for (const s of leg.segments) {
+        const clear = s.length / (RAID_STEADY_KMH[cls][s.ground] * RAID_KMH), slow = 1 / raidWeatherSpeed(w.kind, cls, s.ground);
+        par += clear * (1 + raidWeatherShare(w, at, s.length) * (slow - 1));
+        at += s.length;
+      }
+      return Object.assign({}, leg, { par: par });
+    });
+  }
+
+
+  function raidNightOutlook(spec, truck, driver, pace) {
+    const dark = raidDarkFrom(spec);
+    if (dark === null) return null;
+    const out = { dark: dark, length: 0, lost: 0, ruts: 0, seen: 0, slowed: [] };
+    let pos = 0;
+    for (const seg of spec.segments) {
+      const from = Math.max(pos, dark);
+      pos += seg.km * 1000;
+      const m = pos - from;
+      if (m <= 0) continue;
+      const day = raidGroundSpeed(truck, driver, seg.ground, pace), brake = raidBraking(seg.ground, truck.wear.front.tire.studded);
+      const night = Math.min(day, raidSightSpeed(RAID_BEAM.reach, brake) * RAID_PACE_SPEED[pace]);
+      const unseen = raidUnseenShare(RAID_BEAM, night, brake);
+      out.length += m;
+      out.lost += m / night - m / day;
+      out.ruts += (RAID_RUTS_PER_KM[seg.ground] * m) / 1000;
+      out.seen += (RAID_RUTS_PER_KM[seg.ground] * (1 - unseen) * m) / 1000;
+      if (night < day * 0.995 && !out.slowed.some(x => x.ground === seg.ground)) out.slowed.push({ ground: seg.ground, day: day, night: night });
+    }
+    return out;
+  }
+
+  
+  function raidOf(state) { return RAID_RAIDS[state.entry.raid]; }
+  
+  function raidSeedOf(state) { return state.entry.seed != null ? state.entry.seed : raidOf(state).seed; }
+  function raidIsRestDay(state) { return state.phase === "bivouac" && state.stage === raidOf(state).restAfter; }
+  
+  function raidSweptIn(state) {
+    const last = state.results[state.results.length - 1];
+    return state.phase === "bivouac" && !!last && last.stops.some(st => st.fix === "sweep");
+  }
+  
+  function raidMarathonAfter(raid, stages) { return !!raid.marathonAfter && raid.marathonAfter.includes(stages); }
+  function raidIsMarathonNight(state) { return state.phase === "bivouac" && raidMarathonAfter(raidOf(state), state.stage); }
+  function raidMarathonTonight(state) { return state.phase === "morning" && raidMarathonAfter(raidOf(state), state.stage + 1); }
+  function raidMarathonLastNight(state) { return state.phase === "morning" && raidMarathonAfter(raidOf(state), state.stage); }
+  
+  function raidRivalMarathonRisk(raid, index) { return raidMarathonAfter(raid, index) ? RAID_MARATHON.rivalRisk : 1; }
+
+
+  function raidBivouacHours(state) {
+    if (raidIsMarathonNight(state)) return raidSweptIn(state) ? Math.max(RAID_MARATHON.minHours, RAID_MARATHON.hours - RAID_RECOVERY.sweepHours) : RAID_MARATHON.hours;
+    const hours = (state.entry.hours != null ? state.entry.hours : RAID_DAY.bivouacHours) * (raidIsRestDay(state) ? RAID_DAY.restDayHours : 1);
+    return raidSweptIn(state) ? Math.max(RAID_RECOVERY.minHours, hours - RAID_RECOVERY.sweepHours) : hours;
+  }
+  
+  function raidNightSpares(state) {
+    const out = Object.assign({}, state.spares);
+    if (!raidIsMarathonNight(state)) return out;
+    for (const s of RAID_SPARE_IDS) out[s] = Math.min(out[s], RAID_SPARES_CARRIED[s]);
+    return out;
+  }
+  
+  function raidPartsBudget(state) { return state.entry.budget != null ? state.entry.budget : RAID_FREE_PARTS_MONEY * RAID_CLASS_MONEY[state.entry.build.cls]; }
+  function raidPartsMoney(state) { return Math.max(0, raidPartsBudget(state) - state.spent); }
+  
+  function raidField(state) { return state.entry.field ? state.entry.field : raidRivalsIn(state.entry.build.cls); }
+
+
+  function raidEnterRaid(raid, build, driver, engine, extra) {
+    const entry = { raid: raid, build: raidCopy(build), driver: driver, engine: Object.assign({}, engine) };
+    if (extra) {
+      if (extra.seed !== undefined) entry.seed = extra.seed;
+      if (extra.field) entry.field = raidCopy(extra.field);
+      if (extra.hours !== undefined) entry.hours = extra.hours;
+      if (extra.budget !== undefined) entry.budget = Math.max(0, extra.budget);
+      if (extra.extraSpares && RAID_SPARE_IDS.some(id => extra.extraSpares[id] > 0)) entry.extraSpares = Object.assign({}, extra.extraSpares);
+      if (extra.oilWear !== undefined && extra.oilWear !== 1) entry.oilWear = extra.oilWear;
+      if (extra.springSag !== undefined && extra.springSag !== 1) entry.springSag = extra.springSag;
+    }
+    const c = RAID_SPARES_CARRIED, more = entry.extraSpares || {};
+    return {
+      entry: entry, stage: 0, phase: "morning", wear: raidWearState(),
+      spares: { tire: c.tire + (more.tire || 0), shock: c.shock + (more.shock || 0), cv: c.cv + (more.cv || 0) },
+      results: [], cond: raidNewCondition(), spent: 0, under: raidNewUnderside()
+    };
+  }
+  
+  function raidMorningTruck(state, settings) {
+    const b = state.entry.build, s = settings && settings.cls === b.cls ? settings : b;
+    const input = { cls: b.cls, parts: b.parts, front: s.front, rear: s.rear };
+    if (s.load) input.load = s.load;
+    return raidBuildTruck(input, state.entry.engine);
+  }
+
+  
+  
+  function raidStartStage(state, fresh, pace) {
+    if (state.phase !== "morning") throw new Error("Can't start a stage at " + state.phase);
+    const cond = raidCopy(state.cond), truck = raidWornTruck(fresh, cond), raid = raidOf(state), spec = raid.stages[state.stage];
+    if (!spec) throw new RangeError("No stage " + state.stage);
+    const cls = truck.build.cls, weather = raidDayWeather(state);
+    const legs = raidWeatherLegs(cls, raidStageLegs(cls, spec), weather);
+    const airTemp = spec.airC + RAID_SIM.zeroCelsius;
+
+    const covered = weather && weather.comes ? 1 - weather.at / (raidStageKm(spec) * 1000) : 0;
+    const dark = raidDarkFrom(spec), night = dark === null ? 0 : 1 - dark / (raidStageKm(spec) * 1000);
+    const harsh = raidHarshShare(spec) * (1 + covered * ((weather ? RAID_WEATHER[weather.kind].rivalRisk : 1) - 1)) * (1 + night * (RAID_NIGHT.rivalRisk - 1))
+      * raidRivalMarathonRisk(raid, state.stage);
+    return {
+      stage: state.stage, spec: spec, truck: truck, base: fresh, cond: cond, airTemp: airTemp, legs: legs,
+      leg: 0, seg: 0, segDone: 0, restarts: 0, shore: false, iceNotes: [], paces: [pace], eased: 0, legStops: 0, limped: false,
+      at: 0, time: 0, oil: [airTemp, airTemp, airTemp, airTemp], wear: raidCopy(state.wear), spares: Object.assign({}, state.spares), stops: [],
+      trace: { distance: [0], oil: [airTemp], wear: [raidWorstDamage(state.wear)] }, clips: [], clock: { at: [0], time: [0] },
+      rivals: raidRivalStages(cls, legs.map(l => l.par), raidStageKm(spec), harsh, raidSeedOf(state) * 100 + state.stage, raidField(state), raid.season === "winter"),
+      status: "driving", late: false, weather: weather, under: Object.assign({}, state.under), guardHits: 0, leak: 0,
+      dark: dark, ruts: { seen: 0, unseen: 0 }, fuelStops: 0, fuel: 0, nextFuel: raidFirstFuelStop(truck, raidStageKm(spec) * 1000)
+    };
+  }
+  
+  function raidFirstFuelStop(truck, metres) {
+    const range = raidFuelRangeKm(truck.build.cls, truck.load.fuel) * 1000;
+    return range > 0 && range < metres ? range : Infinity;
+  }
+  
+  function raidRefuel(run) {
+    const metres = raidStageKm(run.spec) * 1000, range = raidFuelRangeKm(run.truck.build.cls, run.truck.load.fuel) * 1000;
+    while (run.at >= run.nextFuel - 1) {
+      raidCoolFor(run, RAID_FUEL_STOP);
+      run.time += RAID_FUEL_STOP; run.fuel += RAID_FUEL_STOP; run.fuelStops++;
+      const next = run.nextFuel + range;
+      run.nextFuel = next < metres ? next : Infinity;
+    }
+  }
+  function raidCurrentPace(run) { return raidEasedPace(run.paces[run.leg], run.eased); }
+  function raidClosingTime(run) { return run.legs.reduce((sum, l) => sum + l.par, 0) * RAID_DAY.closeAfter; }
+
+
+
+  function raidAdvanceStage(state, run) {
+    if (run.status !== "driving") return;
+    const leg = run.legs[run.leg], seg = leg.segments[run.seg];
+    if (!seg) { raidEndLeg(run); return; }
+    const remaining = seg.length - run.segDone, driver = state.entry.driver;
+    if (run.legStops >= RAID_DAY.maxStopsPerLeg) {
+
+      raidLimp(run, seg.ground, remaining);
+    } else {
+
+      let ground = seg.ground;
+      if (ground === "ice" && run.shore) ground = RAID_ICE_ROAD.shoreGround;
+
+      const w = run.weather, wet = raidWeatherOn(w, run.at);
+      let length = remaining;
+      if (w && w.comes && !wet && w.at < run.at + remaining) length = w.at - run.at;
+
+      const night = raidDarkAt(run.dark, run.at);
+      if (run.dark !== null && !night && run.dark < run.at + length) length = run.dark - run.at;
+      const weatherMod = wet ? raidGroundMod(w.kind, ground) : undefined;
+      let speed = raidGroundSpeed(run.truck, driver, ground, raidCurrentPace(run)) * (wet ? raidWeatherSpeed(w.kind, run.truck.build.cls, ground) : 1);
+
+      let unseen = 0;
+      if (night) {
+        const brake = raidBraking(ground, run.truck.wear.front.tire.studded, weatherMod && weatherMod.grip != null ? weatherMod.grip : 1);
+        speed = Math.min(speed, raidSightSpeed(RAID_BEAM.reach, brake) * RAID_PACE_SPEED[raidCurrentPace(run)]);
+        unseen = raidUnseenShare(RAID_BEAM, speed, brake);
+      }
+      const blind = wet ? RAID_WEATHER[w.kind].corner : 1;
+      let hazard = null;
+      const sheet = raidIceSheet(run.spec);
+      if (ground === "ice" && sheet) {
+        const reading = raidIceReading(run.truck.runMass, speed, sheet);
+        const thin = raidPlaceOn(state, run, "ice", RAID_ICE_ROAD.thinFrom, RAID_ICE_ROAD.thinTo) * seg.length;
+        if (reading.band === "cracks" && run.segDone < thin) {
+          if (thin - run.segDone <= length) { length = thin - run.segDone; hazard = "ice"; }
+        } else if (reading.band === "creaking" && run.segDone <= thin && thin - run.segDone <= length && !run.iceNotes.some(n => n.leg === run.leg && n.seg === run.seg)) {
+          run.iceNotes.push({ leg: run.leg, seg: run.seg, at: run.at + (thin - run.segDone), use: reading.use });
+        }
+      }
+      if (speed > raidCornerSpeed(run.truck, ground) * blind) {
+        const corner = raidPlaceOn(state, run, "corner", RAID_ICE_CORNERS.from, RAID_ICE_CORNERS.to) * seg.length;
+        if (run.segDone < corner && corner - run.segDone < length) { length = corner - run.segDone; hazard = "slide"; }
+      }
+
+      const key = raidSeedOf(state) + ":" + run.stage + ":" + run.leg + ":" + run.seg + ":" + run.restarts + (wet ? ":w" : "") + (night ? ":n" : "");
+      const seed = raidHash(key);
+
+      const hidden = Math.max(night ? unseen : 0, wet ? raidWeatherUnseen(w.kind, ground) : 0);
+      const ruts = hidden > 0 ? raidUnseenRuts(ground, hidden) : 0;
+      const mod = ruts > 0 ? Object.assign({}, weatherMod || RAID_CLEAR, { ruts: ruts }) : weatherMod;
+      const piece = { ground: ground, length: length, speed: speed };
+      if (mod) piece.mod = mod;
+      const res = raidRunStage(run.truck.ride, { airTemp: raidAirNow(run), oilTemp: run.oil, segments: [piece] }, seed, "sampled", run.truck.wear,
+        { wear: run.wear, clips: raidClipRecorder(run.clips, run.leg, run.at) });
+      const driven = Math.min(length, res.distance);
+      for (let k = 1; k < res.trace.distance.length; k++) {
+        run.trace.distance.push(run.at + res.trace.distance[k]); run.trace.oil.push(res.trace.oil[k]); run.trace.wear.push(res.trace.wear[k]);
+      }
+      run.oil = res.endTemp.slice();
+      run.wear = res.wear.state;
+
+      raidTireCondition(run.cond, run.truck, { damperEnergy: res.damperEnergy, peakTemp: res.peakTemp, bottomOuts: res.bottomOuts, distance: driven,
+        harsh: RAID_DAY.harshGround.includes(ground), pace: raidCurrentPace(run), oilWear: state.entry.oilWear, springSag: state.entry.springSag });
+
+      raidUndersideHits(state, run, ground, driven, res.bottomOuts, key);
+
+      const towedAt = raidStuckOnStretch(state, run, ground, driven, key, wet ? w.kind : null);
+      if (towedAt !== null) { raidSweep(run, towedAt, (towedAt / speed) * raidLineFactor(driver, ground)); return; }
+
+      run.time += (driven / speed) * raidLineFactor(driver, ground) * (ground !== seg.ground ? RAID_ICE_ROAD.shoreLength : 1);
+      if (night) {
+        run.ruts.seen += RAID_RUTS_PER_KM[ground] * (1 - unseen) * (driven / 1000);
+        run.ruts.unseen += raidUnseenRuts(ground, unseen) * (driven / 1000);
+      }
+      run.at += driven; run.segDone += driven;
+      raidClockTick(run);
+      raidRefuel(run);
+      const broken = res.wear.broken;
+      if (hazard && !broken && driven >= length - 1) {
+        if (hazard === "ice") raidIceCracks(run); else raidSlideOff(run);
+        run.restarts++;
+      } else if (broken && run.segDone < seg.length - 1) {
+        raidRoadsideFix(state, run, broken);
+        run.restarts++;
+      } else if (broken) {
+
+        raidRoadsideFix(state, run, broken);
+      }
+      run.wear.broken = null;
+    }
+    raidClockTick(run);
+    if (run.segDone >= seg.length - 1) { run.seg++; run.segDone = 0; run.restarts = 0; run.shore = false; }
+    if (run.time > raidClosingTime(run)) { run.late = true; run.status = "finished"; return; }
+    if (run.seg >= leg.segments.length) raidEndLeg(run);
+  }
+  
+  function raidClockTick(run) {
+    const c = run.clock;
+    if (c.at[c.at.length - 1] === run.at && c.time[c.time.length - 1] === run.time) return;
+    c.at.push(run.at); c.time.push(run.time);
+  }
+  
+  function raidPlaceOn(state, run, what, from, to) {
+    return raidRng(raidHash(raidSeedOf(state) + ":" + run.stage + ":" + run.leg + ":" + run.seg + ":" + what)).range(from, to);
+  }
+  function raidNoteStop(run) {
+    run.trace.distance.push(run.at); run.trace.oil.push(Math.max(...run.oil)); run.trace.wear.push(raidWorstDamage(run.wear));
+  }
+  
+  function raidWinterStop(run, kind, fix, lost) {
+    raidCoolFor(run, lost);
+    run.time += lost;
+    run.stops.push({ leg: run.leg, at: run.at, kind: kind, corner: -1, zone: null, lost: lost, fix: fix, estimated: false });
+    run.legStops++;
+    run.eased = Math.min(RAID_DAY.easeSteps, run.eased + 1);
+    raidNoteStop(run);
+  }
+  
+  function raidIceCracks(run) { raidWinterStop(run, "ice", "shore", RAID_ICE_ROAD.backOff); run.shore = true; }
+  
+  function raidSlideOff(run) { const out = raidSnowbankRecovery(run.truck); raidWinterStop(run, "slide", out.tool === "shovel" ? "dig" : out.tool, out.seconds); }
+  function raidLimp(run, ground, distance) {
+    const speed = RAID_STEADY_KMH[run.truck.build.cls][ground] * RAID_KMH * RAID_DAY.limpShare;
+
+    const leak = raidLeakPerKm(run.under) * (distance / 1000);
+    run.leak += leak;
+    const time = distance / speed + leak;
+    run.time += time; run.at += distance; run.segDone += distance; run.limped = true;
+    raidCoolFor(run, time);
+    raidRefuel(run);
+    raidNoteStop(run);
+  }
+  function raidEndLeg(run) { run.status = run.leg + 1 >= run.legs.length ? "finished" : "checkpoint"; }
+  
+  function raidLeaveCheckpoint(run, pace) {
+    if (run.status !== "checkpoint") return;
+    run.leg++; run.seg = 0; run.segDone = 0; run.restarts = 0; run.shore = false; run.eased = 0; run.legStops = 0;
+    run.paces.push(pace);
+    run.status = "driving";
+  }
+  
+  function raidDriveStage(state, run, paces) {
+    while (run.status !== "finished") {
+      if (run.status === "checkpoint") raidLeaveCheckpoint(run, paces[run.leg + 1] != null ? paces[run.leg + 1] : run.paces[run.leg]);
+      else raidAdvanceStage(state, run);
+    }
+  }
+  
+  function raidCoolFor(run, seconds) {
+    const ride = run.truck.ride, air = raidAirNow(run);
+    for (let i = 0; i < 4; i++) {
+      const d = (i < 2 ? ride.front : ride.rear).damper, decay = raidExp((-d.coolStill * seconds) / d.heatCapacity);
+      run.oil[i] = air + (run.oil[i] - air) * decay;
+    }
+  }
+  
+  function raidAirNow(run) {
+    const w = run.weather, air = raidWeatherOn(w, run.at) ? run.airTemp + RAID_WEATHER[w.kind].airK : run.airTemp;
+    return raidDarkAt(run.dark, run.at) ? air + RAID_NIGHT.airK : air;
+  }
+  
+  function raidCoolingTime(run) {
+    const ride = run.truck.ride;
+    let longest = 0;
+    for (let i = 0; i < 4; i++) {
+      const d = (i < 2 ? ride.front : ride.rear).damper, air = raidAirNow(run), hot = run.oil[i] - air, warm = d.warmFrom - air;
+      if (hot > warm && warm > 0) longest = Math.max(longest, (d.heatCapacity / d.coolStill) * raidLog(hot / warm));
+    }
+    return Math.max(RAID_DAY.coolMin, longest);
+  }
+  
+  function raidFatigueOf(w, part, index) {
+    const f = (part === "frame" ? w.frame : w[part])[index];
+    if (!f) throw new RangeError("No " + part + " " + index);
+    return f;
+  }
+  function raidSetFatigue(w, part, index, f) { (part === "frame" ? w.frame : w[part])[index] = f; }
+  function raidWorn(damage) { const f = raidFatigue(); f.damage = damage; return f; }
+  function raidZoneIndex(zone) { return zone === "front" ? 0 : zone === "rear" ? 2 : 1; }
+  function raidRoadsideFix(state, run, ev) {
+    const cls = run.truck.build.cls, driver = RAID_DRIVERS[state.entry.driver];
+    let lost, fix;
+    if (ev.kind === "fade") {
+      lost = raidCoolingTime(run); fix = "cool";
+    } else {
+      const r = RAID_ROADSIDE[ev.kind], index = ev.kind === "frame" ? raidZoneIndex(ev.zone) : ev.corner, spare = r.spare;
+      const work = RAID_CLASS_WORK[cls] * driver.fixTime * 3600;
+
+      const lift = ev.kind === "tire" || ev.kind === "bottoming" || ev.kind === "axle" ? raidJackFactor(run.truck) : 1;
+      if (spare && run.spares[spare] > 0) {
+        run.spares[spare]--;
+        raidSetFatigue(run.wear, ev.kind, index, raidFatigue());
+        if (spare === "shock") raidFreshShock(run, index);
+        lost = r.withSpare * work * lift; fix = "spare";
+      } else {
+        raidSetFatigue(run.wear, ev.kind, index, raidWorn(r.bodgeWear));
+        lost = r.bodge * work * lift; fix = "bodge";
+      }
+    }
+    raidCoolFor(run, lost);
+    run.time += lost;
+    run.stops.push({ leg: run.leg, at: run.at, kind: ev.kind, corner: ev.corner, zone: ev.zone, lost: lost, fix: fix, estimated: ev.estimated });
+    run.legStops++;
+    run.eased = Math.min(RAID_DAY.easeSteps, run.eased + 1);
+    raidNoteStop(run);
+  }
+
+
+
+  function raidUndersideHits(state, run, ground, metres, bottomOuts, key) {
+    if (!(metres > 0)) return;
+    const work = RAID_CLASS_WORK[run.truck.build.cls] * RAID_DRIVERS[state.entry.driver].fixTime * 3600;
+    const bottoms = bottomOuts.reduce((a, b) => a + b, 0);
+    const strikes = raidRollStrikes(raidRng(raidHash(key + ":under")), run.truck, ground, raidCurrentPace(run), metres, bottoms);
+    let leak = raidLeakPerKm(run.under) * (metres / 1000);
+    for (const hit of strikes) {
+      if (!hit.part) { run.guardHits++; continue; }
+      const before = run.under[hit.part], after = Math.min(1, before + hit.damage);
+      run.under[hit.part] = after;
+      leak += (after - before) * RAID_UNDERSIDE.leakPerKm[hit.part] * ((metres - hit.at) / 1000);
+      const lost = raidPatchHours(hit.part, before) * work;
+      run.time += lost;
+      run.stops.push({ leg: run.leg, at: run.at + hit.at, kind: hit.part, corner: -1, zone: null, lost: lost, fix: "patch", estimated: false });
+      run.legStops++;
+      run.eased = Math.min(RAID_DAY.easeSteps, run.eased + 1);
+    }
+    run.time += leak; run.leak += leak;
+  }
+
+
+  function raidStuckOnStretch(state, run, ground, metres, key, weather) {
+    if (!(metres > 0)) return null;
+    const work = RAID_CLASS_WORK[run.truck.build.cls] * RAID_DRIVERS[state.entry.driver].fixTime * 3600;
+    for (const st of raidRollStuck(raidRng(raidHash(key + ":stuck")), run.truck, ground, raidCurrentPace(run), metres, weather)) {
+      const out = raidRecoveryFor(run.truck, st.kind, st.depth), at = run.at + st.at;
+      if (!out) {
+        run.stops.push({ leg: run.leg, at: at, kind: st.kind, corner: -1, zone: null, lost: 0, fix: "sweep", estimated: false, depth: st.depth });
+        return st.at;
+      }
+      const lost = out.hours * work;
+      run.time += lost;
+      run.stops.push({ leg: run.leg, at: at, kind: st.kind, corner: -1, zone: null, lost: lost, fix: out.tool, estimated: false, depth: st.depth });
+      run.legStops++;
+      run.eased = Math.min(RAID_DAY.easeSteps, run.eased + 1);
+    }
+    return null;
+  }
+  
+  function raidSweep(run, metres, seconds) {
+
+    const ev = run.wear.broken;
+    if (ev && ev.kind !== "fade") {
+      const f = raidFatigueOf(run.wear, ev.kind, ev.kind === "frame" ? raidZoneIndex(ev.zone) : ev.corner);
+      f.damage = Math.min(f.damage, RAID_RECOVERY.unbroken);
+    }
+    run.time += seconds; run.at += metres; run.segDone += metres;
+    run.wear.broken = null; run.late = true; run.status = "finished";
+    raidNoteStop(run);
+  }
+  
+  function raidFreshShock(run, corner) {
+    const axle = raidAxleOfCorner(corner);
+    run.cond.oil[axle] = run.cond.oil[axle] * RAID_CONDITION.oneShock;
+    run.truck = raidWornTruck(run.base, run.cond);
+  }
+
+
+  function raidFinishStage(state, run) {
+    if (run.status !== "finished") throw new Error("The stage is still running");
+    const close = raidClosingTime(run);
+    const record = {
+      time: run.late ? close + RAID_DAY.latePenalty : run.time, paces: run.paces.slice(), stops: run.stops.slice(), late: run.late,
+      limped: run.limped, rivals: run.rivals, iceNotes: run.iceNotes.slice(), weather: run.weather ? Object.assign({}, run.weather) : null,
+      guardHits: run.guardHits, leak: run.leak, fuelStops: run.fuelStops, fuel: run.fuel
+    };
+    if (run.dark !== null) record.night = { dark: run.dark, seen: run.ruts.seen, unseen: run.ruts.unseen };
+    state.results.push(record);
+    state.wear = raidCopy(run.wear);
+    state.wear.broken = null;
+    state.spares = Object.assign({}, run.spares);
+    state.cond = raidCopy(run.cond);
+    state.under = Object.assign({}, run.under);
+    state.stage++;
+    state.phase = state.stage >= raidOf(state).stages.length ? "done" : "bivouac";
+    return record;
+  }
+
+  
+  function raidStandings(state, onlyStage) {
+    const records = onlyStage === undefined ? state.results : state.results.slice(onlyStage, onlyStage + 1);
+    const sums = new Map([["you", 0]]);
+    for (const rec of records) {
+      sums.set("you", sums.get("you") + rec.time);
+      for (const r of rec.rivals) sums.set(r.id, (sums.get(r.id) || 0) + r.time);
+    }
+    return Array.from(sums).map(e => ({ who: e[0], time: e[1] })).sort((a, b) => a.time - b.time);
+  }
+
+
+
+
+  const RAID_JOB_PARTS = ["tire", "bottoming", "axle", "mount", "frame", "oil", "bushing", "spring"].concat(RAID_UNDER_PARTS);
+  function raidIsCondPart(part) { return part === "oil" || part === "bushing" || part === "spring"; }
+  function raidIsUnderPart(part) { return RAID_UNDER_PARTS.includes(part); }
+  function raidLevels(state, part) {
+    if (raidIsUnderPart(part)) return [state.under[part]];
+    if (raidIsCondPart(part)) return state.cond[part];
+    return (part === "frame" ? state.wear.frame : state.wear[part]).map(f => f.damage);
+  }
+  
+  function raidBivouacJobs(state) {
+    const cls = state.entry.build.cls, alone = raidIsMarathonNight(state);
+
+    const lift = alone && raidPartIn(state.entry.build, "recovery").jack ? RAID_RECOVERY.jackFix : 1;
+    const out = [];
+    for (const part of RAID_JOB_PARTS) {
+      raidLevels(state, part).forEach((damage, index) => {
+        if (damage < RAID_DAY.jobFrom) return;
+        for (const kind of RAID_JOB_KINDS) {
+          const spec = RAID_JOBS[kind];
+          if (spec.part !== part) continue;
+          if (spec.who === (alone ? "crew" : "driver")) continue;
+          const hours = alone
+            ? spec.hours * RAID_CLASS_WORK[cls] * RAID_MARATHON.work * RAID_DRIVERS[state.entry.driver].fixTime * (part === "tire" || part === "bottoming" || part === "axle" ? lift : 1)
+            : spec.hours * RAID_CLASS_WORK[cls];
+          out.push({ kind: kind, part: part, index: index, hours: hours, spare: spec.spare, cost: alone ? 0 : Math.round(spec.cost * RAID_CLASS_MONEY[cls]), damage: damage, after: damage * spec.keep });
+        }
+      });
+    }
+    return out.sort((a, b) => b.damage - a.damage);
+  }
+
+
+  function raidCheckJobs(state, jobs) {
+    const hours = jobs.reduce((sum, j) => sum + j.hours, 0), have = raidBivouacHours(state);
+    if (hours > have + 1e-9) return { kind: "hours", over: hours - have };
+    const used = { tire: 0, shock: 0, cv: 0 }, seen = new Set();
+    for (const j of jobs) {
+      const key = j.part + ":" + j.index;
+      if (seen.has(key)) return { kind: "twice", part: j.part, index: j.index };
+      seen.add(key);
+      if (j.spare) used[j.spare]++;
+    }
+    const spares = raidNightSpares(state);
+    for (const s of RAID_SPARE_IDS) if (used[s] > spares[s]) return { kind: "spare", spare: s };
+    const cost = jobs.reduce((sum, j) => sum + j.cost, 0), money = raidPartsMoney(state);
+    if (cost > money) return { kind: "money", over: cost - money };
+    return null;
+  }
+  
+  function raidDoJobs(state, jobs) {
+    if (state.phase !== "bivouac") throw new Error("No bivouac at " + state.phase);
+    const problem = raidCheckJobs(state, jobs);
+    if (problem) throw new Error("Can't do those jobs: " + problem.kind);
+    for (const j of jobs) {
+      const spec = RAID_JOBS[j.kind];
+      if (raidIsUnderPart(j.part)) state.under[j.part] *= spec.keep;
+      else if (raidIsCondPart(j.part)) state.cond[j.part][j.index] = state.cond[j.part][j.index] * spec.keep;
+      else {
+        if (spec.keep === 0) raidSetFatigue(state.wear, j.part, j.index, raidFatigue());
+        else raidFatigueOf(state.wear, j.part, j.index).damage *= spec.keep;
+
+        if (j.part === "bottoming") state.cond.oil[raidAxleOfCorner(j.index)] = state.cond.oil[raidAxleOfCorner(j.index)] * RAID_CONDITION.oneShock;
+      }
+      if (j.spare) state.spares[j.spare]--;
+      state.spent += j.cost;
+    }
+    state.phase = "morning";
+  }
+
+  
+  function raidDayTables() {
+    return {
+      paces: RAID_PACES, paceSpeed: RAID_PACE_SPEED, steadyKmh: RAID_STEADY_KMH, day: RAID_DAY, classWork: RAID_CLASS_WORK, classMoney: RAID_CLASS_MONEY,
+      marathon: RAID_MARATHON, driverIds: RAID_DRIVER_IDS, drivers: RAID_DRIVERS, spareIds: RAID_SPARE_IDS, sparesCarried: RAID_SPARES_CARRIED,
+      roadside: RAID_ROADSIDE, jobs: RAID_JOBS, jobKinds: RAID_JOB_KINDS, condParts: RAID_COND_PARTS, condition: RAID_CONDITION,
+      raidIds: RAID_IDS, raids: RAID_RAIDS, rivals: RAID_RIVALS, weatherIds: RAID_WEATHER_IDS, weather: RAID_WEATHER, night: RAID_NIGHT,
+      ice: RAID_ICE, iceRoad: RAID_ICE_ROAD, underParts: RAID_UNDER_PARTS, underside: RAID_UNDERSIDE, stuckKinds: RAID_STUCK_KINDS,
+      recovery: RAID_RECOVERY, beam: RAID_BEAM, clip: RAID_CLIP
+    };
+  }
+;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup,raidMaths:raidMaths,raidRng:raidRng,raidHash:raidHash,raidHeightAt:raidHeightAt,raidProfile:raidProfile,raidStampTable:raidStampTable,raidRideParams:raidRideParams,raidRest:raidRest,raidCloneState:raidCloneState,raidEmptyStats:raidEmptyStats,raidEmptyForces:raidEmptyForces,raidAxleOf:raidAxleOf,raidDampMult:raidDampMult,raidDamperForce:raidDamperForce,raidPosScale:raidPosScale,raidBypass:raidBypass,raidCooling:raidCooling,raidRoadUnder:raidRoadUnder,raidEnter:raidEnter,raidStep:raidStep,raidDrive:raidDrive,raidEnergy:raidEnergy,raidDamageOf:raidDamageOf,raidWorstDamage:raidWorstDamage,raidWearRun:raidWearRun,raidDriveWithWear:raidDriveWithWear,raidBreakTrace:raidBreakTrace,raidPoseLog:raidPoseLog,raidPosesHeld:raidPosesHeld,raidPoseAgo:raidPoseAgo,raidLastPoses:raidLastPoses,raidPosesSince:raidPosesSince,raidRigRoad:raidRigRoad,raidLapLength:raidLapLength,raidStartLaps:raidStartLaps,raidAdvanceLaps:raidAdvanceLaps,raidTakeFeel:raidTakeFeel,raidLapResult:raidLapResult,raidRunLaps:raidRunLaps,raidEngineFit:raidEngineFit,raidFindPart:raidFindPart,raidFitsClass:raidFitsClass,raidPartsFor:raidPartsFor,raidPartIn:raidPartIn,raidSnap:raidSnap,raidMinPressure:raidMinPressure,raidTidyBuild:raidTidyBuild,raidStockBuild:raidStockBuild,raidClickScale:raidClickScale,raidKitWeights:raidKitWeights,raidMassAndCost:raidMassAndCost,raidSpotPlace:raidSpotPlace,raidSnapFuel:raidSnapFuel,raidTidyLoad:raidTidyLoad,raidIsStockLoad:raidIsStockLoad,raidFuelMass:raidFuelMass,raidFuelRangeKm:raidFuelRangeKm,raidFuelStops:raidFuelStops,raidLoadWeights:raidLoadWeights,raidLoadShift:raidLoadShift,raidBuildTruck:raidBuildTruck,raidCheckBuild:raidCheckBuild,raidRefEngine:raidRefEngine,raidStockTruck:raidStockTruck,raidRunStage:raidRunStage,raidNewCondition:raidNewCondition,raidTireCondition:raidTireCondition,raidConditionEffect:raidConditionEffect,raidWornTruck:raidWornTruck,raidStageWeather:raidStageWeather,raidForecastWord:raidForecastWord,raidForecastAt:raidForecastAt,raidWeatherOn:raidWeatherOn,raidGroundMod:raidGroundMod,raidWeatherSpeed:raidWeatherSpeed,raidWeatherShare:raidWeatherShare,raidBraking:raidBraking,raidStopDistance:raidStopDistance,raidSightSpeed:raidSightSpeed,raidUnseenShare:raidUnseenShare,raidDarkFrom:raidDarkFrom,raidDarkAt:raidDarkAt,raidWaveFactor:raidWaveFactor,raidIceHolds:raidIceHolds,raidIceReading:raidIceReading,raidIceSafeSpeed:raidIceSafeSpeed,raidNewUnderside:raidNewUnderside,raidHeightFactor:raidHeightFactor,raidGuardShare:raidGuardShare,raidExpectedStrikes:raidExpectedStrikes,raidRollStrikes:raidRollStrikes,raidPatchHours:raidPatchHours,raidLeakPerKm:raidLeakPerKm,raidUnderOutlook:raidUnderOutlook,raidRockyGround:raidRockyGround,raidBogRate:raidBogRate,raidHangRate:raidHangRate,raidRollStuck:raidRollStuck,raidKitTools:raidKitTools,raidHasKit:raidHasKit,raidKitReach:raidKitReach,raidRecoveryFor:raidRecoveryFor,raidSnowbankRecovery:raidSnowbankRecovery,raidTowShare:raidTowShare,raidStuckOutlook:raidStuckOutlook,raidRivalsIn:raidRivalsIn,raidRivalStages:raidRivalStages,raidPickClip:raidPickClip,raidClipRecorder:raidClipRecorder,raidLegHighlights:raidLegHighlights,raidPowerRatio:raidPowerRatio,raidPowerFactor:raidPowerFactor,raidStudFactor:raidStudFactor,raidCornerSpeed:raidCornerSpeed,raidGroundSpeed:raidGroundSpeed,raidLineFactor:raidLineFactor,raidEasedPace:raidEasedPace,raidParTime:raidParTime,raidStageLegs:raidStageLegs,raidHarshShare:raidHarshShare,raidStageKm:raidStageKm,raidIceSheet:raidIceSheet,raidIceAtPace:raidIceAtPace,raidDayWeather:raidDayWeather,raidWeatherLegs:raidWeatherLegs,raidNightOutlook:raidNightOutlook,raidOf:raidOf,raidSeedOf:raidSeedOf,raidIsRestDay:raidIsRestDay,raidSweptIn:raidSweptIn,raidMarathonAfter:raidMarathonAfter,raidIsMarathonNight:raidIsMarathonNight,raidMarathonTonight:raidMarathonTonight,raidMarathonLastNight:raidMarathonLastNight,raidBivouacHours:raidBivouacHours,raidNightSpares:raidNightSpares,raidPartsBudget:raidPartsBudget,raidPartsMoney:raidPartsMoney,raidField:raidField,raidEnterRaid:raidEnterRaid,raidMorningTruck:raidMorningTruck,raidStartStage:raidStartStage,raidCurrentPace:raidCurrentPace,raidClosingTime:raidClosingTime,raidAdvanceStage:raidAdvanceStage,raidLeaveCheckpoint:raidLeaveCheckpoint,raidDriveStage:raidDriveStage,raidAirNow:raidAirNow,raidCoolingTime:raidCoolingTime,raidFatigueOf:raidFatigueOf,raidFinishStage:raidFinishStage,raidStandings:raidStandings,raidIsCondPart:raidIsCondPart,raidIsUnderPart:raidIsUnderPart,raidBivouacJobs:raidBivouacJobs,raidCheckJobs:raidCheckJobs,raidDoJobs:raidDoJobs,raidDayTables:raidDayTables})
 //# sourceURL=sim-late.js
