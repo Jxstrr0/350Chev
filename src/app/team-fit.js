@@ -9,7 +9,7 @@
    any team rule are ones the engine already meets.
    Nothing is saved: the offers are drawn from the certified engine and the season, so certifying the same build again
    draws the same teams, and a different engine draws different ones. Signing goes through pcSign like any offer. */
-const PC_FIT_REL={drag:80,boat:80,pull:80,bog:85,oval:90,hill:90},PC_FIT_UP=1,PC_FIT_ROOM=1.3,PC_FIT_N=3;
+const PC_FIT_REL={drag:80,boat:80,pull:80,bog:85,oval:90,hill:90,raid:90},PC_FIT_UP=1,PC_FIT_ROOM=1.3,PC_FIT_N=3;
 /* a number from the build's hash string, for the seed */
 function pcFitSeed(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 /* the highest tier the shop's rep has opened, plus PC_FIT_UP */
@@ -63,5 +63,5 @@ function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.s
   if(F.why==="cert"){$("pcFitTxt").textContent=`Build any engine you like and certify it on the dyno (Test tab): a team in a series it suits will offer a season for it, up to one tier past the series your rep has opened.`;$("pcFit").innerHTML="";return;}
   const eng=`${Math.round(res.peakHp).toLocaleString()} hp, ${Math.round(res.rel)}% reliable`;
   $("pcFitTxt").textContent=F.list.length?`Teams that want your certified ${engineName()} (${eng}) as it is. The pay is the series' usual; the budget covers this build. The offer stays while this engine is the certified one.`
-    :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval and the hill.`;
+    :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval, the hill and the raids.`;
   $("pcFit").innerHTML=F.list.map(T=>pcOffer(T)).join("");}
