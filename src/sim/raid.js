@@ -1,5 +1,5 @@
   /* =====================================================================
-     RALLY RAID (working name; the event's name and venue get picked with Kelbo): the tables the page reads.
+     RALLY RAID (Jackpine 500 at the Jackpine test track; name picked by Kelbo, 2 December 2026): the tables the page reads.
      A raid truck around your engine: its suspension is set up on a chassis sheet, broken on the washboard
      ladder, then sent on a multi-day raid where damage carries from stage to stage. The ride model is
      translated from Bump Stop (Jxstrr0/BumpStop at f1dacb9: src/data/ride.ts, src/data/ground.ts, LEAN from

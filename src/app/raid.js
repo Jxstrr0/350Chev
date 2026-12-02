@@ -1,4 +1,4 @@
-/* ===================== JACKPINE 500: the rally raid's test track (working name, until Kelbo names it) =====================
+/* ===================== JACKPINE 500: the rally raid's test track (name picked by Kelbo, 2 December 2026) =====================
    A rally-raid truck round your own engine, from Bump Stop's sim (sim/raid*.js; the ride, the wear and the rigs come in
    sim-late.js). This file is the setup screen (class, the truck's parts, each axle's settings, the load), the break report,
    the chart and the records. The run itself, with its live card, is app/raid-run.js (app-late.js).
