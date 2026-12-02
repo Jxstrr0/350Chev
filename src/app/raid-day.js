@@ -15,7 +15,7 @@
    can come from anyone, so raidDayFix runs S.raid through raidSafeDay before anything reads it: the raid and its truck are
    entered again from the saved ids, every saved number is checked and copied over, and every stage's rivals and weather are
    worked out again from the raid's own seed. A stage being driven is not saved: a reload starts it again.
-   The names (raids, teams, drivers) are drafts, waiting on Kelbo's yes (2 December 2026). ---- */
+   The names (raids, teams, drivers) are PEW's own; Kelbo said yes on 2 December 2026. ---- */
 const RAID_FREE=["summerSprint","summerRaid","midsummerSprint","nationalRaid","autumnRaid","longOne"];   // the raids free play offers (winter comes with plan step 9)
 const RAID_NAME={summerSprint:["Deadfall Sprint","Three short summer stages on logging roads, rock and an old burn. Where a new truck proves itself."],
   summerRaid:["Jackpine Classic","Five long summer days: eskers, rock country and hot haul roads. Damage piles up."],
