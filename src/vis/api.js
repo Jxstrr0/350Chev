@@ -11,14 +11,14 @@ function visKey(cfg){ var o={}, ks=Object.keys(cfg||{}).sort(); for(var i=0;i<ks
    salt stays built: entering one frees the others (off-path first, then the composer, the shadow maps and the tree), and a scene entered again
    later builds from its factory. The road and hill worlds, the oval, the pits and the trophy room keep their own lifecycles. */
 function sceneFree(n){
-  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:SALT;
+  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:n==="raid"?RAID:SALT;
   if(!X.built) return;
-  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else ENGINE_VIS.setSalt({on:false});
+  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else if(n==="raid") ENGINE_VIS.setRaid({on:false}); else ENGINE_VIS.setSalt({on:false});
   try{ var C=X.composer; if(C){ C.renderTarget1.dispose(); C.renderTarget2.dispose(); C.passes.forEach(function(ps){ if(ps.dispose) ps.dispose(); }); } }catch(e){}
   try{ if(X.scene){ X.scene.traverse(function(o){ if(o.isLight && o.shadow && o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } }); disposeTree(X.scene); } }catch(e){}
   if(n==="bog" && BOG.mudTex){ try{ BOG.mudTex.dispose(); }catch(e){} }
   if(n==="strip"){ var rn=STRIP.rn; STRIP=stripInit(); STRIP.rn=rn; }   /* the race-night extras the app set ahead of the pass stay */
-  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit();
+  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit(); else if(n==="raid") RAID=raidInit();
   else { var lk=SALT.look; SALT=saltInit(); SALT.look=lk; }   /* the look the app chose for the next run stays */
 }
 /* event warm-up (ENGINE_VIS.warm): the first frame of an event used to stall on its shader compiles, once per page load. While the event's
@@ -33,12 +33,12 @@ function warmTarget(kind){
   return WARM.rt;
 }
 function warmScene(kind, o){   /* the scene the frame o draws in, if it is built (road and hill go by the track the frame names) */
-  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:null;
+  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:kind==="raid"?RAID:null;
   if(X) return X.built ? X.scene : null;
   if(kind==="hill") return HILL.W&&HILL.W.T===(o&&o.course)&&HILL.W.tier===GFX ? HILL.W.scene : null;
   var W=o&&o.track&&ROAD.worlds[o.track.id]; return W ? W.scene : null;
 }
-function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
+function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt","raid"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
 const ENGINE_VIS = {
 
   init: function(canvas){
@@ -110,17 +110,17 @@ const ENGINE_VIS = {
     return ENGINE_VIS;
   },
 
-  /* event warm-up, see WARM above: kind = strip | pull | bog | boat | salt | road | hill | oval, o = a still frame shaped like the run's first.
+  /* event warm-up, see WARM above: kind = strip | pull | bog | boat | salt | road | hill | oval | raid, o = a still frame shaped like the run's first.
      Does nothing while an event or the teardown owns the canvas. Returns true when something was compiled. */
   warm: function(kind, o){
     var set={strip:ENGINE_VIS.setStrip, pull:ENGINE_VIS.setPull, bog:ENGINE_VIS.setBog, boat:ENGINE_VIS.setBoat, salt:ENGINE_VIS.setSalt,
-             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval}[kind];
+             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval, raid:ENGINE_VIS.setRaid}[kind];
     if(!renderer || !set || ENGINE_VIS.eventScene() || TD.on || (TROPHY.on&&TROPHY.built) || PITS.on) return false;
     var sc=warmScene(kind, o); if(sc && WARM.k[kind+"|"+GFX+"|"+sc.uuid]) return false;   /* already warm: nothing to build or compile */
     var ok=false, rt=renderer.getRenderTarget();
     try{ set(Object.assign({}, o||{}, {on:true, dt:0.016})); }catch(e){}   /* builds the world and the car exactly as Go will (a frame field it trips on still leaves the world built) */
     try{
-      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD}[kind].cam;
+      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD, raid:RAID}[kind].cam;
       if(sc && cam){ sc.updateMatrixWorld(true); renderer.setRenderTarget(warmTarget(kind)); renderer.compile(sc, cam); WARM.k[kind+"|"+GFX+"|"+sc.uuid]=1; ok=true; }
     }catch(e){}
     try{ renderer.setRenderTarget(rt); }catch(e){}
@@ -168,6 +168,7 @@ const ENGINE_VIS = {
     if(STRIP.cam){ STRIP.cam.aspect=w/h; STRIP.cam.updateProjectionMatrix(); STRIP.viewH=h; stripBandRead(); stripLens(STRIP.cam); }   /* the lens shift again: updateProjectionMatrix dropped it, and the next draw may come before the next camera update (the strip frame saver resizes mid-pass) */
     if(PULL.cam){ PULL.cam.aspect=w/h; PULL.cam.updateProjectionMatrix(); }
     if(BOG.cam){ BOG.cam.aspect=w/h; BOG.cam.updateProjectionMatrix(); }
+    if(RAID.cam){ RAID.cam.aspect=w/h; RAID.cam.updateProjectionMatrix(); }
     if(BOAT.cam){ BOAT.cam.aspect=w/h; BOAT.cam.updateProjectionMatrix(); }
     if(ROAD.cam){ ROAD.cam.aspect=w/h; ROAD.cam.updateProjectionMatrix(); }
     if(HILL.cam){ HILL.cam.aspect=w/h; HILL.cam.updateProjectionMatrix(); }
@@ -247,7 +248,7 @@ const ENGINE_VIS = {
     pitsUpdate(o); return PITS.stats;
   },
   /* fix pack: which event scene owns the canvas ("" = the engine stand, where orbiting works); the app hides the orbit hint otherwise */
-  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
+  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(RAID.on&&RAID.built)?"raid":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
   pitsAnchors: function(){ return SCNL.ok ? pitsAnchors() : null; },   /* {w, h, launch|wear|gear|psi|shocks|dial: [x, y, inFront]} in canvas CSS px */
   pitsState: function(){ return {on:PITS.on, built:PITS.built, renders:PITS.renders, stats:PITS.stats, nightK:PITS.nightK, heat:+PITS.heat.toFixed(2), car:PITS.carKey,
     cam:PITS.cam?PITS.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   /* harness */
@@ -274,6 +275,22 @@ const ENGINE_VIS = {
     return BOG.stats||null;
   },
   bogSkip: function(){ if(BOG.on) BOG.skip=true; },
+  /* JACKPINE 500 (rally raid test track): fed every frame {on, cls, color?, dims:{a, b, track, rF, rR, solidF, solidR, bead, bump:[front, rear]},
+     road (the run's road profiles, SIM.raidStartLaps' r.road), lens (each piece's length, m), lapLen (m), clip (poses, SIM.raidLastPoses: played
+     at true speed when clipId changes), clipId, rate (1 live; below 1 a slow-motion replay), focus? ({corner, kind, zone}: the break, shown from the
+     clip's last pose, the camera closing in on it), coast? (after the clip, roll on and brake to a stop), hot? ([4] damper oil heat 0..1), dt?}; {on:false} leaves.
+     Returns {want (the live clip has played: send the next), ends (slow-motion replays finished), shot, clipId, ...render stats} */
+  setRaid: function(o){
+    if(!renderer) return;
+    if(!o || o.on===false){ if(RAID.on){ RAID.on=false; raidReset(); } return; }
+    if(!scnNeed()) return;   /* the event scenes are still on their way (vis/scn.js): the app feeds this every frame, so the scene cuts in when they land */
+    var now=performance.now(); if(!RAID.on){ freeOthers("raid"); RAID.on=true; if(!RAID.built) buildRaidScene(); raidReset(); RAID.snap=true; RAID.lastT=now; ENGINE_VIS.resize(); }
+    var rdt=o.dt!=null ? +o.dt : (now-RAID.lastT)/1000; RAID.lastT=now; raidUpdate(o, clamp(rdt||0, 0, 0.1));
+    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId});
+  },
+  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, coast:!!RAID.coast, stats:RAID.stats,
+    truck:RAID.cur?{x:+RAID.cur.position.x.toFixed(2), y:+RAID.cur.userData.body.position.y.toFixed(3), len:+RAID.cur.userData.len.toFixed(2)}:null, road:RAID.roadX,
+    cam:RAID.cam?RAID.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   /* harness */
   /* BOAT DRAGS: fed every frame {on, phase:"tree"|"run"|"done", cls, hull, drive, night, water:{wind, chop}, tree:{pre, stage, amb (0..3), green, redMe, redOpp},
      me / opp: {x (m from the start buoys), v, rpm, thr, bow (deg), pl (0..1 planing), porp, walk, hop, air, flip, hook, failed, color, smoke},
      meEt, meMph, oppEt, oppMph (the boards), won, shot? (force a camera), dt?}; {on:false} leaves */

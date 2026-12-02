@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.146.0*/
+/*pew-scenes 1.76.147.0*/
 
 
 
@@ -9119,5 +9119,493 @@ function ovalUpdate(o, dt){
     OVAL.spots.forEach(function(sp,j){ var pp=poles[j]; if(!pp) return; sp.position.copy(pp); sp.target.position.set(cc.x,0,cc.z); sp.target.updateMatrixWorld(); }); }
   OVAL.prev={ph:ph};
 }
-;({roadRender:roadRender,hillRender:hillRender,ovalRender:ovalRender,saltRender:saltRender,bogRender:bogRender,boatRender:boatRender,pullRender:pullRender,stripPostStep:stripPostStep,stripRender:stripRender,pitsRender:pitsRender,_sbP:_sbP,_sbS:_sbS,stripBandRead:stripBandRead,saltBandRead:saltBandRead,stripPostEnd:stripPostEnd,stripReset:stripReset,buildStripScene:buildStripScene,stripUpdate:stripUpdate,stripPostStart:stripPostStart,stripPostLeft:stripPostLeft,stripPostLeave:stripPostLeave,stripPostEnter:stripPostEnter,pitsUpdate:pitsUpdate,pitsAnchors:pitsAnchors,pullReset:pullReset,buildPullScene:buildPullScene,pullUpdate:pullUpdate,bogReset:bogReset,buildBogScene:buildBogScene,bogUpdate:bogUpdate,boatReset:boatReset,buildBoatScene:buildBoatScene,boatUpdate:boatUpdate,roadFieldHide:roadFieldHide,roadUpdate:roadUpdate,hillUpdate:hillUpdate,ovalUpdate:ovalUpdate,saltReset:saltReset,buildSaltScene:buildSaltScene,saltRebuild:saltRebuild,saltUpdate:saltUpdate,saltRivalLook:saltRivalLook,saltSetLook:saltSetLook,stripLens:stripLens})
+
+
+
+
+
+
+
+
+
+var RAIDT={ geo:{}, M:new THREE.Matrix4(), A:new THREE.Vector3(), B:new THREE.Vector3(), Q:new THREE.Quaternion(), S:new THREE.Vector3(), Y:new THREE.Vector3(0,1,0) };
+var RAID_LOOK={ light4x4:{col:0xc9302c, rim:"steel", rimCol:0x1b1c1f, w:0.27}, heavy:{col:0xe0aa18, rim:"steel", rimCol:0xe9e6dc, w:0.38}, sxs:{col:0x1d4787, rim:"bead", rimCol:0x2a2c30, w:0.25} };
+
+function raidtSide(x0, x1, yb, arches, top, lite){
+  var pts=[[x0,yb]];
+  arches.slice().sort(function(a,b){ return a[0]-b[0]; }).forEach(function(A){ var dy=yb-A[1]; if(Math.abs(dy)>=A[2]) return;
+    var p0=Math.asin(dy/A[2]), n=lite?6:10; for(var q=0;q<=n;q++){ var ph=lerp(PI-p0, p0, q/n); pts.push([A[0]+Math.cos(ph)*A[2], A[1]+Math.sin(ph)*A[2]]); } });
+  pts.push([x1,yb]); return pts.concat(top);
+}
+
+function raidTruck(cls, color, dims){
+  var L=RAID_LOOK[cls]||RAID_LOOK.light4x4, lite=GFX==="lite", a=dims.a, b=dims.b, trk=dims.track, rF=dims.rF, rR=dims.rR, rM=Math.max(rF,rR), hw=trk/2;
+  var tw=L.w*(rM/0.4>1.3?1.25:1), spec={rim:dims.bead?"bead":L.rim, rimCol:dims.bead?0x2a2c30:L.rimCol, rimIn:Math.round(rM*2*0.62/0.0254)};
+  var mats=bogtMats(color, spec, "modified", "mt", Math.round(rM*2/0.0254), Math.round(tw/0.0254), lite);
+  mats.box=new THREE.MeshStandardMaterial({color:sc(0xe6e2d6), roughness:0.55, metalness:0.05});
+  mats.cage=new THREE.MeshStandardMaterial({color:sc(0x2a2c30), roughness:0.4, metalness:0.5});
+  var g=new THREE.Group(), body=new THREE.Group(); g.add(body);
+  var bin=sc_bin(), bx=RAIDT.geo.box||(RAIDT.geo.box=new THREE.BoxGeometry(1,1,1)), tk=lite?"l":"f",
+      cy=RAIDT.geo["cy"+tk]||(RAIDT.geo["cy"+tk]=new THREE.CylinderGeometry(0.5,0.5,1,lite?7:12)), s, i;
+  function box(m,x,y,z,w,h,d,rx,ry,rz){ bin.add(m, bx, mkM(x,y,z,rx||0,ry||0,rz||0,w,h,d)); }
+  function rbox(m,x,y,z,w,h,d,bv){ bin.add(m, sc_rbox(w,h,d,bv), mkM(x,y,z)); }
+  function cyl(m,x,y,z,rr,len,rx,ry,rz){ bin.add(m, cy, mkM(x,y,z,rx||0,ry||0,rz||0,2*rr,len,2*rr)); }
+  function rod(m,p,q,rr){ var mm=sc_rodM(new THREE.Vector3(p[0],p[1],p[2]), new THREE.Vector3(q[0],q[1],q[2])); mm.multiply(new THREE.Matrix4().makeScale(2*rr,1,2*rr)); bin.add(m, cy, mm); }
+  function prof(m,pts,d,bv,z){ bin.add(m, sc_prof(pts,d,bv), mkM(0,0,z||0)); }
+  function decal(x,y,z,w,h){ for(s=-1;s<=1;s+=2){ var dg=new THREE.PlaneGeometry(w,h); if(s<0) dg.rotateY(PI); bin.add("decal", dg, mkM(x,y,s*z)); } }
+  
+  var mount=[], top=2, front=a+1, back=-b-1, frameY=rM+0.2;
+  if(cls==="heavy"){
+    
+    var yc=rF+0.62, cabX0=a-1.05, cabX1=a+0.95, BW=Math.min(2.45, trk+0.32);
+    for(s=-1;s<=1;s+=2) box("black", (a-b)/2-0.25, frameY, s*0.5, a+b+2.4, 0.26, 0.1);
+    for(i=0;i<4;i++) box("black", -b-0.9+i*(a+b+1.6)/3, frameY, 0, 0.1, 0.2, 1.0);
+    prof("paint", [[cabX0,yc],[cabX1,yc],[cabX1+0.06,yc+0.9],[cabX1-0.02,yc+1.55],[cabX1-0.35,yc+1.95],[cabX0,yc+1.95]], BW, lite?0:0.03);
+    prof("glass", [[cabX1+0.065,yc+0.98],[cabX1+0.005,yc+1.5],[cabX1-0.3,yc+1.86],[cabX1-0.3,yc+0.98]], BW-0.14, 0);
+    for(s=-1;s<=1;s+=2){ box("glass", cabX1-0.55, yc+1.35, s*(BW/2+0.004), 0.62, 0.48, 0.01); box("black", cabX1-0.1, yc+1.12, s*(BW/2+0.12), 0.06, 0.26, 0.2); box("black", cabX0+0.35, yc-0.25, s*(BW/2-0.12), 0.36, 0.08, 0.3); }
+    box("black", cabX1+0.08, yc+0.42, 0, 0.04, 0.5, BW-0.5); for(i=0;i<4;i++) box("satin", cabX1+0.1, yc+0.24+i*0.12, 0, 0.02, 0.03, BW-0.6);
+    for(s=-1;s<=1;s+=2){ box("lens", cabX1+0.09, yc+0.2, s*(BW/2-0.25), 0.03, 0.14, 0.3); box("lens", cabX1-0.22, yc+2.05, s*0.3, 0.08, 0.12, 0.18); box("lens", cabX1-0.22, yc+2.05, s*0.6, 0.08, 0.12, 0.18); }
+    box("black", cabX1-0.22, yc+2.0, 0, 0.12, 0.06, 1.5);
+    rbox("satin", a+1.12, rF+0.18, 0, 0.26, 0.34, BW+0.05, 0.03); box("black", a+1.08, rF-0.08, 0, 0.5, 0.06, BW-0.4);
+    decal(cabX1-0.55, yc+0.5, BW/2+0.005, 1.0, 0.32);
+    
+    var bx0=-b-1.35, bx1=cabX0-0.12, by0=frameY+0.18, by1=yc+1.82;
+    rbox("box", (bx0+bx1)/2, (by0+by1)/2, 0, bx1-bx0, by1-by0, BW, 0.03);
+    for(s=-1;s<=1;s+=2){ box("paint", (bx0+bx1)/2, by0+0.42, s*(BW/2+0.004), bx1-bx0-0.1, 0.18, 0.01); box("black", (bx0+bx1)/2, by0+0.12, s*(BW/2+0.02), bx1-bx0, 0.05, 0.04); }
+    cyl("black", bx0-0.16, (by0+by1)/2+0.2, 0, rR*0.92, 0.3, 0, 0, PI/2); cyl("satin", bx0-0.17, (by0+by1)/2+0.2, 0, rR*0.45, 0.32, 0, 0, PI/2);
+    for(s=-1;s<=1;s+=2){ box("tail", bx0-0.02, by0+0.2, s*(BW/2-0.15), 0.04, 0.16, 0.22); box("black", -b-0.05, frameY-0.32, s*(hw+0.05), 0.04, 0.55, tw*1.1); box("black", a-0.05+rF+0.1, frameY-0.15, s*(hw+0.02), 0.04, 0.4, tw*1.1); }
+    rbox("satin", bx0-0.05, frameY, 0, 0.16, 0.2, BW-0.2, 0.02);
+    cyl("satin", cabX0-0.06, yc+1.35, BW/2-0.16, 0.07, 1.6); cyl("black", cabX0-0.06, yc+2.2, BW/2-0.16, 0.08, 0.14);
+    top=yc+2.1; front=a+1.26; back=bx0-0.35;
+    mount=[[a,frameY+0.3,-(hw-0.42)],[a,frameY+0.3,hw-0.42],[-b,frameY+0.3,-(hw-0.42)],[-b,frameY+0.3,hw-0.42]];
+  } else if(cls==="sxs"){
+    
+    var yf=rM+0.12, W2=Math.min(1.5, trk-0.18), cx0=-0.55, cx1=0.95, yr=yf+1.25;
+    rbox("cage", (a-b)/2, yf, 0, a+b+0.5, 0.08, W2*0.86, 0.02);
+    prof("paint", raidtSide(cx1-0.05, a+0.7, yf, [[a,rF,rF+0.06]], [[a+0.72,yf+0.32],[a+0.4,yf+0.58],[cx1+0.1,yf+0.66],[cx1-0.05,yf+0.66]], lite), W2*0.86, lite?0:0.025);
+    prof("paint", raidtSide(-b-0.55, cx0+0.05, yf, [[-b,rR,rR+0.06]], [[cx0+0.05,yf+0.55],[-b-0.55,yf+0.42]], lite), W2*0.9, lite?0:0.025);
+    for(s=-1;s<=1;s+=2){ box("paint", 0.2, yf+0.28, s*W2*0.43, 1.0, 0.42, 0.04); box("black", 0.0, yf+0.3, s*0.28, 0.5, 0.55, 0.42); box("black", -0.18, yf+0.7, s*0.28, 0.14, 0.62, 0.42); }
+    var cage=[[cx1,yf+0.66],[cx1-0.45,yr],[cx0+0.1,yr],[cx0,yf+0.55]];
+    for(s=-1;s<=1;s+=2){ var zz=s*W2*0.42; for(i=0;i<cage.length-1;i++) rod("cage",[cage[i][0],cage[i][1],zz],[cage[i+1][0],cage[i+1][1],zz],0.026);
+      rod("cage",[cx1-0.2,yf+0.55,zz],[cx1+0.02,yf+0.66,zz],0.022); rod("cage",[cx0+0.1,yr,zz],[-b-0.4,yf+0.42,s*W2*0.36],0.024); rod("cage",[0.1,yf+0.08,zz],[0.1,yf+0.62,zz],0.02); }
+    [0,1,2].forEach(function(q){ rod("cage",[cage[q][0],cage[q][1],-W2*0.42],[cage[q][0],cage[q][1],W2*0.42],0.026); });
+    rod("cage",[cx0+0.1,yr,-W2*0.42],[cx1-0.45,yr,W2*0.42],0.022);
+    box("paint", (cx0+cx1-0.35)/2, yr+0.03, 0, cx1-0.45-cx0-0.1, 0.03, W2*0.84);
+    box("black", cx1-0.45, yr+0.08, 0, 0.1, 0.06, W2*0.7); for(i=0;i<4;i++) box("lens", cx1-0.39, yr+0.08, -0.36+i*0.24, 0.02, 0.05, 0.16);
+    box("glass", cx1-0.22, yf+1.0, 0, 0.02, 0.6, W2*0.78, 0, 0, -0.42);
+    for(s=-1;s<=1;s+=2){ box("lens", a+0.7, yf+0.3, s*0.42, 0.03, 0.08, 0.2); box("tail", -b-0.56, yf+0.3, s*0.5, 0.03, 0.08, 0.12); }
+    box("black", -0.85, yf+0.35, 0, 0.5, 0.42, 0.6); cyl("satin", -b-0.5, yf+0.2, 0.3, 0.05, 0.3, 0, 0, PI/2);
+    rbox("satin", a+0.78, rF+0.05, 0, 0.12, 0.12, W2*0.8, 0.02);
+    for(s=-1;s<=1;s+=2){ box("suit", 0.05, yf+0.48, s*0.28, 0.3, 0.38, 0.32); bin.add("helmet", RAIDT.geo.sph||(RAIDT.geo.sph=new THREE.SphereGeometry(0.5,lite?8:12,lite?6:8)), mkM(0.1, yf+0.82, s*0.28, 0,0,0, 0.26,0.28,0.26)); }
+    decal(-0.2, yf+0.32, W2*0.43+0.025, 0.7, 0.22);
+    top=yr+0.12; front=a+0.85; back=-b-0.62;
+    mount=[[a-0.08,yf+0.62,-(hw-0.36)],[a-0.08,yf+0.62,hw-0.36],[-b+0.15,yf+0.62,-(hw-0.36)],[-b+0.15,yf+0.62,hw-0.36]];
+  } else {
+    
+    var yb=rM+0.24, BW3=Math.min(1.92, trk+0.24), xc0=-0.55, xw=0.62, xf=a+0.92, yt=yb+0.58, yroof=yb+1.12;
+    for(s=-1;s<=1;s+=2) box("black", (a-b)/2, rM+0.12, s*0.45, a+b+1.9, 0.16, 0.08);
+    prof("paint", raidtSide(xc0, xf, yb, [[a,rF,rF+0.1]], [[xf,yb+0.38],[xf-0.06,yt-0.02],[xw,yt],[xc0,yt]], lite), BW3, lite?0:0.03);
+    prof("glass", [[xw,yt],[xc0+0.03,yt],[xc0+0.05,yroof],[xw-0.48,yroof]], BW3-0.14, 0);
+    rbox("paint", (xc0+xw-0.48)/2+0.02, yroof+0.02, 0, xw-0.48-xc0+0.04, 0.05, BW3-0.08, 0.02);
+    for(s=-1;s<=1;s+=2){ rod("paint",[xw,yt,s*(BW3/2-0.06)],[xw-0.48,yroof,s*(BW3/2-0.06)],0.035); box("paint", xc0+0.02, (yt+yroof)/2, s*(BW3/2-0.06), 0.07, yroof-yt, 0.06);
+      box("black", xc0+0.62, (yt+yroof)/2, s*(BW3/2-0.064), 0.05, yroof-yt-0.04, 0.03); box("black", xw-0.04, yt+0.08, s*(BW3/2+0.08), 0.06, 0.12, 0.16); }
+    prof("paint", raidtSide(-b-0.95, xc0-0.03, yb, [[-b,rR,rR+0.1]], [[xc0-0.03,yt-0.08],[-b-0.95,yt-0.08]], lite), BW3, lite?0:0.03);
+    box("black", (-b-0.95+xc0-0.03)/2, yt-0.07, 0, xc0+b+0.86, 0.02, BW3-0.12);
+    cyl("black", -b-0.2, yt+0.04, 0, rR*0.9, 0.24, 0, 0, 0); cyl("satin", -b-0.2, yt+0.17, 0, rR*0.4, 0.02, 0, 0, 0);
+    rod("cage",[xc0-0.1,yt-0.08,-(BW3/2-0.12)],[xc0-0.1,yroof+0.02,-(BW3/2-0.12)],0.03); rod("cage",[xc0-0.1,yt-0.08,BW3/2-0.12],[xc0-0.1,yroof+0.02,BW3/2-0.12],0.03);
+    box("black", xw-0.36, yroof+0.1, 0, 0.1, 0.07, BW3-0.4); for(i=0;i<4;i++) box("lens", xw-0.3, yroof+0.1, -0.54+i*0.36, 0.02, 0.05, 0.24);
+    box("black", xf+0.02, yb+0.26, 0, 0.04, 0.2, BW3-0.5); for(s=-1;s<=1;s+=2){ box("lens", xf+0.02, yb+0.28, s*(BW3/2-0.24), 0.03, 0.12, 0.26); box("tail", -b-0.96, yt-0.2, s*(BW3/2-0.1), 0.03, 0.22, 0.1); }
+    rbox("satin", xf+0.12, yb-0.02, 0, 0.18, 0.2, BW3-0.1, 0.03); box("satin", xf-0.1, rF-0.02, 0, 0.6, 0.04, 1.1, 0, 0, 0.35);
+    rbox("satin", -b-1.0, yb-0.02, 0, 0.12, 0.16, BW3-0.1, 0.03);
+    cyl("black", a+0.25, yt+0.25, -(BW3/2+0.03), 0.05, 0.7); box("black", a+0.25, yt+0.62, -(BW3/2+0.03), 0.14, 0.08, 0.12);
+    for(s=-1;s<=1;s+=2){ box("black", a-0.05-rF*0.8, yb-0.18, s*(hw+0.02), 0.03, 0.3, tw*1.05); box("black", -b-rR-0.1, yb-0.2, s*(hw+0.02), 0.03, 0.34, tw*1.05); }
+    decal(0.05, yb+0.32, BW3/2+0.006, 0.9, 0.3);
+    top=yroof+0.16; front=xf+0.22; back=-b-1.07;
+    mount=[[a,yb+0.25,-(hw-0.38)],[a,yb+0.25,hw-0.38],[-b+0.12,yb+0.2,-(hw-0.38)],[-b+0.12,yb+0.2,hw-0.38]];
+  }
+  raidtBinTo(bin, body, mats);
+  
+  var U={cls:cls, a:a, b:b, hw:hw, rF:rF, rR:rR, tw:tw, top:top, front:front, back:back, len:front-back, width:trk+tw, mount:mount, wheels:[], spins:[], body:body, mats:mats,
+    solidF:!!dims.solidF, solidR:!!dims.solidR, brk:null, spin:0, links:null, shocks:null, out:[0,0,0,0]};
+  for(i=0;i<4;i++){ var R=i<2?rF:rR, side=(i%2===0)?-1:1, w=bogtWheel(R, tw, R*0.62, "mt", side, spec.rim, cls==="heavy", mats, lite);
+    w.position.set(i<2?a:-b, R*0.97, side*hw); g.add(w); U.wheels.push(w); U.spins.push(w.userData.spin); }
+  
+  var nl=(U.solidF?1:4)+(U.solidR?1:4)+4;
+  U.links=new THREE.InstancedMesh(cy, mats.cast, nl); U.links.castShadow=!lite; U.links.frustumCulled=false; g.add(U.links);
+  U.shocks=new THREE.InstancedMesh(cy, mats.orange, 8); U.shocks.castShadow=!lite; U.shocks.frustumCulled=false; g.add(U.shocks);
+  g.userData=U; raidTruckPose(g, null, 0);
+  return g;
+}
+function raidtBinTo(bin, parent, mats){
+  for(var k in bin){ if(typeof bin[k]!=="object"||!bin[k].length) continue;
+    var m=new THREE.Mesh(mergeGeos(bin[k]), mats[k]); m.castShadow=k!=="glass" && k!=="decal" && GFX!=="lite"; m.receiveShadow=true; if(k==="decal") m.renderOrder=2; parent.add(m); }
+}
+
+function raidtRod(im, n, p, q, rr){
+  var T=RAIDT, d=T.B.subVectors(q,p), L=d.length();
+  if(rr<=0||L<1e-4){ T.M.makeScale(0,0,0); im.setMatrixAt(n,T.M); return; }
+  T.Q.setFromUnitVectors(T.Y, d.multiplyScalar(1/L)); T.S.set(2*rr, L, 2*rr); T.A.addVectors(p,q).multiplyScalar(0.5);
+  T.M.compose(T.A, T.Q, T.S); im.setMatrixAt(n, T.M);
+}
+var _rtP=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], _rtH=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], _rtV=new THREE.Vector3(), _rtW=new THREE.Vector3();
+
+function raidTruckPose(g, pose, spin){
+  var U=g.userData, body=U.body, z=pose?pose.z:0, pitch=pose?pose.pitch:0, roll=pose?pose.roll:0, B=U.brk, i, n=0;
+  var sag=0, sagP=0; if(B&&B.kind==="frame"){ sag=-0.05; sagP=B.zone==="front"?-0.03:B.zone==="rear"?0.03:0; }
+  body.position.y=z+sag; body.rotation.set(roll, 0, pitch+sagP, "ZXY"); body.updateMatrix(); body.matrixWorldNeedsUpdate=true;
+  U.spin=(U.spin-spin)%TAU;
+  for(i=0;i<4;i++){ var w=U.wheels[i], R=i<2?U.rF:U.rR, side=(i%2===0)?-1:1, wz=pose?pose.wheelZ[i]:0, mine=B&&B.corner===i;
+    var y=R*0.97+wz, sy=1, rx=0, sp=U.spin;
+    if(mine&&B.kind==="tire"){ y-=R*0.13; sy=0.84; sp=B.spin0; }
+    else if(mine&&B.kind==="axle"){ y-=R*0.1; rx=side*0.33; sp=B.spin0; }
+    w.position.y=y; w.scale.y=sy; w.rotation.x=rx; U.spins[i].rotation.y=sp;
+    _rtH[i].set(w.position.x, y, side*(U.hw-U.tw*0.5-0.04));
+    _rtP[i].set(U.mount[i][0], U.mount[i][1], U.mount[i][2]).applyMatrix4(body.matrix); }
+  
+  for(i=0;i<4;i++){ var gone=B&&B.corner===i&&B.kind==="mount";
+    if(gone){ _rtV.copy(_rtH[i]); _rtV.y+=0.35*(U.rF+U.rR); _rtV.x+=0.12; raidtRod(U.shocks, i*2, _rtH[i], _rtV, 0.05); raidtRod(U.shocks, i*2+1, _rtV, _rtV, 0); continue; }
+    _rtV.lerpVectors(_rtH[i], _rtP[i], 0.55); raidtRod(U.shocks, i*2, _rtH[i], _rtV, U.cls==="heavy"?0.07:0.05); raidtRod(U.shocks, i*2+1, _rtV, _rtP[i], U.cls==="heavy"?0.03:0.022); }
+  U.shocks.instanceMatrix.needsUpdate=true;
+  
+  var rl=U.cls==="heavy"?0.085:U.cls==="sxs"?0.03:0.06;
+  [[0,1,U.solidF],[2,3,U.solidR]].forEach(function(e){
+    if(e[2]){ raidtRod(U.links, n++, _rtH[e[0]], _rtH[e[1]], rl); return; }
+    for(var k=0;k<2;k++){ var c=e[k], h=_rtH[c]; _rtW.set(h.x, U.mount[c][1]-0.22, U.mount[c][2]*0.55).applyMatrix4(body.matrix);
+      _rtV.set(h.x+0.25, h.y-0.06, h.z); raidtRod(U.links, n++, _rtV, _rtW, rl*0.7); _rtV.set(h.x-0.25, h.y+0.02, h.z); raidtRod(U.links, n++, _rtV, _rtW, rl*0.7); } });
+  for(i=0;i<4;i++){ _rtV.copy(_rtH[i]); _rtV.z+=((i%2===0)?-1:1)*U.tw*0.35; raidtRod(U.links, n++, _rtH[i], _rtV, rl*1.3); }
+  U.links.instanceMatrix.needsUpdate=true;
+}
+
+function raidTruckBreak(g, brk){ var U=g.userData; U.brk=brk?{corner:brk.corner, kind:brk.kind, zone:brk.zone, spin0:U.spin}:null; }
+
+function raidTruckHub(g, i, out){ var w=g.userData.wheels[i]; return out.copy(w.position).applyMatrix4(g.matrixWorld); }
+
+
+
+
+
+
+
+
+
+
+var RAID_COLS=13, RAID_ROWS_MAX=2600, RAID_SHOTS=["side","trackside","chase","wheel","high"];
+var RAID_GLSL_GROUND=[
+  "uniform float uTrk;",
+  "vec3 stripSurf(vec3 w, out float rough){",
+  "  vec2 p=w.xz; float az=abs(p.y);",
+  "  float d=length(p-cameraPosition.xz), fine=1.0-smoothstep(15.0,90.0,d);",
+  
+  "  vec3 moss=vec3(0.10,0.13,0.06)*(0.8+0.35*sn(p*0.07))*(0.85+0.3*sn(p*1.7)*fine);",
+  "  moss*=bkGrass(p,0.5);",
+  "  float ndl=smoothstep(0.45,0.75,sn(p*0.11+5.0)); moss=mix(moss,vec3(0.22,0.15,0.09)*(0.8+0.3*sn(p*2.3)),ndl*0.6);",
+  "  float lich=smoothstep(0.7,0.86,sn(p*0.33+9.0)); moss=mix(moss,vec3(0.36,0.37,0.31),lich*0.3);",
+  
+  "  vec3 grav=vec3(0.37,0.32,0.26)*(0.82+0.3*sn(p*0.6))+vec3(0.05)*(sn(p*7.0)-0.5)*fine;",
+  "  float trk=exp(-pow((abs(az-uTrk))/0.34,2.0)); grav=mix(grav,grav*0.74,trk*0.8);",
+  "  float berm=smoothstep(2.2,2.7,az)*(1.0-smoothstep(2.9,3.4,az)); grav=mix(grav,grav*1.12+vec3(0.02),berm*0.5);",
+  "  grav*=bkDirt(p,0.6);",
+  "  float road=1.0-smoothstep(3.2,3.9,az);",
+  "  vec3 c=mix(moss,grav,road);",
+  "#if STRIP_TIER>=1",
+  "  float gh, dh; vec3 gm=sfGrassFx(p,gh), dm=sfDirtFx(p,0.45,dh); c*=mix(gm,dm,road); gH=mix(gh,dh,road); gHK=1.0;",
+  "#endif",
+  "  rough=mix(0.97,0.9,road);",
+  "  return c;",
+  "}"].join("\n");
+
+function raidAtlas(){
+  var c=newCanvas(1024,256), x=c.getContext("2d"), F="'Chakra Petch','Arial Narrow',Arial,sans-serif";
+  x.fillStyle="#141413"; x.fillRect(0,0,1024,96); x.fillStyle="#d97757"; x.fillRect(0,88,1024,8);
+  x.textAlign="center"; x.textBaseline="middle"; x.font="700 54px "+F; x.fillStyle="#faf9f5"; x.fillText("JACKPINE 500 · TEST TRACK", 512, 46, 980);
+  function board(x0, word, n){ x.fillStyle="#f4f1e8"; x.fillRect(x0,104,500,148); x.strokeStyle="#141413"; x.lineWidth=8; x.strokeRect(x0+4,108,492,140);
+    x.fillStyle="#141413"; x.font="700 44px "+F; x.fillText(word, x0+300, 160, 360); x.font="700 26px "+F; x.fillStyle="#a8482a"; x.fillText(n, x0+300, 210, 360);
+    
+    x.strokeStyle="#141413"; x.lineWidth=10; x.beginPath(); x.moveTo(x0+70,236); x.lineTo(x0+70,140); x.stroke();
+    x.beginPath(); x.moveTo(x0+48,150); x.lineTo(x0+70,120); x.lineTo(x0+92,150); x.closePath(); x.fillStyle="#141413"; x.fill(); }
+  board(0, "WASHBOARD", "0.6 km · stay off the brakes"); board(512, "ROUGH GRAVEL", "1.2 km · rocks and holes");
+  var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=MAXANISO; return t;
+}
+var RAID_UV={ ban:[0,1-96/256,1,1], sign:[[0,0,500/1024,1-104/256],[512/1024,0,1012/1024,1-104/256]] };
+function raidUvPlane(w, h, r){ var g=new THREE.PlaneGeometry(w,h), uv=g.attributes.uv; for(var q=0;q<uv.count;q++) uv.setXY(q, r[0]+uv.getX(q)*(r[2]-r[0]), r[1]+uv.getY(q)*(r[3]-r[1])); return g; }
+function buildRaidScene(){
+  var S3=new THREE.Scene(); RAID.scene=S3; RAID.tier=GFX;
+  var lite=(GFX==="lite"), M=RAID.mats, i;
+  var rng=function(s){ var t=Math.sin(s*127.1+3.7)*43758.5453; return t-Math.floor(t); };
+  var hemi=new THREE.HemisphereLight(0xcfdcf0, 0x4a4a30, 0.22); S3.add(hemi); RAID.hemi=hemi;
+  var sun=new THREE.DirectionalLight(0xffe6c4, 1.4); sun.shadow.mapSize.set(2048,2048);
+  var shc=sun.shadow.camera; shc.left=-22; shc.right=22; shc.top=22; shc.bottom=-22; shc.near=1; shc.far=260; sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.03;
+  S3.add(sun); S3.add(sun.target); RAID.sun=sun;
+  var sky=new THREE.Mesh(new THREE.SphereGeometry(2600, 40, 20), stripSkyMat()); sky.frustumCulled=false; stripSkyLate(sky); S3.add(sky); RAID.sky=sky;
+  sky.material.uniforms.uNight.value=0;
+  S3.fog=new THREE.Fog(0xffffff, 110, 2300); RAID.fog=S3.fog;
+  RAID.horLin=new THREE.Color(STRIP_HOR[0],STRIP_HOR[1],STRIP_HOR[2]); RAID.sunDir=STRIP_SUN_DAY;
+  var uTrk={value:0.82}; M.ground=stripSurfMat(RAID_GLSL_GROUND, {vertexColors:false}, {uTrk:uTrk}); M.ground.userData.uTrk=uTrk; M.ground.customProgramCacheKey=function(){ return "raid_ground"; };
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), M.ground); ground.rotation.x=-PI/2; ground.position.set(100,-0.3,0); ground.receiveShadow=true; S3.add(ground); RAID.ground=ground;
+  
+  var pos=new Float32Array(RAID_ROWS_MAX*RAID_COLS*3), idx=new Uint32Array((RAID_ROWS_MAX-1)*(RAID_COLS-1)*6), n=0, r, c;
+  for(r=0;r<RAID_ROWS_MAX-1;r++) for(c=0;c<RAID_COLS-1;c++){ var a0=r*RAID_COLS+c, b0=a0+RAID_COLS; idx[n++]=a0; idx[n++]=a0+1; idx[n++]=b0; idx[n++]=b0; idx[n++]=a0+1; idx[n++]=b0+1; }
+  var rg=new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.BufferAttribute(pos,3)); rg.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(pos.length),3)); rg.setIndex(new THREE.BufferAttribute(idx,1));
+  rg.setDrawRange(0,0); rg.boundingSphere=new THREE.Sphere(new THREE.Vector3(100,0,0), 400);
+  var road=new THREE.Mesh(rg, M.ground); road.receiveShadow=true; road.frustumCulled=false; S3.add(road); RAID.road=road;
+  
+  (function(){ var seg=140, R0=1500, pp=[], col=[], ix=[], c1=sc(0x1d2a1a), c2=sc(0x2c3a28);
+    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(8, 20+14*Math.sin(a*3.0+1.4)+9*Math.sin(a*13.0+0.4)*Math.sin(a*5.0)+5*Math.sin(a*41.0));
+      pp.push(100+Math.cos(a)*(R0-400),-0.4,Math.sin(a)*(R0-400), 100+Math.cos(a)*R0,hgt,Math.sin(a)*R0, 100+Math.cos(a)*(R0+300),hgt*0.7,Math.sin(a)*(R0+300)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
+    for(s=0;s<seg;s++){ var p0=s*3, q0=(s+1)*3; ix.push(p0,q0,p0+1, q0,q0+1,p0+1, p0+1,q0+1,p0+2, q0+1,q0+2,p0+2); }
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pp,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(ix); g.computeVertexNormals();
+    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
+  
+  var nT=lite?240:560;
+  M.trunk=new THREE.MeshStandardMaterial({roughness:0.95}); M.crown=new THREE.MeshStandardMaterial({roughness:1, flatShading:true});
+  RAID.trees={ n:nT, trunk:new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5,0.5,1,lite?5:7,1,true).translate(0,0.5,0), M.trunk, nT),
+    crown:new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0), M.crown, nT*3), cone:new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,lite?6:8,1).translate(0,0.5,0), M.crown, nT),
+    clear:-1, group:new THREE.Group() };
+  ["trunk","crown","cone"].forEach(function(k){ var im=RAID.trees[k]; im.castShadow=!lite; im.receiveShadow=true; RAID.trees.group.add(im); });
+  S3.add(RAID.trees.group);
+  
+  M.sign=new THREE.MeshStandardMaterial({map:raidAtlas(), roughness:0.7});
+  M.post=new THREE.MeshStandardMaterial({color:sc(0x8d9296), roughness:0.5, metalness:0.6});
+  M.white=new THREE.MeshStandardMaterial({color:sc(0xe9e6dc), roughness:0.6});
+  M.clay=new THREE.MeshStandardMaterial({color:sc(0xd97757), roughness:0.5});
+  var arch=new THREE.Group(), pg=new THREE.CylinderGeometry(0.16,0.18,1,10);
+  for(i=-1;i<=1;i+=2){ var po=new THREE.Mesh(pg, M.post); po.scale.set(1,5.6,1); po.position.set(0,2.8,i*4.6); po.castShadow=!lite; arch.add(po);
+    var ft=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.3,0.7), M.post); ft.position.set(0,0.0,i*4.6); arch.add(ft); }
+  var beam=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,9.6), M.post); beam.position.set(0,5.6,0); arch.add(beam);
+  var ban=new THREE.Mesh(raidUvPlane(8.6, 0.84, RAID_UV.ban), M.sign); ban.position.set(-0.22,5.0,0); ban.rotation.y=-PI/2; arch.add(ban);
+  var ban2=new THREE.Mesh(raidUvPlane(8.6, 0.84, RAID_UV.ban), M.sign); ban2.position.set(0.22,5.0,0); ban2.rotation.y=PI/2; arch.add(ban2);
+  for(i=0;i<8;i++){ var fl=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.34), i%2?M.white:M.clay); fl.material.side=THREE.DoubleSide; fl.position.set(0,5.25,-4.1+i*1.17); fl.rotation.y=PI/2; arch.add(fl); }
+  arch.visible=false; S3.add(arch); RAID.arch=arch;
+  RAID.signs=[0,1].map(function(k){ var sg=new THREE.Group(), p1=new THREE.Mesh(pg, M.post); p1.scale.set(0.5,1.8,0.5); p1.position.set(0,0.9,-0.55); sg.add(p1);
+    var p2=p1.clone(); p2.position.z=0.55; sg.add(p2); var bd=new THREE.Mesh(raidUvPlane(1.5,0.44,RAID_UV.sign[k]), M.sign); bd.position.set(-0.04,1.75,0); bd.rotation.y=-PI/2; sg.add(bd);
+    sg.visible=false; S3.add(sg); return sg; });
+  RAID.posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.12,1,0.12).translate(0,0.5,0), M.white, 8); RAID.posts.castShadow=!lite; RAID.posts.frustumCulled=false; S3.add(RAID.posts);
+  RAID.postTops=new THREE.InstancedMesh(new THREE.BoxGeometry(0.13,0.22,0.13).translate(0,1.0,0), M.clay, 8); RAID.postTops.frustumCulled=false; S3.add(RAID.postTops);
+  
+  RAID.fx=new StripFx(lite?260:700, "smoke", stripPuffTex(), {flip:1}); S3.add(RAID.fx.mesh);
+  RAID.fx.mat.uniforms.uFogN.value=S3.fog.near; RAID.fx.mat.uniforms.uFogF.value=S3.fog.far;
+  S3.environment=stripEnv(false);
+  RAID.cam=new THREE.PerspectiveCamera(42, 1, 0.25, 3600); RAID.built=true;
+  raidTierSync(true);
+}
+
+function raidTierSync(force){
+  if(!force && RAID.tier===GFX) return; var lite=GFX==="lite"; RAID.tier=GFX;
+  RAID.sun.castShadow=!lite; if(RAID.sun.shadow.map){ RAID.sun.shadow.map.dispose(); RAID.sun.shadow.map=null; } if(!lite) ultraShadow(RAID.sun, 2048);
+  RAID.curKey="";   
+}
+
+function raidTrees(clear){
+  var T=RAID.trees; if(T.clear===clear) return; T.clear=clear;
+  var rng=function(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t); }, M4=new THREE.Matrix4(), Q=new THREE.Quaternion(), P=new THREE.Vector3(), S=new THREE.Vector3(), C=new THREE.Color(), E=new THREE.Euler();
+  var nc=0, nk=0;
+  for(var i=0;i<T.n;i++){ var right=i%2===0, x=-90+rng(i)*420, dz=rng(i+0.37), z=right?5.6+48*dz*dz:-(clear+42*dz*dz), kind=rng(i+0.71), H=7+rng(i+0.13)*10, lean=(rng(i+0.9)-0.5)*0.08;
+    if(!right && z>-clear) z=-clear;
+    var birch=kind>0.9, spruce=!birch&&kind>0.55, tr=birch?0.13:spruce?0.12:0.16;
+    E.set(lean,0,(rng(i+0.5)-0.5)*0.08); Q.setFromEuler(E); P.set(x,-0.3,z); S.set(tr*2, H, tr*2); M4.compose(P,Q,S); T.trunk.setMatrixAt(i,M4);
+    C.set(birch?0xd9d6cc:0x4a3a2c).convertSRGBToLinear(); T.trunk.setColorAt(i,C);
+    if(spruce){ S.set(1.1+rng(i+3)*0.5, H*0.88, 1.1+rng(i+3)*0.5); P.set(x+lean*H*0.5,-0.3+H*0.14,z); M4.compose(P,Q,S); T.cone.setMatrixAt(nk,M4); C.setHSL(0.3,0.3,0.12+rng(i+4)*0.05).convertSRGBToLinear(); T.cone.setColorAt(nk,C); nk++; }
+    else for(var k=0;k<3;k++){ var cr=birch?1.3:(1.25+rng(i+k+5)*0.6)*(k===2?0.7:1), cy=-0.3+H*(k===0?0.93:k===1?0.8:0.68), ox=(rng(i+k*3.1)-0.5)*1.6, oz=(rng(i+k*4.7)-0.5)*1.6;
+      S.set(cr, cr*(birch?1.3:0.62), cr); P.set(x+ox+lean*H, cy, z+oz); M4.compose(P,Q,S); T.crown.setMatrixAt(nc,M4);
+      if(birch) C.setHSL(0.2,0.42,0.32+rng(i+k)*0.06); else C.setHSL(0.26+rng(i+k)*0.05,0.3,0.15+rng(i+k+2)*0.06); C.convertSRGBToLinear(); T.crown.setColorAt(nc,C); nc++; } }
+  T.crown.count=nc; T.cone.count=nk;
+  ["trunk","crown","cone"].forEach(function(k){ var im=T[k]; im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; instCull(im, 2); });
+}
+
+function raidSegs(o, clip, ahead){
+  var p0=clip[0], pl=clip[clip.length-1], lens=o.lens, n=lens.length, k=p0.piece, off=p0.distance-p0.x, lo=p0.distance-45, hi=pl.distance+ahead, segs=[], g;
+  for(g=0; g<12 && off>lo; g++){ k=(k-1+n)%n; off-=lens[k]; }
+  for(g=0; g<16 && off<hi; g++){ segs.push({off:off, P:o.road[k], k:k}); off+=lens[k]; k=(k+1)%n; }
+  return segs;
+}
+
+function raidHAt(segs, d, side){
+  for(var i=segs.length-1;i>=0;i--){ var S=segs[i]; if(d<S.off && i>0) continue;
+    var P=S.P, tr=side?P.right:P.left, f=(d-S.off)/P.step, last=tr.length-1; if(f<=0) return tr[0]; if(f>=last) return tr[last];
+    var j=Math.floor(f); return tr[j]+(tr[j+1]-tr[j])*(f-j); }
+  return 0;
+}
+
+
+function raidRoadBuild(segs, x0, x1, hw){
+  var g=RAID.road.geometry, pos=g.attributes.position.array, step=GFX==="lite"?0.15:0.1, rows=Math.min(RAID_ROWS_MAX, Math.floor((x1-x0)/step)+1), D0=RAID.D0, r, c;
+  step=(x1-x0)/(rows-1);
+  var Z=[-4.6,-3.4,-2.4,-hw-0.4,-hw,-hw+0.4,0,hw-0.4,hw,hw+0.4,2.4,3.4,4.6];
+  for(r=0;r<rows;r++){ var x=x0+r*step, d=D0+x, hl=raidHAt(segs,d,0), hr=raidHAt(segs,d,1), av=(hl+hr)/2, o=r*RAID_COLS*3;
+    var Y=[-0.36, -0.12+av*0.3, av*0.6+0.03, 0.6*hl+0.4*av, hl, 0.6*hl+0.4*av, av+0.02, 0.6*hr+0.4*av, hr, 0.6*hr+0.4*av, av*0.6+0.03, -0.12+av*0.3, -0.36];
+    for(c=0;c<RAID_COLS;c++){ pos[o+c*3]=x; pos[o+c*3+1]=Y[c]; pos[o+c*3+2]=Z[c]; } }
+  g.attributes.position.needsUpdate=true; g.setDrawRange(0, (rows-1)*(RAID_COLS-1)*6);
+  g.computeVertexNormals();
+  RAID.roadX=[x0,x1];
+}
+
+function raidPlaceProps(o, segs, x0, x1){
+  var D0=RAID.D0, lap=o.lapLen||1800, arch=RAID.arch, U=RAID.cur.userData, ax=null, m, i;
+  for(m=Math.floor((D0+x0)/lap)-1; m<=Math.ceil((D0+x1)/lap)+1; m++){ var xa=m*lap+U.a+U.b+2-D0; if(xa>x0+5&&xa<x1-5){ ax=xa; break; } }
+  arch.visible=ax!=null; if(ax!=null){ var h=raidHAt(segs, D0+ax, 0)*0.5+raidHAt(segs, D0+ax, 1)*0.5; arch.position.set(ax, h, 0); }
+  RAID.signs.forEach(function(sg){ sg.visible=false; });
+  segs.forEach(function(S){ var xs=S.off+U.b-D0-12; if(xs>x0+3&&xs<x1-3&&S.k<RAID.signs.length){ var sg=RAID.signs[S.k]; sg.visible=true; sg.position.set(xs,-0.15,4.0); sg.rotation.y=0.25; } });
+  var M4=new THREE.Matrix4(), n=0;
+  for(m=Math.ceil((D0+x0)/100); m*100<=D0+x1 && n<8; m++){ var xp=m*100-D0; M4.makeTranslation(xp,-0.25,-3.9); RAID.posts.setMatrixAt(n,M4); RAID.postTops.setMatrixAt(n,M4); n++; }
+  RAID.posts.count=RAID.postTops.count=n; RAID.posts.instanceMatrix.needsUpdate=RAID.postTops.instanceMatrix.needsUpdate=true;
+}
+
+function raidSetTruck(o){
+  var d=o.dims||{}, key=[o.cls, o.color, d.a, d.b, d.track, d.rF, d.rR, d.solidF?1:0, d.solidR?1:0, d.bead?1:0, GFX].join("|");
+  if(RAID.curKey===key && RAID.cur) return RAID.cur;
+  if(RAID.cur){ RAID.scene.remove(RAID.cur); disposeTree(RAID.cur); }
+  var V=raidTruck(o.cls, o.color!=null?o.color:(RAID_LOOK[o.cls]||RAID_LOOK.light4x4).col, d), U=V.userData;
+  
+  var bt=bogtBlobTex(), bl=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2), new THREE.MeshBasicMaterial({color:0, map:bt, transparent:true, opacity:GFX==="lite"?0.6:0.32, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
+  bl.scale.set(U.len*1.12, 1, U.width*1.05); bl.position.x=(U.front+U.back)/2; bl.renderOrder=1; V.add(bl); U.blob=bl;
+  RAID.scene.add(V); RAID.cur=V; RAID.curKey=key;
+  raidTrees(Math.max(14, 2.2*U.len+5));
+  return V;
+}
+
+var RAID_P={ z:0, pitch:0, roll:0, wheelZ:[0,0,0,0], distance:0, speed:0 };
+function raidPoseAt(clip, t){
+  var t0=clip[0].t, n=clip.length; if(n<2||t<=t0) return clip[0];
+  var f=(t-t0)*50, i=Math.min(n-2, Math.floor(f)); while(i>0&&clip[i].t>t) i--; while(i<n-2&&clip[i+1].t<t) i++;
+  var A=clip[i], B=clip[i+1], k=clamp((t-A.t)/Math.max(1e-6,B.t-A.t),0,1), P=RAID_P;
+  P.z=lerp(A.z,B.z,k); P.pitch=lerp(A.pitch,B.pitch,k); P.roll=lerp(A.roll,B.roll,k); P.distance=lerp(A.distance,B.distance,k); P.speed=lerp(A.speed,B.speed,k);
+  for(var j=0;j<4;j++) P.wheelZ[j]=lerp(A.wheelZ[j],B.wheelZ[j],k);
+  return P;
+}
+
+function raidTakeClip(o){
+  var clip=o.clip, V=RAID.cur, U=V.userData, last=clip[clip.length-1];
+  RAID.clip=clip; RAID.clipId=o.clipId; RAID.ct=clip[0].t; RAID.D0=clip[0].distance; RAID.want=false; RAID.endSent=false; RAID.coast=null; RAID.prevD=null;
+  RAID.focus=o.focus||null; RAID.rate=o.rate>0?+o.rate:1; RAID.brkOn=false; raidTruckBreak(V, null);
+  var ahead=o.coast?115:70, segs=raidSegs(o, clip, ahead); RAID.segs=segs;
+  var x0=-40, x1=last.distance-RAID.D0+ahead; raidRoadBuild(segs, x0, x1, U.hw);
+  raidPlaceProps(o, segs, x0, x1);
+  RAID.trees.group.position.x=-((Math.floor(RAID.D0/37)*13.7)%40);
+  RAID.fx.clear(); RAID.comp=[0,0,0,0];
+  
+  var s;
+  if(clip.length<2) s="stage";
+  else if(RAID.focus) s="focus";
+  else if(o.coast){ s="finish"; RAID.fixX=last.distance-RAID.D0+last.speed*last.speed/(2*RAID_BRAKE)+U.front+3; }
+  else { s=RAID_SHOTS[RAID.cycle++%RAID_SHOTS.length]; if(s==="trackside"){ var mid=clip[Math.floor(clip.length*0.66)]; RAID.fixX=mid.distance-RAID.D0+U.front+3; } }
+  RAID.shot=null; sceneCut(RAID, s); RAID.orbit=0;
+}
+var RAID_BRAKE=8;   
+
+function raidCoast(dt){
+  var C=RAID.coast, U=RAID.cur.userData, segs=RAID.segs, P=RAID_P, i;
+  C.v=Math.max(0, C.v-RAID_BRAKE*dt); C.d+=C.v*dt; C.k=Math.min(1, C.k+dt*2);
+  var cx=[U.a,U.a,-U.b,-U.b], w=[0,0,0,0];
+  for(i=0;i<4;i++) w[i]=raidHAt(segs, C.d+cx[i], i%2);
+  var z=(w[0]+w[1]+w[2]+w[3])/4, pitch=((w[0]+w[1])-(w[2]+w[3]))/2/(U.a+U.b)+(C.v>0.1?0.012:0)*C.k, roll=((w[0]+w[2])-(w[1]+w[3]))/2/(2*U.hw);
+  P.distance=C.d; P.speed=C.v; P.z=lerp(C.p0.z,z,C.k); P.pitch=lerp(C.p0.pitch,pitch,C.k); P.roll=lerp(C.p0.roll,roll,C.k);
+  for(i=0;i<4;i++) P.wheelZ[i]=lerp(C.p0.wheelZ[i], w[i], C.k);
+  return P;
+}
+function raidUpdate(o, dt){
+  raidTierSync(false);
+  var V=raidSetTruck(o), U=V.userData;
+  if(o.clip && o.clip.length && o.clipId!==RAID.clipId) raidTakeClip(o);
+  if(!RAID.clip) return;
+  RAID.t+=dt; var clip=RAID.clip, tEnd=clip[clip.length-1].t, P;
+  if(RAID.coast) P=raidCoast(dt);
+  else {
+    RAID.ct+=dt*RAID.rate;
+    if(RAID.ct>=tEnd){ RAID.ct=tEnd;
+      if(!RAID.endSent){ RAID.endSent=true; if(RAID.focus) RAID.ends++; else if(o.coast&&clip.length>1){ var L=clip[clip.length-1]; RAID.coast={v:L.speed, d:L.distance, k:0, p0:{z:L.z, pitch:L.pitch, roll:L.roll, wheelZ:L.wheelZ.slice()}}; } else RAID.want=true; } }
+    P=raidPoseAt(clip, RAID.ct);
+  }
+  
+  if(RAID.focus && !RAID.brkOn && RAID.ct>=tEnd-1e-6){ RAID.brkOn=true; raidTruckBreak(V, RAID.focus); RAID.shake=CALM?0:0.5; raidBreakFx(V, RAID.focus, true); }
+  var dd=RAID.prevD==null?0:P.distance-RAID.prevD; RAID.prevD=P.distance;
+  V.position.set(P.distance-RAID.D0, 0, 0);
+  raidTruckPose(V, P, dd/Math.max(0.2,(U.rF+U.rR)/2));
+  V.updateMatrixWorld(true);
+  if(U.blob){ var gy=(raidHAt(RAID.segs, P.distance, 0)+raidHAt(RAID.segs, P.distance, 1))/2; U.blob.position.y=gy+0.03; }
+  raidEffects(o, dt, V, P, dd);
+  raidDirect(o, dt, V, P);
+  var c=RAID.camTgt; RAID.sun.position.copy(c).addScaledVector(RAID.sunDir, 120); RAID.sun.target.position.copy(c); RAID.sun.target.updateMatrixWorld();
+}
+var _rfA=new THREE.Vector3(), _rfB=new THREE.Vector3();
+
+function raidEffects(o, dt, V, P, dd){
+  var U=V.userData, F=RAID.fx, lite=GFX==="lite", v=Math.max(0,P.speed), slow=RAID.rate<0.9, rate=(lite?0.5:1.2)*v*dt*(slow?RAID.rate:1), i;
+  var bump=o.dims&&o.dims.bump||[0.18,0.18], cx=[U.a,U.a,-U.b,-U.b];
+  for(i=0;i<4;i++){ raidTruckHub(V, i, _rfA); var side=(i%2===0)?-1:1;
+    if(i>=2 || v>12){ var n=rate*(i>=2?1:0.5); for(var k=0;k<4 && (n>=1||Math.random()<n); k++, n--)
+      F.emit(_rfA.x-(i<2?0.3:0.5)*U.rR, _rfA.y-U.rR*0.75, _rfA.z+side*0.1, v*0.12*(Math.random()-0.2), 0.4+Math.random()*0.6, side*(0.3+Math.random()*0.6), 1.6+Math.random()*1.6, 0.6+U.rR, 2.6+U.rR*3, 0.6, 0.53, 0.42, 0.34, {drag:1.1, buoy:0.25}); }
+    
+    var comp=P.wheelZ[i]-(P.z+cx[i]*P.pitch+(-side)*U.hw*P.roll), lim=bump[i<2?0:1]*0.86;
+    if(comp>lim && RAID.comp[i]<=lim && dd>0){ for(var q=0;q<(lite?3:7);q++) F.emit(_rfA.x+(Math.random()-0.5)*0.6, _rfA.y-U.rR*0.8, _rfA.z+(Math.random()-0.5)*0.5, (Math.random()-0.5)*1.5, 0.8+Math.random(), side*(0.5+Math.random()), 1.4, 0.5, 2.4, 0.58, 0.51, 0.4, 0.5, {drag:1.4, buoy:0.2}); RAID.shake=Math.max(RAID.shake, CALM?0:0.18); }
+    RAID.comp[i]=comp;
+    var hot=o.hot?+o.hot[i]||0:0, fade=RAID.brkOn&&RAID.focus.kind==="fade"&&RAID.focus.corner===i;
+    if((hot>0.92||fade) && Math.random()<(fade?0.9:0.25)*(lite?0.5:1)) F.emit(_rfA.x+0.1, _rfA.y+U.rR*0.6, _rfA.z-side*0.2, 0.2, 0.6+Math.random()*0.4, side*0.2, 2.2, 0.25, fade?1.8:1.0, 0.62, 0.63, 0.66, fade?0.55:0.25, {drag:0.8, buoy:0.5}); }
+  F.step(dt, {x:0.4, y:0, z:0.6});
+}
+
+function raidBreakFx(V, B, first){
+  var U=V.userData, F=RAID.fx, c=B.corner>=0?raidTruckHub(V, B.corner, _rfB):_rfB.set(V.position.x+(B.zone==="front"?U.a:B.zone==="rear"?-U.b:0), 0.4, 0), n=GFX==="lite"?8:18;
+  for(var q=0;q<n;q++) F.emit(c.x+(Math.random()-0.5)*0.8, Math.max(0.1,c.y-0.3), c.z+(Math.random()-0.5)*0.8, (Math.random()-0.5)*2, 0.8+Math.random()*1.5, (Math.random()-0.5)*2, 2.2, 0.5, 3.2, 0.56, 0.5, 0.42, 0.55, {drag:1.2, buoy:0.3});
+}
+var _rcW=new THREE.Vector3(), _rcT=new THREE.Vector3(), _rcH=new THREE.Vector3();
+function raidDirect(o, dt, V, P){
+  var U=V.userData, L=U.len, R=Math.max(U.rF,U.rR), tx=V.position.x, s=RAID.shot, fov=42, k;
+  RAID.shotT+=dt; RAID.cutT+=dt; var T=RAID.shotT;
+  switch(s){
+    case "stage": { var pu=1-0.1*Math.min(1,T/4); _rcW.set(tx+0.95*L*pu, 0.5*L+0.9, -1.75*L*pu); _rcT.set(tx+0.1*L, U.top*0.45, 0); fov=40; break; }
+    case "side": _rcW.set(tx+0.2*L, 0.9*R+0.35*L, -2.2*L); _rcT.set(tx+0.1*L, 1.7*R, 0); fov=40; break;
+    case "chase": _rcW.set(tx-2.2*L, 0.65*L, -0.6*L); _rcT.set(tx+0.4*L, 1.4*R, 0); fov=44; break;
+    case "wheel": _rcW.set(tx+U.a+6.5*R, 1.7*R, -U.hw-8.5*R); _rcT.set(tx+U.a, 1.1*R, -U.hw); fov=34; break;
+    case "high": _rcW.set(tx-0.4*L, 1.6*L, -1.5*L); _rcT.set(tx+0.3*L, 0.5, 0); fov=42; break;
+    case "trackside": case "finish": _rcW.set(RAID.fixX, 1.25+0.12*L, -(U.hw+2.6+0.35*L)); _rcT.set(tx+0.15*L, 1.1*R+0.25, 0); fov=s==="finish"?36:38; break;
+    case "focus": {
+      var B=RAID.focus, clip=RAID.clip, prog=clamp((RAID.ct-clip[0].t)/Math.max(0.01,clip[clip.length-1].t-clip[0].t),0,1);
+      if(B.corner>=0) raidTruckHub(V, B.corner, _rcH); else _rcH.set(tx+(B.zone==="front"?U.a:B.zone==="rear"?-U.b:0), 0.6, -U.hw);
+      var out=(B.corner>=0&&B.corner%2===1)?1:-1;
+      if(RAID.brkOn) RAID.orbit+=dt*(CALM?0:0.12);
+      
+      var oa=RAID.orbit*out, bx=(out>0?6.2:4.6)*R, bz=out*(out>0?4.4:7.8)*R, ca=Math.cos(oa), sa=Math.sin(oa);
+      _rcW.set(_rcH.x+bx*ca-bz*sa, _rcH.y+2.0*R, _rcH.z+bx*sa+bz*ca); _rcT.copy(_rcH);
+      k=clamp(prog*1.25,0,1); k=k*k*(3-2*k);
+      
+      var sx=0.2*L, sz=-2.2*L, ex=_rcW.x-tx, ez=_rcW.z, aa=lerp(Math.atan2(sz,sx), Math.atan2(ez,ex), k), rr=lerp(Math.sqrt(sx*sx+sz*sz), Math.sqrt(ex*ex+ez*ez), k);
+      _rcW.set(tx+Math.cos(aa)*rr, lerp(0.9*R+0.35*L, _rcW.y, k), Math.sin(aa)*rr); _rcT.lerpVectors(_rcH.set(tx+0.1*L, 1.7*R, 0), _rcT, k);
+      fov=lerp(40, 34, k); break; }
+    default: _rcW.set(tx+0.2*L, 0.9*R+0.35*L, -2.2*L); _rcT.set(tx, R, 0);
+  }
+  
+  if(s!=="trackside"&&s!=="finish"){ var fit=clamp(0.9/Math.max(0.3,RAID.cam.aspect),1,1.7); if(fit>1){ _rcW.sub(_rcT).multiplyScalar(fit).add(_rcT); } }
+  if(RAID.snap){ RAID.fov=fov; RAID.snap=false; RAID.camTgt.copy(_rcT); RAID.camPos.copy(_rcW); }
+  else { RAID.fov+=(fov-RAID.fov)*(1-Math.exp(-6*dt)); RAID.camPos.copy(_rcW); RAID.camTgt.lerp(_rcT, s==="trackside"||s==="finish"?1-Math.exp(-10*dt):1); }
+  RAID.shake*=Math.exp(-dt*4); var sh=CALM?0:RAID.shake; if(sh>0.002){ RAID.camPos.x+=(Math.random()-0.5)*sh*0.3; RAID.camPos.y+=(Math.random()-0.5)*sh*0.3; }
+  var cam=RAID.cam; cam.position.copy(RAID.camPos); cam.lookAt(RAID.camTgt); cam.fov=RAID.fov; cam.updateProjectionMatrix(); bandLens(cam);
+}
+function raidComposer(){
+  if(RAID.composer===false) return null;
+  var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(RAID.composer);
+  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(RAID.scene, RAID.cam, "raid"));
+      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.22, 0.4, 0.92); C.addPass(bp); RAID.bloom=bp;
+      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      RAID.composer=C; RAID.cSize=""; }catch(e){ RAID.composer=false; return null; } }
+  var key=sz.x+"x"+sz.y+"@"+pr; if(RAID.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); RAID.cSize=key; }
+  return C;
+}
+function raidRender(){
+  var S3=RAID.scene, cam=RAID.cam; if(!S3||!cam) return;
+  var C=(GFX!=="lite" && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass) ? raidComposer() : null;
+  if(C) S3.fog.color.copy(RAID.horLin); else S3.fog.color.copy(RAID.horLin).convertLinearToSRGB();
+  RAID.sky.position.copy(cam.position);
+  RAID.fx.mat.uniforms.uFog.value.copy(RAID.horLin);
+  var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=RAID.exposure;
+  var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
+  if(C) C.render(); else renderer.render(S3, cam);
+  RAID.stats={calls:inf.render.calls, tris:inf.render.triangles, tier:GFX, shot:RAID.shot, want:RAID.want, ends:RAID.ends, clipId:RAID.clipId, parts:RAID.fx.P.length}; inf.autoReset=ar;
+  renderer.toneMappingExposure=ex;
+}
+function raidReset(){
+  if(RAID.fx) RAID.fx.clear(); RAID.clip=null; RAID.clipId=-1; RAID.want=false; RAID.ends=0; RAID.coast=null; RAID.focus=null; RAID.brkOn=false;
+  RAID.shot=null; RAID.shake=0; RAID.cycle=0; RAID.t=0; RAID.prevD=null; RAID.stats=null;
+  if(RAID.cur) raidTruckBreak(RAID.cur, null);
+}
+;({roadRender:roadRender,hillRender:hillRender,ovalRender:ovalRender,saltRender:saltRender,bogRender:bogRender,boatRender:boatRender,pullRender:pullRender,stripPostStep:stripPostStep,stripRender:stripRender,pitsRender:pitsRender,_sbP:_sbP,_sbS:_sbS,stripBandRead:stripBandRead,saltBandRead:saltBandRead,stripPostEnd:stripPostEnd,stripReset:stripReset,buildStripScene:buildStripScene,stripUpdate:stripUpdate,stripPostStart:stripPostStart,stripPostLeft:stripPostLeft,stripPostLeave:stripPostLeave,stripPostEnter:stripPostEnter,pitsUpdate:pitsUpdate,pitsAnchors:pitsAnchors,pullReset:pullReset,buildPullScene:buildPullScene,pullUpdate:pullUpdate,bogReset:bogReset,buildBogScene:buildBogScene,bogUpdate:bogUpdate,boatReset:boatReset,buildBoatScene:buildBoatScene,boatUpdate:boatUpdate,roadFieldHide:roadFieldHide,roadUpdate:roadUpdate,hillUpdate:hillUpdate,ovalUpdate:ovalUpdate,saltReset:saltReset,buildSaltScene:buildSaltScene,saltRebuild:saltRebuild,saltUpdate:saltUpdate,saltRivalLook:saltRivalLook,saltSetLook:saltSetLook,stripLens:stripLens,raidRender:raidRender,buildRaidScene:buildRaidScene,raidReset:raidReset,raidUpdate:raidUpdate})
 //# sourceURL=scenes.js
