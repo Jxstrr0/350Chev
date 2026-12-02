@@ -4,13 +4,15 @@
  *   node tools/raid-parity.js          run every case in tools/raid-golden.json through PEW's raid physics and compare
  *   node tools/raid-parity.js --only sxs   only the cases (and number groups) whose name contains "sxs"
  *
- * What it is for: the raid's physics (src/sim/raid.js, raid-run.js, raid-wear.js and raid-laps.js) is translated by hand from Bump Stop's
+ * What it is for: the raid's physics (src/sim/raid.js, raid-run.js, raid-wear.js, raid-laps.js and raid-build.js) is translated by hand from Bump Stop's
  * TypeScript (Jxstrr0/BumpStop). tools/raid-golden.json holds Bump Stop's own numbers for a fixed set of drives, made by a
  * scratch script outside both repos at the Bump Stop commit written in the file: each class's test mule over each ground
  * recipe with fixed seeds (the road it builds, the truck's sag and travel, damper heat, peaks, bottom-outs, oil temperatures
  * along the way and where everything ends up), plus the maths helpers and the random numbers; and lap runs on the three
  * test rigs for each mule and for the balance bot's weak-spot builds (every lap, the break, the trace before it, the wear,
- * the history, the landings, the feel and the poses; long lists as a checksum). This runs the same cases on the
+ * the history, the landings, the feel and the poses; long lists as a checksum); and about 200 truck builds (sim/raid-build.js)
+ * with Bump Stop's own engines passed in, from every part swapped into the stock build to settings past their ranges and
+ * every load, plus three built trucks round the torture loop. This runs the same cases on the
  * built page's physics (index.html + sim-late.js, like tools/sim-test.js) and fails on any number more than 0.01% out.
  * A translation that drifts gets caught here. Run it in every raid PR. Once the raid starts changing the physics on purpose
  * (your engine bolted in), only the cases that use the plain test mules stay in the golden file.
@@ -171,6 +173,30 @@ function run() {
     const run = SIM.raidWearRun(wk.wear, p, true), poses = SIM.raidPoseLog(4);
     const st = SIM.raidDriveWithWear(s, p, run, prof, 22, undefined, poses);
     out["section.light4x4.weak-mounts"] = flat([st, run.w, poses, s]);
+  }
+  // trucks (sim/raid-build.js): Bump Stop's own engines passed in as the engine, every part, settings past their ranges, loads
+  const pick = o => ({ ride: o.ride, wear: o.wear, mass: o.mass, runMass: o.runMass, load: o.load, balance: o.balance, cost: o.cost, power: o.power, front: o.front, rear: o.rear, set: [o.build.front, o.build.rear, o.build.load] });
+  const asPew = b => { const parts = Object.assign({}, b.parts); delete parts.engine; return Object.assign({}, b, { parts: parts }); };
+  const engineOf = b => G.engines[b.parts.engine];
+  for (const c of G.buildCases) {
+    if (!want(c)) continue;
+    const b = asPew(c.build), e = engineOf(c.build);
+    out[c.name] = flat(pick(SIM.raidBuildTruck(b, e)));
+    out[c.name + "/check"] = flat(SIM.raidCheckBuild(b, e, { budget: SIM.RAID_KITS[b.cls].budget }));
+    out[c.name + "/tidy"] = flat((t => ({ cls: t.cls, front: t.front, rear: t.rear, load: t.load }))(SIM.raidTidyBuild(b)));
+    if (G.out[c.name + "/tight"]) out[c.name + "/tight"] = flat(SIM.raidCheckBuild(b, e, { budget: 1000 }));
+  }
+  if (!ONLY || "build.".includes(ONLY) || ONLY.startsWith("build")) {
+    out["build.clickScale"] = [-9, -4, -1, 0, 1, 2, 4, 9].map(SIM.raidClickScale);
+    const C3 = ["light4x4", "heavy", "sxs"];
+    out["build.fuel"] = flat([[].concat(...[0.25, 0.5, 1].map(f => [].concat(...C3.map(cls => [SIM.raidFuelRangeKm(cls, f), SIM.raidFuelStops(cls, f, 89999), SIM.raidFuelStops(cls, f, 90000), SIM.raidFuelStops(cls, f, 360000), SIM.raidFuelStops(cls, f, 720001)])))), [0, 0.3, 0.37, 0.38, 0.9, 2, -1].map(SIM.raidSnapFuel), SIM.raidTidyLoad({ tools: "rear-right", fuel: 0.4 }), SIM.raidTidyLoad({})]);
+    out["build.shift"] = flat([SIM.raidLoadShift("heavy", { tools: "rear-left", fuel: 0.25 }, 7000, { front: 125, rear: 80 }), SIM.raidLoadShift("sxs", undefined, 800), SIM.raidLoadShift("light4x4", { tools: "front-right", fuel: 1 }, 1600)]);
+  }
+  for (const name of G.buildDriven) {
+    if (ONLY && !name.includes(ONLY)) continue;
+    const c = G.buildCases.find(x => x.name === name), tk = SIM.raidBuildTruck(asPew(c.build), engineOf(c.build));
+    const r = SIM.raidRunLaps(tk.ride, tk.wear, RIGS.tortureLoop, 21, { airTemp: 303.15 });
+    out[name + "/laps"] = flat([r.laps, r.broken, r.brokenLap, r.history]);
   }
   return out;
 }
