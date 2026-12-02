@@ -848,7 +848,7 @@ html.desk #app.onstrip #rpmbox{bottom:auto;top:80px}
 html.desk #chart{height:260px}
 html.desk #toast{left:calc((100% - var(--sbw))/2);bottom:auto;top:84px;max-width:min(560px,calc(100% - var(--sbw) - 40px))}
 
-html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl,html.desk #raidCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   --soot:#141413;--panel:#1c1b19;--panel2:#252421;--rule:#2e2d2b;--chalk:#faf9f5;--muted:#b4b1aa;--dim:#9a9791;--orange:#d97757;--orange2:#e8956f;--good:#5cbf8a;--warn:#e2b24a;--crit:#ee5a5e;--info:#78a9dd;--accent2:#b48ce8;color:var(--chalk)}
 html.desk #dragLive{margin:10px 0 0}html.desk #dragLive:empty{display:none}
 html.desk #pullLive,html.desk #saltLive{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}html.desk #pullLive .ph-row,html.desk #saltLive .ph-row{grid-column:1/-1}
@@ -1033,7 +1033,8 @@ html.evhud #rpmbox{display:none!important}
 #evHud .ph-row .peak{display:flex;align-items:baseline;gap:5px;padding:0;background:none;border:0;min-width:0}
 #evHud .ph-row .peak b{font-size:16px}#evHud .ph-row .peak b i{font-size:12px}#evHud .ph-row .peak span{margin:0;font-size:12px}
 
-#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive{display:block}
+#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive,#evHud #raidLive{display:block}
+#evHud .rdlcv{height:44px;margin-top:4px}#evHud .rdlh .rd-lt b{font-size:17px}
 #evHud .hl-bar{height:7px;margin-top:5px}#evHud .hl-next{min-height:0;margin-top:4px;gap:3px}#evHud .hl-c{padding:3px 7px;font-size:12px}
 #evHud .hl-meters{gap:4px;margin-top:4px}#evHud .hl-meters .peak{display:flex;align-items:baseline;gap:5px;padding:2px 6px}#evHud .hl-meters .peak b{font-size:15px}#evHud .hl-meters .peak span{margin:0;font-size:12px}#evHud .hl-meters .peak span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}html:not(.desk) #evHud .hl-c+.hl-c{display:none}
 #evHud .rdh,#evHud .e24h{background:none;border:0;padding:0;gap:8px}
@@ -1071,7 +1072,7 @@ html:not(.desk) #evHud .hl-meters .peak b{font-size:14px}html:not(.desk) #evHud 
 html.desk #evHud{left:18px;right:auto;bottom:16px;width:min(720px,calc(100% - min(320px,34%) - 56px));padding:10px 14px 9px;border-radius:10px;background:rgba(20,20,19,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 html.desk #evHud .ph-top b{font-size:34px}html.desk #evHud .ph-lbl{font-size:12px}html.desk #evHud .ph-row .peak b{font-size:19px}
 html.desk #evHud .rd-spd b{font-size:40px}html.desk #evHud .rd-map,html.desk #evHud .e24map{width:110px;height:78px}html.desk #evHud .e24c b,html.desk #evHud .e24p b{font-size:30px}
-html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
+html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl,#raidCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn,#saltShiftBtn),html.desk.evhud .hlbtns .btn,html.desk.evhud .boatbtns .btn{min-height:58px!important;font-size:19px!important;padding:8px 0!important}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn) small{font-size:12px!important}
 html.desk.evhud #killBtn{min-height:48px}
@@ -18523,6 +18524,7 @@ function loop(now){
   if(OVAL.on && OVAL.built){ ovalRender(); return; }
   if(SALT.on && SALT.built){ saltRender(); return; }
   if(BOG.on && BOG.built){ bogRender(); return; }
+  if(RAID.on && RAID.built){ raidRender(); return; }
   if(BOAT.on && BOAT.built){ boatRender(); return; }
   if(PULL.on && PULL.built){ pullRender(); return; }
   if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return; }
@@ -18841,10 +18843,15 @@ var HILL={ on:false, W:null, cam:null, cars:{}, car:null, carKey:"", camPos:new 
 var OVAL={ on:false, built:false, scene:null, cam:null, sun:null, hemi:null, flood:null, sky:null, fog:null, mats:{}, cars:{}, list:[], fx:null, G:null, gkey:"",
   camPos:new THREE.Vector3(), camTgt:new THREE.Vector3(), fov:50, shot:null, shotT:0, cutT:0, snap:true, relOn:false, t:0, night:null, tier:null, prev:{}, lastT:0,
   composer:null, exposure:0.92, stats:null, horLin:null, sunDir:null, shake:0, crowd:null, poles:[], spots:[], board:null, lane:{}, flagMesh:null, flagKey:"", cheer:0, lapSeen:0, tvA:0 };
+function raidInit(){ return { on:false, built:false, scene:null, cam:null, sun:null, hemi:null, sky:null, fog:null, mats:{}, cur:null, curKey:"", road:null, ground:null, trees:null, arch:null, signs:[],
+  posts:null, postTops:null, fx:null, clip:null, clipId:-1, ct:0, rate:1, focus:null, brkOn:false, want:false, endSent:false, ends:0, coast:null, segs:[], D0:0, prevD:null, comp:[0,0,0,0], roadX:null,
+  camPos:new THREE.Vector3(), camTgt:new THREE.Vector3(), fov:42, shot:null, shotT:0, cutT:0, snap:true, cycle:0, fixX:0, orbit:0, t:0, tier:null, lastT:0, composer:null, exposure:0.9,
+  stats:null, horLin:null, sunDir:null, shake:0 }; }
+var RAID=raidInit();   
 
-var SCN_NAMES="roadRender hillRender ovalRender saltRender bogRender boatRender pullRender stripPostStep stripRender pitsRender _sbP _sbS stripBandRead saltBandRead stripPostEnd stripReset buildStripScene stripUpdate stripPostStart stripPostLeft stripPostLeave stripPostEnter pitsUpdate pitsAnchors pullReset buildPullScene pullUpdate bogReset buildBogScene bogUpdate boatReset buildBoatScene boatUpdate roadFieldHide roadUpdate hillUpdate ovalUpdate saltReset buildSaltScene saltRebuild saltUpdate saltRivalLook saltSetLook stripLens".split(" ");
-var roadRender, hillRender, ovalRender, saltRender, bogRender, boatRender, pullRender, stripPostStep, stripRender, pitsRender, _sbP, _sbS, stripBandRead, saltBandRead, stripPostEnd, stripReset, buildStripScene, stripUpdate, stripPostStart, stripPostLeft, stripPostLeave, stripPostEnter, pitsUpdate, pitsAnchors, pullReset, buildPullScene, pullUpdate, bogReset, buildBogScene, bogUpdate, boatReset, buildBoatScene, boatUpdate, roadFieldHide, roadUpdate, hillUpdate, ovalUpdate, saltReset, buildSaltScene, saltRebuild, saltUpdate, saltRivalLook, saltSetLook, stripLens;
-function scnTake(o){ roadRender=o.roadRender; hillRender=o.hillRender; ovalRender=o.ovalRender; saltRender=o.saltRender; bogRender=o.bogRender; boatRender=o.boatRender; pullRender=o.pullRender; stripPostStep=o.stripPostStep; stripRender=o.stripRender; pitsRender=o.pitsRender; _sbP=o._sbP; _sbS=o._sbS; stripBandRead=o.stripBandRead; saltBandRead=o.saltBandRead; stripPostEnd=o.stripPostEnd; stripReset=o.stripReset; buildStripScene=o.buildStripScene; stripUpdate=o.stripUpdate; stripPostStart=o.stripPostStart; stripPostLeft=o.stripPostLeft; stripPostLeave=o.stripPostLeave; stripPostEnter=o.stripPostEnter; pitsUpdate=o.pitsUpdate; pitsAnchors=o.pitsAnchors; pullReset=o.pullReset; buildPullScene=o.buildPullScene; pullUpdate=o.pullUpdate; bogReset=o.bogReset; buildBogScene=o.buildBogScene; bogUpdate=o.bogUpdate; boatReset=o.boatReset; buildBoatScene=o.buildBoatScene; boatUpdate=o.boatUpdate; roadFieldHide=o.roadFieldHide; roadUpdate=o.roadUpdate; hillUpdate=o.hillUpdate; ovalUpdate=o.ovalUpdate; saltReset=o.saltReset; buildSaltScene=o.buildSaltScene; saltRebuild=o.saltRebuild; saltUpdate=o.saltUpdate; saltRivalLook=o.saltRivalLook; saltSetLook=o.saltSetLook; stripLens=o.stripLens; }
+var SCN_NAMES="roadRender hillRender ovalRender saltRender bogRender boatRender pullRender stripPostStep stripRender pitsRender _sbP _sbS stripBandRead saltBandRead stripPostEnd stripReset buildStripScene stripUpdate stripPostStart stripPostLeft stripPostLeave stripPostEnter pitsUpdate pitsAnchors pullReset buildPullScene pullUpdate bogReset buildBogScene bogUpdate boatReset buildBoatScene boatUpdate roadFieldHide roadUpdate hillUpdate ovalUpdate saltReset buildSaltScene saltRebuild saltUpdate saltRivalLook saltSetLook stripLens raidRender buildRaidScene raidReset raidUpdate".split(" ");
+var roadRender, hillRender, ovalRender, saltRender, bogRender, boatRender, pullRender, stripPostStep, stripRender, pitsRender, _sbP, _sbS, stripBandRead, saltBandRead, stripPostEnd, stripReset, buildStripScene, stripUpdate, stripPostStart, stripPostLeft, stripPostLeave, stripPostEnter, pitsUpdate, pitsAnchors, pullReset, buildPullScene, pullUpdate, bogReset, buildBogScene, bogUpdate, boatReset, buildBoatScene, boatUpdate, roadFieldHide, roadUpdate, hillUpdate, ovalUpdate, saltReset, buildSaltScene, saltRebuild, saltUpdate, saltRivalLook, saltSetLook, stripLens, raidRender, buildRaidScene, raidReset, raidUpdate;
+function scnTake(o){ roadRender=o.roadRender; hillRender=o.hillRender; ovalRender=o.ovalRender; saltRender=o.saltRender; bogRender=o.bogRender; boatRender=o.boatRender; pullRender=o.pullRender; stripPostStep=o.stripPostStep; stripRender=o.stripRender; pitsRender=o.pitsRender; _sbP=o._sbP; _sbS=o._sbS; stripBandRead=o.stripBandRead; saltBandRead=o.saltBandRead; stripPostEnd=o.stripPostEnd; stripReset=o.stripReset; buildStripScene=o.buildStripScene; stripUpdate=o.stripUpdate; stripPostStart=o.stripPostStart; stripPostLeft=o.stripPostLeft; stripPostLeave=o.stripPostLeave; stripPostEnter=o.stripPostEnter; pitsUpdate=o.pitsUpdate; pitsAnchors=o.pitsAnchors; pullReset=o.pullReset; buildPullScene=o.buildPullScene; pullUpdate=o.pullUpdate; bogReset=o.bogReset; buildBogScene=o.buildBogScene; bogUpdate=o.bogUpdate; boatReset=o.boatReset; buildBoatScene=o.buildBoatScene; boatUpdate=o.boatUpdate; roadFieldHide=o.roadFieldHide; roadUpdate=o.roadUpdate; hillUpdate=o.hillUpdate; ovalUpdate=o.ovalUpdate; saltReset=o.saltReset; buildSaltScene=o.buildSaltScene; saltRebuild=o.saltRebuild; saltUpdate=o.saltUpdate; saltRivalLook=o.saltRivalLook; saltSetLook=o.saltSetLook; stripLens=o.stripLens; raidRender=o.raidRender; buildRaidScene=o.buildRaidScene; raidReset=o.raidReset; raidUpdate=o.raidUpdate; }
 
 
 
@@ -19202,14 +19209,14 @@ function visKey(cfg){ var o={}, ks=Object.keys(cfg||{}).sort(); for(var i=0;i<ks
 
 
 function sceneFree(n){
-  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:SALT;
+  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:n==="raid"?RAID:SALT;
   if(!X.built) return;
-  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else ENGINE_VIS.setSalt({on:false});
+  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else if(n==="raid") ENGINE_VIS.setRaid({on:false}); else ENGINE_VIS.setSalt({on:false});
   try{ var C=X.composer; if(C){ C.renderTarget1.dispose(); C.renderTarget2.dispose(); C.passes.forEach(function(ps){ if(ps.dispose) ps.dispose(); }); } }catch(e){}
   try{ if(X.scene){ X.scene.traverse(function(o){ if(o.isLight && o.shadow && o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } }); disposeTree(X.scene); } }catch(e){}
   if(n==="bog" && BOG.mudTex){ try{ BOG.mudTex.dispose(); }catch(e){} }
   if(n==="strip"){ var rn=STRIP.rn; STRIP=stripInit(); STRIP.rn=rn; }   
-  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit();
+  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit(); else if(n==="raid") RAID=raidInit();
   else { var lk=SALT.look; SALT=saltInit(); SALT.look=lk; }   
 }
 
@@ -19224,12 +19231,12 @@ function warmTarget(kind){
   return WARM.rt;
 }
 function warmScene(kind, o){   
-  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:null;
+  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:kind==="raid"?RAID:null;
   if(X) return X.built ? X.scene : null;
   if(kind==="hill") return HILL.W&&HILL.W.T===(o&&o.course)&&HILL.W.tier===GFX ? HILL.W.scene : null;
   var W=o&&o.track&&ROAD.worlds[o.track.id]; return W ? W.scene : null;
 }
-function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
+function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt","raid"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
 const ENGINE_VIS = {
 
   init: function(canvas){
@@ -19305,13 +19312,13 @@ const ENGINE_VIS = {
 
   warm: function(kind, o){
     var set={strip:ENGINE_VIS.setStrip, pull:ENGINE_VIS.setPull, bog:ENGINE_VIS.setBog, boat:ENGINE_VIS.setBoat, salt:ENGINE_VIS.setSalt,
-             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval}[kind];
+             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval, raid:ENGINE_VIS.setRaid}[kind];
     if(!renderer || !set || ENGINE_VIS.eventScene() || TD.on || (TROPHY.on&&TROPHY.built) || PITS.on) return false;
     var sc=warmScene(kind, o); if(sc && WARM.k[kind+"|"+GFX+"|"+sc.uuid]) return false;   
     var ok=false, rt=renderer.getRenderTarget();
     try{ set(Object.assign({}, o||{}, {on:true, dt:0.016})); }catch(e){}   
     try{
-      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD}[kind].cam;
+      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD, raid:RAID}[kind].cam;
       if(sc && cam){ sc.updateMatrixWorld(true); renderer.setRenderTarget(warmTarget(kind)); renderer.compile(sc, cam); WARM.k[kind+"|"+GFX+"|"+sc.uuid]=1; ok=true; }
     }catch(e){}
     try{ renderer.setRenderTarget(rt); }catch(e){}
@@ -19359,6 +19366,7 @@ const ENGINE_VIS = {
     if(STRIP.cam){ STRIP.cam.aspect=w/h; STRIP.cam.updateProjectionMatrix(); STRIP.viewH=h; stripBandRead(); stripLens(STRIP.cam); }   
     if(PULL.cam){ PULL.cam.aspect=w/h; PULL.cam.updateProjectionMatrix(); }
     if(BOG.cam){ BOG.cam.aspect=w/h; BOG.cam.updateProjectionMatrix(); }
+    if(RAID.cam){ RAID.cam.aspect=w/h; RAID.cam.updateProjectionMatrix(); }
     if(BOAT.cam){ BOAT.cam.aspect=w/h; BOAT.cam.updateProjectionMatrix(); }
     if(ROAD.cam){ ROAD.cam.aspect=w/h; ROAD.cam.updateProjectionMatrix(); }
     if(HILL.cam){ HILL.cam.aspect=w/h; HILL.cam.updateProjectionMatrix(); }
@@ -19438,7 +19446,7 @@ const ENGINE_VIS = {
     pitsUpdate(o); return PITS.stats;
   },
   
-  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
+  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(RAID.on&&RAID.built)?"raid":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
   pitsAnchors: function(){ return SCNL.ok ? pitsAnchors() : null; },   
   pitsState: function(){ return {on:PITS.on, built:PITS.built, renders:PITS.renders, stats:PITS.stats, nightK:PITS.nightK, heat:+PITS.heat.toFixed(2), car:PITS.carKey,
     cam:PITS.cam?PITS.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   
@@ -19465,6 +19473,22 @@ const ENGINE_VIS = {
     return BOG.stats||null;
   },
   bogSkip: function(){ if(BOG.on) BOG.skip=true; },
+
+
+
+
+
+  setRaid: function(o){
+    if(!renderer) return;
+    if(!o || o.on===false){ if(RAID.on){ RAID.on=false; raidReset(); } return; }
+    if(!scnNeed()) return;   
+    var now=performance.now(); if(!RAID.on){ freeOthers("raid"); RAID.on=true; if(!RAID.built) buildRaidScene(); raidReset(); RAID.snap=true; RAID.lastT=now; ENGINE_VIS.resize(); }
+    var rdt=o.dt!=null ? +o.dt : (now-RAID.lastT)/1000; RAID.lastT=now; raidUpdate(o, clamp(rdt||0, 0, 0.1));
+    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId});
+  },
+  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, coast:!!RAID.coast, stats:RAID.stats,
+    truck:RAID.cur?{x:+RAID.cur.position.x.toFixed(2), y:+RAID.cur.userData.body.position.y.toFixed(3), len:+RAID.cur.userData.len.toFixed(2)}:null, road:RAID.roadX,
+    cam:RAID.cam?RAID.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   
 
 
 
@@ -20541,8 +20565,8 @@ ENGINE_VIS.trophyProject=function(id){
 
 var PH={ on:false, scene:"", light:"asis", back:"garage", saved:null, group:null, yaw:0, pitch:0, zoom:1, pan:{x:0,y:0}, D:0, dKey:"", exMul:1,
          rr:null, glights:null, camSave:null };
-function phSceneOfCam(c){ return !c?"":c===STRIP.cam?"strip":c===PULL.cam?"pull":c===SALT.cam?"salt":c===BOG.cam?"bog":c===BOAT.cam?"boat":c===ROAD.cam?"road":c===HILL.cam?"hill":c===OVAL.cam?"oval":""; }
-function phCamOf(s){ return s==="strip"?STRIP.cam:s==="pull"?PULL.cam:s==="salt"?SALT.cam:s==="bog"?BOG.cam:s==="boat"?BOAT.cam:s==="road"?ROAD.cam:s==="hill"?HILL.cam:s==="oval"?OVAL.cam:null; }
+function phSceneOfCam(c){ return !c?"":c===STRIP.cam?"strip":c===PULL.cam?"pull":c===SALT.cam?"salt":c===BOG.cam?"bog":c===RAID.cam?"raid":c===BOAT.cam?"boat":c===ROAD.cam?"road":c===HILL.cam?"hill":c===OVAL.cam?"oval":""; }
+function phCamOf(s){ return s==="strip"?STRIP.cam:s==="pull"?PULL.cam:s==="salt"?SALT.cam:s==="bog"?BOG.cam:s==="raid"?RAID.cam:s==="boat"?BOAT.cam:s==="road"?ROAD.cam:s==="hill"?HILL.cam:s==="oval"?OVAL.cam:null; }
 
 var PH_LIGHT={
   studio:{ h:[0xffffff,0xb9bec8,0.65], k:[0xffffff,1.9,12,30,18], f:[0xe4ecff,1.5,-14,10,12], r:[0xffffff,1.3,-16,12,-20], ex:0.95, gl:0.25, vex:1.08 },
@@ -20662,7 +20686,7 @@ function phSizeTo(w, h, pr){ RSZ.k="";
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   if(composer){ var ds=renderer.getDrawingBufferSize(new THREE.Vector2()); composer.setSize(ds.x, ds.y); if(bloomPass) bloomPass.setSize(ds.x/2, ds.y/2); if(composer.aoPass) composer.aoPass.setSize(ds.x, ds.y); }
   camera.aspect=w/h; camera.updateProjectionMatrix();
-  [STRIP.cam,PULL.cam,BOG.cam,BOAT.cam,ROAD.cam,HILL.cam,SALT.cam,OVAL.cam].forEach(function(c){ if(c){ c.aspect=w/h; c.updateProjectionMatrix(); } });
+  [STRIP.cam,PULL.cam,BOG.cam,RAID.cam,BOAT.cam,ROAD.cam,HILL.cam,SALT.cam,OVAL.cam].forEach(function(c){ if(c){ c.aspect=w/h; c.updateProjectionMatrix(); } });
 }
 function phRenderNow(){
   var s=PH.scene;
@@ -21258,6 +21282,7 @@ ENGINE_VIS.teardown=function(info){
   if(STRIP.on) ENGINE_VIS.setStrip({on:false});
   if(PULL.on) ENGINE_VIS.setPull({on:false});
   if(BOG.on) ENGINE_VIS.setBog({on:false});
+  if(RAID.on) ENGINE_VIS.setRaid({on:false});
   if(BOAT.on) ENGINE_VIS.setBoat({on:false});
   var B=tdBuild(info);
   TD.root=B.root; TD.focusObj=B.focus; TD.view=B.view; TD.dmg=B.dmg; TD.on=true; TD.t=0;
@@ -21422,7 +21447,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.146.0";
+const VERSION="1.76.147.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -24642,7 +24667,7 @@ function boatSheet(res){const r=res.boat,N=boatCur();
 
 
 
-const RV_LIVE=[["dragCtl",null],["pullCtl","pullLive"],["saltCtl","saltLive"],["bogCtl","bogLive"],["roadCtl","roadLive"],["e24Ctl","e24Hud"],["hillCtl","hillLive"],["ovalCtl","ovalLive"],["boatCtl","boatLive"],["pcwCtl","pcwLive"]];
+const RV_LIVE=[["dragCtl",null],["pullCtl","pullLive"],["saltCtl","saltLive"],["bogCtl","bogLive"],["roadCtl","roadLive"],["e24Ctl","e24Hud"],["hillCtl","hillLive"],["raidCtl","raidLive"],["ovalCtl","ovalLive"],["boatCtl","boatLive"],["pcwCtl","pcwLive"]];
 const RV={live:null,home:null,band:-1,h:-1,raf:0};
 
 function evScene(){const a=$("app"),d=document.documentElement.classList;return a.classList.contains("onstrip")||a.classList.contains("pits")||d.contains("onstrip")||d.contains("onevent");}
@@ -24874,11 +24899,12 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType!=="pull_sled"&&ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:false});
   if(S.env.testType!=="salt"&&ENGINE_VIS.setSalt)ENGINE_VIS.setSalt({on:false});
   if(S.env.testType!=="bog"&&ENGINE_VIS.setBog)ENGINE_VIS.setBog({on:false});
+  if(S.env.testType!=="raid"&&ENGINE_VIS.setRaid)ENGINE_VIS.setRaid({on:false});
   if(S.env.testType!=="boat"&&ENGINE_VIS.setBoat)ENGINE_VIS.setBoat({on:false});
   if(S.env.testType!=="hill"&&ENGINE_VIS.setHill)ENGINE_VIS.setHill({on:false});
   if(S.env.testType!=="oval"&&ENGINE_VIS.setOval)ENGINE_VIS.setOval({on:false});
   if(S.env.testType!=="road"&&S.env.testType!=="race24"&&ENGINE_VIS.setRoad)ENGINE_VIS.setRoad({on:false});
-  if(S.env.testType!=="drag"&&S.env.testType!=="pull_sled"&&S.env.testType!=="salt"&&S.env.testType!=="road"&&S.env.testType!=="race24"&&S.env.testType!=="bog"&&S.env.testType!=="boat"&&S.env.testType!=="hill")$("app").classList.remove("onstrip");
+  if(S.env.testType!=="drag"&&S.env.testType!=="pull_sled"&&S.env.testType!=="salt"&&S.env.testType!=="road"&&S.env.testType!=="race24"&&S.env.testType!=="bog"&&S.env.testType!=="boat"&&S.env.testType!=="hill"&&S.env.testType!=="raid")$("app").classList.remove("onstrip");
   if(S.env.testType==="drag"){dragStart();return;}
   if(S.env.testType==="pull_sled"){pullStart();return;}
   if(S.env.testType==="road"){roadStart();return;}

@@ -1,4 +1,4 @@
-/*pew-late 1.76.146.0*/
+/*pew-late 1.76.147.0*/
 
 
 
@@ -1023,7 +1023,23 @@ function hillRedraw(){const l=lastForChart();if(S.env.testType==="hill"&&l&&l.hi
 
 
 
+
 const RAID_SIMRATE=40,RAID_FRAME_MAX=4000,RAID_SKIP_MS=24;
+
+
+const RAID_VIEW={poses:4,clip:2.5,replay:2.6,slow:0.38,stageMs:1400,holdMs:1500,coastMs:900,brake:8,maxMs:11000};
+const RAID_SOLID=["solidAxleCoil","solidAxleLeaf","beamLeaf","beamCoil","coilLink","leafAxle","rearBeamLeaf","rearBeamCoil"];
+
+function raidViewDims(T){const R=T.truck.ride,W=T.truck.wear,p=T.truck.build.parts;
+  return{a:R.cgToFront,b:R.cgToRear,track:R.track,rF:W.front.axle.wheelRadius,rR:W.rear.axle.wheelRadius,solidF:RAID_SOLID.includes(p.frontSusp),solidR:RAID_SOLID.includes(p.rearSusp),
+    bead:/bead/i.test(p.wheels||""),bump:[R.front.bumpTravel,R.rear.bumpTravel]};}
+
+function raidView(now){const V=RD.view,R=RD.r;if(!V||!ENGINE_VIS.setRaid)return null;
+  const hot=R.s.oilTemp.map(t=>Math.max(0,Math.min(1.2,(t-RAID_AIR)/Math.max(1,RD.redC+273.15-RAID_AIR))));
+  const st=ENGINE_VIS.setRaid({on:true,cls:RD.k,color:carPaint(),dims:V.dims,road:R.road,lens:V.lens,lapLen:V.lap,clip:V.clip,clipId:V.id,rate:V.rate,focus:V.focus,coast:V.coast,hot});
+  if(st&&!V.seen){V.seen=true;V.stageUntil=now+RAID_VIEW.stageMs;}
+  if(st&&st.want&&!R.done&&now>=V.stageUntil&&R.poses&&R.poses.count>10){V.clip=SIM.raidLastPoses(R.poses,RAID_VIEW.clip);V.id++;V.rate=1;}
+  return st;}
 function raidHudInit(){$("raidLive").innerHTML=`<div class="rdh rdlh"><div class="rd-spd"><b id="rdlV">0</b><i>km/h</i></div><div class="rd-g"><b id="rdlL">1</b><i id="rdlLi">lap</i></div><div class="rd-lt"><b id="rdlO">20</b><i>hottest oil °C</i></div><div class="rd-lt"><b id="rdlW">0%</b><i>worst wear</i></div></div>
   <canvas id="rdlCv" class="rdlcv" aria-label="The hottest damper's oil temperature so far, against its red line" role="img"></canvas><div class="ph-lbl" style="margin-top:4px"><span id="rdlP"></span><span id="rdlD"></span></div>`;}
 function raidHud(){if(!RD||!RD.r)return;const r=RD.r,s=r.s,v=$("rdlV");if(!v)return;let hot=0;for(const t of s.oilTemp)if(t>hot)hot=t;
@@ -1045,25 +1061,35 @@ function raidStart(){
   if(res.fails&&res.fails.length){testing=false;refund();toast(`It wouldn't make a lap: ${String(res.fails[0]).toLowerCase()} on the dyno first`);renderTest();return;}
   try{T=raidTruckFor(k,res);}catch(err){testing=false;refund();renderTest();toast("That truck can't be built");console.error("[raid]",err);return;}
   if(T.probs.length){testing=false;refund();toast("Can't run: "+raidProbTxt(T.probs[0],k));renderTest();return;}
-  const rig=SIM.RAID_RIGS.washboardLadder,r=SIM.raidStartLaps(T.truck.ride,T.truck.wear,rig,RAID_SEED,{airTemp:RAID_AIR});
-  const dm=T.truck.ride.front.damper;
-  RD={k,cls:c,snap,res,T,rig,r,speed:+S.env.raidSpd||2,last:performance.now(),finished:false,skip:false,doneAt:null,acc:0,warmC:dm.warmFrom-273.15,redC:dm.redLine-273.15,was:raidBest(k)};
+  const rig=SIM.RAID_RIGS.washboardLadder,r=SIM.raidStartLaps(T.truck.ride,T.truck.wear,rig,RAID_SEED,{airTemp:RAID_AIR,poses:RAID_VIEW.poses});
+  const dm=T.truck.ride.front.damper,t0=performance.now(),lens=rig.pieces.map(p=>p.length),b=T.truck.ride.cgToRear;
+  
+  const view={id:0,clip:[{t:0,distance:b,piece:0,x:b,speed:0,ground:0,z:0,pitch:0,roll:0,wheelZ:[0,0,0,0]}],rate:1,focus:null,coast:false,dims:raidViewDims(T),lens,lap:lens.reduce((s,x)=>s+x,0),stageUntil:t0+RAID_VIEW.stageMs,seen:false,endAt:0};
+  RD={k,cls:c,snap,res,T,rig,r,speed:+S.env.raidSpd||2,last:t0,finished:false,skip:false,doneAt:null,acc:0,warmC:dm.warmFrom-273.15,redC:dm.redLine-273.15,was:raidBest(k),view};
+  $("app").classList.add("onstrip");
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("raidCtl").style.display="";raidHudInit();raidHud();
   $("testProg").classList.remove("done");sfx("start");scrollCtlIntoView("raidCtl");
   let hudT=0;
-  const step=()=>{if(!RD||RD.finished)return;const now=performance.now(),dt=Math.min(0.1,(now-RD.last)/1000);RD.last=now;const R=RD.r;
-    if(!R.done){if(RD.skip){const t0=performance.now();while(!R.done&&performance.now()-t0<RAID_SKIP_MS)SIM.raidAdvanceLaps(R,2000);}
+  const step=()=>{if(!RD||RD.finished)return;const now=performance.now(),dt=Math.min(0.1,(now-RD.last)/1000);RD.last=now;const R=RD.r,V=RD.view;
+    if(!R.done&&(RD.skip||!V.seen||now>=V.stageUntil)){if(RD.skip){const t0=performance.now();while(!R.done&&performance.now()-t0<RAID_SKIP_MS)SIM.raidAdvanceLaps(R,2000);}
       else{RD.acc+=dt*RAID_SIMRATE*RD.speed*500;const n=Math.min(RAID_FRAME_MAX,Math.floor(RD.acc));if(n>0){SIM.raidAdvanceLaps(R,n);RD.acc-=n;}if(RD.acc>RAID_FRAME_MAX)RD.acc=0;}}
-    if(R.done&&RD.doneAt==null){RD.doneAt=now;if(R.run.w.broken){failFlash(300);}else{winFlash();buzz([30,40,30,40,90]);}}
+    if(R.done&&RD.doneAt==null){RD.doneAt=now;const bk=R.run.w.broken;
+      if(bk){failFlash(300);V.clip=SIM.raidLastPoses(R.poses,RAID_VIEW.replay);V.rate=RAID_VIEW.slow;V.focus={corner:bk.corner,kind:bk.kind,zone:bk.zone||null};}
+      else{winFlash();buzz([30,40,30,40,90]);V.clip=SIM.raidLastPoses(R.poses,1.2);V.rate=1;V.coast=true;}
+      if(V.clip.length<2)V.clip=[V.clip[V.clip.length-1]||{t:0,distance:b,piece:0,x:b,speed:0,ground:0,z:0,pitch:0,roll:0,wheelZ:[0,0,0,0]}];V.id++;V.ends0=null;}
+    const vs=raidView(now);
+    if(R.done&&vs&&V.ends0==null)V.ends0=vs.ends;
+    if(R.done&&vs&&!V.endAt&&(V.coast||vs.ends>V.ends0))V.endAt=now+(V.coast?1000*(1.2+V.clip[V.clip.length-1].speed/RAID_VIEW.brake)+RAID_VIEW.coastMs:RAID_VIEW.holdMs);
     if(R.lap!==RD.lapSeen){if(RD.lapSeen&&!R.done)buzz(8);RD.lapSeen=R.lap;}
     if((hudT+=dt)>0.12||R.done){hudT=0;raidHud();}
     run.on=!R.done;run.rpm=R.done?run.rpm*0.9:raidRpm(R);run.load=R.done?0:0.45;$("rpmLbl").textContent=Math.round(run.rpm/10)*10;
     $("testProg").style.width=Math.min(100,100*R.lap/R.rig.maxLaps)+"%";
-    if(R.done&&(RD.skip||now-RD.doneAt>1600))raidFinish();else requestAnimationFrame(step);};
+    const shown=V.seen?(V.endAt&&now>=V.endAt)||now-RD.doneAt>RAID_VIEW.maxMs:now-RD.doneAt>1600;
+    if(R.done&&(RD.skipEnd||shown))raidFinish();else requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
 
-function raidSkip(){if(!RD||RD.finished)return;if(RD.r.done){RD.doneAt=performance.now()-5000;RD.skip=true;return;}RD.skip=true;}
+function raidSkip(){if(!RD||RD.finished)return;if(RD.r.done){RD.skipEnd=true;return;}RD.skip=true;}
 (()=>{$("raidSkip").addEventListener("click",()=>raidSkip());
   $("raidSpdB").addEventListener("click",()=>{if(!RD)return;RD.speed=RD.speed>=8?1:RD.speed*2;S.env.raidSpd=RD.speed;$("raidSpdB").textContent=RD.speed+"×";save();});})();
 
@@ -1111,6 +1137,7 @@ function raidFixList(b,build){const end=b.corner>=2?"rear":"front";
   return SIM.RAID_FAILURES[b.kind].fixes.filter(t=>raidFixOk(t,end,build)).slice(0,3).map(t=>({t,j:raidFixJump(t,end,build)}));}
 function raidFinish(){
   if(!RD||RD.finished)return;RD.finished=true;const {k,cls,snap,res,T,rig}=RD,same=testSame(snap),L=SIM.raidLapResult(RD.r),bk=L.broken,build=T.truck.build;
+  setTimeout(()=>{if(!testing){if(ENGINE_VIS.setRaid)ENGINE_VIS.setRaid({on:false});$("app").classList.remove("onstrip");}},1800);
   testing=false;run.on=false;run.rpm=0;$("rpmbox").style.display="none";$("raidCtl").style.display="none";$("testProg").classList.add("done");setTimeout(()=>{$("testProg").style.width="0";},700);ENGINE_VIS.setAutoRotate(null);
   const laps=L.laps,lastLap=laps[laps.length-1],K=273.15,dmgOf=l=>{let m=0;for(const a of Object.values(l.damage))for(const x of a)if(x>m)m=x;return m;};
   const r={cls:k,rig:"washboardLadder",laps:laps.length,maxLaps:rig.maxLaps,topKmh:lastLap?+(lastLap.speed*3.6).toFixed(1):0,mass:Math.round(T.truck.mass),hp:raidHp(T.eng.power),

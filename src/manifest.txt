@@ -92,6 +92,8 @@ scenes.js: vis/salt-event.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
+scenes.js: vis/raid-truck.js
+scenes.js: vis/raid.js
 vis/band.js
 vis/ultra.js
 vis/api.js
