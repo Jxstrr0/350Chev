@@ -9,8 +9,9 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
    text also holds an = (so nothing can close an attribute and start one of its own). A quote with no = is left alone:
    it can't do harm, and the engine fingerprints (cfgHash, kept in certs, wear and records) are full of them and must not
    change. Numbers, true/false and null pass through. It changes o and returns it; a save the game wrote itself comes
-   through unchanged. Kept on one line: check-savecode.js lifts it out of this file. */
-function cleanText(o){const sw=s=>{if(s.indexOf("<")>=0||s.indexOf(">")>=0)s=s.replace(/[<>]/g,c=>c==="<"?"\u2039":"\u203A");return s.indexOf('"')>=0&&s.indexOf("=")>=0?s.replace(/"/g,"\u201D"):s;};if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==="string")o[i]=sw(v);else if(v&&typeof v==="object")cleanText(v);}return o;}if(!o||typeof o!=="object")return o;for(const k of Object.keys(o)){let v=o[k];if(typeof v==="string")v=o[k]=sw(v);else if(v&&typeof v==="object")cleanText(v);const k2=sw(k);if(k2!==k){delete o[k];o[k2]=v;}}return o;}
+   through unchanged. A key named __proto__ is dropped (1.76.145.1): JSON keeps it as a plain key, but hydrate's
+   Object.assign would turn it into a new parent for the game's objects. Kept on one line: check-savecode.js lifts it out of this file. */
+function cleanText(o){const sw=s=>{if(s.indexOf("<")>=0||s.indexOf(">")>=0)s=s.replace(/[<>]/g,c=>c==="<"?"\u2039":"\u203A");return s.indexOf('"')>=0&&s.indexOf("=")>=0?s.replace(/"/g,"\u201D"):s;};if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==="string")o[i]=sw(v);else if(v&&typeof v==="object")cleanText(v);}return o;}if(!o||typeof o!=="object")return o;for(const k of Object.keys(o)){if(k==="__proto__"){delete o[k];continue;}let v=o[k];if(typeof v==="string")v=o[k]=sw(v);else if(v&&typeof v==="object")cleanText(v);const k2=sw(k);if(k2!==k){delete o[k];o[k2]=v;}}return o;}
 /* ---- helpers every event shares (drag, pull, bog, boat, salt, hill, oval, road, e24) ---- */
 /* one bucket of records per event, created on first use */
 function recBucket(k){const R=recs();if(!R[k]||typeof R[k]!=="object")R[k]={};return R[k];}
@@ -134,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.145.0";
+const VERSION="1.76.145.1";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 /* a new career. cv:2 = the team-season career (1.76.33); a save from before it starts over (hydrate) */
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -171,7 +172,9 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{fuelMigrate();}catch(e){}
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
-  if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];return true;}
+  if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];
+  try{careerGuard();}catch(e){}   // a team, a result or a deal the game doesn't have is dropped (below)
+  return true;}
 /* cfgGuard (1.76.142.2): a save, a slot or a backup code can come from anyone. An engine the game can't run (a bore of 0,
    a part that isn't in the parts table) used to stop the page at "Something went wrong while loading" for good, because
    the same save was read again on every visit. So every engine setting is checked wherever a save is read (hydrate):
@@ -204,6 +207,21 @@ function envGuard(v){const D=SIM.DEFAULT_ENV;let fixed=false;
     const ok=typeof d==="number"?(typeof x==="number"||(typeof x==="string"&&x.trim()!==""))&&isFinite(+x):typeof x===typeof d;
     if(!ok){v[k]=d;fixed=true;}}
   return fixed;}
+/* careerGuard (1.76.145.1): a career that names something the game doesn't have (a team event, team rule or mid-season
+   beat, a last result's event, a sponsor deal's goal) made the Market and Shop panels throw, and the Settings button builds
+   the Shop first, so Settings (and with it Restore) stopped opening for good. Run at the end of hydrate: each id must be
+   one of the table's own entries (an own-property test, so __proto__ and constructor don't count), or that team, result or
+   deal is dropped. A career the game wrote itself only holds ids from these tables, so it comes through unchanged. */
+function careerGuard(){const c=S.career;if(!c||typeof c!=="object")return;
+  const own=(t,k)=>typeof k==="string"&&!!t&&hasOwn(t,k);
+  const pc=c.pc;
+  if(pc&&typeof pc==="object"){
+    for(const k of["team","team2"]){const T=pc[k];
+      if(T&&!(typeof T==="object"&&own(PC_EVENTS,T.ev)&&(!T.rule||own(PC_RULES,T.rule))&&(!T.mid||own(PC_BEATS,T.mid))))pc[k]=null;}
+    if(pc.last&&!(typeof pc.last==="object"&&own(PC_EVENTS,pc.last.ev)))pc.last=null;}
+  const sp=c.spons;
+  if(sp&&typeof sp==="object")for(const k of["active","offers"])if(Array.isArray(sp[k]))
+    sp[k]=sp[k].filter(d=>d&&typeof d==="object"&&(!d.obl||Array.isArray(d.obl)&&d.obl.every(q=>q&&own(SP_OBL_TXT,q.k))));}
 /* fuel system: a build saved before injectors and pumps existed gets the smallest set that feeds it (SIM.fitFuel), so a
    600 hp save doesn't suddenly lean out. Certs, strip bests and wear are keyed by the cfg hash, so they follow
    it. In career a fitted part the shop hasn't unlocked comes with the build (an R&D-style unlock), so nothing certified
