@@ -60,9 +60,9 @@ const PC_RULES={
   rev:{when:E=>E.tier<=3&&["oval","bog"].includes(E.ev),payK:1.06,ns:[6000,6500,7000],t:n=>`A sealed rev limit: redline ${n.toLocaleString()} rpm or lower`,ok:(c,res,n)=>c.redline<=n},
   rel:{when:(E,T)=>T.style!=="steady"&&["oval","hill","boat","bog"].includes(E.ev),payK:1.06,t:()=>"Long race days: 92% reliability or better",ok:(c,res)=>Math.round(res.rel)>=92},
   alky:{when:E=>["drag","oval","hill"].includes(E.ev),payK:1.05,t:()=>"A fuel sponsor: it burns E85 or methanol",ok:c=>["e85","methanol","flex"].includes(c.fuel)}};
-const pcRuleTxt=T=>{const A=T.rule&&PC_RULES[T.rule];return A?A.t(T.ruleN):"";};
+const pcRuleTxt=T=>{const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];return A?A.t(T.ruleN):"";};
 /* the team rule on the race-day checklist, or null */
-function pcRuleChk(T,res){const A=T.rule&&PC_RULES[T.rule];if(!A||!res)return null;return{ok:!!A.ok(S.cfg,res,T.ruleN),t:"Team rule: "+A.t(T.ruleN)};}
+function pcRuleChk(T,res){const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];if(!A||!res)return null;return{ok:!!A.ok(S.cfg,res,T.ruleN),t:"Team rule: "+A.t(T.ruleN)};}
 const PC_FIRST=["Dale","Marie","Tyler","Wes","Kim","Rhett","Jo","Sam","Lena","Cody","Ana","Reggie","Bo","Nora","Gus","Priya","Hank","Della","Arlo","June","Merle","Tess","Colt","Faye"];
 const PC_LAST=["Kowalchuk","Lavoie","Sorensen","Bouchard","Nakamura","Dyck","Fehr","Okafor","Penner","Gauthier","Petrova","Thiessen","Lindqvist","Wiebe","Halvorsen","Sandhu","Friesen","Boychuk","Morin","Klassen","Yellowhorn","Strand","Ostrowski","Dubois"];
 const PC_TEAM=["Racing","Motorsports","Speed Shop","Race Team","Performance","Garage","Competition"];
@@ -268,7 +268,7 @@ function pcMidPick(T){const used=T.beats||[],K=pcK(T),kind=PC_EVENTS[T.ev].ev,rd
   for(const k of ks){x-=PC_BEATS[k].w;if(x<0)return k;}return ks[ks.length-1];}
 function pcBeat(T){const k=pcMidPick(T);if(!k)return null;T.mid=k;T.midRd=T.round;(T.beats=T.beats||[]).push(k);const B=PC_BEATS[k];if(B.now)B.now(T);return k;}
 const pcMidRd=T=>T.midRd!=null?T.midRd:4;
-const pcMidOn=T=>!!T.mid&&!!PC_BEATS[T.mid]&&T.round===pcMidRd(T);
+const pcMidOn=T=>!!T.mid&&hasOwn(PC_BEATS,T.mid)&&T.round===pcMidRd(T);
 const pcTk=T=>pcMidOn(T)&&T.mid==="away"?(T.track==="clay"?"paved":"clay"):T.track;
 function pcMidTxt(T){const B=PC_BEATS[T.mid];return B?B.t(T):"";}
 /* the driver on race day: a stand-in while the regular is hurt */
@@ -579,7 +579,7 @@ function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(
   s+=`<button class="btn sm ghost" data-pcdrop>Walk away</button></div>
     <div class="sec"><h2>Standings <span class="cnt">P${pos} · ${T.pts} pts</span></h2><div class="pctab">${tab.map((x,i)=>`<div class="${x.me?"me":x.shop?"shop":""}"><span>${i+1}</span><span>${esc(x.n)}${x.shop?` <em>${esc(x.shop)}</em>`:""}</span><b>${x.pts}</b></div>`).join("")}</div>
     ${pcShop(T)?`<p class="hint">${esc(pcShop(T).name)} build the engine in ${esc(pcPoss(T.rivals[T.shop.i].n))} car. Finish the season ahead of it for a head-to-head win.</p>`:""}
-    ${T.hist.length?`<div class="pcl">${T.hist.map(x=>`<div class="${x.k}">R${x.r}: ${esc(x.t)} · ${x.pts} pts</div>`).join("")}</div>`:""}</div>`;
+    ${T.hist.length?`<div class="pcl">${T.hist.map(x=>`<div class="${esc(x.k)}">R${x.r}: ${esc(x.t)} · ${x.pts} pts</div>`).join("")}</div>`:""}</div>`;
   return s+`</div>`;}
 /* race morning: the map for the next round, and how this driver gets on with each */
 const PC_MAP_TXT={steady:"drives best on Safe and gets nervous on Hero",hotshoe:"loves Hero and gets bored on Safe",rookie:"is steadier on Safe and out of their depth on Hero",veteran:"has seen it all: any map suits"};

@@ -291,6 +291,57 @@ check("the engine guard puts back what the game can't run: zeros, huge and missi
   assert.strictEqual(g.envGuard(env), true); assert.deepStrictEqual(plain(env), plain(SIM.DEFAULT_ENV));
 });
 
+/* ---- the career guard (careerGuard in src/app/state.js) and __proto__ keys (cleanText) ---- */
+function loadCareerGuard(S) {
+  const st = fs.readFileSync(STATE, "utf8"), at = st.indexOf("\nfunction careerGuard(");
+  if (at < 0) throw new Error("careerGuard not found in src/app/state.js");
+  let i = st.indexOf("{", at), depth = 0;   // the function runs to its matching closing brace
+  for (; i < st.length; i++) { if (st[i] === "{") depth++; else if (st[i] === "}" && --depth === 0) break; }
+  const cln = /^function cleanText\(.*$/m.exec(st)[0];
+  /* stand-in tables with a few real ids; the guard only asks whether an id is one of a table's own entries */
+  const ctx = { S, hasOwn: (o, k) => Object.prototype.hasOwnProperty.call(o, k),
+    PC_EVENTS: { gasser: {}, street: {}, pull: {} }, PC_RULES: { maxCid: {}, noBoost: {} }, PC_BEATS: { rain: {} },
+    SP_OBL_TXT: { nights: () => "", pulls: () => "", rep: () => "" } };
+  vm.createContext(ctx);
+  vm.runInContext(cln + "\n" + st.slice(at, i + 1) + "\nthis.careerGuard = careerGuard; this.cleanText = cleanText;", ctx, { filename: "state.js" });
+  return ctx;
+}
+check("a key named __proto__ in a save is dropped, so it can't give the game's objects a new parent", () => {
+  const g = loadCareerGuard(null);
+  const o = JSON.parse('{"name":"ok","__proto__":{"cash":1e12},"career":{"__proto__":{"rep":999},"pc":{"team":{"__proto__":{"ev":"gasser"}}}}}');
+  g.cleanText(o);
+  const has = (x, k) => Object.prototype.hasOwnProperty.call(x, k);
+  assert(!has(o, "__proto__") && !has(o.career, "__proto__") && !has(o.career.pc.team, "__proto__"), "a __proto__ key was kept");
+  const S = Object.assign({}, o), c = Object.assign({}, o.career);
+  assert.strictEqual(Object.getPrototypeOf(S), Object.prototype); assert.strictEqual(Object.getPrototypeOf(c), Object.prototype);
+  assert.strictEqual(S.cash, undefined); assert.strictEqual(c.rep, undefined); assert.strictEqual(o.name, "ok");
+});
+check("the career guard drops a team, a last result or a sponsor deal that names something the game doesn't have", () => {
+  const deal = k => ({ id: 1, b: "Brand", obl: [{ k, n: 2 }] });
+  const mk = () => { const g = game(); const pc = g.career.pc;
+    pc.team2 = { team: "Second", ev: "street", round: 1, rule: "maxCid", mid: "rain" }; pc.last = { team: "Penner Racing", ev: "gasser", round: 2 };
+    g.career.spons = { active: [deal("nights")], offers: [deal("pulls"), { id: 3, b: "Plain" }] }; return g; };
+  /* a career the game wrote itself comes through exactly as it was */
+  const good = mk(), sent = plain(good.career); loadCareerGuard(good).careerGuard(); assert.deepStrictEqual(plain(good.career), sent);
+  const cases = [
+    ["team event zz", g => { g.career.pc.team.ev = "zz"; }, g => g.career.pc.team === null && g.career.pc.team2 !== null],
+    ["team event __proto__", g => { g.career.pc.team.ev = "__proto__"; }, g => g.career.pc.team === null],
+    ["team event constructor", g => { g.career.pc.team.ev = "constructor"; }, g => g.career.pc.team === null],
+    ["team rule __proto__", g => { g.career.pc.team2.rule = "__proto__"; }, g => g.career.pc.team2 === null && g.career.pc.team !== null],
+    ["team beat toString", g => { g.career.pc.team2.mid = "toString"; }, g => g.career.pc.team2 === null],
+    ["team is text", g => { g.career.pc.team = "x"; }, g => g.career.pc.team === null],
+    ["last result event zz", g => { g.career.pc.last.ev = "zz"; }, g => g.career.pc.last === null && g.career.pc.team !== null],
+    ["active deal goal zz", g => { g.career.spons.active[0].obl[0].k = "zz"; }, g => g.career.spons.active.length === 0 && g.career.spons.offers.length === 2],
+    ["offer goal __proto__", g => { g.career.spons.offers[0].obl[0].k = "__proto__"; }, g => g.career.spons.offers.length === 1 && g.career.spons.active.length === 1],
+    ["deal goals not a list", g => { g.career.spons.offers[0].obl = "nights"; }, g => g.career.spons.offers.length === 1],
+    ["deal is null", g => { g.career.spons.active.push(null); }, g => g.career.spons.active.length === 1]
+  ];
+  for (const [name, spoil, ok] of cases) {
+    const g = mk(); spoil(g); loadCareerGuard(g).careerGuard(); assert(ok(g), name + ": not dropped as it should be");
+  }
+  for (const c of [null, "x", { cv: 2 }, { pc: null, spons: null }]) loadCareerGuard({ career: c }).careerGuard();   // no career, or none of it: nothing to do, no error
+});
+
 let bad = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log("ok   " + name); }

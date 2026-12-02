@@ -44,6 +44,8 @@ const SP_LIKES={oil:["night","pull","salt","endurance","boat","oval","team"],par
 const SP_OBL={oil:["nights","pulls"],parts:["rounds"],feed:["pulls"],tyre:["nights"],energy:["nights","nodiesel"],fuel:["salt","nodiesel"]};
 const SP_OBL_TXT={nights:n=>`Run at least ${n} race night${n>1?"s":""}`,pulls:n=>`Enter at least ${n} truck pull${n>1?"s":""}`,salt:n=>`Make at least ${n} run${n>1?"s":""} on the salt`,
   rounds:n=>`Supply your team for at least ${n} round${n>1?"s":""}`,nodiesel:()=>"No diesel builds at the track",rep:n=>`Keep reputation at ${n} or better`};
+/* a deal goal's words; a goal the table doesn't have reads as empty instead of throwing (1.76.145.1) */
+const oblTxt=q=>q&&typeof q.k==="string"&&hasOwn(SP_OBL_TXT,q.k)?SP_OBL_TXT[q.k](q.n):"";
 const SP_SLOT_REP=[0,120,300];
 const SP_EVT={hill:"Cloudsplitter Peak",boat:"the boat drags",bog:"the mud bog",endurance:"the 24 Hours",night:"a race night",pull:"the pull",salt:"the salt",drag:"the strip",team:"your team's results",oval:"the oval",road:"the track day"};
 /* an obligation the shop can actually meet: a brand never asks for race nights before the Outlaw shop opens the strip, pulls before
@@ -79,7 +81,7 @@ function spDrop(a){const s=spS();s.active=s.active.filter(x=>x!==a);if(s.primary
 function spBreak(a,why){const b=spBrand(a.b);C().cash-=a.pen;C().rep=Math.max(0,C().rep-a.penRep);spS().hist.broken++;spDrop(a);
   logEvent(`${b.name} pulled the sponsorship — ${why}. ${fmt$(a.pen)} penalty, −${a.penRep} rep`,"bad");setTimeout(()=>toast(`${b.name.toUpperCase()} · DEAL BROKEN · −${fmt$(a.pen)}`),1600);}
 function spEnd(a){const b=spBrand(a.b),s=spS();const miss=a.obl.filter(o=>o.k!=="rep"&&o.k!=="nodiesel"&&(o.have||0)<o.n);
-  if(miss.length){C().cash-=a.pen;C().rep=Math.max(0,C().rep-a.penRep);s.hist.broken++;logEvent(`${b.name} deal ended short — ${miss.map(o=>SP_OBL_TXT[o.k](o.n).toLowerCase()+" ("+(o.have||0)+")").join(", ")}. ${fmt$(a.pen)} penalty, −${a.penRep} rep`,"bad");}
+  if(miss.length){C().cash-=a.pen;C().rep=Math.max(0,C().rep-a.penRep);s.hist.broken++;logEvent(`${b.name} deal ended short — ${miss.map(o=>oblTxt(o).toLowerCase()+" ("+(o.have||0)+")").join(", ")}. ${fmt$(a.pen)} penalty, −${a.penRep} rep`,"bad");}
   else{const rep=3+repTierIdx();C().rep+=rep;s.hist.done++;logEvent(`${b.name} deal done — every obligation met, ${fmt$(a.earned)} earned, +${rep} rep`,"good");}
   spDrop(a);}
 /* weekly: retainers, the rep floor, contracts running out, offers expiring, new approaches */
@@ -136,7 +138,7 @@ function spCard(o,mode){const b=spBrand(o.b),s=spS(),prim=mode==="active"&&spPri
   const obl=o.obl.map(q=>{const c=q.k!=="rep"&&q.k!=="nodiesel",have=q.have||0,ok=c?have>=q.n:q.k==="rep"?C().rep>=q.n:!spDiesel();
     const cls=live?(ok?"ok":c?"run":"no"):(q.k==="nodiesel"&&spDiesel()?"no":"");
     const tail=live&&c?`${have} / ${q.n}`:q.k==="rep"?`now ${C().rep}`:q.k==="nodiesel"&&spDiesel()?"this build is diesel":"";
-    return `<div class="${cls}"><span>${SP_OBL_TXT[q.k](q.n)}</span>${tail?`<i>${tail}</i>`:""}</div>`;}).join("");
+    return `<div class="${cls}"><span>${oblTxt(q)}</span>${tail?`<i>${tail}</i>`:""}</div>`;}).join("");
   const full=s.active.length>=spSlots(),next=SP_SLOT_REP.find(r=>r>C().rep);
   const btns=live?`${!prim?`<button class="btn info" data-spprim="${o.b}">Move to hood</button>`:""}<button class="btn danger" data-spdrop="${o.b}">Walk away</button>`
     :`<button class="btn ${full?"ghost":"pri"}" data-spsign="${o.id}" ${full?"disabled":""}>${full?(next?`Slots full · rep ${next} opens one`:"Slots full"):"Sign the deal"}</button><button class="btn ghost" data-spno="${o.id}">Decline</button>`;
@@ -191,7 +193,8 @@ function renderShop(){
 function setOn(){return $("setPane").classList.contains("on");}
 function setOpen(){closeSheet();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
 function setClose(){if(!setOn())return;$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");}
-$("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}renderShop();setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);
+/* the way out always opens (1.76.145.1): if a career panel throws, Settings still opens on the Saves buttons */
+$("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}try{renderShop();}catch(e){try{renderSaves();}catch(_){}}setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);
 $("setPane").addEventListener("click",e=>{if(e.target.closest("#glOpen,#lessonsOpen,#kbHelpBtn,#sndCredBtn,#replayTour,#replayFF,#modeBox button"))setClose();});
 $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.hidden=!on;$("mkOh").setAttribute("aria-expanded",String(on));});
 /* Close week, or To race week: the off week after a round has nothing on it for the team, so one tap closes it and
