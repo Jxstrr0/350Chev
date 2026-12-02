@@ -120,6 +120,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/salt-run.js` | (`app-late.js`) the salt run: `saltStart`, push, shift and chute, time warp, live card, `saltFinish` |
 | `app/hill.js` | Cloudsplitter Peak, what the page reads (HC): classes, field, splits sheet, power-vs-altitude chart, records |
 | `app/hill-run.js` | (`app-late.js`) the climb as it is run: live card with corner calls, PUSH/LIFT, `hillStart`, `hillFinish` |
+| `app/raid.js` | Jackpine 500 (rally raid, working name), what the page reads (RD): the setup screen (class, the truck's parts, each axle's settings, the load), `raidSafeBuild` (a saved truck made safe), `raidGate`, the break report (`raidVerdict`, `raidSheet`), the charts (`raidPlot`, `drawRaidChart`, `drawRaidTrace`), records |
+| `app/raid-run.js` | (`app-late.js`) the washboard ladder as it is run: live card with the oil heat so far, Skip and speed, `raidStart`, `raidFinish` (the trace kept small, the fixes, the record) |
 | `app/oval.js` | oval race night, what the page reads (OV): the setup screen, nights, the gate, the rivals' field, purses, records, the verdict and sheet |
 | `app/oval-run.js` | (`app-late.js`) the night as it is run: heat then feature, the live strip and PUSH / SAVE, flags, Watch it, `ovalFinish`, the Run button's words |
 | `app/results.js` | datalog `dl*`, `showResult`, achievements, teardown panel, `renderAnalysis`, `renderRecords` |

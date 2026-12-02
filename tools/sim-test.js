@@ -88,6 +88,21 @@ const CASES = {
     const R = SIM.ovalPrep(cfg, env), tk = SIM.ovalTrack("clay"), p = SIM.ovalPass(R, { cls: "street", track: tk, laps: 4, seed: 7, redline: cfg.redline }, 1), r = p.result ? p.result() : p.st;
     return { time: r.time != null ? r.time : r.t, best: r.best, laps: Array.isArray(r.laps) ? r.laps.length : r.laps };
   },
+  /* the rally raid's test track (Jackpine 500, from Bump Stop's sim): this engine in each class's stock truck (the weight), then the
+     washboard ladder in the first class it fits, as the setup screen runs it (seed 41, 20 °C) */
+  raid(cfg, env, res) {
+    const out = {}, kinds = SIM.RAID_FAILURE_KINDS;let ran = false;
+    SIM.RAID_CLASSES.forEach((c, i) => {
+      const eng = SIM.raidEngineFit(c.id, res), T = SIM.raidBuildTruck(SIM.raidStockBuild(c.id), eng), fits = SIM.raidCheckBuild(T.build, eng, {}).length === 0;
+      out[c.id + "Kg"] = T.mass;
+      if (!fits || ran) return; ran = true;
+      const L = SIM.raidRunLaps(T.ride, T.wear, SIM.RAID_RIGS.washboardLadder, 41, { airTemp: 293.15 }), b = L.broken, last = L.laps[L.laps.length - 1];
+      Object.assign(out, { cls: i, laps: L.laps.length, broke: b ? kinds.indexOf(b.kind) + 1 : 0, corner: b && b.corner != null ? b.corner : -1, kmh: last ? last.speed * 3.6 : 0,
+        hotC: L.laps.reduce((m, l) => Math.max(m, ...l.peakTemp), 0) - 273.15, bottoms: L.laps.reduce((n, l) => n + l.bottomOuts, 0) });
+    });
+    if (!ran) out.cls = -1;
+    return out;
+  },
   e24(cfg, env) {
     const me = SIM.enduroPrep(cfg, env, { ch: "coupe", tyre: SIM.CHASSIS.coupe.tyre, finalK: 1 }, "club", true), R = SIM.enduroNew({ seed: 7, track: "club", me });
     SIM.enduroStep(R, 2 * 3600); const mine = R.cars.find(c => c.me), res = SIM.enduroResult(R);

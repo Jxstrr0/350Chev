@@ -121,7 +121,9 @@ app-late.js: app/e24-run.js
 app/salt.js
 app-late.js: app/salt-run.js
 app/hill.js
+app/raid.js
 app-late.js: app/hill-run.js
+app-late.js: app/raid-run.js
 app/oval.js
 app-late.js: app/oval-run.js
 app/boat.js
