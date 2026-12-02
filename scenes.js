@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.147.0*/
+/*pew-scenes 1.76.148.0*/
 
 
 
@@ -9289,6 +9289,8 @@ function raidTruckHub(g, i, out){ var w=g.userData.wheels[i]; return out.copy(w.
 
 
 
+
+
 var RAID_COLS=13, RAID_ROWS_MAX=2600, RAID_SHOTS=["side","trackside","chase","wheel","high"];
 var RAID_GLSL_GROUND=[
   "uniform float uTrk;",
@@ -9442,9 +9444,10 @@ function raidRoadBuild(segs, x0, x1, hw){
 function raidPlaceProps(o, segs, x0, x1){
   var D0=RAID.D0, lap=o.lapLen||1800, arch=RAID.arch, U=RAID.cur.userData, ax=null, m, i;
   for(m=Math.floor((D0+x0)/lap)-1; m<=Math.ceil((D0+x1)/lap)+1; m++){ var xa=m*lap+U.a+U.b+2-D0; if(xa>x0+5&&xa<x1-5){ ax=xa; break; } }
+  if(o.stage) ax=null;   
   arch.visible=ax!=null; if(ax!=null){ var h=raidHAt(segs, D0+ax, 0)*0.5+raidHAt(segs, D0+ax, 1)*0.5; arch.position.set(ax, h, 0); }
   RAID.signs.forEach(function(sg){ sg.visible=false; });
-  segs.forEach(function(S){ var xs=S.off+U.b-D0-12; if(xs>x0+3&&xs<x1-3&&S.k<RAID.signs.length){ var sg=RAID.signs[S.k]; sg.visible=true; sg.position.set(xs,-0.15,4.0); sg.rotation.y=0.25; } });
+  if(!o.stage) segs.forEach(function(S){ var xs=S.off+U.b-D0-12; if(xs>x0+3&&xs<x1-3&&S.k<RAID.signs.length){ var sg=RAID.signs[S.k]; sg.visible=true; sg.position.set(xs,-0.15,4.0); sg.rotation.y=0.25; } });
   var M4=new THREE.Matrix4(), n=0;
   for(m=Math.ceil((D0+x0)/100); m*100<=D0+x1 && n<8; m++){ var xp=m*100-D0; M4.makeTranslation(xp,-0.25,-3.9); RAID.posts.setMatrixAt(n,M4); RAID.postTops.setMatrixAt(n,M4); n++; }
   RAID.posts.count=RAID.postTops.count=n; RAID.posts.instanceMatrix.needsUpdate=RAID.postTops.instanceMatrix.needsUpdate=true;

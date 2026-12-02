@@ -372,6 +372,28 @@ details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hin
 .rd-sec div.on{border-color:var(--orange)}.rd-sec b{color:var(--chalk);font-weight:500}.rd-sec i{font-style:normal;font-size:12px}.rd-sec i.up{color:var(--good)}.rd-sec i.dn{color:var(--crit)}
 .rdbtns{margin-top:8px;gap:8px}.rdbtns .btn{min-height:46px}.rdbtns #roadSkip{flex:1.6}.rdbtns #roadSpd{flex:.8}.rdbtns #roadCamB{flex:1.5}.rdbtns .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
 .rtop.rdrec div{grid-template-columns:22px 64px 46px minmax(0,1fr) auto}
+
+
+.rd-cool{color:var(--chalk)}.hint.rd-warm,li.rd-warm{color:var(--warn)}.hint.rd-hot,li.rd-hot{color:var(--crit)}.hint.rd-cool{border-left:3px solid var(--good);padding-left:8px}
+.hint.rd-warm{border-left:3px solid var(--warn);padding-left:8px}.hint.rd-hot{border-left:3px solid var(--crit);padding-left:8px}
+.rdhead{font-family:var(--display);font-weight:700;font-size:18px;color:var(--chalk);margin:4px 0 6px}
+ol.rdbook{list-style:none;margin:0 0 8px;padding:0;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
+ol.rdbook li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;border-top:1px dashed var(--rule);font-size:13px;color:var(--muted);align-items:baseline}
+ol.rdbook li:first-child{border-top:0}ol.rdbook li b{font-family:var(--mono);color:var(--chalk);text-align:right;font-weight:500}ol.rdbook li.cp span{color:var(--chalk);font-weight:600}
+ol.rdbook li.rd-warm span{color:var(--warn)}
+ul.rdlist,ul.rdlog{list-style:none;margin:0 0 8px;padding:0}ul.rdlist li,ul.rdlog li{padding:6px 0;border-top:1px dashed var(--rule);font-size:13px;line-height:1.35}ul.rdlist li:first-child,ul.rdlog li:first-child{border-top:0}
+ul.rdlist li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+ul.rdlog{max-height:150px;overflow-y:auto;margin-top:6px}#evHud ul.rdlog{max-height:2.9em;overflow:hidden;margin-top:3px}#evHud ul.rdlog li{font-size:12px;padding:2px 0;border:0}
+.rtop.rdtab{margin:0 0 8px}.rtop.rdtab div{grid-template-columns:20px minmax(0,1fr) auto}.rtop.rdtab div.me{color:var(--chalk)}.rtop.rdtab div.me .nm{font-weight:700}
+.rtop.rdtab .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtop.rdtab .nm small{display:block;font-size:12px;color:var(--warn);white-space:normal}
+.rdjobs{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.rdjobs button{min-height:48px;text-align:left;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);padding:8px 10px;font:inherit;font-size:14px}
+.rdjobs button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.rdjobs button[aria-pressed=true]{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}.rdjobs button[aria-pressed=true]::before{content:"✓ ";color:var(--accent,#d97757)}
+.rdjobs button:disabled{opacity:.55}
+.rdcount{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0 0 8px}.rdcount b{font-family:var(--mono);color:var(--chalk)}.rdcount small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.rdsbar{height:8px;border-radius:3px;background:var(--rule);overflow:hidden;margin-top:5px}.rdsbar i{display:block;height:100%;width:0;background:var(--accent,#d97757)}
+.rdsh{margin:0 0 4px;font-size:13px;color:var(--chalk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdscap{margin:4px 0 0;font-size:12px}#evHud .rdscap{display:none}#evHud .rdsh{font-size:12px}
+.rdcp{background:var(--panel);border:1px solid var(--accent,#d97757);border-radius:8px;padding:10px;margin:8px 0 0}.rdcp>b{font-family:var(--display);font-size:17px;color:var(--chalk)}.rdcpt{margin:4px 0;font-size:13px;line-height:1.4;color:var(--chalk)}
+.rdretire{margin:6px 0 4px;width:100%;min-height:44px}
 .rtop.e24rec div{grid-template-columns:22px 72px 76px minmax(0,1fr) auto}
 
 .e24ev{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--orange);border-radius:8px;padding:10px 12px;margin-bottom:6px}
@@ -21447,7 +21469,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.147.0";
+const VERSION="1.76.148.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -22561,7 +22583,7 @@ function renderTest(){
   const last=chartRedraw();
   monIdle();
   const blk=testing?"":evBlock(S.env.testType);$("runTest").disabled=testing||!!blk;$("runTest").classList.toggle("pri",!blk);const cost=testCost();
-  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",raid:"Onto the ladder · Jackpine 500",race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
+  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",raid:raidRunLabel(),race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
   $("pinBase").disabled=!last;$("baseChip").style.display=S.base?"":"none";$("baseChip").textContent=S.base?`vs ${S.base.label}`:"";
   const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="raid"?raidHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
     ? `<b>${dc.n}</b> · reads to ${dc.hp.toLocaleString()} hp and ${dc.rpm.toLocaleString()} rpm. A pull with no failures, inside those limits, certifies the engine for sale.`
@@ -24259,6 +24281,9 @@ function hillRecHtml(){const P=recBucket("hill"),ks=Object.keys(SIM.HILL_CLASSES
 
 
 
+
+
+
 let RD=null;
 const RAID_FEE=150;
 const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;
@@ -24300,8 +24325,12 @@ function raidSafeBuild(raw,cls){const b=SIM.raidStockBuild(cls),o=raw&&typeof ra
 function raidEnvFix(){const e=S.env,ids=SIM.RAID_CLASSES.map(c=>c.id);if(!ids.includes(e.raidCls))e.raidCls=ids[0];
   const raw=e.raidB&&typeof e.raidB==="object"&&!Array.isArray(e.raidB)?e.raidB:{},B={};
   for(const id of ids)if(hasOwn(raw,id))B[id]=raidSafeBuild(raw[id],id);
+  const L=raidLockNow();if(L){e.raidCls=L.cls;B[L.cls]=SIM.raidTidyBuild(Object.assign({},B[L.cls]||SIM.raidStockBuild(L.cls),{parts:Object.assign({},L.parts)}));}
   if(!B[e.raidCls])B[e.raidCls]=SIM.raidStockBuild(e.raidCls);
-  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;return e.raidCls;}
+  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;if(e.raidMode!=="raid")e.raidMode="track";return e.raidCls;}
+
+function raidLockNow(){return typeof raidDayLock==="function"?raidDayLock():null;}
+const RAID_LOCK_T="Locked for the raid: retire from it (on Raids) to change the class or the parts";
 
 function raidTruckFor(k,res){const eng=SIM.raidEngineFit(k,res),truck=SIM.raidBuildTruck(S.env.raidB[k],eng);return{eng,truck,probs:SIM.raidCheckBuild(truck.build,eng,{})};}
 function raidProbTxt(p,k){const c=raidClsOf(k);
@@ -24313,18 +24342,30 @@ function raidGate(){if(career()&&!evCert()){toast("Certify this engine on the dy
   const k=raidEnvFix();if(!quick)return false;try{const T=raidTruckFor(k,quick);if(T.probs.length){toast("Can't run: "+raidProbTxt(T.probs[0],k));return true;}}catch(e){}return false;}
 
 function raidBest(k){const b=recBucket("raid")[k];return b&&typeof b==="object"&&isFinite(+b.laps)?b:null;}
-function raidHint(){return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. The raids themselves come later.`;}
+function raidHint(){if(S.env.raidMode==="raid")return `<b>Jackpine 500 raids</b> · a few days of long stages in the jack pines. Your driver drives; you call the pace at each checkpoint and pick the jobs at each night's bivouac. Whatever is left worn carries into the next day.`;
+  return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. Then take the truck on a raid (Raids, above).`;}
 
-function raidEnvHtml(){const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k);
+function raidRunLabel(){if(S.env.raidMode!=="raid")return "Onto the ladder · Jackpine 500";return typeof raidDayLabel==="function"?raidDayLabel():"Raids · loading…";}
+
+function raidModeHtml(){const m=S.env.raidMode;return `<div class="seg n2"><button data-rdk="mode" data-rdv="track" class="${m!=="raid"?"on":""}">Test track<small>the washboard ladder</small></button><button data-rdk="mode" data-rdv="raid" class="${m==="raid"?"on":""}">Raids<small>days of long stages</small></button></div>`;}
+
+
+function raidEnvHtml(){raidEnvFix();if(S.env.raidMode==="raid")return raidModeHtml()+(typeof raidDayHtml==="function"?raidDayHtml():`<p class="hint">Loading the raids…</p>`);
+  const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k),L=raidLockNow();
   let T=null;if(q)try{T=raidTruckFor(k,q);}catch(err){}
   const rig=SIM.RAID_RIGS.washboardLadder;
-  let h=`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
+  let h=raidModeHtml()+`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
   h+=`<div class="lbl"><span>Class</span></div><div class="seg wide">${SIM.RAID_CLASSES.map(x=>`<button data-rdk="cls" data-rdv="${x.id}" class="${k===x.id?"on":""}">${x.name}<small>${x.minMass.toLocaleString("en-CA")}–${x.maxMass.toLocaleString("en-CA")} kg</small></button>`).join("")}</div>`;
   if(T){const pr=T.probs[0];h+=`<p class="hint">${c.info} Your engine goes in at ${Math.round(T.eng.mass)} kg and ${raidHp(T.eng.power)} hp${T.eng.torque!==1?`, with ${T.eng.torque>1?"more":"less"} pull than the class's test mule (×${T.eng.torque.toFixed(2)} at the wheels)`:""}. ${pr?`<b class="rdbad">Too ${pr.kind==="tooLight"?"light":"heavy"} to run: ${raidProbTxt(pr,k)}.</b> ${pr.kind==="tooHeavy"?"A lighter engine, a lighter class part, or less fuel.":"A heavier class, or more fuel and kit."}`:`The truck weighs in at ${Math.round(T.truck.mass).toLocaleString("en-CA")} kg: inside the class.`}</p>`;}
-  h+=`<div class="lbl"><span>The truck</span></div>`;
+  h+=`<div class="lbl"><span>The truck</span></div>`;if(L)h+=`<p class="hint" style="margin-top:0"><b>Locked for the ${esc(L.name)}</b>: the class and the parts stay as entered until the raid ends. The settings and the load can still change.</p>`;
   for(const s of SIM.RAID_SLOTS){const ps=SIM.raidPartsFor(k,s),cur=SIM.raidFindPart(b.parts[s]);
     h+=`<details class="rdslot" data-rdslot="${s}"${RAID_OPEN.has(s)?" open":""}><summary><span>${RAID_SLOT_N[s]}</span><b>${cur?esc(cur.name):"—"}</b></summary><div class="seg wide">${ps.map(p=>`<button data-rdk="part" data-rds="${s}" data-rdv="${p.id}" class="${b.parts[s]===p.id?"on":""}">${esc(p.name)}<small>${p.mass&&p.mass[k]!=null?p.mass[k]+" kg":""}</small></button>`).join("")}</div>${cur?`<p class="hint">${esc(cur.info)}</p>`:""}</details>`;}
-  h+=`<div class="lbl"><span>Tune</span></div>`;
+  h+=raidTuneHtml(k,b);
+  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
+  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
+  return h;}
+
+function raidTuneHtml(k,b){let h=`<div class="lbl"><span>Tune</span></div>`;
   const damp=SIM.raidFindPart(b.parts.dampers),bars=SIM.raidFindPart(b.parts.antiRoll),kit=SIM.RAID_KITS[k],rg=kit.ranges;
   for(const a of ["front","rear"]){const A=b[a];
     h+=`<details class="rdaxle" data-rdend="${a}"${RAID_OPEN.has(a)?" open":""}><summary><span>${a==="front"?"Front axle":"Rear axle"}</span><b>${Math.round(A.springRate/1000)} N/mm · ${Math.round(A.tirePressure/1000)} kPa</b></summary>`;
@@ -24338,8 +24379,6 @@ function raidEnvHtml(){const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],
   const ld=b.load||SIM.RAID_STOCK_LOAD;
   h+=`<div class="lbl"><span>Fuel</span></div><div class="seg n4">${SIM.RAID_FUEL_STEPS.map(f=>`<button data-rdk="fuel" data-rdv="${f}" class="${ld.fuel===f?"on":""}">${f===1?"Full":f===0.5?"Half":f*4+"/4"}<small>${Math.round(SIM.raidFuelMass(k,f))} kg</small></button>`).join("")}</div>`;
   h+=`<div class="lbl"><span>Tools and spares</span><b>${Math.round(SIM.RAID_CLASS_LOAD[k].tools)} kg</b></div><div class="rdspots">${SIM.RAID_SPOT_IDS.map(id=>`<button data-rdk="tools" data-rdv="${id}" class="${ld.tools===id?"on":""}" aria-label="Tools ${id.replace("-"," ")}">${ld.tools===id?"■":""}</button>`).join("")}</div><p class="hint">Where the tools ride, seen from above with the nose up the screen: weight up front loads the front springs, off to one side leans the truck.</p>`;
-  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
-  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
   return h;}
 const RAID_OPEN=new Set();
 function raidBuildNow(){raidEnvFix();return S.env.raidB[S.env.raidCls];}
@@ -24347,6 +24386,8 @@ function raidSetChanged(){const sc=$("panel").scrollTop;renderEnv();$("panel").s
 $("envBox").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.rdslot,details.rdaxle"))return;const id=d.dataset.rdslot||d.dataset.rdend;if(d.open)RAID_OPEN.add(id);else RAID_OPEN.delete(id);},true);
 $("envBox").addEventListener("click",e=>{const btn=e.target.closest("[data-rdk]");if(!btn||S.env.testType!=="raid")return;if(testing){toast("Let the run finish first");return;}
   const k=btn.dataset.rdk,v=btn.dataset.rdv;raidEnvFix();const b=S.env.raidB[S.env.raidCls];
+  if((k==="cls"||k==="part")&&raidLockNow()){toast(RAID_LOCK_T);return;}
+  if(k==="mode"){S.env.raidMode=v==="raid"?"raid":"track";buzz(6);save();renderTest();return;}
   if(k==="cls"){if(!SIM.RAID_CLASSES.some(c=>c.id===v))return;S.env.raidCls=v;raidEnvFix();}
   else if(k==="part"){const s=btn.dataset.rds,p=SIM.raidFindPart(v);if(!p||p.slot!==s||!SIM.raidFitsClass(p,S.env.raidCls))return;b.parts[s]=v;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);}
   else if(k==="fuel"){b.load=SIM.raidTidyLoad({tools:(b.load||SIM.RAID_STOCK_LOAD).tools,fuel:+v});}
@@ -24880,6 +24921,7 @@ $("runTest").addEventListener("click",()=>{
   if(simNeeds(S.env.testType)){if(!testing){toast("Loading the track… a moment");simLateLoad(true);}return;}
   if(!testing&&S.env.testType==="drag"&&rnGate())return;
   if(S.env.testType==="race24"){if(!testing)e24Click();return;}
+  if(S.env.testType==="raid"&&S.env.raidMode==="raid"&&!testing){if(typeof raidDayAct!=="function"){toast("Loading the raids… a moment");return;}if(raidDayAct())return;}
   if(testing)return;const cost=testCost();if(career()&&C().cash<cost){toast("Not enough cash for dyno time");return;}
   if(S.env.testType==="drag"){if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(career()&&!has("race")){toast(`Needs the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade`);return;}}
   if(S.env.testType==="road"&&career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}
@@ -24888,7 +24930,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="bog"){const k=bogEnvFix(),l=clsLocked(SIM.BOG_CLASSES,k);if(l){toast(`${SIM.BOG_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(bogHookedWk(k)){toast(`Already ran ${SIM.BOG_CLASSES[wkCls("bogWk")].n} this week — one class a week; the next mud bog is week ${C().week+1}`);return;}}
   if(S.env.testType==="hill"){const k=hillEnvFix(),l=clsLocked(SIM.HILL_CLASSES,k);if(l){toast(`${SIM.HILL_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(hillRanWk(k)){toast(`Already ran ${SIM.HILL_CLASSES[wkCls("hillWk")].n} this week — one class a week; the next running is week ${C().week+1}`);return;}}
   if(S.env.testType==="oval"&&ovalGate())return;
-  if(S.env.testType==="raid"&&raidGate())return;
+  if(S.env.testType==="raid"&&S.env.raidMode!=="raid"&&raidGate())return;
   if(S.env.testType==="boat"){const k=boatEnvFix(),l=clsLocked(SIM.BOAT_CLASSES,k),lg=boatLegal(k);if(l){toast(`${SIM.BOAT_CLASSES[k].n} opens at ${l} rep`);return;}if(!lg.ok){toast(`Not legal for ${SIM.BOAT_CLASSES[k].n} — ${lg.why}`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(boatRanWk(k)&&!(boatLive()&&boatLive().cls===k)){toast(`Already ran ${SIM.BOAT_CLASSES[wkCls("boatWk")].n} this week — one class a week; the next night is week ${C().week+1}`);return;}}
   if(S.env.testType==="salt"){const k=saltEnvFix(),l=saltBodyLocked(k);if(l){toast(`${SIM.LSR_BODIES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}}
   if(S.env.testType==="pull"&&!pcLimitGate(cost))return;
@@ -24911,7 +24953,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="salt"){saltStart();return;}
   if(S.env.testType==="bog"){bogStart();return;}
   if(S.env.testType==="hill"){hillStart();return;}
-  if(S.env.testType==="raid"){raidStart();return;}
+  if(S.env.testType==="raid"){if(S.env.raidMode==="raid")raidDayStart();else raidStart();return;}
   if(S.env.testType==="oval"){ovalStart();return;}
   if(S.env.testType==="boat"){boatStart();return;}
   const snap=testSnap(),cfg0=snap.cfg;
@@ -28717,7 +28759,7 @@ function ppSync(){try{const s=ppMake();if(!s)return;const j=JSON.stringify(s);if
 
 
 
-const LATE_FNS={raidStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
+const LATE_FNS={raidStart:"toast:Loading the race…",raidDayStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
 const LATE={ok:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};
 function lateStub(n,how){const toast1=how.startsWith("toast:")?how.slice(6):"";
   return (...a)=>{if(!how){LATE.q.push([n,a]);lateLoad(false);return;}
