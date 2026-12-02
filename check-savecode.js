@@ -404,7 +404,11 @@ check("the raid-day guard keeps a raid the game played, and drops or mends one t
     while (st.phase !== "done") { const run = SIM.raidStartStage(st, SIM.raidMorningTruck(st), "conserve"); SIM.raidDriveStage(st, run, ["conserve", "conserve", "conserve"]); SIM.raidFinishStage(st, run); if (st.phase === "bivouac") SIM.raidDoJobs(st, []); }
     real.push(plain(st));
   }
+  real.push(plain(SIM.raidEnterRaid("nationalRaid", SIM.raidTidyBuild(SIM.raidStockBuild("heavy")), "gravelAce", eng, { budget: 54321 })));   // a career entry: the shop's cash for parts
+  { const d = plain(real.find(r => r.phase === "done")); d.pay = { place: 2, of: 5, time: 20000, purse: 7000, rep: 5, restock: 300 }; real.push(d); }   // what the end of a career raid paid
   for (const r of real) assert.deepStrictEqual(plain(g.raidSafeDay(plain(r))), r, "a played raid was changed: " + r.entry.raid + " stage " + r.stage + " " + r.phase);
+  { const d = plain(real[real.length - 1]); d.pay = { place: "<b>", of: 5, time: 1, purse: 1e12, rep: 5, restock: 0 }; const back = g.raidSafeDay(d); assert(back && back.pay === undefined, "a spoilt pay was kept");
+    const e = plain(real[real.length - 2]); e.entry.budget = -5; assert.strictEqual(g.raidSafeDay(e).entry.budget, undefined, "a spoilt budget was kept"); }
   /* spoilt raids: null, or one the game can run (its standings, its morning, its bivouac) with every number real */
   const mid = real[3], up = (f) => { const o = plain(mid); f(o); return o; };
   const spoilt = [null, "x", 7, [], {}, { entry: null }, up(o => o.entry.raid = "__proto__"), up(o => o.entry.raid = "winterSprint"), up(o => o.entry.driver = "constructor"), up(o => o.entry.build.cls = "<img>"),

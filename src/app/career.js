@@ -201,6 +201,7 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
    the race week too (pcSkip). It stops early if the bank calls, a sponsor phones or an R&D project finishes in between.
    "1 wk" (#oneWeek) closes just one, for a shop that wants the off week's event nights. */
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
+  if(typeof raidDayLock==="function"&&raidDayLock()){toast("A raid is on this week: finish it, or retire from it on its Raids screen");return;}   // a raid is one week (app/raid-day.js)
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
   const due=pcDue();if(due&&!confirm(due))return;
   const w0=C().week;let oh=0,why="";

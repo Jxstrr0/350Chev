@@ -10,9 +10,14 @@
      4. Results: the stage time and place, every stop in words and why it happened, the day's and the overall standings.
      5. The bivouac: the night's jobs against the crew's hours, the spares and the money for parts (a marathon night: the
         driver alone), then the next morning. 6. The final standings.
-   Free play only for now: in a career the raids come with their purses (step 7). What is saved: S.raid (the raid's state,
-   plain numbers and strings, as the sim keeps it) and S.env.raidRaid / S.env.raidDrv (the picks on the entry screen). A save
-   can come from anyone, so raidDayFix runs S.raid through raidSafeDay before anything reads it: the raid and its truck are
+   In a career (raid plan step 7) a raid is one week (Kelbo, 2 December 2026): it opens by rep (the raid's size, the class and
+   the driver: RAID_TIERS and friends in app/raid.js), costs an entry fee and the driver's fee, pays the bivouac's parts from the
+   shop's cash, adds engine wear each day, and pays prizes and rep at the end; Close week waits until it is over, and the same
+   raid runs again RAID_GAP weeks later. Records (best place, runs, wins) are kept per raid and class in both modes.
+   What is saved: the raid's state (plain numbers and strings, as the sim keeps it): S.raid in free play, C().raid in a career
+   (rdHeld / rdKeep), plus S.env.raidRaid / S.env.raidDrv (the picks on the entry screen) and, in a career, C().raidWk (the
+   week each raid was last entered) and C().raidHk (the engine the raid's wear goes to). A save
+   can come from anyone, so raidDayFix runs the raid through raidSafeDay before anything reads it: the raid and its truck are
    entered again from the saved ids, every saved number is checked and copied over, and every stage's rivals and weather are
    worked out again from the raid's own seed. A stage being driven is not saved: a reload starts it again.
    The names (raids, teams, drivers) are PEW's own; Kelbo said yes on 2 December 2026. ---- */
@@ -48,6 +53,7 @@ const RAID_WX_W={thaw:["Thaw","The gravel goes soft: long, soft ruts, less grip,
   dust:["Dust storm","The driver can't see the road ahead, so most ruts and holes come up unseen and are hit at speed, like at night outside the lamps, and the wind is hot. Slower, but harder on the truck: think about Conserve.","Dust everywhere: the driver can't see the ruts."],
   whiteout:["Whiteout","Blowing snow and hardly any view: the driver slows down, drifts and heaves hit harder, the wind is colder, and the tightest corner comes up unseen.","Blowing snow: the driver can hardly see."]};
 const RAID_FUEL_W={1:"a full tank",0.75:"three-quarters of a tank",0.5:"half a tank",0.25:"a quarter of a tank"};
+const RAID_WEAR_DAY=0.2;   // career: engine wear for a day's stage at Steady (a drag pass is 1; Conserve 0.8x, Push 1.4x)
 const RAID_CLIPS_PER_LEG=7,RAID_BREAK_HOLD=1800;   // highlights shown per leg (about half a minute); how long a break holds after its replay (ms)
 const RDY={pace:"steady",cpPace:"steady",picked:new Set(),view:null,late:false,retire:0,ok:null};   // the screens' own state, not saved
 let RS=null;   // the stage being driven
@@ -88,7 +94,7 @@ function raidSafeDay(raw){
   const cls=B&&typeof B.cls==="string"&&SIM.RAID_CLASSES.some(c=>c.id===B.cls)?B.cls:null;if(!cls)return null;
   if(typeof E.driver!=="string"||!T.driverIds.includes(E.driver))return null;
   if(!num(G.mass,1,5000)||!num(G.power,1,2e7)||!num(G.torque,0.01,100)||!num(G.cost,0,1e9))return null;
-  const s=SIM.raidEnterRaid(E.raid,raidSafeBuild(B,cls),E.driver,{mass:G.mass,cost:G.cost,power:G.power,torque:G.torque}),raid=T.raids[E.raid],n=raid.stages.length;
+  const s=SIM.raidEnterRaid(E.raid,raidSafeBuild(B,cls),E.driver,{mass:G.mass,cost:G.cost,power:G.power,torque:G.torque},num(E.budget,0,1e9)?{budget:E.budget}:undefined),raid=T.raids[E.raid],n=raid.stages.length;
   if(!int(raw.stage,0,n))return null;const ph=raw.phase;
   if(raw.stage===n?ph!=="done":!(ph==="morning"||(ph==="bivouac"&&raw.stage>0)))return null;
   if(!Array.isArray(raw.results)||raw.results.length!==raw.stage)return null;
@@ -117,17 +123,53 @@ function raidSafeDay(raw){
     if(run.dark!==null){const nt=ok(r.night)?r.night:{};rec.night={dark:run.dark,seen:num(nt.seen,0,1e5)?nt.seen:0,unseen:num(nt.unseen,0,1e5)?nt.unseen:0};}
     results.push(rec);}
   s.results=results;s.stage=raw.stage;s.phase=ph;
+  const P=raw.pay;   // what the end of the raid paid (rdSettle), kept for the final screen
+  if(ph==="done"&&ok(P)&&int(P.place,1,99)&&int(P.of,1,99)&&P.place<=P.of&&num(P.time,0,1e8)&&num(P.purse,0,1e8)&&num(P.rep,0,1e4)&&num(P.restock,0,1e8))s.pay={place:P.place,of:P.of,time:P.time,purse:P.purse,rep:P.rep,restock:P.restock};
   return s;}
 /* the raid in progress, checked once per save read (a raid the game can't run is dropped). Waits for sim-late.js. */
-function raidDayFix(){if(S.raid==null)return null;if(!SIM.simLateOk)return null;if(RDY.ok&&RDY.ok===S.raid)return S.raid;
-  let s=null;try{s=raidSafeDay(S.raid);}catch(e){s=null;}
-  if(!s){S.raid=null;RDY.ok=null;return null;}S.raid=s;RDY.ok=s;return s;}
+function rdHeld(){return career()?C().raid:S.raid;}
+function rdKeep(v){if(career())C().raid=v;else S.raid=v;RDY.ok=v||null;}
+function raidDayFix(){const raw=rdHeld();if(raw==null)return null;if(!SIM.simLateOk)return null;if(RDY.ok&&RDY.ok===raw)return raw;
+  let s=null;try{s=raidSafeDay(raw);}catch(e){s=null;}
+  rdKeep(s);return s;}
 /* for app/raid.js: the class and parts a raid underway has locked, or null */
 function raidDayLock(){const s=raidDayFix();if(!s||s.phase==="done")return null;return{cls:s.entry.build.cls,parts:s.entry.build.parts,name:RAID_NAME[s.entry.raid][0]};}
 
+/* ---------- the career (raid plan step 7): fees, gates, the end-of-raid money and the records ---------- */
+function rdTierOf(id){return RAID_TIERS[RAID_TIER_OF[id]]||RAID_TIERS.regional;}
+function rdFees(id,k,dv){const T=rdTierOf(id),d=RAID_DRV_TERMS[dv]||[0,0];return dev()?{fee:0,driver:0}:{fee:raidCash(T.fee,k),driver:raidCash(d[0]*T.driverFee,k)};}
+function rdLastWk(id){const W=C().raidWk,w=W&&typeof W==="object"&&hasOwn(W,id)?W[id]:null;return typeof w==="number"&&isFinite(w)?w:null;}
+function rdNextRun(id){const w=rdLastWk(id);return w===null?0:w+RAID_GAP;}
+/* why this raid, class or driver can't be entered in the career (each a short line), or "" */
+function rdRaidLock(id){if(!career()||dev())return "";const T=rdTierOf(id),nx=rdNextRun(id);return C().rep<T.rep?`opens at ${T.rep} rep`:C().week<nx?`again in week ${nx}`:"";}
+function rdDrvLock(dv){if(!career()||dev())return "";const d=RAID_DRV_TERMS[dv];return d&&C().rep<d[1]?`wants ${d[1]} rep`:"";}
+function rdEntryBlock(id,k,dv){if(!career())return "";if(!evCert())return "Certify this engine on the dyno first";if(dev())return "";
+  const T=rdTierOf(id),f=rdFees(id,k,dv),r=rdRaidLock(id),d=rdDrvLock(dv),rep=Math.floor(C().rep);
+  if(C().rep<T.rep)return `${RAID_NAME[id][0]} opens at ${T.rep} rep (you have ${rep})`;
+  if(r)return `${RAID_NAME[id][0]} runs ${r}`;
+  if(C().rep<(RAID_CLS_REP[k]||0))return `Raids in the ${raidClsOf(k).name.toLowerCase()} class open at ${RAID_CLS_REP[k]} rep (you have ${rep}): pick another class on the Test track page`;
+  if(d)return `${RAID_DRV[dv][0]} ${d} before driving for you`;
+  if(C().cash<f.fee+f.driver)return `The entry and the driver come to ${fmt$(f.fee+f.driver)}: not enough cash`;
+  return "";}
+/* the career's money and record lines for the entry screen */
+function rdMoneyHtml(id,k,dv){const T=rdTierOf(id),f=rdFees(id,k,dv),rk=T.repFor;
+  return `<p class="hint">${T.n} raid · entry ${fmt$(f.fee)}, ${RAID_DRV[dv][0]} ${fmt$(f.driver)}${dev()?" (free in dev mode)":""}. Prizes: ${T.prizes.map((p,i)=>`${rdOrd(i+1)} ${fmt$(raidCash(p,k))}`).join(", ")}. Rep: +${rk[0]} to finish, +${rk[1]} on the podium, +${rk[2]} for a win. The bivouac's parts come out of the shop's cash, the spares used are bought again at the end, and each day wears the engine.</p>`;}
+function rdRecLine(id,k){const o=recBucket("raids")[id+":"+k];if(!o||typeof o!=="object"||!(+o.runs>0))return "";const b=Math.round(+o.best)||0,w=Math.round(+o.wins)||0,n=Math.round(+o.runs);
+  return `<p class="hint">Your best here in this class: ${b?rdOrd(b):"—"}${+o.time>0?` in ${rdClock(+o.time)}`:""} · ${n} ${n===1?"finish":"finishes"}${w?`, ${w} ${w===1?"win":"wins"}`:""}.</p>`;}
+/* the raid is over: the prize, the rep and the spares bought again (career), and the record (both modes). Once: s.pay */
+function rdSettle(s){if(s.pay)return;const t=SIM.raidStandings(s),pos=t.findIndex(x=>x.who==="you")+1,mine=t[pos-1],k=s.entry.build.cls,id=s.entry.raid,T=rdTierOf(id);
+  const pay={place:pos,of:t.length,time:mine.time,purse:0,rep:0,restock:0};
+  if(career()){pay.purse=raidCash(T.prizes[pos-1]||0,k);pay.rep=pos===1?T.repFor[2]:pos<=3?T.repFor[1]:T.repFor[0];
+    const sp=rdT().sparesCarried;for(const x of rdT().spareIds)pay.restock+=Math.max(0,sp[x]-s.spares[x])*raidCash(RAID_SPARE_PRICE[x],k);
+    if(dev())pay.restock=0;
+    C().cash+=pay.purse-pay.restock;C().rep+=pay.rep;
+    logEvent(`${RAID_NAME[id][0]}: ${rdOrd(pos)} of ${t.length} in the ${raidClsOf(k).name.toLowerCase()} class${pay.purse?", prize "+fmt$(pay.purse):""}`,pos<=3?"good":"");hud();}
+  const R=recBucket("raids"),key=id+":"+k,o=R[key]&&typeof R[key]==="object"?R[key]:{},b=+o.best>0?+o.best:99,better=pos<b||(pos===b&&!(+o.time>0&&+o.time<=mine.time));
+  R[key]={best:Math.min(b,pos),time:better?mine.time:+o.time||mine.time,runs:(+o.runs||0)+1,wins:(+o.wins||0)+(pos===1?1:0)};
+  s.pay=pay;}
+
 /* ---------- the screens (raidEnvHtml in app/raid.js shows these under its Test track / Raids switch) ---------- */
-function raidDayHtml(){if(career())return `<p class="hint"><b>Raids are free play for now.</b> Switch to the Test cell to run one; in a career they come with their purses and rivals in the next raid update. The Test track works in the career as before.</p>`;
-  if(!SIM.simLateOk)return `<p class="hint">Loading the raids…</p>`;
+function raidDayHtml(){if(!SIM.simLateOk)return `<p class="hint">Loading the raids…</p>`;
   const s=raidDayFix();
   if(RS)return `<p class="hint"><b>Day ${RS.run.stage+1} under way</b> · the live card above follows the truck. Pace calls come at each checkpoint.</p>`;
   if(!s)return rdEntryHtml();
@@ -136,8 +178,8 @@ function raidDayHtml(){if(career())return `<p class="hint"><b>Raids are free pla
   if(s.phase==="bivouac")return rdBivouacHtml(s);
   return rdFinalHtml(s);}
 /* the Run button's words */
-function raidDayLabel(){if(career())return "Raids · Test cell only for now";if(!SIM.simLateOk)return "Raids · loading…";const s=raidDayFix();
-  if(RS)return "Stage in progress";if(!s)return `Enter the raid · ${RAID_NAME[rdRaidPick()][0]}`;
+function raidDayLabel(){if(!SIM.simLateOk)return "Raids · loading…";const s=raidDayFix();
+  if(RS)return "Stage in progress";if(!s){const id=rdRaidPick(),f=career()?rdFees(id,raidEnvFix(),rdDrvPick()):null;return `Enter the raid · ${RAID_NAME[id][0]}${f&&f.fee+f.driver?" · "+fmt$(f.fee+f.driver):""}`;}
   if(RDY.view==="results"&&s.results.length)return s.phase==="done"?"Final results":SIM.raidIsMarathonNight(s)?"To the marathon bivouac":"To the bivouac";
   if(s.phase==="morning")return `Start day ${s.stage+1} · ${RAID_TAG[SIM.raidOf(s).stages[s.stage].tag]||"the stage"}`;
   if(s.phase==="bivouac")return "Done for the night";
@@ -154,10 +196,13 @@ function rdRaidOutlook(truck,raid){const all=rdSegs(raid),pass=1-SIM.raidGuardSh
 /* 1. entry: the raid, the driver, the truck */
 function rdEntryHtml(){const T=rdT(),id=rdRaidPick(),dv=rdDrvPick(),R=T.raids[id],k=raidEnvFix(),c=raidClsOf(k),q=quick&&quick.rpms?quick:null;
   const km=R.stages.reduce((a,st)=>a+SIM.raidStageKm(st),0),mar=(R.marathonAfter||[]).length;
-  let h=`<div class="lbl"><span>The raid</span></div><div class="seg wide">${RAID_FREE.map(r=>{const x=T.raids[r];return `<button data-rdd="raid" data-v="${r}" class="${r===id?"on":""}">${RAID_NAME[r][0]}<small>${x.stages.length} days · ${Math.round(x.stages.reduce((a,st)=>a+SIM.raidStageKm(st),0))} km</small></button>`;}).join("")}</div>`;
+  let h=`<div class="lbl"><span>The raid</span></div><div class="seg wide">${RAID_FREE.map(r=>{const x=T.raids[r];return `<button data-rdd="raid" data-v="${r}" class="${r===id?"on":""}">${RAID_NAME[r][0]}<small>${rdRaidLock(r)||`${x.stages.length} days · ${Math.round(x.stages.reduce((a,st)=>a+SIM.raidStageKm(st),0))} km`}</small></button>`;}).join("")}</div>`;
   h+=`<p class="hint">${RAID_NAME[id][1]} ${R.stages.length} stages · ${Math.round(km)} km.${mar?` ${mar===1?"One marathon night":mar+" marathon nights"} with no crew.`:""}${R.restAfter?" A rest day halfway.":""}</p>`;
-  h+=`<div class="lbl"><span>Your driver</span></div><div class="seg wide">${T.driverIds.map(d=>`<button data-rdd="drv" data-v="${d}" class="${d===dv?"on":""}">${RAID_DRV[d][0]}<small>${RAID_DRV[d][1]}</small></button>`).join("")}</div>`;
+  h+=`<div class="lbl"><span>Your driver</span></div><div class="seg wide">${T.driverIds.map(d=>`<button data-rdd="drv" data-v="${d}" class="${d===dv?"on":""}">${RAID_DRV[d][0]}<small>${rdDrvLock(d)||(career()?fmt$(rdFees(id,k,d).driver):RAID_DRV[d][1])}</small></button>`).join("")}</div>`;
   h+=`<p class="hint">${RAID_DRV[dv][0]}, ${RAID_DRV[dv][1]}. ${RAID_DRV[dv][2]}</p>`;
+  if(career())h+=rdMoneyHtml(id,k,dv);
+  h+=rdRecLine(id,k);
+  const blk=rdEntryBlock(id,k,dv);if(blk)h+=`<p class="hint rd-hot"><b>Can't enter yet:</b> ${blk}.</p>`;
   h+=`<div class="lbl"><span>The truck</span></div>`;
   let Tk=null;if(q)try{Tk=raidTruckFor(k,q);}catch(e){}
   if(!Tk)h+=`<p class="hint">Working out the truck…</p>`;
@@ -260,7 +305,7 @@ function rdBivouacHtml(s){const rest=SIM.raidIsRestDay(s),alone=SIM.raidIsMarath
   h+=`<p class="hint" style="margin-top:0">${alone?`No crew tonight: they couldn't get through. The driver has ${hr(hrs)} hours to work on the truck alone, by headlamp, with the spares on board and the toolbox. No parts to buy, and no welder: a plate bolted over a crack has to do.`:rest?`Halfway: a whole day in the bivouac. The crew has ${hr(hrs)} hours today, twice a night's. Whatever is left worn carries into the second week.`:`The crew has ${hr(hrs)} hours tonight. Pick the jobs; whatever is left worn carries into tomorrow.`}</p>`;
   if(SIM.raidSweptIn(s))h+=`<p class="hint rd-hot">The sweep truck brought the truck in late: ${raidN(T.recovery.sweepHours)} h less ${alone?"to work on it":"for the crew"} tonight.</p>`;
   if(alone){if(T.drivers[s.entry.driver].fixTime<1)h+=`<p class="hint rd-cool">A mechanic at the wheel: every job goes about a third quicker.</p>`;if(SIM.raidPartIn(s.entry.build,"recovery").jack)h+=`<p class="hint rd-cool">The high-lift jack gets each wheel up quicker for tyre, shock and CV swaps.</p>`;}
-  h+=`<div class="rdcount" aria-live="polite"><b>${hr(used)} of ${hr(hrs)} h</b><div class="rdsbar"><i style="width:${Math.min(100,100*used/Math.max(0.01,hrs))}%"></i></div><small>Spares: ${rdSpares(left)} · ${alone?"no parts to buy tonight":`money for parts: ${fmt$(cash)} of ${fmt$(SIM.raidPartsBudget(s))} left`}</small></div>`;
+  h+=`<div class="rdcount" aria-live="polite"><b>${hr(used)} of ${hr(hrs)} h</b><div class="rdsbar"><i style="width:${Math.min(100,100*used/Math.max(0.01,hrs))}%"></i></div><small>Spares: ${rdSpares(left)} · ${alone?"no parts to buy tonight":`${career()?`the shop's cash: ${fmt$(cash)}`:`money for parts: ${fmt$(cash)} of ${fmt$(SIM.raidPartsBudget(s))} left`}`}</small></div>`;
   h+=`<p class="hint">${alone?"Fresh oil, bushings, springs, welding and the jobs under the truck need the crew: they wait for tomorrow night.":"Shock oil cooks, springs sag and bushings crack a little every stage. Nothing breaks from it, but the truck rides worse each day until the crew puts it right."}</p>`;
   if(!jobs.length)h+=`<p class="hint">${alone?"Nothing needs doing tonight. The driver gets some sleep.":"Nothing needs doing tonight. Early night for the crew."}</p>`;
   else{const st={oil:"tired",bushing:"cracked",spring:"sagged"};
@@ -271,30 +316,33 @@ function rdBivouacHtml(s){const rest=SIM.raidIsRestDay(s),alone=SIM.raidIsMarath
       return `<button data-rdj="${i}" aria-pressed="${on}"${pb?" disabled":""}>${RAID_JOB_W[j.kind]||"A job"}: ${rdPartName(j.part,j.index)}<small>${t}</small></button>`;}).join("")}</div>`;}
   return h+rdRetireHtml();}
 /* 6. the final standings */
-function rdFinalHtml(s){const t=SIM.raidStandings(s),pos=t.findIndex(x=>x.who==="you")+1,mine=t[pos-1];
-  return `<div class="rdhead">${RAID_NAME[s.entry.raid][0]}: final results</div><p class="hint" style="margin-top:0"><b>You finished ${rdOrd(pos)} of ${t.length} in class</b>, in ${rdClock(mine.time)}, with ${RAID_DRV[s.entry.driver][0]} driving.</p>`+rdTable("Overall",t,null,s);}
+function rdFinalHtml(s){const t=SIM.raidStandings(s),pos=t.findIndex(x=>x.who==="you")+1,mine=t[pos-1],P=s.pay;let h="";
+  if(P&&career())h=`<ul class="rdlist"><li class="${P.purse?"rd-cool":""}">Prize: ${P.purse?fmt$(P.purse):"none (prizes go to the top "+rdTierOf(s.entry.raid).prizes.length+")"}</li><li>Rep: +${raidN(P.rep)}</li>${P.restock?`<li>Spares bought again: ${fmt$(P.restock)}</li>`:""}</ul>`;
+  return `<div class="rdhead">${RAID_NAME[s.entry.raid][0]}: final results</div><p class="hint" style="margin-top:0"><b>You finished ${rdOrd(pos)} of ${t.length} in class</b>, in ${rdClock(mine.time)}, with ${RAID_DRV[s.entry.driver][0]} driving.</p>`+h+rdRecLine(s.entry.raid,s.entry.build.cls)+rdTable("Overall",t,null,s);}
 
 /* ---------- the buttons ---------- */
 function rdRedraw(){const pn=$("panel"),sc=pn?pn.scrollTop:0;renderTest();if(pn)pn.scrollTop=sc;}
 /* the Run button on every screen but the morning's (that one starts the stage through the run flow): true if it did something */
-function raidDayAct(){if(career()){toast("Raids are free play for now: switch to the Test cell");return true;}
-  if(!SIM.simLateOk){toast("Loading the raids… a moment");return true;}
+function raidDayAct(){if(!SIM.simLateOk){toast("Loading the raids… a moment");return true;}
   const s=raidDayFix();
   if(!s){rdEnter();return true;}
   if(RDY.view==="results"){RDY.view=null;save();rdRedraw();if(curTab==="events")evTabSet("setup",true);return true;}
   if(s.phase==="bivouac"){rdNight(s);return true;}
-  if(s.phase==="done"){S.raid=null;RDY.ok=null;RDY.view=null;save();rdRedraw();return true;}
+  if(s.phase==="done"){rdKeep(null);RDY.view=null;save();rdRedraw();return true;}
   return false;}
-function rdEnter(){const k=raidEnvFix(),id=rdRaidPick(),dv=rdDrvPick();let res,T;
+function rdEnter(){const k=raidEnvFix(),id=rdRaidPick(),dv=rdDrvPick(),blk=rdEntryBlock(id,k,dv);let res,T;if(blk){toast(blk);return;}
   try{res=SIM.simulate(Object.assign({},S.cfg),stdEnv({testType:"pull"}));}catch(e){toast("The engine wouldn't run");return;}
   if(res.fails&&res.fails.length){toast(`Fix the engine first: ${String(res.fails[0]).toLowerCase()} on the dyno`);return;}
   try{T=raidTruckFor(k,res);}catch(e){toast("That truck can't be built");return;}
   if(T.probs.length){toast("Can't enter: "+raidProbTxt(T.probs[0],k));return;}
-  S.raid=SIM.raidEnterRaid(id,S.env.raidB[k],dv,{mass:T.eng.mass,cost:T.eng.cost,power:T.eng.power,torque:T.eng.torque});RDY.ok=S.raid;
+  let extra;if(career()){const f=rdFees(id,k,dv);C().cash-=f.fee+f.driver;C().raidWk=C().raidWk&&typeof C().raidWk==="object"?C().raidWk:{};C().raidWk[id]=C().week;C().raidHk=hKey(cfgHash(S.cfg));
+    extra={budget:dev()?1e6:Math.max(0,Math.floor(C().cash))};logEvent(`Entered ${RAID_NAME[id][0]} (${raidClsOf(k).name.toLowerCase()})${f.fee+f.driver?", "+fmt$(f.fee+f.driver):""}`);hud();}
+  rdKeep(SIM.raidEnterRaid(id,S.env.raidB[k],dv,{mass:T.eng.mass,cost:T.eng.cost,power:T.eng.power,torque:T.eng.torque},extra));
   RDY.pace="steady";RDY.picked.clear();RDY.view=null;buzz(12);sfx("start");save();rdRedraw();toast(`Entered: ${RAID_NAME[id][0]}`);}
 function rdNight(s){const jobs=SIM.raidBivouacJobs(s).filter(j=>RDY.picked.has(rdJobKey(j)));
   if(SIM.raidCheckJobs(s,jobs)){toast("Those jobs don't fit tonight");return;}
   try{SIM.raidDoJobs(s,jobs);}catch(e){toast("Those jobs don't fit tonight");return;}
+  const bill=jobs.reduce((a,j)=>a+j.cost,0);if(career()&&!dev()&&bill>0){C().cash-=bill;hud();toast(`Parts tonight: ${fmt$(bill)}`);}
   RDY.picked.clear();RDY.pace="steady";buzz(10);save();rdRedraw();if(curTab==="events")evTabSet("setup",true);}
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-rdd],[data-rdj]");if(!b||S.env.testType!=="raid"||S.env.raidMode!=="raid")return;if(testing&&!b.dataset.rdj){toast("Let the stage finish first");return;}
   const s=raidDayFix();
@@ -305,13 +353,13 @@ $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-rdd],[d
   if(k==="raid"&&!s&&RAID_FREE.includes(v))S.env.raidRaid=v;
   else if(k==="drv"&&!s&&hasOwn(RAID_DRV,v))S.env.raidDrv=v;
   else if(k==="pace"&&rdT().paces.includes(v))RDY.pace=v;
-  else if(k==="retire"&&s){if(Date.now()-RDY.retire<3000){S.raid=null;RDY.ok=null;RDY.view=null;RDY.retire=0;RDY.picked.clear();toast("Retired from the raid");save();rdRedraw();return;}
+  else if(k==="retire"&&s){if(Date.now()-RDY.retire<3000){if(career())logEvent(`Retired from ${RAID_NAME[s.entry.raid][0]} after ${s.stage} ${s.stage===1?"day":"days"}`);rdKeep(null);RDY.view=null;RDY.retire=0;RDY.picked.clear();toast("Retired from the raid");save();rdRedraw();return;}
     RDY.retire=Date.now();setTimeout(()=>{if(S.env.raidMode==="raid"&&!testing)rdRedraw();},3100);}
   else return;
   buzz(6);save();rdRedraw();});
 
 /* ---------- 3. the stage ---------- */
-function raidDayStart(){const s=raidDayFix();if(!s||s.phase!=="morning"||career()){testing=false;renderTest();return;}
+function raidDayStart(){const s=raidDayFix();if(!s||s.phase!=="morning"){testing=false;renderTest();return;}
   const cls=s.entry.build.cls;let run;
   try{run=SIM.raidStartStage(s,SIM.raidMorningTruck(s,S.env.raidB[cls]),RDY.pace);}catch(e){console.error("[raid]",e);testing=false;renderTest();toast("The stage wouldn't start");return;}
   const d=run.truck.ride,K=273.15;
@@ -392,6 +440,8 @@ $("raidSkip").addEventListener("click",()=>{const R=RS;if(!R)return;if(R.phase==
 /* the stage is over: its record goes into the raid, then the results */
 function rdFinish(){const R=RS;let late=R.run.late;try{SIM.raidFinishStage(R.s,R.run);}catch(e){console.error("[raid]",e);}
   const rec=R.s.results[R.s.results.length-1];if(rec&&!rec.stops.length&&!late)winFlash();
+  if(career()&&rec){const pk={conserve:0.8,steady:1,push:1.4},p=rec.paces.reduce((a,x)=>a+(pk[x]||1),0)/Math.max(1,rec.paces.length);addWear(+(RAID_WEAR_DAY*p).toFixed(2),typeof C().raidHk==="string"&&/^[0-9a-z]{1,12}$/.test(C().raidHk)?C().raidHk:undefined);}
+  if(R.s.phase==="done")try{rdSettle(R.s);}catch(e){console.error("[raid]",e);}
   RDY.view="results";rdStop();if(curTab==="events")evTabSet("setup",true);}
 /* back from the stage, whichever way it ended */
 function rdStop(){const R=RS;if(R){clearTimeout(R.timer);cancelAnimationFrame(R.raf);}RS=null;
