@@ -6,6 +6,9 @@
      src/data/load.ts, RUT_SHAPE from src/data/night.ts, tableMarks from src/data/rigs.ts), number for number,
      so tools/raid-parity.js can prove the two agree. The ride itself (the maths helpers, the seeded random
      numbers, the road builder and the 500-step-a-second ride model) is in sim/raid-run.js, in sim-late.js.
+     Further down: the wear and break tables (from src/data/wear.ts and src/data/failures.ts, its text left for
+     later) and the test rigs (src/data/rigs.ts, FEEL from src/data/sound.ts); their code is sim/raid-wear.js
+     and sim/raid-laps.js, also in sim-late.js.
      SI units throughout: kg, m, s, N, W, J and kelvin. Convert only for display.
      Bump Stop says "tire"; PEW's game text says "tyre". These are its table and field names, kept as they
      are so the two can be read side by side.
@@ -147,3 +150,105 @@
     const lip = j.at + j.entry + (j.height - (j.slope * j.entry) / 2) / j.slope;
     return { lip: lip, topEnd: lip + j.top, landEnd: lip + j.top + j.landing };
   }
+
+  /* ---------- wear and breaks: the tables (Bump Stop src/data/wear.ts, src/data/failures.ts) ----------
+     Every part adds up damage from the loads it sees, and some can also break outright on one big hit. Damage runs from 0 (new)
+     to 1 (broken). Fatigue (sim/raid-wear.js): each time a load swings from a low to a high and back, that swing wears the part a
+     little. A swing as big as `ultimate` breaks it in one go; half that size takes 2^exponent swings; swings smaller than
+     `endurance` do no harm at all; wiggles smaller than `gate` riding on a big swing don't count as a turn. That is how steel
+     behaves: lots of small knocks are fine, a few big ones add up fast. */
+  const RAID_FAILURE_KINDS = ["fade", "bottoming", "mount", "axle", "tire", "frame"];   // the six ways a truck can break
+  const RAID_FRAME_ZONES = ["front", "centre", "rear"];                                // the frame's three zones for its damage map
+  const RAID_WEAR = {
+    fadeHold: 2,                          // a damper over its red line this long has faded (s)
+    traceRate: 100,                       // trace samples a second kept for the break's trace
+    traceSeconds: 3                       // seconds of trace kept before a break
+  };
+  /* The test mules' parts, one set per class, to match RAID_MULES (the chassis parts, a later PR, are multipliers on these).
+     Set from what Bump Stop's balance bot measured: each part's breaking load sits above the biggest loads the mule sees in its
+     first few laps. Per axle (front and rear the same):
+       mount       fatigue on the strut load the shock and spring mounts carry (N)
+       bottoming   fatigue on the metal-to-metal force each time the wheel hits the hard limit (N)
+       axle        the axle shaft or CV: strength straight (N·m); fatigue on the share of strength in use; armLength from joint
+                   to wheel (m, turns travel into angle); straightAt (m up from ride height: droop bends it the most); maxAngle
+                   where it binds and snaps (rad); angleLoss (strength lost at maxAngle); driveTorque to keep moving on rough
+                   ground (N·m); spinUpTime in the air on the throttle (s); spinMomentum a landing has to stop (N·m·s); wheelRadius (m)
+       tire        the tyre: bruiseFrom (squash where the sidewall folds, m), pinchAt (the rim pinches it: on a sharp edge that
+                   cuts it, m), sharpEdge (ground steeper than this is a sharp edge, rise per metre), bruise (fatigue on the
+                   squash past bruiseFrom, sharp ground only), studded
+     and the frame's three zones: front and rear carry the two corners' strut loads added together (N), the centre the twist
+     between the axles (N·m), which is what cracks a soft frame. */
+  const RAID_MULE_WEAR = (function () {
+    const fat = (u, e, x, g) => ({ ultimate: u, endurance: e, exponent: x, gate: g });
+    const axleFat = () => fat(1, 0.35, 8, 0.05);
+    const mule = (a, frame) => ({ front: a, rear: JSON.parse(JSON.stringify(a)), frame: frame });
+    return {
+      light4x4: mule({
+        mount: fat(420000, 70000, 6, 4000), bottoming: fat(160000, 40000, 4, 5000),
+        axle: { strength: 9000, fatigue: axleFat(), armLength: 0.5, straightAt: 0.04, maxAngle: 0.45, angleLoss: 0.4, driveTorque: 300, spinUpTime: 0.25, spinMomentum: 120, wheelRadius: 0.4 },
+        tire: { bruiseFrom: 0.055, pinchAt: 0.1, sharpEdge: 0.6, bruise: fat(0.055, 0.012, 6, 0.002), studded: false }
+      }, { front: fat(680000, 110000, 6, 6000), rear: fat(680000, 110000, 6, 6000), centre: fat(220000, 38000, 6, 2000) }),
+      heavy: mule({
+        mount: fat(2300000, 350000, 6, 20000), bottoming: fat(1100000, 200000, 4, 30000),
+        axle: { strength: 52000, fatigue: axleFat(), armLength: 0.9, straightAt: 0.04, maxAngle: 0.26, angleLoss: 0.4, driveTorque: 2000, spinUpTime: 0.35, spinMomentum: 900, wheelRadius: 0.6 },
+        tire: { bruiseFrom: 0.09, pinchAt: 0.24, sharpEdge: 0.6, bruise: fat(0.08, 0.016, 6, 0.002), studded: false }
+      }, { front: fat(3200000, 500000, 6, 30000), rear: fat(3200000, 500000, 6, 30000), centre: fat(1400000, 220000, 6, 15000) }),
+      sxs: mule({
+        mount: fat(80000, 13000, 6, 1500), bottoming: fat(18000, 3000, 4, 600),
+        axle: { strength: 3500, fatigue: axleFat(), armLength: 0.45, straightAt: 0.05, maxAngle: 0.62, angleLoss: 0.4, driveTorque: 120, spinUpTime: 0.2, spinMomentum: 50, wheelRadius: 0.37 },
+        tire: { bruiseFrom: 0.075, pinchAt: 0.125, sharpEdge: 0.6, bruise: fat(0.06, 0.014, 6, 0.002), studded: false }
+      }, { front: fat(220000, 36000, 6, 2500), rear: fat(220000, 36000, 6, 2500), centre: fat(22000, 3600, 6, 300) })
+    };
+  })();
+  /* Trace channels recorded for each corner and for the frame (sim/raid-wear.js keeps the last few seconds of each):
+     oilTemp K, travel m (wheel travel from ride height, up positive), load N (strut), hardStop N (metal to metal while
+     bottomed), tireSquash m, edge (steepness under the tyre, rise per metre), jointAngle rad, jointTorque N·m, strengthUse
+     (share of the joint's strength in use, 1 = snaps), mountDamage / axleDamage / tireDamage 0 to 1; frameFront and frameRear
+     N (crossmember loads), frameTwist N·m, frameDamageFront / Centre / Rear 0 to 1. */
+  const RAID_CORNER_CHANNELS = ["oilTemp", "travel", "load", "hardStop", "tireSquash", "edge", "jointAngle", "jointTorque", "strengthUse", "mountDamage", "axleDamage", "tireDamage"];
+  const RAID_FRAME_CHANNELS = ["frameFront", "frameTwist", "frameRear", "frameDamageFront", "frameDamageCentre", "frameDamageRear"];
+  const RAID_WARM_SHARE = 0.8;            // the report's traces turn amber at this share of a limit, for channels with no warm line of their own
+  /* Each failure: the channels its trace keeps (corner channels for the corner that broke, frame channels for the whole frame),
+     and the settings the report jumps to, best first (the report shows the first three that make sense for this truck). The
+     words the player reads come with the report screen. */
+  const RAID_FAILURES = {
+    fade: { kind: "fade", corner: ["oilTemp", "travel"], frame: [], fixes: ["damperSize", "compression", "lessRebound", "pace"] },
+    bottoming: { kind: "bottoming", corner: ["travel", "load", "hardStop"], frame: [], fixes: ["springRate", "spoolValve", "bumpStops", "rideHeight"] },
+    mount: { kind: "mount", corner: ["mountDamage", "load"], frame: [], fixes: ["mounts", "bumpStops"] },
+    axle: { kind: "axle", corner: ["jointAngle", "jointTorque", "strengthUse", "travel"], frame: [], fixes: ["limitStraps", "axles"] },
+    tire: { kind: "tire", corner: ["tireSquash", "edge", "tireDamage"], frame: [], fixes: ["tirePressure", "tireCasing", "beadlocks"] },
+    frame: { kind: "frame", corner: [], frame: ["frameDamageFront", "frameDamageCentre", "frameDamageRear", "frameTwist"], fixes: ["frame", "gussets"] }
+  };
+
+  /* ---------- the rigs (Bump Stop src/data/rigs.ts) ----------
+     Lap loops that get faster every lap until something breaks, heat and wear carried from lap to lap. Each lap drives the
+     same road, at the lap's speed times each piece's `pace`. Speeds in m/s, lengths in metres.
+       washboardLadder  the fade finder: a bit of washboard, then rough gravel, 5 km/h faster each lap. Mostly rough gravel on
+                        purpose: washboard alone heats dampers most at 20 to 40 km/h and hardly at all above that, and whoops
+                        made the light 4x4 and the heavy truck bottom out before their dampers faded.
+       tortureLoop      the breaker: whoops, a rock garden, a graded bit and jumps
+       jumpRig          the jump ramp: one tabletop a lap, every landing scored. Stock trucks land it best at about 50 to
+                        55 km/h; from 60 they fly past the slope and bottom out.
+     Each rig's road seed comes from its place in the shop's list, so new rigs go on the end. */
+  const RAID_KMH = 1 / 3.6;
+  const RAID_RIGS = {
+    washboardLadder: { id: "washboardLadder", pieces: [{ ground: "washboard", length: 600, pace: 1 }, { ground: "rough", length: 1200, pace: 1 }], startSpeed: 40 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
+    tortureLoop: { id: "tortureLoop", pieces: [{ ground: "whoops", length: 400, pace: 0.9 }, { ground: "rocks", length: 250, pace: 0.6 }, { ground: "graded", length: 150, pace: 1 }, { ground: "jumps", length: 350, pace: 1 }], startSpeed: 30 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
+    jumpRig: { id: "jumpRig", pieces: [{ ground: "graded", length: 200, pace: 1, table: { at: 90, entry: 8, slope: 0.18, height: 1, top: 4, landing: 12 } }], startSpeed: 45 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 6 }
+  };
+  const RAID_RIG_HISTORY_STEP = 20;       // the run's history for the live trace and the ghost: one sample every this many metres
+  /* How the jump ramp scores a landing (0 to 100): each starts at 100 and loses points for what went wrong. Angles in degrees,
+     g the body's hardest jolt (1 g = standing still).
+       settle     how long after the wheels first touch the landing is watched (s)
+       liftFrom   only flights that start this close to the lip, or past it, count as the jump (m before the lip)
+       minAir     shorter flights are a wheel skipping, not the truck leaving the ground (s)
+       levelWithin, perDegree   coming down within this of the ground's angle is level; points lost per degree past that
+       bumpStop   points lost for each end that reached its bump stops; bottom per corner that bottomed out, up to bottomCap
+       bounce     points lost for each bounce (all four wheels off again)
+       gFrom, perG, gCap        the jolt: points lost per g past gFrom, up to gCap
+       short, flat              landing short on the top, or past the slope on the flat
+       clean, firm              the words: at least this many points; below firm it's hard */
+  const RAID_LANDING = { settle: 1.2, liftFrom: 1, minAir: 0.06, levelWithin: 4, perDegree: 1.5, bumpStop: 4, bottom: 8, bottomCap: 3, bounce: 6, gFrom: 3, perG: 1.5, gCap: 15, short: 8, flat: 8, clean: 80, firm: 50 };
+  /* How the lap runner spots hits for the sound (changes nothing in the run): a tyre hit counts when the tyre pushes strikeAt
+     times its resting load, and the next once it has dropped back under strikeRearm. */
+  const RAID_FEEL = { strikeAt: 2.5, strikeRearm: 1.3 };

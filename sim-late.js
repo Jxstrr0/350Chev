@@ -2942,5 +2942,583 @@
     }
     return e;
   }
-;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup,raidMaths:raidMaths,raidRng:raidRng,raidHash:raidHash,raidHeightAt:raidHeightAt,raidProfile:raidProfile,raidStampTable:raidStampTable,raidRideParams:raidRideParams,raidRest:raidRest,raidCloneState:raidCloneState,raidEmptyStats:raidEmptyStats,raidEmptyForces:raidEmptyForces,raidAxleOf:raidAxleOf,raidDampMult:raidDampMult,raidDamperForce:raidDamperForce,raidPosScale:raidPosScale,raidBypass:raidBypass,raidCooling:raidCooling,raidRoadUnder:raidRoadUnder,raidEnter:raidEnter,raidStep:raidStep,raidDrive:raidDrive,raidEnergy:raidEnergy})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+  function raidFatigue() { return { damage: 0, lastTurn: 0, extreme: 0, dir: 0, fresh: true }; }
+
+
+
+  function raidFeedFatigue(f, spec, load) {
+    if (f.fresh) { f.fresh = false; f.lastTurn = load; f.extreme = load; }
+    if ((load < 0 ? -load : load) >= spec.ultimate) f.damage = 1;
+    if (f.dir === 0) {
+
+      if (load - f.lastTurn > spec.gate) f.dir = 1;
+      else if (f.lastTurn - load > spec.gate) f.dir = -1;
+      f.extreme = load;
+    } else if ((load - f.extreme) * f.dir > 0) {
+
+      f.extreme = load;
+    } else if ((f.extreme - load) * f.dir > spec.gate) {
+
+      raidHalfCycle(f, spec, f.extreme - f.lastTurn);
+      f.lastTurn = f.extreme;
+      f.extreme = load;
+      f.dir = -f.dir;
+    }
+  }
+  function raidHalfCycle(f, spec, swing) {
+    const range = swing < 0 ? -swing : swing;
+    if (range < spec.endurance) return;
+    const r = range / spec.ultimate;
+
+    let d = 0.5;
+    for (let k = 0; k < spec.exponent; k++) d *= r;
+    f.damage += d;
+    if (f.damage > 1) f.damage = 1;
+  }
+
+
+
+
+
+
+
+
+
+
+  function raidWearState() {
+    const four = () => [raidFatigue(), raidFatigue(), raidFatigue(), raidFatigue()];
+    return { bottoming: four(), mount: four(), axle: four(), tire: four(), frame: RAID_FRAME_ZONES.map(() => raidFatigue()), spin: [0, 0, 0, 0], overRed: [0, 0, 0, 0], t: 0, distance: 0, broken: null };
+  }
+
+
+  function raidWearParams(setup, ride) {
+    return { setup: setup, axle: [setup.front, setup.front, setup.rear, setup.rear], damper: ride.damper, footprint: ride.axle.map(a => a.footprint), halfTrack: ride.setup.track / 2 };
+  }
+
+
+
+  function raidReadings() {
+    return { jointAngle: [0, 0, 0, 0], jointTorque: [0, 0, 0, 0], strengthUse: [0, 0, 0, 0], edge: [0, 0, 0, 0], frameFront: 0, frameRear: 0, frameTwist: 0 };
+  }
+  
+  function raidEdgeUnder(profile, corner, x, footprint) {
+    const track = corner % 2 === 0 ? profile.left : profile.right, half = footprint / 2;
+    const back = raidHeightAt(track, profile.step, x - half), mid = raidHeightAt(track, profile.step, x), front = raidHeightAt(track, profile.step, x + half);
+    const a = (mid - back) / half, b = (front - mid) / half;
+    const aa = a < 0 ? -a : a, bb = b < 0 ? -b : b;
+    return aa > bb ? aa : bb;
+  }
+
+
+  function raidStepWear(w, wp, s, ride, f, profile, speed, readings) {
+    if (w.broken) return null;
+    const DT = RAID_DT;
+    w.t += DT;
+    w.distance += speed * DT;
+    let found = null;
+
+    const ground = RAID_GROUND[profile.ground];
+    const brk = (kind, corner, zone, value, limit, fatigue) => {
+      if (!found) found = { kind: kind, corner: corner, zone: zone, t: w.t, distance: w.distance, speed: speed, value: value, limit: limit, fatigue: fatigue, estimated: false };
+    };
+    for (let i = 0; i < RAID_CORNERS; i++) {
+      const aw = wp.axle[i], dm = wp.damper[i];
+
+      const temp = s.oilTemp[i];
+      if (temp > dm.redLine) {
+        w.overRed[i] = w.overRed[i] + DT;
+        if (w.overRed[i] >= RAID_WEAR.fadeHold) brk("fade", i, null, temp, dm.redLine, false);
+      } else w.overRed[i] = 0;
+
+      const hard = f.hardStop[i], bottom = w.bottoming[i];
+      raidFeedFatigue(bottom, aw.bottoming, hard);
+      if (bottom.damage >= 1) brk("bottoming", i, null, hard, aw.bottoming.ultimate, hard < aw.bottoming.ultimate);
+
+      const strut = f.strut[i], mount = w.mount[i];
+      raidFeedFatigue(mount, aw.mount, strut);
+      if (mount.damage >= 1) brk("mount", i, null, strut, aw.mount.ultimate, strut < aw.mount.ultimate);
+
+      const ax = aw.axle, comp = f.compression[i];
+      const angleRaw = raidAtan((comp - ax.straightAt) / ax.armLength), angle = angleRaw < 0 ? -angleRaw : angleRaw;
+      const tire = f.tire[i];
+      let spin = w.spin[i], torque;
+      if (tire <= 0) {
+
+        spin += ((1 - spin) * DT) / ax.spinUpTime;
+        torque = ax.driveTorque * (1 - spin);
+      } else {
+        const grip = (aw.tire.studded ? ground.studGrip : ground.grip) * (profile.grip != null ? profile.grip : 1) * tire * ax.wheelRadius;
+        if (spin > 0) {
+
+
+          const slam = ax.driveTorque + (grip - ax.driveTorque) * spin;
+          torque = slam > ax.driveTorque ? slam : ax.driveTorque;
+          spin -= (grip * DT) / ax.spinMomentum;
+          if (spin < 0) spin = 0;
+        } else torque = grip < ax.driveTorque ? grip : ax.driveTorque;
+      }
+      w.spin[i] = spin;
+      const a = angle / ax.maxAngle;
+      const strength = ax.strength * (1 - ax.angleLoss * (a > 1 ? 1 : a * a));
+      const use = torque / strength, axle = w.axle[i];
+      raidFeedFatigue(axle, ax.fatigue, use);
+      if (angle > ax.maxAngle) brk("axle", i, null, angle, ax.maxAngle, false);
+      else if (axle.damage >= 1) brk("axle", i, null, use, 1, use < 1);
+
+      const tw = aw.tire;
+      const edge = raidEdgeUnder(profile, i, s.x + ride.cornerX[i], wp.footprint[i]);
+      const squash = f.tireSquash[i], sharp = edge > tw.sharpEdge;
+      const fold = sharp && squash > tw.bruiseFrom ? squash - tw.bruiseFrom : 0;
+      const bruise = w.tire[i];
+      raidFeedFatigue(bruise, tw.bruise, fold);
+      if (sharp && squash >= tw.pinchAt) brk("tire", i, null, squash, tw.pinchAt, false);
+      else if (bruise.damage >= 1) brk("tire", i, null, bruise.damage, 1, true);
+      if (readings) { readings.jointAngle[i] = angle; readings.jointTorque[i] = torque; readings.strengthUse[i] = use; readings.edge[i] = edge; }
+    }
+
+    const s0 = f.strut[0], s1 = f.strut[1], s2 = f.strut[2], s3 = f.strut[3];
+    const front = s0 + s1, rear = s2 + s3;
+
+    const twist = (((s0 - s1) - (s2 - s3)) * wp.halfTrack) / 2;
+    const loads = [front, twist, rear];
+    for (let z = 0; z < RAID_FRAME_ZONES.length; z++) {
+      const zone = RAID_FRAME_ZONES[z], spec = wp.setup.frame[zone], fat = w.frame[z], load = loads[z];
+      raidFeedFatigue(fat, spec, load);
+      const size = load < 0 ? -load : load;
+      if (fat.damage >= 1) brk("frame", -1, zone, size, spec.ultimate, size < spec.ultimate);
+    }
+    if (readings) { readings.frameFront = front; readings.frameRear = rear; readings.frameTwist = twist; }
+    if (found) w.broken = found;
+    return found;
+  }
+  
+  function raidDamageOf(w) {
+    const d = l => l.map(f => f.damage);
+    return { bottoming: d(w.bottoming), mount: d(w.mount), axle: d(w.axle), tire: d(w.tire), frame: d(w.frame) };
+  }
+  
+  function raidWorstDamage(w) {
+    let m = 0;
+    for (const list of [w.bottoming, w.mount, w.axle, w.tire, w.frame]) for (const f of list) if (f.damage > m) m = f.damage;
+    return m;
+  }
+
+
+  function raidWearRun(setup, ride, trace) {
+    return { w: raidWearState(), wp: raidWearParams(setup, ride), forces: raidEmptyForces(), readings: raidReadings(), rec: trace ? raidRecorder() : null };
+  }
+
+
+  function raidDriveWithWear(s, p, run, profile, speed, stats, poses) {
+    if (!stats) stats = raidEmptyStats();
+    raidEnter(s, p, profile);
+    const usable = profile.length - p.setup.cgToFront - p.setup.cgToRear;
+    const steps = speed > 0 ? Math.max(0, Math.floor(usable / (speed * RAID_DT))) : 0;
+    const w = run.w, wp = run.wp, forces = run.forces, readings = run.readings, rec = run.rec;
+    for (let n = 0; n < steps && !w.broken; n++) {
+      raidStep(s, p, profile, speed, stats, forces);
+      raidStepWear(w, wp, s, p, forces, profile, speed, readings);
+      if (rec) {
+        raidRecord(rec, s.oilTemp, forces, readings, w);
+        if (w.broken && rec.tick !== 0) raidRecord(rec, s.oilTemp, forces, readings, w, true);
+      }
+      if (poses) raidNotePose(poses, s, 0, w.distance, speed, 0, w.broken !== null);
+    }
+    return stats;
+  }
+
+
+
+
+
+  function raidRecorder() {
+    const size = Math.round(RAID_WEAR.traceRate * RAID_WEAR.traceSeconds), corner = {}, frame = {};
+    for (const ch of RAID_CORNER_CHANNELS) corner[ch] = [0, 1, 2, 3].map(() => new Float64Array(size));
+    for (const ch of RAID_FRAME_CHANNELS) frame[ch] = new Float64Array(size);
+    return { size: size, every: Math.max(1, Math.round(RAID_SIM.stepsPerSecond / RAID_WEAR.traceRate)), tick: 0, head: 0, count: 0, t: new Float64Array(size), distance: new Float64Array(size), corner: corner, frame: frame };
+  }
+
+
+  function raidRecord(rec, oilTemp, f, r, w, now) {
+    if (++rec.tick < rec.every && !now) return;
+    rec.tick = 0;
+    const k = rec.head, c = rec.corner;
+    rec.t[k] = w.t;
+    rec.distance[k] = w.distance;
+    for (let i = 0; i < 4; i++) {
+      c.oilTemp[i][k] = oilTemp[i];
+      c.travel[i][k] = f.compression[i];
+      c.load[i][k] = f.strut[i];
+      c.hardStop[i][k] = f.hardStop[i];
+      c.tireSquash[i][k] = f.tireSquash[i];
+      c.edge[i][k] = r.edge[i];
+      c.jointAngle[i][k] = r.jointAngle[i];
+      c.jointTorque[i][k] = r.jointTorque[i];
+      c.strengthUse[i][k] = r.strengthUse[i];
+      c.mountDamage[i][k] = w.mount[i].damage;
+      c.axleDamage[i][k] = w.axle[i].damage;
+      c.tireDamage[i][k] = w.tire[i].damage;
+    }
+    rec.frame.frameFront[k] = r.frameFront;
+    rec.frame.frameTwist[k] = r.frameTwist;
+    rec.frame.frameRear[k] = r.frameRear;
+    rec.frame.frameDamageFront[k] = w.frame[0].damage;
+    rec.frame.frameDamageCentre[k] = w.frame[1].damage;
+    rec.frame.frameDamageRear[k] = w.frame[2].damage;
+    rec.head = (k + 1) % rec.size;
+    if (rec.count < rec.size) rec.count++;
+  }
+  function raidUnroll(rec, ring) {
+    const out = [], start = rec.count < rec.size ? 0 : rec.head;
+    for (let n = 0; n < rec.count; n++) out.push(ring[(start + n) % rec.size]);
+    return out;
+  }
+
+
+  function raidBreakTrace(rec, ev) {
+    const info = RAID_FAILURES[ev.kind], channels = {};
+    if (ev.corner >= 0) for (const ch of info.corner) channels[ch] = raidUnroll(rec, rec.corner[ch][ev.corner]);
+    for (const ch of info.frame) channels[ch] = raidUnroll(rec, rec.frame[ch]);
+    return { t: raidUnroll(rec, rec.t), distance: raidUnroll(rec, rec.distance), channels: channels };
+  }
+
+
+
+
+
+
+  const RAID_POSES_PER_SECOND = 50;
+  function raidPoseLog(seconds) {
+    const size = Math.max(2, Math.ceil(seconds * RAID_POSES_PER_SECOND)), F = () => new Float64Array(size);
+    return { every: Math.max(1, Math.round(RAID_SIM.stepsPerSecond / RAID_POSES_PER_SECOND)), tick: 0, size: size, count: 0, t: F(), distance: F(), piece: new Int32Array(size), x: F(), speed: F(), ground: F(), z: F(), pitch: F(), roll: F(), wheelZ: new Float64Array(size * 4) };
+  }
+  
+  function raidLogPose(log, s, piece, distance, speed, ground) {
+    const k = log.count % log.size;
+    log.t[k] = s.t; log.distance[k] = distance; log.piece[k] = piece; log.x[k] = s.x; log.speed[k] = speed; log.ground[k] = ground || 0;
+    log.z[k] = s.z; log.pitch[k] = s.pitch; log.roll[k] = s.roll;
+    for (let i = 0; i < 4; i++) log.wheelZ[k * 4 + i] = s.wheelZ[i];
+    log.count++;
+  }
+  
+  function raidNotePose(log, s, piece, distance, speed, ground, now) {
+    log.tick++;
+    if (now || log.tick % log.every === 0) raidLogPose(log, s, piece, distance, speed, ground);
+  }
+  function raidPosesHeld(log) { return Math.min(log.count, log.size); }
+  
+  function raidPoseAgo(log, n) {
+    const k = (((log.count - 1 - n) % log.size) + log.size) % log.size;
+    return { t: log.t[k], distance: log.distance[k], piece: log.piece[k], x: log.x[k], speed: log.speed[k], ground: log.ground[k], z: log.z[k], pitch: log.pitch[k], roll: log.roll[k], wheelZ: [log.wheelZ[k * 4], log.wheelZ[k * 4 + 1], log.wheelZ[k * 4 + 2], log.wheelZ[k * 4 + 3]] };
+  }
+  
+  function raidLastPoses(log, seconds) {
+    const n = Math.min(raidPosesHeld(log), Math.ceil(seconds * RAID_POSES_PER_SECOND) + 1), out = [];
+    for (let i = n - 1; i >= 0; i--) out.push(raidPoseAgo(log, i));
+    return out;
+  }
+  
+  function raidPosesSince(log, after) {
+    const out = [], held = raidPosesHeld(log);
+    for (let i = 0; i < held; i++) { const p = raidPoseAgo(log, i); if (p.t <= after) break; out.push(p); }
+    return out.reverse();
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+  const RAID_DEG = 180 / RAID_PI;
+  
+  function raidLandingWatch(jump, lap, speed, s) {
+    const m = raidTableMarks(jump);
+    return { jump: jump, lip: m.lip, topEnd: m.topEnd, landEnd: m.landEnd, phase: "before", lap: lap, speed: speed, offSteps: 0, takeoffT: 0, takeoffX: 0, air: 0, touchT: 0, touchX: 0, spot: "none", first: "level", angle: 0, bumpStops: [false, false], bottoms: [0, 0, 0, 0], wasBottomed: s.bottomed.slice(), bounces: 0, bounceSteps: 0, peakG: 0, travel: 0, lastVz: s.vz, marks: [] };
+  }
+  
+  function raidGroundAngle(profile, p, x) {
+    const front = raidHeightAt(profile.left, profile.step, x + p.setup.cgToFront), rear = raidHeightAt(profile.left, profile.step, x - p.setup.cgToRear);
+    return raidAtan2(front - rear, p.setup.cgToFront + p.setup.cgToRear);
+  }
+
+
+  function raidWatchLanding(w, s, p, f, profile) {
+    if (w.phase === "done") return null;
+    const L = RAID_LANDING, DT = RAID_DT;
+    const front = s.x + p.setup.cgToFront, rear = s.x - p.setup.cgToRear;
+    const frontDown = f.tire[0] > 0 || f.tire[1] > 0, rearDown = f.tire[2] > 0 || f.tire[3] > 0, allOff = !frontDown && !rearDown;
+    if (w.phase === "before") {
+      if (allOff && front > w.lip - L.liftFrom) {
+        if (w.offSteps === 0) { w.takeoffT = s.t; w.takeoffX = s.x; }
+        w.offSteps++;
+        if (w.offSteps * DT >= L.minAir) { w.phase = "air"; w.air = w.offSteps * DT; w.marks.push({ t: w.takeoffT, kind: "takeoff", corner: -1 }); }
+      } else {
+        w.offSteps = 0;
+
+        if (rear > w.topEnd) raidTouchDown(w, s, p, profile, frontDown, rearDown, "none");
+      }
+      w.lastVz = s.vz;
+      return null;
+    }
+    if (w.phase === "air") {
+      if (allOff) { w.air += DT; w.lastVz = s.vz; return null; }
+
+      const at = frontDown && !rearDown ? front : rearDown && !frontDown ? rear : s.x;
+      raidTouchDown(w, s, p, profile, frontDown, rearDown, at < w.topEnd ? "short" : at > w.landEnd ? "flat" : "slope");
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const c = f.compression[i], ax = p.axle[i], end = i < 2 ? 0 : 1;
+      if (c > p.bumpStopStart[i] && !w.bumpStops[end]) { w.bumpStops[end] = true; w.marks.push({ t: s.t, kind: "bumpStop", corner: i }); }
+      const use = c / ax.bumpTravel;
+      if (use > w.travel) w.travel = use;
+      const bottomed = s.bottomed[i];
+      if (bottomed && !w.wasBottomed[i]) { w.bottoms[i] = w.bottoms[i] + 1; w.marks.push({ t: s.t, kind: "bottom", corner: i }); }
+      w.wasBottomed[i] = bottomed;
+    }
+    const g = Math.abs((s.vz - w.lastVz) / DT) / RAID_G;
+    w.lastVz = s.vz;
+    if (g > w.peakG) w.peakG = g;
+    if (allOff) {
+      w.bounceSteps++;
+      if (w.bounceSteps * DT >= L.minAir && w.bounceSteps * DT < L.minAir + DT) { w.bounces++; w.marks.push({ t: s.t, kind: "bounce", corner: -1 }); }
+    } else w.bounceSteps = 0;
+    return s.t - w.touchT >= L.settle ? raidFinishLanding(w, s.t) : null;
+  }
+  function raidTouchDown(w, s, p, profile, frontDown, rearDown, spot) {
+    w.phase = "landed";
+    w.spot = spot;
+    w.touchT = s.t;
+    w.touchX = s.x;
+    if (spot === "none") { w.takeoffT = s.t; w.takeoffX = s.x; }
+    w.first = frontDown && !rearDown ? "front" : rearDown && !frontDown ? "rear" : "level";
+    w.angle = (s.pitch - raidGroundAngle(profile, p, s.x)) * RAID_DEG;
+    w.marks.push({ t: s.t, kind: "touch", corner: w.first === "front" ? 0 : w.first === "rear" ? 2 : -1 });
+  }
+
+
+
+
+  function raidFinishLanding(w, now) {
+    if (w.phase === "before" || w.phase === "done") return null;
+
+    if (w.phase === "air") w.touchT = now;
+    w.phase = "done";
+    const L = RAID_LANDING;
+    const bottomCorners = w.bottoms.filter(n => n > 0).length;
+    let score = 100;
+    score -= Math.max(0, Math.abs(w.angle) - L.levelWithin) * L.perDegree;
+    score -= (Number(w.bumpStops[0]) + Number(w.bumpStops[1])) * L.bumpStop;
+    score -= Math.min(bottomCorners, L.bottomCap) * L.bottom;
+    score -= w.bounces * L.bounce;
+    score -= Math.min(L.gCap, Math.max(0, w.peakG - L.gFrom) * L.perG);
+    if (w.spot === "short") score -= L.short;
+    if (w.spot === "flat") score -= L.flat;
+    score = Math.round(Math.max(0, Math.min(100, score)));
+    return {
+      lap: w.lap, speed: w.speed, spot: w.spot, first: w.first,
+      air: w.spot === "none" ? 0 : w.air, flown: w.spot === "none" ? 0 : w.touchX - w.takeoffX, angle: w.angle,
+      bumpStops: [w.bumpStops[0], w.bumpStops[1]], bottoms: [w.bottoms[0], w.bottoms[1], w.bottoms[2], w.bottoms[3]],
+      bounces: w.bounces, peakG: w.peakG, travel: w.travel, score: score,
+      grade: score >= L.clean ? "clean" : score >= L.firm ? "firm" : "hard",
+      from: w.takeoffT, touch: w.touchT, to: now, marks: w.marks
+    };
+  }
+
+
+
+
+
+
+
+
+
+
+
+  function raidEmptyFeel() { return { time: 0, work: 0, strikes: 0, strikePeak: 0, bottomOuts: 0, bottomPeak: 0 }; }
+  
+  function raidRigRoad(rig, setup, seed) {
+    const root = raidRng(seed), wheelbase = setup.cgToFront + setup.cgToRear;
+    return rig.pieces.map((piece, i) => {
+      const profile = raidProfile(piece.ground, piece.length + wheelbase, root.fork("piece-" + i));
+      if (piece.table) raidStampTable(profile, piece.table);
+      return profile;
+    });
+  }
+  
+  function raidLapLength(rig) { return rig.pieces.reduce((sum, piece) => sum + piece.length, 0); }
+  
+  function raidStepsFor(p, profile, speed) {
+    const usable = profile.length - p.setup.cgToFront - p.setup.cgToRear;
+    return speed > 0 ? Math.max(0, Math.floor(usable / (speed * RAID_DT))) : 0;
+  }
+  
+  function raidEnterPiece(r, k) {
+    r.piece = k;
+    r.step = 0;
+    const profile = r.road[k], piece = r.rig.pieces[k];
+    raidEnter(r.s, r.p, profile);
+    r.steps = raidStepsFor(r.p, profile, r.lapSpeed * piece.pace);
+    raidCloseLanding(r);
+    r.landing = piece.table ? raidLandingWatch(piece.table, r.lap, r.lapSpeed * piece.pace, r.s) : null;
+  }
+  
+  function raidCloseLanding(r) {
+    if (!r.landing) return;
+    const score = raidFinishLanding(r.landing, r.s.t);
+    if (score) r.landings.push(score);
+    r.landing = null;
+  }
+  function raidStartLap(r, lap) {
+    r.lap = lap;
+    r.lapSpeed = r.rig.startSpeed + (lap - 1) * r.rig.speedStep;
+    r.stats = raidEmptyStats();
+    r.lapStart = r.run.w.distance;
+    raidEnterPiece(r, 0);
+  }
+  function raidEndLap(r) {
+    raidCloseLanding(r);
+    const s = r.s, stats = r.stats, run = r.run;
+    const sum = { lap: r.lap, speed: r.lapSpeed, peakTemp: stats.peakTemp.map((t, i) => Math.max(t, s.oilTemp[i])), bottomOuts: stats.bottomOuts.reduce((a, b) => a + b, 0), peakCompression: stats.peakCompression.slice(), damage: raidDamageOf(run.w), endDistance: run.w.distance };
+    const last = r.landings[r.landings.length - 1];
+    if (last && last.lap === r.lap) sum.landing = last;
+    r.laps.push(sum);
+  }
+  function raidSample(r) {
+    const h = r.history;
+    let hottest = 0;
+    for (const t of r.s.oilTemp) if (t > hottest) hottest = t;
+    h.distance.push(r.run.w.distance);
+    h.lap.push(r.lap);
+    h.oil.push(hottest);
+    h.travel.push(r.travelPeak);
+    h.wear.push(raidWorstDamage(r.run.w));
+    r.travelPeak = 0;
+  }
+
+
+
+  function raidStartLaps(setup, wear, rig, seed, opts) {
+    const p = raidRideParams(setup);
+    const r = {
+      rig: rig, p: p, s: raidRest(opts.airTemp), run: raidWearRun(wear, p, opts.trace !== false), road: raidRigRoad(rig, setup, seed),
+      lap: 0, lapSpeed: 0, piece: 0, step: 0, steps: 0, stats: raidEmptyStats(), laps: [],
+      history: { distance: [], lap: [], oil: [], travel: [], wear: [] }, nextSample: 0, travelPeak: 0, lapStart: 0,
+      done: rig.maxLaps < 1, feel: raidEmptyFeel(),
+      restLoad: p.axle.map((ax, i) => ax.tireRate * p.staticTire[i]), strikeArmed: [true, true, true, true], wasBottomed: [false, false, false, false],
+      poses: opts.poses ? raidPoseLog(opts.poses) : null, landing: null, landings: []
+    };
+    if (!r.done) { raidStartLap(r, 1); raidSample(r); r.nextSample = RAID_RIG_HISTORY_STEP; }
+    return r;
+  }
+  
+  function raidAdvanceLaps(r, maxSteps) {
+    let taken = 0;
+    const s = r.s, p = r.p, run = r.run, feel = r.feel;
+    const w = run.w, wp = run.wp, forces = run.forces, readings = run.readings, rec = run.rec;
+
+    let workMark = raidLapWork(r);
+    while (!r.done && taken < maxSteps) {
+      if (r.step >= r.steps) {
+
+        if (r.piece + 1 < r.road.length) raidEnterPiece(r, r.piece + 1);
+        else {
+          raidEndLap(r);
+          feel.work += raidLapWork(r) - workMark;
+          workMark = 0;
+          if (r.lap >= r.rig.maxLaps) r.done = true;
+          else raidStartLap(r, r.lap + 1);
+        }
+        continue;
+      }
+      const profile = r.road[r.piece], speed = r.lapSpeed * r.rig.pieces[r.piece].pace;
+      raidStep(s, p, profile, speed, r.stats, forces);
+      raidStepWear(w, wp, s, p, forces, profile, speed, readings);
+      if (r.landing) {
+        const score = raidWatchLanding(r.landing, s, p, forces, profile);
+        if (score) { r.landings.push(score); r.landing = null; }
+      }
+      if (rec) {
+        raidRecord(rec, s.oilTemp, forces, readings, w);
+
+        if (w.broken && rec.tick !== 0) raidRecord(rec, s.oilTemp, forces, readings, w, true);
+      }
+      r.step++;
+      taken++;
+      feel.time += RAID_DT;
+
+      if (r.poses) raidNotePose(r.poses, s, r.piece, w.distance, speed, 0, w.broken !== null);
+      for (let i = 0; i < 4; i++) {
+        const use = forces.compression[i] / p.axle[i].bumpTravel;
+        if (use > r.travelPeak) r.travelPeak = use;
+        raidFeelCorner(r, i);
+      }
+      if (w.distance >= r.nextSample) { raidSample(r); r.nextSample += RAID_RIG_HISTORY_STEP; }
+      if (w.broken) { raidEndLap(r); raidSample(r); r.done = true; }
+    }
+    feel.work += raidLapWork(r) - workMark;
+    return taken;
+  }
+  
+  function raidLapWork(r) { const e = r.stats.damperEnergy; return e[0] + e[1] + e[2] + e[3]; }
+  
+  function raidFeelCorner(r, i) {
+    const feel = r.feel, forces = r.run.forces, rest = r.restLoad[i];
+    const hit = forces.tire[i] / rest;
+    if (r.strikeArmed[i] && hit >= RAID_FEEL.strikeAt) { r.strikeArmed[i] = false; feel.strikes++; }
+    else if (!r.strikeArmed[i] && hit < RAID_FEEL.strikeRearm) r.strikeArmed[i] = true;
+    if (!r.strikeArmed[i] && hit > feel.strikePeak) feel.strikePeak = hit;
+    const bottomed = r.s.bottomed[i];
+    if (bottomed) {
+      if (!r.wasBottomed[i]) feel.bottomOuts++;
+      const push = forces.strut[i] / rest;
+      if (push > feel.bottomPeak) feel.bottomPeak = push;
+    }
+    r.wasBottomed[i] = bottomed;
+  }
+  
+  function raidTakeFeel(r) { const out = r.feel; r.feel = raidEmptyFeel(); return out; }
+
+
+  function raidLapResult(r) {
+    const broken = r.run.w.broken;
+    return { laps: r.laps, broken: broken, brokenLap: broken ? r.laps.length : 0, trace: broken && r.run.rec ? raidBreakTrace(r.run.rec, broken) : null, wear: r.run.w, history: r.history, landings: r.landings };
+  }
+  
+  function raidRunLaps(setup, wear, rig, seed, opts) {
+    const r = raidStartLaps(setup, wear, rig, seed, opts);
+    raidAdvanceLaps(r, Infinity);
+    return raidLapResult(r);
+  }
+;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup,raidMaths:raidMaths,raidRng:raidRng,raidHash:raidHash,raidHeightAt:raidHeightAt,raidProfile:raidProfile,raidStampTable:raidStampTable,raidRideParams:raidRideParams,raidRest:raidRest,raidCloneState:raidCloneState,raidEmptyStats:raidEmptyStats,raidEmptyForces:raidEmptyForces,raidAxleOf:raidAxleOf,raidDampMult:raidDampMult,raidDamperForce:raidDamperForce,raidPosScale:raidPosScale,raidBypass:raidBypass,raidCooling:raidCooling,raidRoadUnder:raidRoadUnder,raidEnter:raidEnter,raidStep:raidStep,raidDrive:raidDrive,raidEnergy:raidEnergy,raidDamageOf:raidDamageOf,raidWorstDamage:raidWorstDamage,raidWearRun:raidWearRun,raidDriveWithWear:raidDriveWithWear,raidBreakTrace:raidBreakTrace,raidPoseLog:raidPoseLog,raidPosesHeld:raidPosesHeld,raidPoseAgo:raidPoseAgo,raidLastPoses:raidLastPoses,raidPosesSince:raidPosesSince,raidRigRoad:raidRigRoad,raidLapLength:raidLapLength,raidStartLaps:raidStartLaps,raidAdvanceLaps:raidAdvanceLaps,raidTakeFeel:raidTakeFeel,raidLapResult:raidLapResult,raidRunLaps:raidRunLaps})
 //# sourceURL=sim-late.js
