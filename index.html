@@ -22833,9 +22833,11 @@ $("annSeg").addEventListener("click",e=>{const b=e.target.closest("[data-ann]");
 
 
 
+
+
 const AMB_FOR={drag:"strip",bracket:"strip",pull_sled:"pull",bog:"bog",boat:"boat",salt:"salt",road:"road",hill:"hill",oval:"oval",race24:"e24"};
 const AMB_LEN=18,AMB_ROLL=0.25,AMB_GAIN=0.9,CROWD_GAIN=1.1;
-const CROWD_FOR={strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
+const CROWD_FOR={raid:["cheer","applause"],raidw:["cheer","applause"],strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
   salt:["cheer"],hill:["summit","ooh","groan"],oval:["cheer","applause","groan"],e24:["cheer","applause"],shop:["dynoclap"]};
 const AMB={id:null,src:null,g:null,out:null,bufs:new Map(),bytes:{},n:0,stat:{fetched:0,errors:0}};
 function ambLvl(){return S.ambVol==null?40:Math.max(0,Math.min(100,+S.ambVol||0));}
@@ -22851,8 +22853,12 @@ function ambLoad(f){const ctx=ambCtx();if(!ctx)return Promise.resolve(null);
 function ambFile(id){return "sounds/amb/"+id+".mp3";}
 function crowdFile(id){return "sounds/crowd/"+id+".mp3";}
 
+function ambRaidBed(){if(S.env.raidMode!=="raid")return "raid";let id=S.env.raidRaid;
+  try{const h=typeof rdHeld==="function"?rdHeld():null;if(h&&h.entry&&typeof h.entry.raid==="string")id=h.entry.raid;}catch(e){}
+  return typeof id==="string"&&/^winter/.test(id)?"raidw":"raid";}
+
 function ambWant(){if(!ambCtx()||!ambLvl()||document.hidden||!S.mode)return null;
-  return curTab==="events"&&!evhubOn()?(AMB_FOR[S.env.testType]||null):"shop";}
+  return curTab==="events"&&!evhubOn()?(S.env.testType==="raid"?ambRaidBed():AMB_FOR[S.env.testType]||null):"shop";}
 function ambFade(g,to,t){const ctx=g.context,now=ctx.currentTime;try{g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(to,now+t);}catch(e){g.gain.value=to;}}
 function ambStop(t){const s=AMB.src,g=AMB.g;AMB.src=null;AMB.g=null;AMB.id=null;if(!s)return;
   if(g&&t){ambFade(g,0,t);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect();}catch(e){}},t*1000+80);}else{try{s.stop();s.disconnect();if(g)g.disconnect();}catch(e){}}}
