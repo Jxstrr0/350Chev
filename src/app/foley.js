@@ -1,7 +1,7 @@
 /* ---- foley: workshop and vehicle one-shots ----
    Ten short clips in sounds/fx/ generated with ElevenLabs sound effects for Longlight Interactive (credits in sounds/CREDITS.md):
    impact wrench, ratchet, socket click and torque-wrench click when a part changes on the Build tab; the dyno rollers spinning
-   up and down around a dyno test; the drag (and salt) parachute; gravel spray when a hill climb car slides wide or goes off, or a raid truck slides into a snowbank;
+   up and down around a dyno test; the drag (and salt) parachute; gravel spray when a hill climb car slides wide or goes off;
    the rooster tail when a drag boat leaves; mud thrown at the mud bog's big moments, on top of the synth's mudslap.
    They reuse the ambience fetch/decode cache (ambLoad in app/ambience.js), so nothing is fetched until sound is on, and only
    the clips for the tab or event you are on are fetched ahead. They follow the main Sound volume (S.vol), not the Ambience &
@@ -10,7 +10,7 @@
 const FOLEY={impact:{g:0.85,gap:250,grp:"shop"},ratchet:{g:0.8,gap:250,grp:"shop"},socket:{g:0.8,gap:250,grp:"shop"},torque:{g:0.85,gap:250,grp:"shop"},
   dynoup:{g:0.5,gap:1000},dynodown:{g:0.5,gap:1000},chute:{g:1,gap:1500},gravel:{g:0.95,gap:900},rooster:{g:0.9,gap:2000},mud:{g:0.7,gap:450}};
 const FOLEY_SHOP=["impact","ratchet","socket","torque"],FOLEY_DYNO=["dynoup","dynodown"];
-const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],raid:["gravel"],boat:["rooster"],bog:["mud"]};
+const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],boat:["rooster"],bog:["mud"]};
 const FX={out:null,n:0,last:{},live:[],want:""};
 function foleyFile(id){return "sounds/fx/"+id+".mp3";}
 function foleyLvl(){return S.vol==null?1:Math.max(0,Math.min(100,+S.vol||0))/100;}

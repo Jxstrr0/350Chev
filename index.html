@@ -164,7 +164,7 @@ html:not(.desk) .evpick small{grid-column:2}html:not(.desk) .evpick button:not(.
 
 html:not(.desk) #evCtls{position:sticky;bottom:-24px;z-index:6;margin:0 -16px;padding:0 16px;background:var(--soot)}
 html:not(.desk) #evCtls>div:not([style*="none"]){padding:8px 0}
-#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"]),#raidCtl:not([style*="none"])) #runDock{display:none}
+#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"])) #runDock{display:none}
 html.desk .dockslot{bottom:-28px}html.desk #runDock{margin:14px -16px 0;padding:10px 16px}
 
 .advf{margin:6px 0 10px}
@@ -335,21 +335,6 @@ input[type=range]{width:100%;height:40px;margin:0 0 6px;accent-color:var(--orang
 
 #roadCtl{margin-bottom:10px}
 #hillCtl{margin-bottom:10px}.hlh{grid-template-columns:auto auto 1fr auto}.hlh .rd-lt b{font-size:22px}.hl-bar{height:10px}.hl-bar .fill{background:linear-gradient(90deg,rgba(217,119,87,.3),rgba(217,119,87,.8))}
-
-details.rdslot,details.rdaxle{background:var(--panel);border:1px solid var(--edge);border-radius:8px;margin:0 0 6px;padding:0 10px}
-details.rdslot>summary,details.rdaxle>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px}
-details.rdslot>summary::-webkit-details-marker,details.rdaxle>summary::-webkit-details-marker{display:none}
-details.rdslot>summary span,details.rdaxle>summary span{color:var(--muted)}details.rdslot>summary b,details.rdaxle>summary b{color:var(--chalk);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details.rdslot>summary::after,details.rdaxle>summary::after{content:"▾";color:var(--muted);margin-left:2px}details[open].rdslot>summary::after,details[open].rdaxle>summary::after{content:"▴"}
-details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hint{margin:6px 0 0}
-.rdjump{outline:2px solid var(--accent,#d97757);outline-offset:2px;transition:outline-color 2s}
-.rdspots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:180px;margin:0 auto 4px}.rdspots button{min-height:44px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);font-size:16px}.rdspots button.on{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}
-.rdbad{color:var(--crit)}
-#raidCtl{margin-bottom:10px}.rdlh{grid-template-columns:auto auto 1fr 1fr}.rdlh .rd-lt b{font-size:22px}.rdlcv{display:block;width:100%;height:84px;margin-top:6px}
-.rdbtns #raidSkip{flex:1.4}.rdbtns #raidSpdB{flex:.8}
-.rdfixes{display:flex;flex-direction:column;gap:6px}.rdfixes .btn{text-align:left;white-space:normal;min-height:44px}.rdfixes .btn small{display:block;opacity:.7;font-size:12px;margin-top:2px}.rdfixes .hint{margin:2px 0}
-.rtop.rdlaps div{grid-template-columns:22px 70px 56px minmax(0,1fr) auto}.rtop.rdrec2 div{grid-template-columns:14px 58px 64px minmax(0,1fr) auto}
-.seg.rdch{margin-bottom:6px}.rdtr{display:block;width:100%;height:170px;margin:4px 0 8px}
 .hl-next{margin-top:8px;display:grid;gap:4px;min-height:58px}.hl-c{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
 .hl-c.dim{opacity:.6;font-size:12px}.hl-c b{color:var(--chalk);white-space:nowrap;word-spacing:.14em}.hl-c span{color:var(--muted);font-family:var(--body);font-size:12px}.hl-c em.dr{font-style:normal;color:var(--crit)}
 .hl-c i.call{margin-left:auto;font-style:normal;font-family:var(--body);font-size:12px;letter-spacing:.04em;padding:1px 6px;border-radius:3px;border:1px solid var(--rule);color:var(--muted)}
@@ -372,28 +357,6 @@ details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hin
 .rd-sec div.on{border-color:var(--orange)}.rd-sec b{color:var(--chalk);font-weight:500}.rd-sec i{font-style:normal;font-size:12px}.rd-sec i.up{color:var(--good)}.rd-sec i.dn{color:var(--crit)}
 .rdbtns{margin-top:8px;gap:8px}.rdbtns .btn{min-height:46px}.rdbtns #roadSkip{flex:1.6}.rdbtns #roadSpd{flex:.8}.rdbtns #roadCamB{flex:1.5}.rdbtns .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
 .rtop.rdrec div{grid-template-columns:22px 64px 46px minmax(0,1fr) auto}
-
-
-.rd-cool{color:var(--chalk)}.hint.rd-warm,li.rd-warm{color:var(--warn)}.hint.rd-hot,li.rd-hot{color:var(--crit)}.hint.rd-cool{border-left:3px solid var(--good);padding-left:8px}
-.hint.rd-warm{border-left:3px solid var(--warn);padding-left:8px}.hint.rd-hot{border-left:3px solid var(--crit);padding-left:8px}
-.rdhead{font-family:var(--display);font-weight:700;font-size:18px;color:var(--chalk);margin:4px 0 6px}
-ol.rdbook{list-style:none;margin:0 0 8px;padding:0;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
-ol.rdbook li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;border-top:1px dashed var(--rule);font-size:13px;color:var(--muted);align-items:baseline}
-ol.rdbook li:first-child{border-top:0}ol.rdbook li b{font-family:var(--mono);color:var(--chalk);text-align:right;font-weight:500}ol.rdbook li.cp span{color:var(--chalk);font-weight:600}
-ol.rdbook li.rd-warm span{color:var(--warn)}
-ul.rdlist,ul.rdlog{list-style:none;margin:0 0 8px;padding:0}ul.rdlist li,ul.rdlog li{padding:6px 0;border-top:1px dashed var(--rule);font-size:13px;line-height:1.35}ul.rdlist li:first-child,ul.rdlog li:first-child{border-top:0}
-ul.rdlist li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-ul.rdlog{max-height:150px;overflow-y:auto;margin-top:6px}#evHud ul.rdlog{max-height:2.9em;overflow:hidden;margin-top:3px}#evHud ul.rdlog li{font-size:12px;padding:2px 0;border:0}
-.rtop.rdtab{margin:0 0 8px}.rtop.rdtab div{grid-template-columns:20px minmax(0,1fr) auto}.rtop.rdtab div.me{color:var(--chalk)}.rtop.rdtab div.me .nm{font-weight:700}
-.rtop.rdtab .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtop.rdtab .nm small{display:block;font-size:12px;color:var(--warn);white-space:normal}
-.rdjobs{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.rdjobs button{min-height:48px;text-align:left;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);padding:8px 10px;font:inherit;font-size:14px}
-.rdjobs button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.rdjobs button[aria-pressed=true]{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}.rdjobs button[aria-pressed=true]::before{content:"✓ ";color:var(--accent,#d97757)}
-.rdjobs button:disabled{opacity:.55}
-.rdcount{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0 0 8px}.rdcount b{font-family:var(--mono);color:var(--chalk)}.rdcount small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
-.rdsbar{height:8px;border-radius:3px;background:var(--rule);overflow:hidden;margin-top:5px}.rdsbar i{display:block;height:100%;width:0;background:var(--accent,#d97757)}
-.rdsh{margin:0 0 4px;font-size:13px;color:var(--chalk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdscap{margin:4px 0 0;font-size:12px}#evHud .rdscap{display:none}#evHud .rdsh{font-size:12px}
-.rdcp{background:var(--panel);border:1px solid var(--accent,#d97757);border-radius:8px;padding:10px;margin:8px 0 0}.rdcp>b{font-family:var(--display);font-size:17px;color:var(--chalk)}.rdcpt{margin:4px 0;font-size:13px;line-height:1.4;color:var(--chalk)}
-.rdretire{margin:6px 0 4px;width:100%;min-height:44px}
 .rtop.e24rec div{grid-template-columns:22px 72px 76px minmax(0,1fr) auto}
 
 .e24ev{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--orange);border-radius:8px;padding:10px 12px;margin-bottom:6px}
@@ -870,7 +833,7 @@ html.desk #app.onstrip #rpmbox{bottom:auto;top:80px}
 html.desk #chart{height:260px}
 html.desk #toast{left:calc((100% - var(--sbw))/2);bottom:auto;top:84px;max-width:min(560px,calc(100% - var(--sbw) - 40px))}
 
-html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl,html.desk #raidCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   --soot:#141413;--panel:#1c1b19;--panel2:#252421;--rule:#2e2d2b;--chalk:#faf9f5;--muted:#b4b1aa;--dim:#9a9791;--orange:#d97757;--orange2:#e8956f;--good:#5cbf8a;--warn:#e2b24a;--crit:#ee5a5e;--info:#78a9dd;--accent2:#b48ce8;color:var(--chalk)}
 html.desk #dragLive{margin:10px 0 0}html.desk #dragLive:empty{display:none}
 html.desk #pullLive,html.desk #saltLive{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}html.desk #pullLive .ph-row,html.desk #saltLive .ph-row{grid-column:1/-1}
@@ -1055,8 +1018,7 @@ html.evhud #rpmbox{display:none!important}
 #evHud .ph-row .peak{display:flex;align-items:baseline;gap:5px;padding:0;background:none;border:0;min-width:0}
 #evHud .ph-row .peak b{font-size:16px}#evHud .ph-row .peak b i{font-size:12px}#evHud .ph-row .peak span{margin:0;font-size:12px}
 
-#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive,#evHud #raidLive{display:block}
-#evHud .rdlcv{height:44px;margin-top:4px}#evHud .rdlh .rd-lt b{font-size:17px}
+#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive{display:block}
 #evHud .hl-bar{height:7px;margin-top:5px}#evHud .hl-next{min-height:0;margin-top:4px;gap:3px}#evHud .hl-c{padding:3px 7px;font-size:12px}
 #evHud .hl-meters{gap:4px;margin-top:4px}#evHud .hl-meters .peak{display:flex;align-items:baseline;gap:5px;padding:2px 6px}#evHud .hl-meters .peak b{font-size:15px}#evHud .hl-meters .peak span{margin:0;font-size:12px}#evHud .hl-meters .peak span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}html:not(.desk) #evHud .hl-c+.hl-c{display:none}
 #evHud .rdh,#evHud .e24h{background:none;border:0;padding:0;gap:8px}
@@ -1094,7 +1056,7 @@ html:not(.desk) #evHud .hl-meters .peak b{font-size:14px}html:not(.desk) #evHud 
 html.desk #evHud{left:18px;right:auto;bottom:16px;width:min(720px,calc(100% - min(320px,34%) - 56px));padding:10px 14px 9px;border-radius:10px;background:rgba(20,20,19,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 html.desk #evHud .ph-top b{font-size:34px}html.desk #evHud .ph-lbl{font-size:12px}html.desk #evHud .ph-row .peak b{font-size:19px}
 html.desk #evHud .rd-spd b{font-size:40px}html.desk #evHud .rd-map,html.desk #evHud .e24map{width:110px;height:78px}html.desk #evHud .e24c b,html.desk #evHud .e24p b{font-size:30px}
-html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl,#raidCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
+html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn,#saltShiftBtn),html.desk.evhud .hlbtns .btn,html.desk.evhud .boatbtns .btn{min-height:58px!important;font-size:19px!important;padding:8px 0!important}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn) small{font-size:12px!important}
 html.desk.evhud #killBtn{min-height:48px}
@@ -2457,7 +2419,6 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away — tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
         <div id="roadCtl" style="display:none"><div id="roadLive"></div><div class="row rdbtns"><button class="btn pri" id="roadSkip">SKIP ▸▸</button><button class="btn" id="roadSpd">2×</button><button class="btn" id="roadCamB">Cam · Auto</button></div></div>
         <div id="hillCtl" style="display:none"><div id="hillLive"></div><div class="row hlbtns"><button class="btn" id="hillLift">LIFT</button><button class="btn pri" id="hillPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="hillSkip">SKIP ▸▸</button><button class="btn" id="hillSpdB">4×</button><button class="btn" id="hillCamB">Cam · Auto</button></div></div>
-        <div id="raidCtl" style="display:none"><div id="raidLive"></div><div class="row rdbtns"><button class="btn" id="raidSkip">SKIP ▸▸</button><button class="btn" id="raidSpdB">2×</button></div></div>
         <div id="ovalCtl" style="display:none"><div id="ovalLive"></div><div class="row hlbtns"><button class="btn" id="ovalSave">SAVE</button><button class="btn pri" id="ovalPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="ovalSkip">SKIP ▸▸</button><button class="btn" id="ovalSpdB">4×</button><button class="btn" id="ovalCamB">Cam · Auto</button></div></div>
         <div id="pcwCtl" style="display:none"><div id="pcwLive"></div><div class="row rdbtns"><button class="btn" id="pcwSkip">SKIP ▸▸</button><button class="btn" id="pcwSpd">2×</button><button class="btn pri" id="pcwBack">Back to the team</button></div></div>
         <div id="boatCtl" style="display:none"><div id="boatLive"></div><div class="boatbtns"><button class="btn" id="boatTrimIn" aria-label="Trim in (down arrow)">TRIM IN<small>bow down</small></button><button class="btn pri" id="boatBtn">WAIT FOR THE GREEN</button><button class="btn" id="boatTrimOut" aria-label="Trim out (up arrow)">TRIM OUT<small>bow up</small></button></div></div>
@@ -8656,510 +8617,6 @@ const ENGINE_SIM = (function () {
 
 
 
-
-
-
-
-
-
-
-
-
-  
-  const RAID_SIM = {
-    stepsPerSecond: 500,
-    gravity: 9.81,
-    profileStep: 0.025,
-    profileTaper: 6,
-    zeroCelsius: 273.15
-  };
-
-
-
-
-  const RAID_DAMPER_OIL = {
-    referenceTemp: 313.15,
-    viscositySlope: 0.0065,
-    coldFrom: 273.15,
-    coldSlope: 0.017,
-    maxMultiplier: 3.2,
-    minMultiplier: 0.2,
-    aerationSpan: 40,
-    aerationFloor: 0.55
-  };
-
-
-
-  const RAID_BUMP_STOP = { dampingTime: 0.024, engage: 0.01 };
-  
-  const RAID_LEAN = { minTravel: 0.005 };
-
-
-
-  const RAID_RUT = { depth: [0.1, 0.22], length: [1.5, 3.2], edge: 1.8, bothTracks: 0.4 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_MULES = (function () {
-    const C = RAID_SIM.zeroCelsius;
-    const dmp = (cl, ch, rl, rh, knee, cap, still, per, aer, red, warm) => ({ compLow: cl, compHigh: ch, rebLow: rl, rebHigh: rh, knee: knee, heatCapacity: cap, coolStill: still, coolPerSpeed: per, aerationTemp: C + aer, redLine: C + red, warmFrom: C + warm });
-    const axle = (o, damper) => Object.assign(o, { damper: damper });
-    return {
-
-      light4x4: {
-        sprungMass: 1650, pitchInertia: 2500, rollInertia: 600, cgToFront: 1.3, cgToRear: 1.5, track: 1.65,
-        front: axle({ unsprungMass: 75, springRate: 32000, bumpTravel: 0.17, droopTravel: 0.13, bumpStopLength: 0.06, bumpStopRate: 250000, bumpStopProgression: 8, hardStopRate: 5e6, limitStrapRate: 1e6, antiRollRate: 15000, tireRate: 280000, tireDamping: 300, footprint: 0.25 },
-          dmp(2600, 900, 4200, 1500, 0.15, 2400, 3, 0.25, 150, 130, 90)),
-        rear: axle({ unsprungMass: 75, springRate: 30000, bumpTravel: 0.17, droopTravel: 0.13, bumpStopLength: 0.06, bumpStopRate: 250000, bumpStopProgression: 8, hardStopRate: 5e6, limitStrapRate: 1e6, antiRollRate: 8000, tireRate: 280000, tireDamping: 300, footprint: 0.25 },
-          dmp(2400, 850, 4000, 1400, 0.15, 2400, 3, 0.25, 150, 130, 90))
-      },
-
-      heavy: {
-        sprungMass: 7600, pitchInertia: 30000, rollInertia: 6000, cgToFront: 2.1, cgToRear: 1.9, track: 2.1,
-        front: axle({ unsprungMass: 400, springRate: 130000, bumpTravel: 0.16, droopTravel: 0.12, bumpStopLength: 0.06, bumpStopRate: 1.2e6, bumpStopProgression: 8, hardStopRate: 4e7, limitStrapRate: 5e6, antiRollRate: 60000, tireRate: 1.4e6, tireDamping: 1500, footprint: 0.35 },
-          dmp(11000, 4000, 18000, 6500, 0.12, 12000, 14, 0.9, 150, 130, 90)),
-        rear: axle({ unsprungMass: 400, springRate: 140000, bumpTravel: 0.16, droopTravel: 0.12, bumpStopLength: 0.06, bumpStopRate: 1.2e6, bumpStopProgression: 8, hardStopRate: 4e7, limitStrapRate: 5e6, antiRollRate: 40000, tireRate: 1.4e6, tireDamping: 1500, footprint: 0.35 },
-          dmp(11500, 4200, 19000, 6800, 0.12, 12000, 14, 0.9, 150, 130, 90))
-      },
-
-      sxs: {
-        sprungMass: 820, pitchInertia: 700, rollInertia: 200, cgToFront: 1.15, cgToRear: 1.2, track: 1.6,
-        front: axle({ unsprungMass: 45, springRate: 13000, bumpTravel: 0.25, droopTravel: 0.2, bumpStopLength: 0.07, bumpStopRate: 120000, bumpStopProgression: 8, hardStopRate: 1.5e6, limitStrapRate: 5e5, antiRollRate: 5000, tireRate: 110000, tireDamping: 120, footprint: 0.2 },
-          dmp(1300, 450, 2000, 700, 0.18, 700, 1.4, 0.1, 140, 125, 85)),
-        rear: axle({ unsprungMass: 45, springRate: 12500, bumpTravel: 0.25, droopTravel: 0.2, bumpStopLength: 0.07, bumpStopRate: 120000, bumpStopProgression: 8, hardStopRate: 1.5e6, limitStrapRate: 5e5, antiRollRate: 2500, tireRate: 110000, tireDamping: 120, footprint: 0.2 },
-          dmp(1250, 430, 1900, 680, 0.18, 700, 1.4, 0.1, 140, 125, 85))
-      }
-    };
-  })();
-
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_GRAVEL = 0.8;
-  const RAID_GROUND = {
-
-    graded: { id: "graded", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, roughness: 0.015, roughnessLength: 3, trackLink: 0.6, sampleLength: 300 },
-    washboard: { id: "washboard", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 300, roughness: 0.02, roughnessLength: 2.5, trackLink: 0.6,
-      washboard: { wavelength: [0.55, 1.1], amplitude: [0.01, 0.025], wander: 0.12, wanderLength: 40, depthWobble: 0.3, depthLength: 25 } },
-
-
-    rough: { id: "rough", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, roughness: 0.055, roughnessLength: 1.5, trackLink: 0.6, sampleLength: 300 },
-    whoops: { id: "whoops", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 600, roughness: 0.01, roughnessLength: 2, trackLink: 0.6,
-      whoops: { length: [5, 10], height: [0.12, 0.3], perSet: [4, 10], gap: [20, 60], stagger: 0.2 } },
-    rocks: { id: "rocks", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 400, roughness: 0.012, roughnessLength: 1.5, trackLink: 0.4,
-      rocks: { per100m: 10, length: [0.2, 0.7], height: [0.03, 0.16], bothTracks: 0.2 } },
-    jumps: { id: "jumps", grip: RAID_GRAVEL, studGrip: RAID_GRAVEL, sampleLength: 1000, roughness: 0.008, roughnessLength: 2.5, trackLink: 0.6,
-      jumps: { spacing: [120, 300], runUp: [7, 12], height: [0.5, 1.1], top: [2, 6], drop: [2.5, 5] } },
-
-
-    iceHeaves: { id: "iceHeaves", grip: 0.3, studGrip: 0.36, sampleLength: 600, roughness: 0.005, roughnessLength: 3, trackLink: 0.7,
-      heaves: { per100m: 3, length: [3, 9], height: [0.06, 0.22], crack: [0.03, 0.08], crackAt: 0.6, stepUp: 0.5, oneTrack: 0.4 } },
-
-    ice: { id: "ice", grip: 0.12, studGrip: 0.18, sampleLength: 800, roughness: 0.004, roughnessLength: 4, trackLink: 0.8,
-      heaves: { per100m: 1, length: [4, 10], height: [0.03, 0.08], crack: [0.01, 0.03], crackAt: 0.5, stepUp: 0.5, oneTrack: 0 } },
-
-    snow: { id: "snow", grip: 0.3, studGrip: 0.36, roughness: 0.022, roughnessLength: 2.2, trackLink: 0.5, sampleLength: 300 }
-  };
-  const RAID_GROUND_IDS = ["graded", "washboard", "rough", "whoops", "rocks", "jumps", "iceHeaves", "ice", "snow"];
-  const RAID_WINTER_GROUND = ["iceHeaves", "ice", "snow"];
-
-
-
-
-  function raidTableMarks(j) {
-    const lip = j.at + j.entry + (j.height - (j.slope * j.entry) / 2) / j.slope;
-    return { lip: lip, topEnd: lip + j.top, landEnd: lip + j.top + j.landing };
-  }
-
-
-
-
-
-
-
-  const RAID_FAILURE_KINDS = ["fade", "bottoming", "mount", "axle", "tire", "frame"];
-  const RAID_FRAME_ZONES = ["front", "centre", "rear"];
-  const RAID_WEAR = {
-    fadeHold: 2,
-    traceRate: 100,
-    traceSeconds: 3
-  };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_MULE_WEAR = (function () {
-    const fat = (u, e, x, g) => ({ ultimate: u, endurance: e, exponent: x, gate: g });
-    const axleFat = () => fat(1, 0.35, 8, 0.05);
-    const mule = (a, frame) => ({ front: a, rear: JSON.parse(JSON.stringify(a)), frame: frame });
-    return {
-      light4x4: mule({
-        mount: fat(420000, 70000, 6, 4000), bottoming: fat(160000, 40000, 4, 5000),
-        axle: { strength: 9000, fatigue: axleFat(), armLength: 0.5, straightAt: 0.04, maxAngle: 0.45, angleLoss: 0.4, driveTorque: 300, spinUpTime: 0.25, spinMomentum: 120, wheelRadius: 0.4 },
-        tire: { bruiseFrom: 0.055, pinchAt: 0.1, sharpEdge: 0.6, bruise: fat(0.055, 0.012, 6, 0.002), studded: false }
-      }, { front: fat(680000, 110000, 6, 6000), rear: fat(680000, 110000, 6, 6000), centre: fat(220000, 38000, 6, 2000) }),
-      heavy: mule({
-        mount: fat(2300000, 350000, 6, 20000), bottoming: fat(1100000, 200000, 4, 30000),
-        axle: { strength: 52000, fatigue: axleFat(), armLength: 0.9, straightAt: 0.04, maxAngle: 0.26, angleLoss: 0.4, driveTorque: 2000, spinUpTime: 0.35, spinMomentum: 900, wheelRadius: 0.6 },
-        tire: { bruiseFrom: 0.09, pinchAt: 0.24, sharpEdge: 0.6, bruise: fat(0.08, 0.016, 6, 0.002), studded: false }
-      }, { front: fat(3200000, 500000, 6, 30000), rear: fat(3200000, 500000, 6, 30000), centre: fat(1400000, 220000, 6, 15000) }),
-      sxs: mule({
-        mount: fat(80000, 13000, 6, 1500), bottoming: fat(18000, 3000, 4, 600),
-        axle: { strength: 3500, fatigue: axleFat(), armLength: 0.45, straightAt: 0.05, maxAngle: 0.62, angleLoss: 0.4, driveTorque: 120, spinUpTime: 0.2, spinMomentum: 50, wheelRadius: 0.37 },
-        tire: { bruiseFrom: 0.075, pinchAt: 0.125, sharpEdge: 0.6, bruise: fat(0.06, 0.014, 6, 0.002), studded: false }
-      }, { front: fat(220000, 36000, 6, 2500), rear: fat(220000, 36000, 6, 2500), centre: fat(22000, 3600, 6, 300) })
-    };
-  })();
-
-
-
-
-
-  const RAID_CORNER_CHANNELS = ["oilTemp", "travel", "load", "hardStop", "tireSquash", "edge", "jointAngle", "jointTorque", "strengthUse", "mountDamage", "axleDamage", "tireDamage"];
-  const RAID_FRAME_CHANNELS = ["frameFront", "frameTwist", "frameRear", "frameDamageFront", "frameDamageCentre", "frameDamageRear"];
-  const RAID_WARM_SHARE = 0.8;
-
-
-
-  const RAID_FAILURES = {
-    fade: { kind: "fade", corner: ["oilTemp", "travel"], frame: [], fixes: ["damperSize", "compression", "lessRebound", "pace"] },
-    bottoming: { kind: "bottoming", corner: ["travel", "load", "hardStop"], frame: [], fixes: ["springRate", "spoolValve", "bumpStops", "rideHeight"] },
-    mount: { kind: "mount", corner: ["mountDamage", "load"], frame: [], fixes: ["mounts", "bumpStops"] },
-    axle: { kind: "axle", corner: ["jointAngle", "jointTorque", "strengthUse", "travel"], frame: [], fixes: ["limitStraps", "axles"] },
-    tire: { kind: "tire", corner: ["tireSquash", "edge", "tireDamage"], frame: [], fixes: ["tirePressure", "tireCasing", "beadlocks"] },
-    frame: { kind: "frame", corner: [], frame: ["frameDamageFront", "frameDamageCentre", "frameDamageRear", "frameTwist"], fixes: ["frame", "gussets"] }
-  };
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_KMH = 1 / 3.6;
-  const RAID_RIGS = {
-    washboardLadder: { id: "washboardLadder", pieces: [{ ground: "washboard", length: 600, pace: 1 }, { ground: "rough", length: 1200, pace: 1 }], startSpeed: 40 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
-    tortureLoop: { id: "tortureLoop", pieces: [{ ground: "whoops", length: 400, pace: 0.9 }, { ground: "rocks", length: 250, pace: 0.6 }, { ground: "graded", length: 150, pace: 1 }, { ground: "jumps", length: 350, pace: 1 }], startSpeed: 30 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 16 },
-    jumpRig: { id: "jumpRig", pieces: [{ ground: "graded", length: 200, pace: 1, table: { at: 90, entry: 8, slope: 0.18, height: 1, top: 4, landing: 12 } }], startSpeed: 45 * RAID_KMH, speedStep: 5 * RAID_KMH, maxLaps: 6 }
-  };
-  const RAID_RIG_HISTORY_STEP = 20;
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_LANDING = { settle: 1.2, liftFrom: 1, minAir: 0.06, levelWithin: 4, perDegree: 1.5, bumpStop: 4, bottom: 8, bottomCap: 3, bounce: 6, gFrom: 3, perG: 1.5, gCap: 15, short: 8, flat: 8, clean: 80, firm: 50 };
-
-
-  const RAID_FEEL = { strikeAt: 2.5, strikeRearm: 1.3 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_CLASSES = [
-    { id: "light4x4", minMass: 1800, maxMass: 2200, name: "Light 4x4", info: "Nimble, fragile and cheap to fix." },
-    { id: "heavy", minMass: 8500, maxMass: 10500, name: "Heavy truck", info: "Big and slow to heat-soak, but brutal on axles and ice." },
-    { id: "sxs", minMass: 900, maxMass: 1150, name: "Side-by-side", info: "Huge wheel travel and tiny dampers that cook fast." }
-  ];
-  
-  const RAID_SLOTS = ["frame", "frontSusp", "rearSusp", "dampers", "bumpStops", "antiRoll", "axles", "wheels", "tires", "protection", "recovery"];
-
-
-  const RAID_BYPASS_TUBES = {
-    external: { mid: 0.85, steps: [{ from: 0.45, scale: 1.2 }, { from: 0.66, scale: 1.55 }, { from: 0.85, scale: 2.1 }], port: 0.06 },
-    internal: { mid: 0.9, steps: [{ from: 0.62, scale: 1.2 }, { from: 0.85, scale: 1.6 }], port: 0.06 }
-  };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_PARTS = [
-
-    { slot: "frame", id: "ladder", name: "Ladder frame", info: "Two steel rails and crossmembers. Cheap, and it flexes.",
-      mass: { light4x4: 180, heavy: 900 }, cost: { light4x4: 3000, heavy: 9000 }, strength: 1 },
-    { slot: "frame", id: "boxedLadder", name: "Boxed ladder frame", info: "Rails boxed in with plate. Much harder to crack, but heavier.",
-      mass: { light4x4: 230, heavy: 1150 }, cost: { light4x4: 6500, heavy: 18000 }, strength: 1.5 },
-    { slot: "frame", id: "spaceframe", name: "Tube spaceframe", info: "Welded tubes. Light and strong, and dear.",
-      mass: { light4x4: 150 }, cost: { light4x4: 16000 }, strength: 1.3 },
-    { slot: "frame", id: "tubeFrame", name: "Tube frame", info: "The side-by-side\u2019s own frame of welded tubes.",
-      mass: { sxs: 70 }, cost: { sxs: 2500 }, strength: 1 },
-    { slot: "frame", id: "gussetedTube", name: "Gusseted tube frame", info: "Plates welded into the joints, where cracks start.",
-      mass: { sxs: 85 }, cost: { sxs: 4500 }, strength: 1.5 },
-    { slot: "frame", id: "chromolyTube", name: "Chromoly tube frame", info: "Thin-wall chromoly tubes: lighter and stronger.",
-      mass: { sxs: 60 }, cost: { sxs: 9000 }, strength: 1.35 },
-
-    { slot: "frontSusp", id: "solidAxleCoil", name: "Solid axle on coils", info: "One beam axle on coil springs and links. Tough and simple.",
-      mass: { light4x4: 85 }, cost: { light4x4: 4000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "frontSusp", id: "solidAxleLeaf", name: "Solid axle on leaf springs", info: "Cheap and strong mounts, but less travel and heavier wheels.",
-      mass: { light4x4: 95 }, cost: { light4x4: 2500 }, travel: 0.85, unsprung: 1.1, arm: 1, maxAngle: 1, mount: 1.25 },
-    { slot: "frontSusp", id: "wishbone", name: "Double wishbone", info: "Each wheel on its own arms: more travel and lighter wheels, but CV joints bend more.",
-      mass: { light4x4: 80 }, cost: { light4x4: 11000 }, travel: 1.15, unsprung: 0.75, arm: 0.9, maxAngle: 0.95, mount: 1 },
-    { slot: "frontSusp", id: "beamLeaf", name: "Beam axle on leaf springs", info: "The heavy truck\u2019s standard: a big beam axle on leaf packs.",
-      mass: { heavy: 420 }, cost: { heavy: 8000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "frontSusp", id: "beamCoil", name: "Beam axle on coils", info: "More travel than leaves, but the mounts take more of the load.",
-      mass: { heavy: 400 }, cost: { heavy: 16000 }, travel: 1.15, unsprung: 0.95, arm: 1, maxAngle: 1, mount: 0.9 },
-    { slot: "frontSusp", id: "sxsWishbone", name: "Double wishbone", info: "The side-by-side\u2019s own wishbones, each wheel on its own arms.",
-      mass: { sxs: 30 }, cost: { sxs: 2000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "frontSusp", id: "longArms", name: "Long-travel arms", info: "Longer arms: more travel, and the CV joints bend less.",
-      mass: { sxs: 34 }, cost: { sxs: 5500 }, travel: 1.2, unsprung: 1.05, arm: 1.15, maxAngle: 1, mount: 1 },
-
-    { slot: "rearSusp", id: "coilLink", name: "Coil and link axle", info: "A beam axle on coils, held in place by links.",
-      mass: { light4x4: 80 }, cost: { light4x4: 4000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "rearSusp", id: "leafAxle", name: "Leaf-sprung axle", info: "Cheap and strong mounts, but less travel and heavier wheels.",
-      mass: { light4x4: 90 }, cost: { light4x4: 2000 }, travel: 0.85, unsprung: 1.1, arm: 1, maxAngle: 1, mount: 1.25 },
-    { slot: "rearSusp", id: "trailingArm", name: "Trailing arms", info: "Each rear wheel on its own arm: more travel, lighter wheels.",
-      mass: { light4x4: 78 }, cost: { light4x4: 9000 }, travel: 1.2, unsprung: 0.8, arm: 0.85, maxAngle: 1, mount: 1 },
-    { slot: "rearSusp", id: "rearBeamLeaf", name: "Beam axle on leaf springs", info: "The heavy truck\u2019s standard: a big beam axle on leaf packs.",
-      mass: { heavy: 450 }, cost: { heavy: 8000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "rearSusp", id: "rearBeamCoil", name: "Beam axle on coils", info: "More travel than leaves, but the mounts take more of the load.",
-      mass: { heavy: 430 }, cost: { heavy: 16000 }, travel: 1.15, unsprung: 0.95, arm: 1, maxAngle: 1, mount: 0.9 },
-    { slot: "rearSusp", id: "sxsTrailing", name: "Trailing arms", info: "The side-by-side\u2019s own rear arms.",
-      mass: { sxs: 30 }, cost: { sxs: 2000 }, travel: 1, unsprung: 1, arm: 1, maxAngle: 1, mount: 1 },
-    { slot: "rearSusp", id: "longTrailing", name: "Long-travel trailing arms", info: "Longer arms: more travel, and the CV joints bend less.",
-      mass: { sxs: 35 }, cost: { sxs: 6000 }, travel: 1.2, unsprung: 1.05, arm: 1.15, maxAngle: 1, mount: 1 },
-
-    { slot: "dampers", id: "twinTube", name: "Twin-tube dampers", info: "Cheap, little oil, no adjusters. They cook fast.",
-      mass: { light4x4: 10, heavy: 50, sxs: 6 }, cost: { light4x4: 800, heavy: 3000, sxs: 600 }, heat: 0.7, cool: 0.85, tempLimit: -15, clicks: { compLow: 0, compHigh: 0, rebound: 0 } },
-    { slot: "dampers", id: "monotube", name: "Monotube dampers", info: "Sheds heat better than a twin-tube, with a rebound adjuster.",
-      mass: { light4x4: 12, heavy: 60, sxs: 7 }, cost: { light4x4: 2000, heavy: 6000, sxs: 1400 }, heat: 1, cool: 1, tempLimit: 0, clicks: { compLow: 0, compHigh: 0, rebound: 4 } },
-    { slot: "dampers", id: "remoteReservoir", name: "Remote reservoir dampers", info: "A separate can of oil on a hose: lots more oil, slower to fade.",
-      mass: { light4x4: 18, heavy: 90, sxs: 10 }, cost: { light4x4: 5500, heavy: 16000, sxs: 4000 }, heat: 1.6, cool: 1.25, tempLimit: 10, clicks: { compLow: 3, compHigh: 0, rebound: 3 } },
-    { slot: "dampers", id: "bypass", name: "Bypass dampers", info: "Big external-tube shocks with the most oil and every adjuster: soft mid-stroke, firming in three steps near each end.",
-      mass: { light4x4: 26, heavy: 130, sxs: 15 }, cost: { light4x4: 9500, heavy: 28000, sxs: 7000 }, heat: 2.2, cool: 1.5, tempLimit: 10, clicks: { compLow: 4, compHigh: 4, rebound: 4 }, bypass: RAID_BYPASS_TUBES.external },
-    { slot: "dampers", id: "internalBypass", name: "Internal bypass dampers", info: "Bypass tuning inside one body: lighter than a bypass, nearly as cool, with two gentler steps near each end.",
-      mass: { light4x4: 20, heavy: 100, sxs: 11 }, cost: { light4x4: 11000, heavy: 32000, sxs: 8000 }, heat: 1.8, cool: 1.35, tempLimit: 15, clicks: { compLow: 4, compHigh: 4, rebound: 4 }, bypass: RAID_BYPASS_TUBES.internal },
-    { slot: "dampers", id: "electronic", name: "Electronic dampers", info: "Valves run by a computer. The oil copes with the most heat.",
-      mass: { light4x4: 22, heavy: 110, sxs: 12 }, cost: { light4x4: 18000, heavy: 50000, sxs: 13000 }, heat: 1.9, cool: 1.4, tempLimit: 20, clicks: { compLow: 4, compHigh: 4, rebound: 4 } },
-    { slot: "dampers", id: "spoolValve", name: "Zed-Two spool-valve dampers", info: "Spool valves in place of shims: soft mid-stroke, firm at the ends, and hot or cold oil barely changes them.",
-      mass: { light4x4: 21, heavy: 105, sxs: 12 }, cost: { light4x4: 21000, heavy: 58000, sxs: 15000 }, heat: 1.9, cool: 1.4, tempLimit: 20, clicks: { compLow: 4, compHigh: 4, rebound: 4 }, spool: { position: { mid: 0.9, zone: 0.35, end: 3.5 }, oilSense: 0.5 } },
-
-    { slot: "bumpStops", id: "rubber", name: "Rubber bump stops", info: "A rubber block at the end of the travel.",
-      mass: { light4x4: 2, heavy: 10, sxs: 1 }, cost: { light4x4: 200, heavy: 800, sxs: 150 }, rate: 1, progression: 8, strength: 1, damping: 0 },
-    { slot: "bumpStops", id: "urethane", name: "Urethane bump stops", info: "Firmer near the end, and the cups take hits better.",
-      mass: { light4x4: 2, heavy: 10, sxs: 1 }, cost: { light4x4: 600, heavy: 2000, sxs: 400 }, rate: 1.2, progression: 10, strength: 1.2, damping: 0 },
-    { slot: "bumpStops", id: "hydraulic", name: "Hydraulic bump stops", info: "A small damper of their own that soaks up the last of the hit.",
-      mass: { light4x4: 8, heavy: 40, sxs: 4 }, cost: { light4x4: 4500, heavy: 14000, sxs: 3000 }, rate: 1.5, progression: 5, strength: 1.8, damping: 1 },
-    { slot: "bumpStops", id: "gasCharged", name: "Gas-charged bump stops", info: "A hydraulic stop with a nitrogen spring behind it: gentler at first touch, and the toughest.",
-      mass: { light4x4: 7, heavy: 35, sxs: 3 }, cost: { light4x4: 6500, heavy: 19000, sxs: 4200 }, rate: 1.35, progression: 4.5, strength: 2, damping: 1 },
-
-    { slot: "antiRoll", id: "noBars", name: "No anti-roll bars", info: "Every wheel free to droop on its own: most grip on rough ground, most body roll.",
-      mass: { light4x4: 0, heavy: 0, sxs: 0 }, cost: { light4x4: 0, heavy: 0, sxs: 0 }, rate: 0, adjustable: false },
-    { slot: "antiRoll", id: "fixedBars", name: "Fixed anti-roll bars", info: "Steel bars tie left to right to keep the body flat.",
-      mass: { light4x4: 12, heavy: 60, sxs: 5 }, cost: { light4x4: 600, heavy: 2000, sxs: 400 }, rate: 1, adjustable: false },
-    { slot: "antiRoll", id: "adjustableBars", name: "Adjustable anti-roll bars", info: "Bars with a stiffness setting, front and rear.",
-      mass: { light4x4: 14, heavy: 70, sxs: 6 }, cost: { light4x4: 1800, heavy: 5000, sxs: 1200 }, rate: 1, adjustable: true },
-
-    { slot: "axles", id: "standardAxles", name: "Standard axles and CVs", info: "What the truck came with.",
-      mass: { light4x4: 60, heavy: 300, sxs: 20 }, cost: { light4x4: 1500, heavy: 6000, sxs: 900 }, strength: 1, unsprung: 1 },
-    { slot: "axles", id: "heavyDutyAxles", name: "Heavy-duty axles and CVs", info: "Half as strong again, but heavier wheels.",
-      mass: { light4x4: 80, heavy: 400, sxs: 28 }, cost: { light4x4: 4000, heavy: 14000, sxs: 2500 }, strength: 1.5, unsprung: 1.08 },
-    { slot: "axles", id: "chromolyAxles", name: "Gun-drilled chromoly axles", info: "Hollow chromoly shafts: strongest and lightest, and dear.",
-      mass: { light4x4: 55, heavy: 280, sxs: 18 }, cost: { light4x4: 9000, heavy: 30000, sxs: 5500 }, strength: 1.6, unsprung: 0.97 },
-
-    { slot: "wheels", id: "steelWheels", name: "Steel wheels", info: "Heavy and cheap. They bend before they crack.",
-      mass: { light4x4: 72, heavy: 240, sxs: 36 }, cost: { light4x4: 600, heavy: 2400, sxs: 400 }, unsprung: 1, beadlock: false },
-    { slot: "wheels", id: "alloyWheels", name: "Alloy wheels", info: "Lighter wheels follow the ground better.",
-      mass: { light4x4: 50, heavy: 170, sxs: 26 }, cost: { light4x4: 2200, heavy: 7000, sxs: 1500 }, unsprung: 0.92, beadlock: false },
-    { slot: "wheels", id: "beadlocks", name: "Beadlock wheels", info: "Clamp the tyre to the rim, so it can run much lower pressure.",
-      mass: { light4x4: 84, heavy: 280, sxs: 42 }, cost: { light4x4: 3200, heavy: 10000, sxs: 2200 }, unsprung: 1.04, beadlock: true },
-    { slot: "wheels", id: "forgedBeadlocks", name: "Forged beadlocks", info: "Beadlocks forged in one piece: nearly as light as plain alloys, and dear.",
-      mass: { light4x4: 60, heavy: 205, sxs: 30 }, cost: { light4x4: 6500, heavy: 20000, sxs: 4400 }, unsprung: 0.93, beadlock: true },
-
-    { slot: "tires", id: "allTerrain", name: "All-terrain tyres", info: "Cheap tyres made as much for the road as the dirt: a soft casing that cuts easily.",
-      mass: { light4x4: 80, heavy: 400, sxs: 36 }, cost: { light4x4: 1200, heavy: 6000, sxs: 800 }, stiffness: 0.95, casing: 0.85, unsprung: 0.98, studded: false },
-    { slot: "tires", id: "rallyTires", name: "Rally tyres", info: "Made for rough gravel.",
-      mass: { light4x4: 88, heavy: 440, sxs: 40 }, cost: { light4x4: 2400, heavy: 12000, sxs: 1600 }, stiffness: 1, casing: 1, unsprung: 1, studded: false },
-    { slot: "tires", id: "heavyPly", name: "Heavy-ply tyres", info: "A thick casing that shrugs off rocks, but stiff and heavy.",
-      mass: { light4x4: 100, heavy: 500, sxs: 46 }, cost: { light4x4: 3600, heavy: 18000, sxs: 2400 }, stiffness: 1.15, casing: 1.25, unsprung: 1.05, studded: false },
-    { slot: "tires", id: "studdedRally", name: "Studded rally tyres", info: "Rally tyres with tungsten-tipped studs: they bite on ice and snow, and do nothing on gravel.",
-      mass: { light4x4: 92, heavy: 460, sxs: 42 }, cost: { light4x4: 3400, heavy: 16000, sxs: 2200 }, stiffness: 1, casing: 1, unsprung: 1.03, studded: true },
-    { slot: "tires", id: "studdedPly", name: "Studded heavy-ply tyres", info: "The tough casing with studs, for frozen roads with rock in them. The heaviest tyre.",
-      mass: { light4x4: 104, heavy: 520, sxs: 48 }, cost: { light4x4: 4600, heavy: 22000, sxs: 3000 }, stiffness: 1.15, casing: 1.25, unsprung: 1.08, studded: true },
-    { slot: "tires", id: "aramidRally", name: "Aramid rally tyres", info: "Aramid belts in the casing: as tough as heavy ply, and no heavier than a rally tyre.",
-      mass: { light4x4: 86, heavy: 430, sxs: 39 }, cost: { light4x4: 5200, heavy: 25000, sxs: 3400 }, stiffness: 1.05, casing: 1.3, unsprung: 0.99, studded: false },
-    { slot: "tires", id: "studdedAramid", name: "Studded aramid tyres", info: "Aramid rally tyres with tungsten-tipped studs for ice and snow.",
-      mass: { light4x4: 90, heavy: 450, sxs: 41 }, cost: { light4x4: 6400, heavy: 30000, sxs: 4200 }, stiffness: 1.05, casing: 1.3, unsprung: 1.02, studded: true },
-
-    { slot: "protection", id: "noGuards", name: "No protection", info: "Nothing under the truck: the lightest, but every rock that reaches the underside gets through.",
-      mass: { light4x4: 0, heavy: 0, sxs: 0 }, cost: { light4x4: 0, heavy: 0, sxs: 0 } },
-    { slot: "protection", id: "skidPlates", name: "Skid plates", info: "Plates under the engine and gearbox: they take about two in three rock hits.",
-      mass: { light4x4: 25, heavy: 120, sxs: 10 }, cost: { light4x4: 800, heavy: 3000, sxs: 500 } },
-    { slot: "protection", id: "fullArmour", name: "Full armour", info: "Skid plates, rock sliders and diff and tank guards: they take nearly every rock hit, for the most weight.",
-      mass: { light4x4: 60, heavy: 280, sxs: 22 }, cost: { light4x4: 2500, heavy: 9000, sxs: 1500 } },
-
-    { slot: "recovery", id: "shovelOnly", name: "Shovel only", info: "Every truck carries a shovel. Digs out a shallow bog; anything deeper waits for the sweep truck.",
-      mass: { light4x4: 0, heavy: 0, sxs: 0 }, cost: { light4x4: 0, heavy: 0, sxs: 0 }, boards: "none", jack: false, winch: "none" },
-    { slot: "recovery", id: "sandLadders", name: "Sand ladders", info: "Steel ladders under the wheels: out of most bogs, less use when hung up on a rock.",
-      mass: { light4x4: 22, heavy: 60, sxs: 14 }, cost: { light4x4: 600, heavy: 1800, sxs: 400 }, boards: "steel", jack: false, winch: "none" },
-    { slot: "recovery", id: "laddersJack", name: "Sand ladders and high-lift jack", info: "Ladders for bogs, a jack to lift a hung-up corner and stack rocks under it. Wheel swaps go quicker too.",
-      mass: { light4x4: 37, heavy: 105, sxs: 22 }, cost: { light4x4: 1100, heavy: 3400, sxs: 700 }, boards: "steel", jack: true, winch: "none" },
-    { slot: "recovery", id: "cableWinch", name: "Winch, ladders and jack", info: "A steel-cable winch on the front bumper pulls the truck out of anything, quickest of all. Heavy, and it sits on the nose.",
-      mass: { light4x4: 75, heavy: 230, sxs: 40 }, cost: { light4x4: 3200, heavy: 9000, sxs: 1800 }, boards: "steel", jack: true, winch: "cable" },
-    { slot: "recovery", id: "boardsJack", name: "Recovery boards and jack", info: "Nylon boards in place of steel ladders: lighter, and quicker to get the truck out on.",
-      mass: { light4x4: 26, heavy: 80, sxs: 15 }, cost: { light4x4: 1700, heavy: 4800, sxs: 1000 }, boards: "nylon", jack: true, winch: "none" },
-    { slot: "recovery", id: "ropeWinch", name: "Rope winch, boards and jack", info: "A synthetic-rope winch: a good deal lighter than steel cable, and it spools faster. Dear.",
-      mass: { light4x4: 52, heavy: 170, sxs: 27 }, cost: { light4x4: 5600, heavy: 15000, sxs: 3200 }, boards: "nylon", jack: true, winch: "rope" }
-  ];
-  
-  const RAID_TUNE = {
-    clickStep: 0.07,
-    antiRollStep: 0.25,
-    antiRollPositions: 2,
-    casingShare: 0.25,
-    minDroop: 0.02,
-    minBump: 0.03,
-    bumpStopRoom: 0.01
-  };
-
-
-
-
-
-
-
-
-
-
-
-  const RAID_KITS = (function () {
-    const mm = 0.001, kPa = 1000;
-    const axle = (springRate, preload, bumpStop, tirePressure, slackStrap) => ({ springRate: springRate, preload: preload, compLow: 0, compHigh: 0, rebound: 0, bumpStop: bumpStop, droopLimit: slackStrap, tirePressure: tirePressure, antiRoll: 0 });
-    const parts = (frame, frontSusp, rearSusp) => ({ frame: frame, frontSusp: frontSusp, rearSusp: rearSusp, dampers: "monotube", bumpStops: "rubber", antiRoll: "fixedBars", axles: "standardAxles", wheels: "steelWheels", tires: "rallyTires", protection: "skidPlates", recovery: "shovelOnly" });
-    return {
-      light4x4: {
-        baseMass: 1114, budget: 40000, travel: 0.3, straightFromDroop: 0.17, refPressure: 180 * kPa,
-        ranges: { springRate: { min: 20000, max: 50000, step: 1000 }, preload: { min: 0, max: 40 * mm, step: 1 * mm }, bumpStop: { min: 30 * mm, max: 100 * mm, step: 5 * mm }, droopLimit: { min: 40 * mm, max: 200 * mm, step: 5 * mm }, tirePressure: { min: 100 * kPa, max: 300 * kPa, step: 5 * kPa } },
-        beadlockMinPressure: 60 * kPa,
-        stock: { cls: "light4x4", parts: parts("ladder", "solidAxleCoil", "coilLink"), front: axle(32000, 5 * mm, 60 * mm, 180 * kPa, 200 * mm), rear: axle(30000, 0, 60 * mm, 180 * kPa, 200 * mm) }
-      },
-      heavy: {
-        baseMass: 5250, budget: 140000, travel: 0.28, straightFromDroop: 0.16, refPressure: 350 * kPa,
-        ranges: { springRate: { min: 80000, max: 220000, step: 5000 }, preload: { min: 0, max: 50 * mm, step: 1 * mm }, bumpStop: { min: 30 * mm, max: 120 * mm, step: 5 * mm }, droopLimit: { min: 40 * mm, max: 200 * mm, step: 5 * mm }, tirePressure: { min: 200 * kPa, max: 500 * kPa, step: 10 * kPa } },
-        beadlockMinPressure: 140 * kPa,
-        stock: { cls: "heavy", parts: parts("ladder", "beamLeaf", "rearBeamLeaf"), front: axle(130000, 16 * mm, 60 * mm, 350 * kPa, 200 * mm), rear: axle(140000, 20 * mm, 60 * mm, 350 * kPa, 200 * mm) }
-      },
-
-      sxs: {
-        baseMass: 696, budget: 22000, travel: 0.45, straightFromDroop: 0.25, refPressure: 100 * kPa,
-        ranges: { springRate: { min: 8000, max: 22000, step: 500 }, preload: { min: 0, max: 40 * mm, step: 1 * mm }, bumpStop: { min: 30 * mm, max: 120 * mm, step: 5 * mm }, droopLimit: { min: 40 * mm, max: 300 * mm, step: 5 * mm }, tirePressure: { min: 60 * kPa, max: 170 * kPa, step: 5 * kPa } },
-        beadlockMinPressure: 35 * kPa,
-        stock: { cls: "sxs", parts: parts("tubeFrame", "sxsWishbone", "sxsTrailing"), front: axle(13000, 0, 70 * mm, 100 * kPa, 300 * mm), rear: axle(12500, 0, 70 * mm, 100 * kPa, 300 * mm) }
-      }
-    };
-  })();
-
-
-  const RAID_ENGINE_REF = {
-    light4x4: { kg: 220, power: 110000, nm: 300 },
-    heavy: { kg: 950, power: 300000, nm: 1600 },
-    sxs: { kg: 55, power: 45000, nm: 70 }
-  };
-
-
-  const RAID_ENGINE_FIT = { torquePow: 0.6, torqueMin: 0.3, torqueMax: 3 };
-
-
-
-
-  const RAID_SPOT_ROWS = ["front", "mid", "rear"];
-  const RAID_SPOT_COLS = ["left", "centre", "right"];
-  const RAID_SPOT_IDS = [].concat(...RAID_SPOT_ROWS.map(r => RAID_SPOT_COLS.map(c => r + "-" + c)));
-  const RAID_FUEL_STEPS = [0.25, 0.5, 0.75, 1];
-  const RAID_STOCK_LOAD = { tools: "mid-centre", fuel: 1 };
-
-
-  const RAID_CLASS_LOAD = {
-    light4x4: { rowX: { front: 1.6, mid: 0, rear: -2.2 }, colY: { left: 0.6, centre: 0, right: -0.6 }, tools: 40, fuelFull: 90, tankX: -1, tankY: -0.45, rangeKm: 360 },
-    heavy: { rowX: { front: 2.5, mid: 0, rear: -3.1 }, colY: { left: 0.85, centre: 0, right: -0.85 }, tools: 150, fuelFull: 340, tankX: 0.4, tankY: 0.8, rangeKm: 640 },
-    sxs: { rowX: { front: 1.3, mid: 0, rear: -1.5 }, colY: { left: 0.5, centre: 0, right: -0.5 }, tools: 20, fuelFull: 28, tankX: 0.1, tankY: -0.3, rangeKm: 240 }
-  };
-  const RAID_FUEL_STOP = 120;
-
-
-  const RAID_BALANCE_READ = { even: 0.01, heavy: 0.04, levelDeg: 0.1, warmDeg: 0.6 };
-  
-  const RAID_WINCH_MASS = { cable: { light4x4: 38, heavy: 125, sxs: 18 }, rope: { light4x4: 24, heavy: 90, sxs: 12 } };
-
-
-
-
-
-
   const MAP_LOADS = [20, 30, 40, 50, 60, 70, 85, 100];
   function mapAxis(cfg) {
     const red = Math.floor(clamp(cfg.redline, isDiesel(cfg) ? (isTwoStroke(cfg) ? 1200 : 1800) : 4000, 12500) / 100) * 100;
@@ -9294,7 +8751,6 @@ const ENGINE_SIM = (function () {
     VEHICLES: VEHICLES, VEH_GROUPS: VEH_GROUPS, SWAP_FIX: SWAP_FIX, engineDims: engineDims, swapFit: swapFit, swapFixSet: swapFixSet, swapDragVeh: swapDragVeh, swapLsrBody: swapLsrBody,
     hillZ: hillZ, HILL_CLASSES: HILL_CLASSES, HILL_TYRES: HILL_TYRES, HILL_AERO: HILL_AERO, HILL_SECTIONS: HILL_SECTIONS, HILL_ALTS: HILL_ALTS, HILL_TREE: HILL_TREE, HILL_ALT0: HILL_ALT0, HILL_ALT1: HILL_ALT1, HILL_HILLS: HILL_HILLS, hillAlts: hillAlts, hillAmbC: hillAmbC, HILL_CALL: HILL_CALL,
     ovalNight: ovalNight, ovalCi: ovalCi, OVAL_CLASSES: OVAL_CLASSES, OVAL_TYRES: OVAL_TYRES, OVAL_GRILLES: OVAL_GRILLES, OVAL: { R: OVAL_R, len: OVAL_LEN, ls: OVAL_LS, bank: OVAL_BANK, w: OVAL_W }, OVAL_TRACKS: OVAL_TRACKS, ovalTrack: ovalTrack,
-    RAID_SIM: RAID_SIM, RAID_DAMPER_OIL: RAID_DAMPER_OIL, RAID_BUMP_STOP: RAID_BUMP_STOP, RAID_LEAN: RAID_LEAN, RAID_RUT: RAID_RUT, RAID_MULES: RAID_MULES, RAID_GROUND: RAID_GROUND, RAID_GROUND_IDS: RAID_GROUND_IDS, RAID_WINTER_GROUND: RAID_WINTER_GROUND, raidTableMarks: raidTableMarks, RAID_FAILURE_KINDS: RAID_FAILURE_KINDS, RAID_FRAME_ZONES: RAID_FRAME_ZONES, RAID_WEAR: RAID_WEAR, RAID_MULE_WEAR: RAID_MULE_WEAR, RAID_CORNER_CHANNELS: RAID_CORNER_CHANNELS, RAID_FRAME_CHANNELS: RAID_FRAME_CHANNELS, RAID_WARM_SHARE: RAID_WARM_SHARE, RAID_FAILURES: RAID_FAILURES, RAID_RIGS: RAID_RIGS, RAID_LANDING: RAID_LANDING, RAID_CLASSES: RAID_CLASSES, RAID_SLOTS: RAID_SLOTS, RAID_BYPASS_TUBES: RAID_BYPASS_TUBES, RAID_PARTS: RAID_PARTS, RAID_TUNE: RAID_TUNE, RAID_KITS: RAID_KITS, RAID_ENGINE_REF: RAID_ENGINE_REF, RAID_ENGINE_FIT: RAID_ENGINE_FIT, RAID_SPOT_ROWS: RAID_SPOT_ROWS, RAID_SPOT_COLS: RAID_SPOT_COLS, RAID_SPOT_IDS: RAID_SPOT_IDS, RAID_FUEL_STEPS: RAID_FUEL_STEPS, RAID_STOCK_LOAD: RAID_STOCK_LOAD, RAID_CLASS_LOAD: RAID_CLASS_LOAD, RAID_FUEL_STOP: RAID_FUEL_STOP, RAID_BALANCE_READ: RAID_BALANCE_READ, RAID_WINCH_MASS: RAID_WINCH_MASS,
     simulate: simulate, combos: combos, cfgLabel: cfgLabel,
     exhaustNoise: exhaustNoise, exhaustInfo: exhaustInfo, exhSysOf: exhSysOf, exhParts: exhParts
   };
@@ -9309,7 +8765,7 @@ const ENGINE_SIM = (function () {
 
 
 
-  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup raidMaths raidRng raidHash raidHeightAt raidProfile raidStampTable raidRideParams raidRest raidCloneState raidEmptyStats raidEmptyForces raidAxleOf raidDampMult raidDamperForce raidPosScale raidBypass raidCooling raidRoadUnder raidEnter raidStep raidDrive raidEnergy raidDamageOf raidWorstDamage raidWearRun raidDriveWithWear raidBreakTrace raidPoseLog raidPosesHeld raidPoseAgo raidLastPoses raidPosesSince raidRigRoad raidLapLength raidStartLaps raidAdvanceLaps raidTakeFeel raidLapResult raidRunLaps raidEngineFit raidFindPart raidFitsClass raidPartsFor raidPartIn raidSnap raidMinPressure raidTidyBuild raidStockBuild raidClickScale raidKitWeights raidMassAndCost raidSpotPlace raidSnapFuel raidTidyLoad raidIsStockLoad raidFuelMass raidFuelRangeKm raidFuelStops raidLoadWeights raidLoadShift raidBuildTruck raidCheckBuild raidRefEngine raidStockTruck raidRunStage raidNewCondition raidTireCondition raidConditionEffect raidWornTruck raidStageWeather raidForecastWord raidForecastAt raidWeatherOn raidGroundMod raidWeatherSpeed raidWeatherShare raidBraking raidStopDistance raidSightSpeed raidUnseenShare raidDarkFrom raidDarkAt raidWaveFactor raidIceHolds raidIceReading raidIceSafeSpeed raidNewUnderside raidHeightFactor raidGuardShare raidExpectedStrikes raidRollStrikes raidPatchHours raidLeakPerKm raidUnderOutlook raidRockyGround raidBogRate raidHangRate raidRollStuck raidKitTools raidHasKit raidKitReach raidRecoveryFor raidSnowbankRecovery raidTowShare raidStuckOutlook raidRivalsIn raidRivalStages raidPickClip raidClipRecorder raidLegHighlights raidPowerRatio raidPowerFactor raidStudFactor raidCornerSpeed raidGroundSpeed raidLineFactor raidEasedPace raidParTime raidStageLegs raidHarshShare raidStageKm raidIceSheet raidIceAtPace raidDayWeather raidWeatherLegs raidNightOutlook raidOf raidSeedOf raidIsRestDay raidSweptIn raidMarathonAfter raidIsMarathonNight raidMarathonTonight raidMarathonLastNight raidBivouacHours raidNightSpares raidPartsBudget raidPartsMoney raidField raidEnterRaid raidMorningTruck raidStartStage raidCurrentPace raidClosingTime raidAdvanceStage raidLeaveCheckpoint raidDriveStage raidAirNow raidCoolingTime raidFatigueOf raidFinishStage raidStandings raidIsCondPart raidIsUnderPart raidBivouacJobs raidCheckJobs raidDoJobs raidDayTables".split(" ").map(function (e) { return e.split(":")[0]; });
+  var SIM_LATE = "e24Amb e24Sky enduroPrep e24Rates e24AiPrep:e24Ai enduroClasses enduroClassOf enduroNew e24Need e24Lap e24Order e24Pos enduroStep enduroWhere enduroResult hillCourse hillPrep hillCar hillCalls hillPlan hillNew hillPass hillAiPrep dragRun dragPass dragDriver pullTrackK pullRun pullPass pullDriver bogRun bogPrep bogPass bogAiRes roadPrep roadCar roadRun lapSim roadTest lsrFoot boatRun boatGuess boatPrep boatPass boatTune ovalVlim ovalPrep ovalNew ovalAiRes ovalPass ovalSetup".split(" ").map(function (e) { return e.split(":")[0]; });
   SIM_LATE.forEach(function (n) { SIM_OUT[n] = function () { throw new Error("ENGINE_SIM." + n + " is in sim-late.js, which has not loaded yet"); }; });
   SIM_OUT.simLateOk = false;
   SIM_OUT.simLateRun = function (txt) {
@@ -10821,16 +10277,6 @@ const ENGINE_SOUND = (function () {
     reap([o, bp, g], 0.32);
   }
 
-  
-  function chirp(type, f0, f1, dur, peak, ft, ff) {
-    if (!ctx || !bus) return;
-    var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ft ? ctx.createBiquadFilter() : null;
-    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    if (f) { f.type = ft; f.frequency.value = ff; o.connect(f); f.connect(g); } else o.connect(g);
-    g.connect(bus); o.start(t); o.stop(t + dur + 0.02); reap(f ? [o, f, g] : [o, g], dur + 0.05);
-  }
-
   function pop(amp) {
     if (!ctx || !bus) return;
     var t = ctx.currentTime;
@@ -10997,32 +10443,6 @@ const ENGINE_SOUND = (function () {
         var tm = ctx.currentTime; if (tm - (st.slapT || -9) < 0.07) return; st.slapT = tm;
         noiseVoice(0.16 + Math.random() * 0.08, "lowpass", 300 + Math.random() * 160, 0.9, 0.20);
         noiseVoice(0.09, "bandpass", 1100 + Math.random() * 600, 1.4, 0.05);
-        break;
-      }
-      case "thunk": {
-        
-        var th = ctx.currentTime; if (th - (st.thunkT || -9) < 0.09) return; st.thunkT = th;
-        chirp("sine", 74 + Math.random() * 14, 38, 0.16, 0.30, "lowpass", 240);
-        noiseVoice(0.07, "lowpass", 260 + Math.random() * 120, 0.9, 0.10);
-        break;
-      }
-      case "clank": {
-        
-        chirp("square", 380 + Math.random() * 80, 85, 0.3, 0.34, "bandpass", 1700);
-        chirp("triangle", 1180 + Math.random() * 160, 1100, 0.7, 0.06, null, 0);
-        noiseVoice(0.22, "highpass", 2600, 0.7, 0.08);
-        break;
-      }
-      case "icecrack": {
-        
-        noiseVoice(0.05, "highpass", 3200, 0.7, 0.26);
-        chirp("sine", 2300 + Math.random() * 400, 280, 0.4, 0.06, null, 0);
-        chirp("sine", 150, 55, 0.6, 0.2, "lowpass", 300);
-        break;
-      }
-      case "icecreak": {
-        
-        chirp("sine", 1600 + Math.random() * 500, 240 + Math.random() * 80, 0.45, 0.035, null, 0);
         break;
       }
       case "kill": {
@@ -18582,7 +18002,6 @@ function loop(now){
   if(OVAL.on && OVAL.built){ ovalRender(); return; }
   if(SALT.on && SALT.built){ saltRender(); return; }
   if(BOG.on && BOG.built){ bogRender(); return; }
-  if(RAID.on && RAID.built){ raidRender(); return; }
   if(BOAT.on && BOAT.built){ boatRender(); return; }
   if(PULL.on && PULL.built){ pullRender(); return; }
   if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return; }
@@ -18901,15 +18320,10 @@ var HILL={ on:false, W:null, cam:null, cars:{}, car:null, carKey:"", camPos:new 
 var OVAL={ on:false, built:false, scene:null, cam:null, sun:null, hemi:null, flood:null, sky:null, fog:null, mats:{}, cars:{}, list:[], fx:null, G:null, gkey:"",
   camPos:new THREE.Vector3(), camTgt:new THREE.Vector3(), fov:50, shot:null, shotT:0, cutT:0, snap:true, relOn:false, t:0, night:null, tier:null, prev:{}, lastT:0,
   composer:null, exposure:0.92, stats:null, horLin:null, sunDir:null, shake:0, crowd:null, poles:[], spots:[], board:null, lane:{}, flagMesh:null, flagKey:"", cheer:0, lapSeen:0, tvA:0 };
-function raidInit(){ return { on:false, built:false, scene:null, cam:null, sun:null, hemi:null, sky:null, fog:null, mats:{}, cur:null, curKey:"", road:null, ground:null, trees:null, arch:null, signs:[],
-  posts:null, postTops:null, fx:null, clip:null, clipId:-1, ct:0, rate:1, focus:null, brkOn:false, want:false, endSent:false, ends:0, coast:null, segs:[], D0:0, prevD:null, comp:[0,0,0,0], roadX:null,
-  camPos:new THREE.Vector3(), camTgt:new THREE.Vector3(), fov:42, shot:null, shotT:0, cutT:0, snap:true, cycle:0, fixX:0, orbit:0, t:0, tier:null, lastT:0, composer:null, exposure:0.9,
-  stats:null, horLin:null, sunDir:null, shake:0 }; }
-var RAID=raidInit();   
 
-var SCN_NAMES="roadRender hillRender ovalRender saltRender bogRender boatRender pullRender stripPostStep stripRender pitsRender _sbP _sbS stripBandRead saltBandRead stripPostEnd stripReset buildStripScene stripUpdate stripPostStart stripPostLeft stripPostLeave stripPostEnter pitsUpdate pitsAnchors pullReset buildPullScene pullUpdate bogReset buildBogScene bogUpdate boatReset buildBoatScene boatUpdate roadFieldHide roadUpdate hillUpdate ovalUpdate saltReset buildSaltScene saltRebuild saltUpdate saltRivalLook saltSetLook stripLens raidRender buildRaidScene raidReset raidUpdate".split(" ");
-var roadRender, hillRender, ovalRender, saltRender, bogRender, boatRender, pullRender, stripPostStep, stripRender, pitsRender, _sbP, _sbS, stripBandRead, saltBandRead, stripPostEnd, stripReset, buildStripScene, stripUpdate, stripPostStart, stripPostLeft, stripPostLeave, stripPostEnter, pitsUpdate, pitsAnchors, pullReset, buildPullScene, pullUpdate, bogReset, buildBogScene, bogUpdate, boatReset, buildBoatScene, boatUpdate, roadFieldHide, roadUpdate, hillUpdate, ovalUpdate, saltReset, buildSaltScene, saltRebuild, saltUpdate, saltRivalLook, saltSetLook, stripLens, raidRender, buildRaidScene, raidReset, raidUpdate;
-function scnTake(o){ roadRender=o.roadRender; hillRender=o.hillRender; ovalRender=o.ovalRender; saltRender=o.saltRender; bogRender=o.bogRender; boatRender=o.boatRender; pullRender=o.pullRender; stripPostStep=o.stripPostStep; stripRender=o.stripRender; pitsRender=o.pitsRender; _sbP=o._sbP; _sbS=o._sbS; stripBandRead=o.stripBandRead; saltBandRead=o.saltBandRead; stripPostEnd=o.stripPostEnd; stripReset=o.stripReset; buildStripScene=o.buildStripScene; stripUpdate=o.stripUpdate; stripPostStart=o.stripPostStart; stripPostLeft=o.stripPostLeft; stripPostLeave=o.stripPostLeave; stripPostEnter=o.stripPostEnter; pitsUpdate=o.pitsUpdate; pitsAnchors=o.pitsAnchors; pullReset=o.pullReset; buildPullScene=o.buildPullScene; pullUpdate=o.pullUpdate; bogReset=o.bogReset; buildBogScene=o.buildBogScene; bogUpdate=o.bogUpdate; boatReset=o.boatReset; buildBoatScene=o.buildBoatScene; boatUpdate=o.boatUpdate; roadFieldHide=o.roadFieldHide; roadUpdate=o.roadUpdate; hillUpdate=o.hillUpdate; ovalUpdate=o.ovalUpdate; saltReset=o.saltReset; buildSaltScene=o.buildSaltScene; saltRebuild=o.saltRebuild; saltUpdate=o.saltUpdate; saltRivalLook=o.saltRivalLook; saltSetLook=o.saltSetLook; stripLens=o.stripLens; raidRender=o.raidRender; buildRaidScene=o.buildRaidScene; raidReset=o.raidReset; raidUpdate=o.raidUpdate; }
+var SCN_NAMES="roadRender hillRender ovalRender saltRender bogRender boatRender pullRender stripPostStep stripRender pitsRender _sbP _sbS stripBandRead saltBandRead stripPostEnd stripReset buildStripScene stripUpdate stripPostStart stripPostLeft stripPostLeave stripPostEnter pitsUpdate pitsAnchors pullReset buildPullScene pullUpdate bogReset buildBogScene bogUpdate boatReset buildBoatScene boatUpdate roadFieldHide roadUpdate hillUpdate ovalUpdate saltReset buildSaltScene saltRebuild saltUpdate saltRivalLook saltSetLook stripLens".split(" ");
+var roadRender, hillRender, ovalRender, saltRender, bogRender, boatRender, pullRender, stripPostStep, stripRender, pitsRender, _sbP, _sbS, stripBandRead, saltBandRead, stripPostEnd, stripReset, buildStripScene, stripUpdate, stripPostStart, stripPostLeft, stripPostLeave, stripPostEnter, pitsUpdate, pitsAnchors, pullReset, buildPullScene, pullUpdate, bogReset, buildBogScene, bogUpdate, boatReset, buildBoatScene, boatUpdate, roadFieldHide, roadUpdate, hillUpdate, ovalUpdate, saltReset, buildSaltScene, saltRebuild, saltUpdate, saltRivalLook, saltSetLook, stripLens;
+function scnTake(o){ roadRender=o.roadRender; hillRender=o.hillRender; ovalRender=o.ovalRender; saltRender=o.saltRender; bogRender=o.bogRender; boatRender=o.boatRender; pullRender=o.pullRender; stripPostStep=o.stripPostStep; stripRender=o.stripRender; pitsRender=o.pitsRender; _sbP=o._sbP; _sbS=o._sbS; stripBandRead=o.stripBandRead; saltBandRead=o.saltBandRead; stripPostEnd=o.stripPostEnd; stripReset=o.stripReset; buildStripScene=o.buildStripScene; stripUpdate=o.stripUpdate; stripPostStart=o.stripPostStart; stripPostLeft=o.stripPostLeft; stripPostLeave=o.stripPostLeave; stripPostEnter=o.stripPostEnter; pitsUpdate=o.pitsUpdate; pitsAnchors=o.pitsAnchors; pullReset=o.pullReset; buildPullScene=o.buildPullScene; pullUpdate=o.pullUpdate; bogReset=o.bogReset; buildBogScene=o.buildBogScene; bogUpdate=o.bogUpdate; boatReset=o.boatReset; buildBoatScene=o.buildBoatScene; boatUpdate=o.boatUpdate; roadFieldHide=o.roadFieldHide; roadUpdate=o.roadUpdate; hillUpdate=o.hillUpdate; ovalUpdate=o.ovalUpdate; saltReset=o.saltReset; buildSaltScene=o.buildSaltScene; saltRebuild=o.saltRebuild; saltUpdate=o.saltUpdate; saltRivalLook=o.saltRivalLook; saltSetLook=o.saltSetLook; stripLens=o.stripLens; }
 
 
 
@@ -19267,14 +18681,14 @@ function visKey(cfg){ var o={}, ks=Object.keys(cfg||{}).sort(); for(var i=0;i<ks
 
 
 function sceneFree(n){
-  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:n==="raid"?RAID:SALT;
+  var X=n==="strip"?STRIP:n==="pull"?PULL:n==="bog"?BOG:n==="boat"?BOAT:SALT;
   if(!X.built) return;
-  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else if(n==="raid") ENGINE_VIS.setRaid({on:false}); else ENGINE_VIS.setSalt({on:false});
+  if(n==="strip") ENGINE_VIS.setStrip({on:false}); else if(n==="pull") ENGINE_VIS.setPull({on:false}); else if(n==="bog") ENGINE_VIS.setBog({on:false}); else if(n==="boat") ENGINE_VIS.setBoat({on:false}); else ENGINE_VIS.setSalt({on:false});
   try{ var C=X.composer; if(C){ C.renderTarget1.dispose(); C.renderTarget2.dispose(); C.passes.forEach(function(ps){ if(ps.dispose) ps.dispose(); }); } }catch(e){}
   try{ if(X.scene){ X.scene.traverse(function(o){ if(o.isLight && o.shadow && o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } }); disposeTree(X.scene); } }catch(e){}
   if(n==="bog" && BOG.mudTex){ try{ BOG.mudTex.dispose(); }catch(e){} }
   if(n==="strip"){ var rn=STRIP.rn; STRIP=stripInit(); STRIP.rn=rn; }   
-  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit(); else if(n==="raid") RAID=raidInit();
+  else if(n==="pull") PULL=pullInit(); else if(n==="bog") BOG=bogInit(); else if(n==="boat") BOAT=boatInit();
   else { var lk=SALT.look; SALT=saltInit(); SALT.look=lk; }   
 }
 
@@ -19289,12 +18703,12 @@ function warmTarget(kind){
   return WARM.rt;
 }
 function warmScene(kind, o){   
-  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:kind==="raid"?RAID:null;
+  var X=kind==="strip"?STRIP:kind==="pull"?PULL:kind==="bog"?BOG:kind==="boat"?BOAT:kind==="salt"?SALT:kind==="oval"?OVAL:null;
   if(X) return X.built ? X.scene : null;
   if(kind==="hill") return HILL.W&&HILL.W.T===(o&&o.course)&&HILL.W.tier===GFX ? HILL.W.scene : null;
   var W=o&&o.track&&ROAD.worlds[o.track.id]; return W ? W.scene : null;
 }
-function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt","raid"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
+function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
 const ENGINE_VIS = {
 
   init: function(canvas){
@@ -19370,13 +18784,13 @@ const ENGINE_VIS = {
 
   warm: function(kind, o){
     var set={strip:ENGINE_VIS.setStrip, pull:ENGINE_VIS.setPull, bog:ENGINE_VIS.setBog, boat:ENGINE_VIS.setBoat, salt:ENGINE_VIS.setSalt,
-             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval, raid:ENGINE_VIS.setRaid}[kind];
+             road:ENGINE_VIS.setRoad, hill:ENGINE_VIS.setHill, oval:ENGINE_VIS.setOval}[kind];
     if(!renderer || !set || ENGINE_VIS.eventScene() || TD.on || (TROPHY.on&&TROPHY.built) || PITS.on) return false;
     var sc=warmScene(kind, o); if(sc && WARM.k[kind+"|"+GFX+"|"+sc.uuid]) return false;   
     var ok=false, rt=renderer.getRenderTarget();
     try{ set(Object.assign({}, o||{}, {on:true, dt:0.016})); }catch(e){}   
     try{
-      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD, raid:RAID}[kind].cam;
+      sc=warmScene(kind, o); var cam={strip:STRIP, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, oval:OVAL, hill:HILL, road:ROAD}[kind].cam;
       if(sc && cam){ sc.updateMatrixWorld(true); renderer.setRenderTarget(warmTarget(kind)); renderer.compile(sc, cam); WARM.k[kind+"|"+GFX+"|"+sc.uuid]=1; ok=true; }
     }catch(e){}
     try{ renderer.setRenderTarget(rt); }catch(e){}
@@ -19424,7 +18838,6 @@ const ENGINE_VIS = {
     if(STRIP.cam){ STRIP.cam.aspect=w/h; STRIP.cam.updateProjectionMatrix(); STRIP.viewH=h; stripBandRead(); stripLens(STRIP.cam); }   
     if(PULL.cam){ PULL.cam.aspect=w/h; PULL.cam.updateProjectionMatrix(); }
     if(BOG.cam){ BOG.cam.aspect=w/h; BOG.cam.updateProjectionMatrix(); }
-    if(RAID.cam){ RAID.cam.aspect=w/h; RAID.cam.updateProjectionMatrix(); }
     if(BOAT.cam){ BOAT.cam.aspect=w/h; BOAT.cam.updateProjectionMatrix(); }
     if(ROAD.cam){ ROAD.cam.aspect=w/h; ROAD.cam.updateProjectionMatrix(); }
     if(HILL.cam){ HILL.cam.aspect=w/h; HILL.cam.updateProjectionMatrix(); }
@@ -19504,7 +18917,7 @@ const ENGINE_VIS = {
     pitsUpdate(o); return PITS.stats;
   },
   
-  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(RAID.on&&RAID.built)?"raid":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
+  eventScene: function(){ return (TROPHY.on&&TROPHY.built)?"trophy":(OVAL.on&&OVAL.built)?"oval":(ROAD.on&&ROAD.W)?"road":(HILL.on&&HILL.W)?"hill":(BOAT.on&&BOAT.built)?"boat":(SALT.on&&SALT.built)?"salt":(BOG.on&&BOG.built)?"bog":(PULL.on&&PULL.built)?"pull":(STRIP.on&&STRIP.built)?"strip":(PITS.on&&PITS.built&&!TD.on)?"pits":""; },
   pitsAnchors: function(){ return SCNL.ok ? pitsAnchors() : null; },   
   pitsState: function(){ return {on:PITS.on, built:PITS.built, renders:PITS.renders, stats:PITS.stats, nightK:PITS.nightK, heat:+PITS.heat.toFixed(2), car:PITS.carKey,
     cam:PITS.cam?PITS.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   
@@ -19531,22 +18944,6 @@ const ENGINE_VIS = {
     return BOG.stats||null;
   },
   bogSkip: function(){ if(BOG.on) BOG.skip=true; },
-
-
-
-
-
-  setRaid: function(o){
-    if(!renderer) return;
-    if(!o || o.on===false){ if(RAID.on){ RAID.on=false; raidReset(); } return; }
-    if(!scnNeed()) return;   
-    var now=performance.now(); if(!RAID.on){ freeOthers("raid"); RAID.on=true; if(!RAID.built) buildRaidScene(); raidReset(); RAID.snap=true; RAID.lastT=now; ENGINE_VIS.resize(); }
-    var rdt=o.dt!=null ? +o.dt : (now-RAID.lastT)/1000; RAID.lastT=now; raidUpdate(o, clamp(rdt||0, 0, 0.1));
-    return Object.assign({}, RAID.stats||{}, {want:RAID.want, ends:RAID.ends, shot:RAID.shot, clipId:RAID.clipId, thumps:RAID.thumps||0, brks:RAID.brks||0});   
-  },
-  raidState: function(){ return {on:RAID.on, built:RAID.built, shot:RAID.shot, tier:RAID.tier, clipId:RAID.clipId, ends:RAID.ends, brk:!!RAID.brkOn, thumps:RAID.thumps||0, coast:!!RAID.coast, stats:RAID.stats,
-    truck:RAID.cur?{x:+RAID.cur.position.x.toFixed(2), y:+RAID.cur.userData.body.position.y.toFixed(3), len:+RAID.cur.userData.len.toFixed(2)}:null, road:RAID.roadX,
-    cam:RAID.cam?RAID.cam.position.toArray().map(function(v){ return Math.round(v*100)/100; }):null}; },   
 
 
 
@@ -20623,8 +20020,8 @@ ENGINE_VIS.trophyProject=function(id){
 
 var PH={ on:false, scene:"", light:"asis", back:"garage", saved:null, group:null, yaw:0, pitch:0, zoom:1, pan:{x:0,y:0}, D:0, dKey:"", exMul:1,
          rr:null, glights:null, camSave:null };
-function phSceneOfCam(c){ return !c?"":c===STRIP.cam?"strip":c===PULL.cam?"pull":c===SALT.cam?"salt":c===BOG.cam?"bog":c===RAID.cam?"raid":c===BOAT.cam?"boat":c===ROAD.cam?"road":c===HILL.cam?"hill":c===OVAL.cam?"oval":""; }
-function phCamOf(s){ return s==="strip"?STRIP.cam:s==="pull"?PULL.cam:s==="salt"?SALT.cam:s==="bog"?BOG.cam:s==="raid"?RAID.cam:s==="boat"?BOAT.cam:s==="road"?ROAD.cam:s==="hill"?HILL.cam:s==="oval"?OVAL.cam:null; }
+function phSceneOfCam(c){ return !c?"":c===STRIP.cam?"strip":c===PULL.cam?"pull":c===SALT.cam?"salt":c===BOG.cam?"bog":c===BOAT.cam?"boat":c===ROAD.cam?"road":c===HILL.cam?"hill":c===OVAL.cam?"oval":""; }
+function phCamOf(s){ return s==="strip"?STRIP.cam:s==="pull"?PULL.cam:s==="salt"?SALT.cam:s==="bog"?BOG.cam:s==="boat"?BOAT.cam:s==="road"?ROAD.cam:s==="hill"?HILL.cam:s==="oval"?OVAL.cam:null; }
 
 var PH_LIGHT={
   studio:{ h:[0xffffff,0xb9bec8,0.65], k:[0xffffff,1.9,12,30,18], f:[0xe4ecff,1.5,-14,10,12], r:[0xffffff,1.3,-16,12,-20], ex:0.95, gl:0.25, vex:1.08 },
@@ -20744,7 +20141,7 @@ function phSizeTo(w, h, pr){ RSZ.k="";
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   if(composer){ var ds=renderer.getDrawingBufferSize(new THREE.Vector2()); composer.setSize(ds.x, ds.y); if(bloomPass) bloomPass.setSize(ds.x/2, ds.y/2); if(composer.aoPass) composer.aoPass.setSize(ds.x, ds.y); }
   camera.aspect=w/h; camera.updateProjectionMatrix();
-  [STRIP.cam,PULL.cam,BOG.cam,RAID.cam,BOAT.cam,ROAD.cam,HILL.cam,SALT.cam,OVAL.cam].forEach(function(c){ if(c){ c.aspect=w/h; c.updateProjectionMatrix(); } });
+  [STRIP.cam,PULL.cam,BOG.cam,BOAT.cam,ROAD.cam,HILL.cam,SALT.cam,OVAL.cam].forEach(function(c){ if(c){ c.aspect=w/h; c.updateProjectionMatrix(); } });
 }
 function phRenderNow(){
   var s=PH.scene;
@@ -21340,7 +20737,6 @@ ENGINE_VIS.teardown=function(info){
   if(STRIP.on) ENGINE_VIS.setStrip({on:false});
   if(PULL.on) ENGINE_VIS.setPull({on:false});
   if(BOG.on) ENGINE_VIS.setBog({on:false});
-  if(RAID.on) ENGINE_VIS.setRaid({on:false});
   if(BOAT.on) ENGINE_VIS.setBoat({on:false});
   var B=tdBuild(info);
   TD.root=B.root; TD.focusObj=B.focus; TD.view=B.view; TD.dmg=B.dmg; TD.on=true; TD.t=0;
@@ -21505,7 +20901,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.155.0";
+const VERSION="1.76.156.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -21543,8 +20939,27 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];
+  try{raidGone();}catch(e){}
   try{careerGuard();}catch(e){}
   return true;}
+
+
+
+
+
+const RAID_ACH=["rdlap","rdladder","rdday","rdfin","rdpod","rdwin","rdice","rdlong","rdclean"];
+function raidGone(){const E=S.env;
+  if(E.testType==="raid")E.testType=SIM.DEFAULT_ENV.testType;
+  for(const k of Object.keys(E))if(/^raid[A-Z]/.test(k))delete E[k];
+  delete S.raid;
+  if(S.last&&typeof S.last==="object"&&((S.last.env&&S.last.env.testType==="raid")||(S.last.res&&typeof S.last.res==="object"&&"raid" in S.last.res)))S.last=null;
+  if(S.ach&&typeof S.ach==="object")RAID_ACH.forEach(k=>delete S.ach[k]);
+  if(S.lessonsDone&&typeof S.lessonsDone==="object")delete S.lessonsDone.raid;
+  const K=S.career;
+  for(const o of [S,K]){if(!o||typeof o!=="object")continue;
+    const R=o===S?o.sbRecords:o.rec;if(R&&typeof R==="object"){delete R.raid;delete R.raids;}
+    for(const t of ["trophies","sbTrophies"]){const T=o[t];if(T&&typeof T==="object"&&Array.isArray(T.log))T.log=T.log.filter(e=>!(e&&e.ev==="raid"));}}
+  if(K&&typeof K==="object")for(const k of ["raid","raidWk","raidEw","raidBud","raidHk"])delete K[k];}
 
 
 
@@ -21640,7 +21055,7 @@ const CELL_KEYS=["ambientC","altitudeM","coolantC","oilC"];
 function stdCell(){const d=SIM.DEFAULT_ENV,o={};CELL_KEYS.forEach(k=>o[k]=d[k]);return o;}
 function careerCell(){const c=C();if(!c.cell||typeof c.cell!=="object")c.cell=stdCell();return c.cell;}
 function climateCtl(){return career()&&has("dyno3");}
-function trackEvt(t){return t==="drag"||t==="pull_sled"||t==="salt"||t==="road"||t==="race24"||t==="bog"||t==="boat"||t==="hill"||t==="oval"||t==="raid";}
+function trackEvt(t){return t==="drag"||t==="pull_sled"||t==="salt"||t==="road"||t==="race24"||t==="bog"||t==="boat"||t==="hill"||t==="oval";}
 function simEnv(extra){return Object.assign({},S.env,career()?(climateCtl()&&!trackEvt(S.env.testType)?careerCell():stdCell()):{},extra||{});}
 function stdEnv(extra){return Object.assign({},S.env,career()?stdCell():{},extra||{});}
 function isStdCell(e){const d=SIM.DEFAULT_ENV;return CELL_KEYS.every(k=>+e[k]===+d[k]);}
@@ -21667,9 +21082,9 @@ function fuelBill(){if(!career()||dev())return 0;const fu=SIM.fuelOf(S.cfg)||SIM
 
   const lph=hp*(fu.ci?0.23*(42.8e6/fu.lhv):0.32*(44e6/fu.lhv))*(fu.gas?0.745/fu.dens:1);const t=S.env.testType;
 
-  const hours=t==="endurance"?0.6*Math.sqrt(S.env.hours)*({highway:.2,mixed:.45,track:.9}[S.env.loadProfile]||.45):t==="drag"?0.012:t==="pull_sled"?0.01:t==="bog"?0.012:t==="boat"?0.008:t==="salt"?0.03:t==="road"?0.03:t==="hill"?0.04:t==="raid"?0.05:t==="oval"?0.03:t==="race24"?0:t==="overrev"?0.008:0.02;
+  const hours=t==="endurance"?0.6*Math.sqrt(S.env.hours)*({highway:.2,mixed:.45,track:.9}[S.env.loadProfile]||.45):t==="drag"?0.012:t==="pull_sled"?0.01:t==="bog"?0.012:t==="boat"?0.008:t==="salt"?0.03:t==="road"?0.03:t==="hill"?0.04:t==="oval"?0.03:t==="race24"?0:t==="overrev"?0.008:0.02;
   return Math.round(lph*hours*fu.costL);}
-function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.env.testType==="oval")return ovalCost();if(S.env.testType==="salt")return saltFee()+fuelBill();if(S.env.testType==="race24")return career()?E24_FEE:0;if(S.env.testType==="boat")return boatFee()+fuelBill();const tt=S.env.testType,cell=career()&&!(staffed("dynotech")&&(tt==="pull"||tt==="endurance"||tt==="overrev"))?({pull:75,endurance:450,overrev:150,drag:rnLive()?0:250,pull_sled:150,road:ROAD_FEE,bog:bogFee(S.env.bogCls),hill:hillFee(S.env.hillCls),raid:RAID_FEE}[S.env.testType]||75):0;return cell+fuelBill();}
+function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.env.testType==="oval")return ovalCost();if(S.env.testType==="salt")return saltFee()+fuelBill();if(S.env.testType==="race24")return career()?E24_FEE:0;if(S.env.testType==="boat")return boatFee()+fuelBill();const tt=S.env.testType,cell=career()&&!(staffed("dynotech")&&(tt==="pull"||tt==="endurance"||tt==="overrev"))?({pull:75,endurance:450,overrev:150,drag:rnLive()?0:250,pull_sled:150,road:ROAD_FEE,bog:bogFee(S.env.bogCls),hill:hillFee(S.env.hillCls)}[S.env.testType]||75):0;return cell+fuelBill();}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");toastPlace();clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600);toast.until=Date.now()+2600;}
 
 
@@ -22304,7 +21719,6 @@ function renderEnv(){
   if(t==="salt")h+=saltEnvHtml(sl);
   if(t==="bog")h+=bogEnvHtml(sl);
   if(t==="hill")h+=hillEnvHtml(sl);
-  if(t==="raid")h+=raidEnvHtml();
   if(t==="oval")h+=ovalEnvHtml(sl);
   if(t==="boat")h+=boatEnvHtml(sl);
   if(t==="endurance"){h+=sl("hours","Test length",5,1000,5," h",e.hours)+`<div class="lbl"><span>Load profile</span></div><div class="seg">${["highway","mixed","track"].map(p=>`<button data-lp="${p}" class="${e.loadProfile===p?"on":""}">${p[0].toUpperCase()+p.slice(1)}<small>${{highway:"steady 20% load",mixed:"street + spirited",track:"WOT, 1.3 g corners"}[p]}</small></button>`).join("")}</div>`;}
@@ -22409,7 +21823,7 @@ $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-lp]");i
   renderEnv();save();});
 
 
-const DYNO_T=["pull","endurance","overrev"],EV_T=["drag","bracket","pull_sled","salt","bog","boat","road","hill","raid","oval","race24"];
+const DYNO_T=["pull","endurance","overrev"],EV_T=["drag","bracket","pull_sled","salt","bog","boat","road","hill","oval","race24"];
 
 function evCur(){return S.env.testType==="drag"&&S.env.dragFmt==="bracket"&&S.env.dragQuick?"bracket":S.env.testType;}
 function evApply(t){if(t!==S.env.testType)wxVisit(t);if(t==="bracket"){S.env.dragFmt="bracket";S.env.dragQuick=true;S.env.testType="drag";}else{if(t==="drag"&&S.env.dragQuick){S.env.dragQuick=false;if(S.env.dragFmt==="bracket")S.env.dragFmt="test";}S.env.testType=t;}}
@@ -22423,7 +21837,7 @@ function evSync(tab){if(testing)return;
   if(tab==="events"){const cur=ev?evCur():S.evPick;t=EV_T.includes(cur)&&evStatus(cur).k!=="lock"?cur:(EV_T.find(x=>evStatus(x).k!=="lock")||"drag");if(t===evCur())t=null;}else if(tab==="test"&&ev)t=DYNO_T.includes(S.testPick)?S.testPick:"pull";
   if(!t)return;evApply(t);document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===t));if(climateCtl())recompute();save();}
 
-const EV_NAME={drag:"Drag strip",bracket:"Bracket night",pull_sled:"Truck pull",salt:"Salt flats",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",raid:"Jackpine 500",oval:"Oval racing",race24:"24 Hours",pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev"};
+const EV_NAME={drag:"Drag strip",bracket:"Bracket night",pull_sled:"Truck pull",salt:"Salt flats",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",oval:"Oval racing",race24:"24 Hours",pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev"};
 function corePlace(){const t=S.env.testType,ev=trackEvt(t),slot=$(ev?"evSlot":"testSlot"),dock=$(ev?"evDock":"testDock"),core=$("testCore"),rd=$("runDock");
   if(core.parentElement!==slot)slot.appendChild(core);if(rd.parentElement!==dock)dock.appendChild(rd);
   const busy=(id,on,txt)=>{const el=$(id);if(el.hidden!==!on)el.hidden=!on;if(on&&el.dataset.k!==txt){el.dataset.k=txt;el.innerHTML=txt;}};
@@ -22436,7 +21850,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 
 const BR_REP=5;
 const EV_IC={drag:"M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",bracket:"M3 5h6v4H3zM3 15h6v4H3zM9 7h4v10H9M13 12h8",pull_sled:"M12 3v11a3.5 3.5 0 1 1-3.5-3.5",
-  salt:"M4 17a8 8 0 1 1 16 0M12 17l5-3M3 21h18",bog:"M7 15a5 5 0 1 1 10 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0",boat:"M3 13h18l-3.5 4.5h-11zM12 4v9M12 5l6 6.5h-6M3 21c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0",road:"M7 21c0-5 10-4 10-9S9 8 9 3M15 3c0 3 2 4 4 5",hill:"M2 20l7-12 4 6 3-4 6 10zM9 8l-1.5 2.6M16 10l1.4 2",raid:"M3 15V9h10l3 3h4a1 1 0 0 1 1 1v2M3 15h18M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM2 21c3-1 5-1 8 0s5 1 8 0",oval:"M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM12 4v3M12 17v3",race24:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"};
+  salt:"M4 17a8 8 0 1 1 16 0M12 17l5-3M3 21h18",bog:"M7 15a5 5 0 1 1 10 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0",boat:"M3 13h18l-3.5 4.5h-11zM12 4v9M12 5l6 6.5h-6M3 21c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0",road:"M7 21c0-5 10-4 10-9S9 8 9 3M15 3c0 3 2 4 4 5",hill:"M2 20l7-12 4 6 3-4 6 10zM9 8l-1.5 2.6M16 10l1.4 2",oval:"M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM12 4v3M12 17v3",race24:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"};
 function evCert(){return !career()||!!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg));}
 function evStatus(t){const cr=career();let s="",k="";
   try{
@@ -22453,7 +21867,6 @@ function evStatus(t){const cr=career();let s="",k="";
     if(N){s=`${(BOAT_RND[N.stage]||"").toLowerCase()} · on now`;k="live";}else if(!evCert())s="certify first";else if(cr&&SIM.BOAT_CLASSES[c0]&&boatRanWk(c0))s=`ran · next night wk ${C().week+1}`;else s=b.length?`best ${Math.min(...b.map(x=>x.et)).toFixed(2)} s`:"no pass yet";}
   else if(t==="road"){const P=recBucket("road"),o=roadOpt(),r=P[roadKey(o.rk||o.ch,S.env.roadTrk)],any=Object.values(P).some(x=>x&&x.t);s=!evCert()?"certify first":r&&r.t?`best ${fmtLap(r.t,1)} · ${SIM.ROAD_TRACKS[S.env.roadTrk].n.split(" ")[0]}`:any?"no lap in this car yet":"no lap yet";}
   else if(t==="hill"){const P=recBucket("hill"),k0=S.env.hillCls,r=P[k0],any=Object.values(P).some(x=>x&&x.t);s=!evCert()?"certify first":cr&&SIM.HILL_CLASSES[k0]&&hillRanWk(k0)?`ran · next wk ${C().week+1}`:r&&r.t?`best ${fmtHill(r.t)}`:any?"no run in this class":"no run yet";}
-  else if(t==="raid"){const b=raidBest(S.env.raidCls),L=typeof raidDayLock==="function"?raidDayLock():null;if(L){s="raid on";k="live";}else s=!evCert()?"certify first":b?(b.kind?`best lap ${raidN(b.laps)}`:`all ${raidN(b.laps)} laps`):"no run yet";}
   else if(t==="oval"){const o=ovalOpen(),b=Object.values(ovalRecs()).filter(x=>x&&x.lap),k0=S.env.ovalCls,n=SIM.OVAL_CLASSES[k0]?ovalNight(k0):null;
     if(o){s=`opens at ${o} rep`;k="lock";}else if(n&&n.stage==="feature"){s="feature next";k="live";}else if(!evCert())s="certify first";else if(cr&&n&&ovalRanWk(k0))s=`ran · next night wk ${C().week+1}`;else s=b.length?`best lap ${Math.min(...b.map(x=>x.lap)).toFixed(2)} s`:"no night yet";}
   else if(t==="race24"){const g=cr?e24Gate():null,P=recBucket("e24"),km=Object.values(P).reduce((m,x)=>Math.max(m,x&&x.km||0),0),nx=g&&/^Next running in week (\d+)/.exec(g);
@@ -22610,7 +22023,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{MON.k
 let testing=false;
 
 function chartRedraw(){const last=S.last&&S.last.hash===cfgHash(S.cfg)&&S.last.env.testType===S.env.testType?S.last:null;
-  if(last&&S.env.testType==="drag"&&last.res.drag)drawDragTrace(last.res.drag);else if(last&&S.env.testType==="pull_sled"&&last.res.pull)drawPullTrace(last.res.pull);else if(last&&S.env.testType==="salt"&&last.res.salt)drawSaltTrace(last.res.salt);else if(last&&S.env.testType==="road"&&last.res.road)drawRoadTrace(last.res.road);else if(last&&S.env.testType==="bog"&&last.res.bog)drawBogTrace(last.res.bog);else if(last&&S.env.testType==="boat"&&last.res.boat)drawBoatTrace(last.res.boat);else if(last&&S.env.testType==="race24"&&last.res.e24)drawE24Trace(last.res.e24);else if(last&&S.env.testType==="hill"&&last.res.hill)drawHillChart(last.res.hill);else if(last&&S.env.testType==="raid"&&last.res.raid)drawRaidChart(last.res.raid);else if(last&&S.env.testType==="oval"&&last.res.oval)drawOvalChart(last.res.oval);else drawChart(last?last.res:null,null);
+  if(last&&S.env.testType==="drag"&&last.res.drag)drawDragTrace(last.res.drag);else if(last&&S.env.testType==="pull_sled"&&last.res.pull)drawPullTrace(last.res.pull);else if(last&&S.env.testType==="salt"&&last.res.salt)drawSaltTrace(last.res.salt);else if(last&&S.env.testType==="road"&&last.res.road)drawRoadTrace(last.res.road);else if(last&&S.env.testType==="bog"&&last.res.bog)drawBogTrace(last.res.bog);else if(last&&S.env.testType==="boat"&&last.res.boat)drawBoatTrace(last.res.boat);else if(last&&S.env.testType==="race24"&&last.res.e24)drawE24Trace(last.res.e24);else if(last&&S.env.testType==="hill"&&last.res.hill)drawHillChart(last.res.hill);else if(last&&S.env.testType==="oval"&&last.res.oval)drawOvalChart(last.res.oval);else drawChart(last?last.res:null,null);
   return last;}
 function renderTest(){
   if(trackEvt(S.env.testType))S.evPick=evCur();else S.testPick=S.env.testType;corePlace();evPickRender();
@@ -22618,10 +22031,10 @@ function renderTest(){
   renderEnv();
   const last=chartRedraw();
   monIdle();
-  const blk=testing?"":evBlock(S.env.testType);$("runTest").disabled=testing||!!blk;$("runTest").classList.toggle("pri",!blk);const cost=S.env.testType==="raid"&&S.env.raidMode==="raid"&&!(typeof raidDayCharges==="function"&&raidDayCharges())?0:testCost();
-  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",raid:raidRunLabel(),race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
+  const blk=testing?"":evBlock(S.env.testType);$("runTest").disabled=testing||!!blk;$("runTest").classList.toggle("pri",!blk);const cost=testCost();
+  $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
   $("pinBase").disabled=!last;$("baseChip").style.display=S.base?"":"none";$("baseChip").textContent=S.base?`vs ${S.base.label}`:"";
-  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="raid"?raidHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
+  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
     ? `<b>${dc.n}</b> · reads to ${dc.hp.toLocaleString()} hp and ${dc.rpm.toLocaleString()} rpm. A pull with no failures, inside those limits, certifies the engine for sale.`
     : `<b>${dc.n}</b> · no limits in the test cell. Figures update as you change the build; run a test to lock a result and pin it as a baseline.`;
   evRunBtn();
@@ -23420,11 +22833,9 @@ $("annSeg").addEventListener("click",e=>{const b=e.target.closest("[data-ann]");
 
 
 
-
-
 const AMB_FOR={drag:"strip",bracket:"strip",pull_sled:"pull",bog:"bog",boat:"boat",salt:"salt",road:"road",hill:"hill",oval:"oval",race24:"e24"};
 const AMB_LEN=18,AMB_ROLL=0.25,AMB_GAIN=0.9,CROWD_GAIN=1.1;
-const CROWD_FOR={raid:["cheer","applause"],raidw:["cheer","applause"],strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
+const CROWD_FOR={strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
   salt:["cheer"],hill:["summit","ooh","groan"],oval:["cheer","applause","groan"],e24:["cheer","applause"],shop:["dynoclap"]};
 const AMB={id:null,src:null,g:null,out:null,bufs:new Map(),bytes:{},n:0,stat:{fetched:0,errors:0}};
 function ambLvl(){return S.ambVol==null?40:Math.max(0,Math.min(100,+S.ambVol||0));}
@@ -23440,12 +22851,8 @@ function ambLoad(f){const ctx=ambCtx();if(!ctx)return Promise.resolve(null);
 function ambFile(id){return "sounds/amb/"+id+".mp3";}
 function crowdFile(id){return "sounds/crowd/"+id+".mp3";}
 
-function ambRaidBed(){if(S.env.raidMode!=="raid")return "raid";let id=S.env.raidRaid;
-  try{const h=typeof rdHeld==="function"?rdHeld():null;if(h&&h.entry&&typeof h.entry.raid==="string")id=h.entry.raid;}catch(e){}
-  return typeof id==="string"&&/^winter/.test(id)?"raidw":"raid";}
-
 function ambWant(){if(!ambCtx()||!ambLvl()||document.hidden||!S.mode)return null;
-  return curTab==="events"&&!evhubOn()?(S.env.testType==="raid"?ambRaidBed():AMB_FOR[S.env.testType]||null):"shop";}
+  return curTab==="events"&&!evhubOn()?(AMB_FOR[S.env.testType]||null):"shop";}
 function ambFade(g,to,t){const ctx=g.context,now=ctx.currentTime;try{g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(to,now+t);}catch(e){g.gain.value=to;}}
 function ambStop(t){const s=AMB.src,g=AMB.g;AMB.src=null;AMB.g=null;AMB.id=null;if(!s)return;
   if(g&&t){ambFade(g,0,t);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect();}catch(e){}},t*1000+80);}else{try{s.stop();s.disconnect();if(g)g.disconnect();}catch(e){}}}
@@ -23474,7 +22881,6 @@ function crowdAfter(ev,o){o=o||{};if(o.skip)return;let id=null;
   else if(ev==="boat"||ev==="oval")id=o.won?"cheer":"applause";
   else if(ev==="salt")id=o.record?"cheer":null;
   else if(ev==="hill")id="summit";
-  else if(ev==="raid")id=o.won?"cheer":"applause";
   else if(ev==="e24")id=o.won?"cheer":o.classified?"applause":null;
   else if(ev==="dyno")id="dynoclap";
   crowd(id,o.delay);}
@@ -23495,7 +22901,7 @@ setInterval(ambSync,1000);
 const FOLEY={impact:{g:0.85,gap:250,grp:"shop"},ratchet:{g:0.8,gap:250,grp:"shop"},socket:{g:0.8,gap:250,grp:"shop"},torque:{g:0.85,gap:250,grp:"shop"},
   dynoup:{g:0.5,gap:1000},dynodown:{g:0.5,gap:1000},chute:{g:1,gap:1500},gravel:{g:0.95,gap:900},rooster:{g:0.9,gap:2000},mud:{g:0.7,gap:450}};
 const FOLEY_SHOP=["impact","ratchet","socket","torque"],FOLEY_DYNO=["dynoup","dynodown"];
-const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],raid:["gravel"],boat:["rooster"],bog:["mud"]};
+const FOLEY_FOR={drag:["chute"],bracket:["chute"],salt:["chute"],hill:["gravel"],boat:["rooster"],bog:["mud"]};
 const FX={out:null,n:0,last:{},live:[],want:""};
 function foleyFile(id){return "sounds/fx/"+id+".mp3";}
 function foleyLvl(){return S.vol==null?1:Math.max(0,Math.min(100,+S.vol||0))/100;}
@@ -24324,226 +23730,6 @@ function hillRecHtml(){const P=recBucket("hill"),ks=Object.keys(SIM.HILL_CLASSES
 
 
 
-
-
-let RD=null;
-const RAID_FEE=150;
-
-
-
-
-const RAID_TIER_OF={summerSprint:"regional",midsummerSprint:"regional",summerRaid:"regional",nationalRaid:"national",autumnRaid:"national",longOne:"long",winterSprint:"regional",winterRaid:"national"};
-const RAID_TIERS={regional:{n:"Regional",fee:1000,prizes:[10000,7000,5000],rep:0,driverFee:0.6,repFor:[2,5,8]},
-  national:{n:"National",fee:3000,prizes:[20000,13000,8500,4500],rep:60,driverFee:1,repFor:[3,7,12]},
-  long:{n:"The big one",fee:7000,prizes:[50000,30000,18000,9000,4500],rep:120,driverFee:2,repFor:[5,12,20]}};
-const RAID_MONEY={light4x4:1,heavy:3.5,sxs:0.6};
-const RAID_CLS_REP={light4x4:0,sxs:10,heavy:40};
-const RAID_DRV_TERMS={mechanic:[1200,0],veteran:[2000,0],charger:[2400,10],gravelAce:[3200,30]};
-const RAID_SPARE_PRICE={tire:300,shock:500,cv:400};
-const RAID_GAP=4;
-const raidCash=(v,k)=>Math.round(v*(RAID_MONEY[k]||1)/10)*10;
-
-
-const RAID_NAME={summerSprint:["Deadfall Sprint","Three short summer stages on logging roads, rock and an old burn. Where a new truck proves itself."],
-  summerRaid:["Jackpine Classic","Five long summer days: eskers, rock country and hot haul roads. Damage piles up."],
-  midsummerSprint:["Midsummer Dash","Three hot, quick days on eskers, fast gravel and the mine roads."],
-  nationalRaid:["Treeline Crossing","Seven days across the middle of the north. The works teams turn up for this one."],
-  autumnRaid:["Northern Lights Run","Five cold days at the end of the season, as the nights draw in: each day gets dark sooner, and the last runs all night."],
-  longOne:["The Long Portage","Two weeks across the whole north, end to end, with a rest day halfway. Win it once and they remember your name."],
-  winterSprint:["Freeze-Up Sprint","Three early-winter days at about -25 °C: ice roads over the lakes while the ice is still thin, and frost-heaved forest roads. Fit studded tyres."],
-  winterRaid:["Ice Road Classic","Four late-winter days on thicker ice but longer lakes, out to the wind-scoured tundra. Studs, and a light truck if it's a heavy one."]};
-const RAID_TEAM={brannigan:"Fireweed Racing",highbank:"Pine Marten Motorsport",privateer:"Privateer",hardpan:"Bull Moose Haulage",jackrabbit:"Whisky Jack Racing"};
-const RAID_TAG={loggingRoads:"Logging roads",rockCountry:"Rock country",oldBurn:"The old burn",eskers:"Eskers and washboard",haulRoads:"Hot haul roads",minesRoad:"The mine roads",longGravel:"Long fast gravel",
-  iceRoads:"Ice roads over the lakes",frostHeaves:"Frost-heaved forest roads",bigLake:"Across the big lake",tundra:"Wind-scoured tundra"};
-const RAID_VENUE="Jackpine test track",RAID_SEED=41,RAID_AIR=293.15;
-const RAID_SLOT_N={frame:"Frame",frontSusp:"Front suspension",rearSusp:"Rear suspension",dampers:"Dampers",bumpStops:"Bump stops",antiRoll:"Anti-roll bars",axles:"Axles and CVs",wheels:"Wheels",tires:"Tyres",protection:"Protection",recovery:"Recovery kit"};
-
-const RAID_SET=[["springRate","Spring rate"," N/mm",v=>v/1000,0],["preload","Preload (lifts the truck)"," mm",v=>v*1000,0],["bumpStop","Bump stop length"," mm",v=>v*1000,0],["droopLimit","Limit strap (droop)"," mm",v=>v*1000,0],
-  ["tirePressure","Tyre pressure"," kPa",v=>v/1000,0],["compLow","Low-speed compression"," clicks",v=>v,0],["compHigh","High-speed compression"," clicks",v=>v,0],["rebound","Rebound"," clicks",v=>v,0],["antiRoll","Anti-roll bar"," steps",v=>v,0]];
-const RAID_CORNER=["front left","front right","rear left","rear right"];
-
-const RAID_FAIL_W={
-  fade:{n:"Damper fade",why:"The oil got too hot, so the damper stopped damping and the wheel started to skip.",tr:"Oil temperature crossing the red line, then wheel travel going wild."},
-  bottoming:{n:"Bottomed out",why:"The spring and bump stop ran out of travel and the wheel hit metal to metal.",tr:"Wheel travel hitting the stop, with a spike in load."},
-  mount:{n:"Cracked mount",why:"Hit after hit wore out a shock and spring mount until it cracked.",tr:"The mount's damage filling up over the laps."},
-  axle:{n:"Snapped axle",why:"Too much torque through the axle or CV joint, worse at a steep angle or landing on a spinning wheel.",tr:"Joint angle and torque at the moment it let go."},
-  tire:{n:"Cut tyre",why:"The tyre squashed onto a sharp rock and the casing gave.",tr:"How far the tyre squashed, and how sharp the hit was."},
-  frame:{n:"Cracked frame",why:"The frame flexed one time too many and a crack opened.",tr:"The damage along the frame."}};
-
-const RAID_FIX_W={damperSize:"Bigger dampers, or remote reservoirs",compression:"Fewer clicks of compression",lessRebound:"Fewer clicks of rebound (softer)",pace:"A slower pace: you'll call the pace in the raids",
-  springRate:"Stiffer springs",spoolValve:"Spool-valve dampers: they firm up near the end of the travel",bumpStops:"Longer or hydraulic bump stops","mount:bumpStops":"Softer bump stops",rideHeight:"More ride height (preload)",
-  mounts:"Stronger mounts (the suspension part)",limitStraps:"Shorter limit straps (less droop)",axles:"Stronger axles or CVs",tirePressure:"More tyre pressure",tireCasing:"A tougher casing",beadlocks:"Beadlocks",frame:"A stiffer frame",gussets:"Gussets"};
-
-const RAID_CH_W={oilTemp:["Oil temperature","°C"],travel:["Wheel travel","cm"],load:["Strut load","kN"],hardStop:["Hard-stop force","kN"],tireSquash:["Tyre squash","cm"],edge:["Sharpness under the tyre","%"],
-  jointAngle:["Joint angle","°"],jointTorque:["Torque","kN·m"],strengthUse:["Strength in use","%"],mountDamage:["Mount damage","%"],axleDamage:["Axle damage","%"],tireDamage:["Casing damage","%"],
-  frameDamageFront:["Frame front damage","%"],frameDamageCentre:["Frame centre damage","%"],frameDamageRear:["Frame rear damage","%"],frameTwist:["Frame twist","kN·m"],frameFront:["Front crossmember load","kN"],frameRear:["Rear crossmember load","kN"]};
-let raidChOn=0;
-const raidN=(x,d)=>{const v=+x;return isFinite(v)?v.toFixed(d||0):"—";};
-const raidKmh=x=>raidN(x,0);
-function raidClsOf(k){return SIM.RAID_CLASSES.find(c=>c.id===k)||SIM.RAID_CLASSES[0];}
-
-
-function raidSafeBuild(raw,cls){const b=SIM.raidStockBuild(cls),o=raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{};
-  const P=o.parts&&typeof o.parts==="object"?o.parts:{};
-  for(const s of SIM.RAID_SLOTS){const id=hasOwn(P,s)?P[s]:null,p=typeof id==="string"?SIM.raidFindPart(id):null;if(p&&p.slot===s&&SIM.raidFitsClass(p,cls))b.parts[s]=id;}
-  for(const a of ["front","rear"]){const A=o[a]&&typeof o[a]==="object"?o[a]:{};
-    for(const k of Object.keys(b[a])){const v=hasOwn(A,k)?A[k]:null;if(typeof v==="number"&&isFinite(v))b[a][k]=v;}}
-  if(o.load&&typeof o.load==="object"&&!Array.isArray(o.load))b.load={tools:o.load.tools,fuel:o.load.fuel};
-  return SIM.raidTidyBuild(b);}
-
-function raidEnvFix(){const e=S.env,ids=SIM.RAID_CLASSES.map(c=>c.id);if(!ids.includes(e.raidCls))e.raidCls=ids[0];
-  const raw=e.raidB&&typeof e.raidB==="object"&&!Array.isArray(e.raidB)?e.raidB:{},B={};
-  for(const id of ids)if(hasOwn(raw,id))B[id]=raidSafeBuild(raw[id],id);
-  const L=raidLockNow();if(L){e.raidCls=L.cls;B[L.cls]=SIM.raidTidyBuild(Object.assign({},B[L.cls]||SIM.raidStockBuild(L.cls),{parts:Object.assign({},L.parts)}));}
-  if(!B[e.raidCls])B[e.raidCls]=SIM.raidStockBuild(e.raidCls);
-  e.raidB=B;if(![1,2,4,8].includes(+e.raidSpd))e.raidSpd=2;if(e.raidMode!=="raid")e.raidMode="track";return e.raidCls;}
-
-function raidLockNow(){return typeof raidDayLock==="function"?raidDayLock():null;}
-const RAID_LOCK_T="Locked for the raid: retire from it (on Raids) to change the class or the parts";
-
-function raidTruckFor(k,res){const eng=SIM.raidEngineFit(k,res),truck=SIM.raidBuildTruck(S.env.raidB[k],eng);return{eng,truck,probs:SIM.raidCheckBuild(truck.build,eng,{})};}
-function raidProbTxt(p,k){const c=raidClsOf(k);
-  return p.kind==="tooHeavy"?`${Math.round(p.by).toLocaleString("en-CA")} kg too heavy for the ${c.name.toLowerCase()} class (${c.maxMass.toLocaleString("en-CA")} kg at most)`
-    :p.kind==="tooLight"?`${Math.round(p.by).toLocaleString("en-CA")} kg too light for the ${c.name.toLowerCase()} class (${c.minMass.toLocaleString("en-CA")} kg at least)`:"over budget";}
-const raidHp=w=>Math.round(w/745.7);
-
-function raidGate(){if(career()&&!evCert()){toast("Certify this engine on the dyno first");return true;}
-  const k=raidEnvFix();if(!quick)return false;try{const T=raidTruckFor(k,quick);if(T.probs.length){toast("Can't run: "+raidProbTxt(T.probs[0],k));return true;}}catch(e){}return false;}
-
-function raidBest(k){const b=recBucket("raid")[k];return b&&typeof b==="object"&&isFinite(+b.laps)?b:null;}
-function raidHint(){if(S.env.raidMode==="raid")return `<b>Jackpine 500 raids</b> · a few days of long stages in the jack pines. Your driver drives; you call the pace at each checkpoint and pick the jobs at each night's bivouac. Whatever is left worn carries into the next day.${career()?` In the career a raid takes the week: entry from ${fmt$(raidCash(RAID_TIERS.regional.fee,"sxs"))}, prizes for the top three to five, and bigger raids and classes open with rep.`:""}`;
-  return `<b>${RAID_VENUE}</b> · a rally-raid truck built round your engine. The washboard ladder runs 600 m of washboard and 1.2 km of rough gravel, 5 km/h faster every lap from 40 km/h, until something gives. The report says what broke, why, and where to fix it. Then take the truck on a raid (Raids, above).`;}
-
-function raidRunLabel(){if(S.env.raidMode!=="raid")return "Onto the ladder · Jackpine 500";return typeof raidDayLabel==="function"?raidDayLabel():"Raids · loading…";}
-
-function raidModeHtml(){const m=S.env.raidMode;return `<div class="seg n2"><button data-rdk="mode" data-rdv="track" class="${m!=="raid"?"on":""}">Test track<small>the washboard ladder</small></button><button data-rdk="mode" data-rdv="raid" class="${m==="raid"?"on":""}">Raids<small>days of long stages</small></button></div>`;}
-
-
-function raidEnvHtml(){raidEnvFix();if(S.env.raidMode==="raid")return raidModeHtml()+(typeof raidDayHtml==="function"?raidDayHtml():`<p class="hint">Loading the raids…</p>`);
-  const e=S.env,k=raidEnvFix(),c=raidClsOf(k),b=e.raidB[k],q=quick&&quick.rpms?quick:null,best=raidBest(k),L=raidLockNow();
-  let T=null;if(q)try{T=raidTruckFor(k,q);}catch(err){}
-  const rig=SIM.RAID_RIGS.washboardLadder;
-  let h=raidModeHtml()+`<div class="saltcls"><div><span>The ladder</span><b>${rig.maxLaps} laps</b><small>${Math.round(rig.startSpeed*3.6)} km/h, +${Math.round(rig.speedStep*3.6)} a lap</small></div><div><span>Your best</span><b>${best?(best.kind?"lap "+raidN(best.laps):"all "+raidN(best.laps)):"—"}</b><small>${best?raidKmh(best.kmh)+" km/h"+(best.kind&&hasOwn(RAID_FAIL_W,best.kind)?" · "+RAID_FAIL_W[best.kind].n.toLowerCase():" · nothing broke"):"no run yet"}</small></div><div><span>The truck</span><b>${T?Math.round(T.truck.mass).toLocaleString("en-CA")+" kg":"…"}</b><small>${T?raidHp(T.eng.power)+" hp · "+Math.round(100*T.truck.balance.front)+"% front":"your engine"}</small></div></div>`;
-  h+=`<div class="lbl"><span>Class</span></div><div class="seg wide">${SIM.RAID_CLASSES.map(x=>`<button data-rdk="cls" data-rdv="${x.id}" class="${k===x.id?"on":""}">${x.name}<small>${x.minMass.toLocaleString("en-CA")}–${x.maxMass.toLocaleString("en-CA")} kg</small></button>`).join("")}</div>`;
-  if(T){const pr=T.probs[0];h+=`<p class="hint">${c.info} Your engine goes in at ${Math.round(T.eng.mass)} kg and ${raidHp(T.eng.power)} hp${T.eng.torque!==1?`, with ${T.eng.torque>1?"more":"less"} pull than the class's test mule (×${T.eng.torque.toFixed(2)} at the wheels)`:""}. ${pr?`<b class="rdbad">Too ${pr.kind==="tooLight"?"light":"heavy"} to run: ${raidProbTxt(pr,k)}.</b> ${pr.kind==="tooHeavy"?"A lighter engine, a lighter class part, or less fuel.":"A heavier class, or more fuel and kit."}`:`The truck weighs in at ${Math.round(T.truck.mass).toLocaleString("en-CA")} kg: inside the class.`}</p>`;}
-  h+=`<div class="lbl"><span>The truck</span></div>`;if(L)h+=`<p class="hint" style="margin-top:0"><b>Locked for the ${esc(L.name)}</b>: the class and the parts stay as entered until the raid ends. The settings and the load can still change.</p>`;
-  for(const s of SIM.RAID_SLOTS){const ps=SIM.raidPartsFor(k,s),cur=SIM.raidFindPart(b.parts[s]);
-    h+=`<details class="rdslot" data-rdslot="${s}"${RAID_OPEN.has(s)?" open":""}><summary><span>${RAID_SLOT_N[s]}</span><b>${cur?esc(cur.name):"—"}</b></summary><div class="seg wide">${ps.map(p=>`<button data-rdk="part" data-rds="${s}" data-rdv="${p.id}" class="${b.parts[s]===p.id?"on":""}">${esc(p.name)}<small>${p.mass&&p.mass[k]!=null?p.mass[k]+" kg":""}</small></button>`).join("")}</div>${cur?`<p class="hint">${esc(cur.info)}</p>`:""}</details>`;}
-  h+=raidTuneHtml(k,b);
-  h+=`<div class="lbl"><span>Playback</span></div><div class="seg n4">${[1,2,4,8].map(v=>`<button data-rdk="spd" data-rdv="${v}" class="${+e.raidSpd===v?"on":""}">${v}×<small>${v===1?"watch it":v===2?"steady":v===4?"quick":"quicker"}</small></button>`).join("")}</div>`;
-  h+=`<p class="hint">The same washboard and gravel every run, so a change you make shows on the next one. A part change can move the weight: the class's window counts the whole truck, your engine too.</p>`;
-  return h;}
-
-function raidTuneHtml(k,b){let h=`<div class="lbl"><span>Tune</span></div>`;
-  const damp=SIM.raidFindPart(b.parts.dampers),bars=SIM.raidFindPart(b.parts.antiRoll),kit=SIM.RAID_KITS[k],rg=kit.ranges;
-  for(const a of ["front","rear"]){const A=b[a];
-    h+=`<details class="rdaxle" data-rdend="${a}"${RAID_OPEN.has(a)?" open":""}><summary><span>${a==="front"?"Front axle":"Rear axle"}</span><b>${Math.round(A.springRate/1000)} N/mm · ${Math.round(A.tirePressure/1000)} kPa</b></summary>`;
-    for(const [key,words,unit,sc,dg] of RAID_SET){let mn,mx,st;
-      if(key==="compLow"||key==="compHigh"||key==="rebound"){const n=damp?damp.clicks[key]:0;if(!n)continue;mn=-n;mx=n;st=1;}
-      else if(key==="antiRoll"){if(!bars||!bars.adjustable)continue;mn=-SIM.RAID_TUNE.antiRollPositions;mx=-mn;st=1;}
-      else{const r=key==="tirePressure"?{min:SIM.raidMinPressure(b),max:rg.tirePressure.max,step:rg.tirePressure.step}:rg[key];mn=sc(r.min);mx=sc(r.max);st=sc(r.step);}
-      const v=+sc(A[key]).toFixed(3),id=a+"."+key,shown=(v>0&&mx===-mn?"+":"")+v.toFixed(dg);
-      h+=`<div class="env"><div class="lbl"><span>${words}</span><b id="rdt-${a}-${key}">${shown}${unit}</b></div><div class="srow"><button class="nud" data-rdnud="-1" data-rdt="${id}" aria-label="Less ${words.toLowerCase()}">−</button><input type="range" data-rdt="${id}" min="${+mn.toFixed(3)}" max="${+mx.toFixed(3)}" step="${+st.toFixed(3)}" value="${v}" aria-label="${words}"><button class="nud" data-rdnud="1" data-rdt="${id}" aria-label="More ${words.toLowerCase()}">+</button></div></div>`;}
-    h+=`</details>`;}
-  const ld=b.load||SIM.RAID_STOCK_LOAD;
-  h+=`<div class="lbl"><span>Fuel</span></div><div class="seg n4">${SIM.RAID_FUEL_STEPS.map(f=>`<button data-rdk="fuel" data-rdv="${f}" class="${ld.fuel===f?"on":""}">${f===1?"Full":f===0.5?"Half":f*4+"/4"}<small>${Math.round(SIM.raidFuelMass(k,f))} kg</small></button>`).join("")}</div>`;
-  h+=`<div class="lbl"><span>Tools and spares</span><b>${Math.round(SIM.RAID_CLASS_LOAD[k].tools)} kg</b></div><div class="rdspots">${SIM.RAID_SPOT_IDS.map(id=>`<button data-rdk="tools" data-rdv="${id}" class="${ld.tools===id?"on":""}" aria-label="Tools ${id.replace("-"," ")}">${ld.tools===id?"■":""}</button>`).join("")}</div><p class="hint">Where the tools ride, seen from above with the nose up the screen: weight up front loads the front springs, off to one side leans the truck.</p>`;
-  return h;}
-const RAID_OPEN=new Set();
-function raidBuildNow(){raidEnvFix();return S.env.raidB[S.env.raidCls];}
-function raidSetChanged(){const sc=$("panel").scrollTop;renderEnv();$("panel").scrollTop=sc;save();}
-$("envBox").addEventListener("toggle",e=>{const d=e.target;if(!d.matches||!d.matches("details.rdslot,details.rdaxle"))return;const id=d.dataset.rdslot||d.dataset.rdend;if(d.open)RAID_OPEN.add(id);else RAID_OPEN.delete(id);},true);
-$("envBox").addEventListener("click",e=>{const btn=e.target.closest("[data-rdk]");if(!btn||S.env.testType!=="raid")return;if(testing){toast("Let the run finish first");return;}
-  const k=btn.dataset.rdk,v=btn.dataset.rdv;raidEnvFix();const b=S.env.raidB[S.env.raidCls];
-  if((k==="cls"||k==="part")&&raidLockNow()){toast(RAID_LOCK_T);return;}
-  if(k==="mode"){S.env.raidMode=v==="raid"?"raid":"track";buzz(6);save();renderTest();return;}
-  if(k==="cls"){if(!SIM.RAID_CLASSES.some(c=>c.id===v))return;S.env.raidCls=v;raidEnvFix();}
-  else if(k==="part"){const s=btn.dataset.rds,p=SIM.raidFindPart(v);if(!p||p.slot!==s||!SIM.raidFitsClass(p,S.env.raidCls))return;b.parts[s]=v;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);}
-  else if(k==="fuel"){b.load=SIM.raidTidyLoad({tools:(b.load||SIM.RAID_STOCK_LOAD).tools,fuel:+v});}
-  else if(k==="tools"){b.load=SIM.raidTidyLoad({tools:v,fuel:(b.load||SIM.RAID_STOCK_LOAD).fuel});}
-  else if(k==="spd"){S.env.raidSpd=+v;if(RD&&!RD.finished)RD.speed=+v;}
-  buzz(6);raidSetChanged();});
-
-function raidSetVal(id,shown){const [a,key]=id.split("."),row=RAID_SET.find(x=>x[0]===key);if(!row||(a!=="front"&&a!=="rear"))return;
-  const b=raidBuildNow(),unit=row[3](1);b[a][key]=shown/unit;S.env.raidB[S.env.raidCls]=SIM.raidTidyBuild(b);
-  const nb=S.env.raidB[S.env.raidCls][a][key],lab=$("rdt-"+a+"-"+key),v=+row[3](nb).toFixed(3);
-  if(lab)lab.textContent=(v>0&&(key==="compLow"||key==="compHigh"||key==="rebound"||key==="antiRoll")?"+":"")+v.toFixed(row[4])+row[2];return v;}
-$("envBox").addEventListener("input",e=>{const r=e.target;if(!r.dataset||!r.dataset.rdt||r.type!=="range"||testing)return;raidSetVal(r.dataset.rdt,parseFloat(r.value));});
-$("envBox").addEventListener("change",e=>{const r=e.target;if(!r.dataset||!r.dataset.rdt||testing)return;raidSetChanged();});
-$("envBox").addEventListener("click",e=>{const n=e.target.closest("[data-rdnud]");if(!n||testing)return;const id=n.dataset.rdt,r=document.querySelector(`input[data-rdt="${id}"]`);if(!r)return;
-  const v=Math.min(+r.max,Math.max(+r.min,+r.value+(+n.dataset.rdnud)*(+r.step)));raidSetVal(id,v);buzz(4);raidSetChanged();});
-
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rdfix]");if(!b)return;const [kind,x,y]=b.dataset.rdfix.split(":");
-  if(kind==="slot"&&SIM.RAID_SLOTS.includes(x))RAID_OPEN.add(x);else if(kind==="set"&&(x==="front"||x==="rear"))RAID_OPEN.add(x);else return;
-  renderEnv();if(curTab==="events")evTabSet("setup",true);requestAnimationFrame(()=>{const inp=document.querySelector(`input[data-rdt="${x}.${y}"]`),el=kind==="slot"?document.querySelector(`details[data-rdslot="${x}"]`):inp&&inp.closest(".env");
-    if(!el)return;el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});el.classList.remove("rdjump");void el.offsetWidth;el.classList.add("rdjump");setTimeout(()=>el.classList.remove("rdjump"),2400);});});
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rdch]");if(!b)return;raidChOn=+b.dataset.rdch||0;document.querySelectorAll("[data-rdch]").forEach(x=>x.classList.toggle("on",x===b));const l=lastForChart();if(l&&l.raid)drawRaidTrace(l.raid);});
-
-function raidVerdict(res){const r=res.raid,bk=r.broken,cn=esc(raidClsOf(r.cls).name.toLowerCase());
-  const stats=`<div class="vstats"><div><b>${raidN(r.laps)}</b><span>lap${+r.laps===1?"":"s"} of ${raidN(r.maxLaps)}</span></div><div><b>${raidKmh(r.topKmh)}</b><span>top km/h</span></div><div><b>${raidN(r.mass)}</b><span>kg</span></div><div><b>${raidN(r.hp)}</b><span>hp</span></div><div><b>${raidN(r.hotC)}</b><span>hottest oil °C</span></div><div><b>${raidN(r.bottoms)}</b><span>bottom-out${+r.bottoms===1?"":"s"}</span></div></div>`;
-  if(bk&&hasOwn(RAID_FAIL_W,bk.kind)){const W=RAID_FAIL_W[bk.kind],where=bk.kind==="frame"?(["front","centre","rear"].includes(bk.zone)?bk.zone+" of the frame":"the frame"):RAID_CORNER[+bk.corner]||"one corner";
-    return `<div class="verdict fail"><div style="flex:1"><div class="big">${W.n} · ${where}</div><p>Lap ${raidN(bk.lap)} at ${raidKmh(bk.kmh)} km/h, in the ${cn}. ${W.why}${r.pb?` · <b>Your best in this class</b>`:""}</p>${stats}</div></div>`;}
-  return `<div class="verdict pass"><div style="flex:1"><div class="big">All ${raidN(r.laps)} laps · nothing broke</div><p>Up to ${raidKmh(r.topKmh)} km/h in the ${cn} without breaking. The washboard ladder has nothing left to find: this truck is ready for rougher ground.</p>${stats}</div></div>`;}
-
-function raidSheet(res){const r=res.raid,bk=r.broken,W=bk&&hasOwn(RAID_FAIL_W,bk.kind)?RAID_FAIL_W[bk.kind]:null;let h=`<div class="sec"><h2>Break report</h2>`;
-  const ch=r.trace&&Array.isArray(r.trace.ch)?r.trace.ch.filter(c=>c&&hasOwn(RAID_CH_W,c.id)):[];
-  if(W){h+=`<p class="hint" style="margin-top:0"><b>The trace</b> · the last 3 seconds before it let go: ${W.tr.charAt(0).toLowerCase()+W.tr.slice(1)}</p>`;
-    h+=`<canvas id="rdTr" class="rdtr" role="img" aria-label="The last 3 seconds before the break, against the limit"></canvas>`;
-    if(ch.length>1)h+=`<div class="seg n4 rdch">${ch.map((c,i)=>`<button data-rdch="${i}" class="${i===Math.min(raidChOn,ch.length-1)?"on":""}">${RAID_CH_W[c.id][0]}<small>${RAID_CH_W[c.id][1]}</small></button>`).join("")}</div>`;}
-  const fx=Array.isArray(r.fixes)?r.fixes.filter(f=>f&&typeof f.t==="string"&&(hasOwn(RAID_FIX_W,f.t)||hasOwn(RAID_FIX_W,(bk&&bk.kind)+":"+f.t))).slice(0,3):[];
-  if(fx.length){h+=`<div class="lbl"><span>Where to fix it</span></div><div class="rdfixes">${fx.map(f=>{const w=RAID_FIX_W[(bk&&bk.kind)+":"+f.t]||RAID_FIX_W[f.t],j=raidJumpOk(f.j);
-    return j?`<button class="btn sm ghost" data-rdfix="${j}">${w}<small>${raidJumpTxt(j)}</small></button>`:`<p class="hint">${w}</p>`;}).join("")}</div>`;}
-  const was=r.was;if(was&&isFinite(+was.laps)){const d=(+r.laps)-(+was.laps),wb=was.kind&&hasOwn(RAID_FAIL_W,was.kind)?RAID_FAIL_W[was.kind].n.toLowerCase():null;
-    h+=`<p class="hint"><b>${d>0?"Better":d<0?"Worse":"Same"}</b> · last run: ${wb?`${wb} on lap ${raidN(was.laps)}`:`lasted all ${raidN(was.laps)} laps`}. ${d>0?`This one went ${d} lap${d===1?"":"s"} further.`:d<0?`This one broke ${-d} lap${d===-1?"":"s"} sooner.`:bk?"This one broke on the same lap.":""}</p>`;}
-  const rows=Array.isArray(r.lapRows)?r.lapRows.slice(-16):[];
-  if(rows.length)h+=`<div class="rtop rdlaps"><span>Lap by lap</span>${rows.map(l=>`<div><b>${raidN(l.lap)}</b><span>${raidKmh(l.kmh)} km/h</span><span style="color:${+l.oil>=+r.redC?"var(--crit)":+l.oil>=+r.warmC?"var(--warn)":""}">${raidN(l.oil)} °C</span><span>${+l.bot?raidN(l.bot)+" bottom-out"+(+l.bot===1?"":"s"):""}</span><span>${raidN(l.dmg)}% worn</span></div>`).join("")}</div>`;
-  return h+`</div>`;}
-
-function raidJumpOk(j){if(typeof j!=="string")return null;const [k,x,y]=j.split(":");
-  if(k==="slot"&&SIM.RAID_SLOTS.includes(x))return "slot:"+x;if(k==="set"&&(x==="front"||x==="rear")&&RAID_SET.some(s=>s[0]===y))return `set:${x}:${y}`;return null;}
-function raidJumpTxt(j){const [k,x,y]=j.split(":");return k==="slot"?`Goes to the ${RAID_SLOT_N[x].toLowerCase()} part`:`Goes to the ${x} axle's ${RAID_SET.find(s=>s[0]===y)[1].toLowerCase()} slider`;}
-
-function raidPlot(cv,o){const css=getComputedStyle(document.documentElement),INK=css.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(20,20,19,.45)":"rgba(237,234,225,.45)";
-  const dpr=Math.min(devicePixelRatio,2),W=cv.clientWidth,H=cv.clientHeight;
-  if(!W||!H){if(window.ResizeObserver&&!cv._rdWait){const ro=cv._rdWait=new ResizeObserver(()=>{if(!cv.clientWidth)return;ro.disconnect();cv._rdWait=null;raidPlot(cv,o);});ro.observe(cv);}return;}
-  const x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const F=getComputedStyle(document.body).fontFamily,sm=o.small;
-  const padL=sm?30:40,padR=10,padT=sm?8:24,padB=sm?16:26,cw=W-padL-padR,ch=H-padT-padB;let lo=Infinity,hi=-Infinity;
-  for(const L of o.lines)for(const v of L.v)if(isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v;}
-  for(const v of [o.warm,o.limit])if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  if(!isFinite(lo)){lo=0;hi=1;}if(o.zero)lo=Math.min(0,lo);const pad=(hi-lo)*0.08||1;lo-=o.zero&&lo===0?0:pad;hi+=pad;
-  const X=t=>padL+cw*(t-o.x0)/((o.x1-o.x0)||1),Y=v=>padT+ch*(1-(v-lo)/(hi-lo));
-  x.font=(sm?9:10)+"px "+F;x.strokeStyle=css.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.lineWidth=1;
-  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3||1))),st=(hi-lo)/step>8?step*2:step;
-  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const py=Y(v);x.beginPath();x.moveTo(padL,py);x.lineTo(W-padR,py);x.stroke();x.fillStyle=soft;x.textAlign="right";x.fillText(+v.toFixed(2),padL-4,py+3);}
-  if(o.marks){x.strokeStyle=soft;x.setLineDash([1,4]);for(const m of o.marks){const px=X(m.x);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();if(m.t&&!sm){x.fillStyle=soft;x.textAlign="center";x.fillText(m.t,px,H-8);}}x.setLineDash([]);}
-  if(o.xlab&&!sm){x.fillStyle=soft;x.textAlign="right";x.fillText(o.xlab,W-padR,H-8);}
-  const lvl=(v,col,txt)=>{if(v==null||!isFinite(v))return;x.strokeStyle=col;x.setLineDash([5,4]);x.lineWidth=1.2;x.beginPath();x.moveTo(padL,Y(v));x.lineTo(W-padR,Y(v));x.stroke();x.setLineDash([]);if(txt&&!sm){x.fillStyle=col;x.textAlign="left";x.fillText(txt,padL+4,Y(v)-4);}};
-  lvl(o.warm,"rgba(232,193,74,.9)",o.warmT);lvl(o.limit,"rgba(238,90,94,.95)",o.limitT);
-  for(const L of o.lines){x.strokeStyle=L.col;x.lineWidth=L.w||2;x.setLineDash(L.dash||[]);x.beginPath();let on=false;const n=L.v.length;
-    for(let i=0;i<n;i++){const v=L.v[i];if(!isFinite(v)){on=false;continue;}const px=X(o.xs?o.xs[i]:o.x0+(o.x1-o.x0)*i/Math.max(1,n-1)),py=Y(v);on?x.lineTo(px,py):x.moveTo(px,py);on=true;}x.stroke();x.setLineDash([]);}
-  if(o.title&&!sm){x.textAlign="left";x.font="11px "+F;let tx=padL+4;for(const [t,col] of o.title){x.fillStyle=col;x.fillText(t,tx,13);tx+=x.measureText(t).width+12;}}}
-
-function drawRaidTrace(r){const cv=$("rdTr"),tr=r&&r.trace,ch=tr&&Array.isArray(tr.ch)?tr.ch.filter(c=>c&&hasOwn(RAID_CH_W,c.id)&&Array.isArray(c.v)):[];if(!cv||!ch.length)return;
-  const c=ch[Math.min(raidChOn,ch.length-1)],n=c.v.length,w=RAID_CH_W[c.id],dt=+tr.dt||0.02,v=c.v.map(Number);
-  raidPlot(cv,{x0:-(n-1)*dt,x1:0,lines:[{v,col:"#d97757",w:2.4}],warm:c.warm!=null?+c.warm:null,limit:c.limit!=null?+c.limit:null,warmT:"warm",limitT:"limit",xlab:"seconds before the break",
-    title:[[`${w[0]} (${w[1]})`,"#d97757"]],marks:[{x:0,t:"break"}]});}
-
-function drawRaidChart(r){if(!r)return;const H=r.hist;if(!H||!Array.isArray(H.oil)||!H.oil.length)return;const xs=Array.isArray(H.d)?H.d.map(d=>+d/1000):H.oil.map((_,i)=>i),oil=H.oil.map(Number),wr=Array.isArray(H.wear)?H.wear.map(Number):[];
-  const top=+r.redC,sc=isFinite(top)&&top>0?top/100:1;
-  raidPlot(chart,{xs,x0:xs[0],x1:xs[xs.length-1],lines:[{v:oil,col:"#d97757",w:2.2},{v:wr.map(w=>w*sc),col:"rgba(120,169,221,.9)",w:1.6,dash:[4,3]}],warm:+r.warmC,limit:top,warmT:"warm",limitT:"red line",xlab:"km",
-    title:[["hottest damper oil (°C)","#d97757"],["worst wear (to scale)","rgba(120,169,221,.95)"]],marks:(Array.isArray(r.lapRows)?r.lapRows:[]).map(l=>({x:+l.end/1000,t:""})).filter(m=>isFinite(m.x))});}
-function raidRedraw(){const l=lastForChart();if(S.env.testType==="raid"&&l&&l.raid){drawRaidChart(l.raid);drawRaidTrace(l.raid);}}
-function raidRecHtml(){const P=recBucket("raid"),ks=SIM.RAID_CLASSES.map(c=>c.id).filter(k=>raidBest(k));if(!ks.length)return "";
-  return `<div class="rtop rdrec2"><span>${RAID_VENUE} · washboard ladder, best per class</span>${ks.map(k=>{const e=P[k],kd=e.kind&&hasOwn(RAID_FAIL_W,e.kind)?RAID_FAIL_W[e.kind].n.toLowerCase():"nothing broke";
-    return `<div><b>▲</b><span class="et">${e.kind?"lap "+raidN(e.laps):"all "+raidN(e.laps)}</span><span>${raidKmh(e.kmh)} km/h</span><span class="nm" title="${esc(e.n)}">${esc(raidClsOf(k).name)} · ${kd}</span><span>${e.w!=null?"wk "+raidN(e.w):e.d?new Date(+e.d).toLocaleDateString("en-CA",{month:"short",day:"numeric"}):""}</span></div>`;}).join("")}</div>`;}
-
-
-
-
-
-
-
-
 let OV=null;
 const OVAL_HEAT=8,OVAL_FEAT=25,OVAL_REP=10,OVAL_FPURSE=[3200,1700,1000,600,350,200],OVAL_HPURSE=[300,180,120,80],OVAL_PAY={1:1,2:1.8,3:3},OVAL_FREP=[4,3,2,1],OVAL_SB={};
 const OVAL_CAMS=[["auto","Auto","director"],["chase","Chase","behind the car"],["tv","Trackside","TV tower"],["heli","Blimp","from above"],["onboard","Onboard","driver's eye"]];
@@ -24777,7 +23963,7 @@ function boatSheet(res){const r=res.boat,N=boatCur();
 
 
 
-const RV_LIVE=[["dragCtl",null],["pullCtl","pullLive"],["saltCtl","saltLive"],["bogCtl","bogLive"],["roadCtl","roadLive"],["e24Ctl","e24Hud"],["hillCtl","hillLive"],["raidCtl","raidLive"],["ovalCtl","ovalLive"],["boatCtl","boatLive"],["pcwCtl","pcwLive"]];
+const RV_LIVE=[["dragCtl",null],["pullCtl","pullLive"],["saltCtl","saltLive"],["bogCtl","bogLive"],["roadCtl","roadLive"],["e24Ctl","e24Hud"],["hillCtl","hillLive"],["ovalCtl","ovalLive"],["boatCtl","boatLive"],["pcwCtl","pcwLive"]];
 const RV={live:null,home:null,band:-1,h:-1,raf:0};
 
 function evScene(){const a=$("app"),d=document.documentElement.classList;return a.classList.contains("onstrip")||a.classList.contains("pits")||d.contains("onstrip")||d.contains("onevent");}
@@ -24905,7 +24091,6 @@ function showResult(res,env){
   if(env.testType==="race24"&&res.e24)v=e24Verdict(res);
   else if(env.testType==="road"&&res.road)v=roadVerdict(res);
   else if(env.testType==="hill"&&res.hill)v=hillVerdict(res);
-  else if(env.testType==="raid"&&res.raid)v=raidVerdict(res);
   else if(env.testType==="oval"&&res.oval)v=ovalVerdict(res);
   else if(env.testType==="pull_sled"&&res.pull)v=pullVerdict(res);
   else if(env.testType==="salt"&&res.salt)v=saltVerdict(res);
@@ -24938,12 +24123,11 @@ function showResult(res,env){
   if(env.testType==="bog"&&res.bog)extra+=bogSheet(res);
   if(env.testType==="boat"&&res.boat)extra+=boatSheet(res);
   if(env.testType==="hill"&&res.hill)extra+=hillSheet(res);
-  if(env.testType==="raid"&&res.raid)extra+=raidSheet(res);
   if(env.testType==="oval"&&res.oval)extra+=ovalSheet(res);
   if(env.testType==="drag"&&res.drag)extra+=dlCard("dlR",res);   
   if(env.testType==="overrev"&&res.overrev)extra+=`<div class="sec"><h2>What the missed shift did</h2><div class="log">${res.overrev.events.map(e=>`<div>${e}</div>`).join("")||"<div>Nothing. It shrugged it off.</div>"}</div></div>`;
   if((env.testType==="drag"&&res.drag)||(env.testType==="pull_sled"&&res.pull)||(env.testType==="salt"&&res.salt)||(env.testType==="bog"&&res.bog)||(env.testType==="boat"&&res.boat)||(env.testType==="road"&&res.road)||(env.testType==="race24"&&res.e24)||(env.testType==="hill"&&res.hill)||(env.testType==="oval"&&res.oval))extra=spSlipHtml()+extra;
-  $("testExtra").innerHTML=extra;if(env.testType==="drag"&&res.drag)dlMount();if(env.testType==="pull_sled"&&res.pull)pullRedraw();if(env.testType==="salt"&&res.salt)saltRedraw();if(env.testType==="bog"&&res.bog)bogRedraw();if(env.testType==="boat"&&res.boat)boatRedraw();if(env.testType==="road"&&res.road)roadRedraw();if(env.testType==="hill"&&res.hill)hillRedraw();if(env.testType==="raid"&&res.raid)raidRedraw();if(env.testType==="oval"&&res.oval)ovalRedraw();if(env.testType==="race24"&&res.e24)drawE24Trace(res.e24);
+  $("testExtra").innerHTML=extra;if(env.testType==="drag"&&res.drag)dlMount();if(env.testType==="pull_sled"&&res.pull)pullRedraw();if(env.testType==="salt"&&res.salt)saltRedraw();if(env.testType==="bog"&&res.bog)bogRedraw();if(env.testType==="boat"&&res.boat)boatRedraw();if(env.testType==="road"&&res.road)roadRedraw();if(env.testType==="hill"&&res.hill)hillRedraw();if(env.testType==="oval"&&res.oval)ovalRedraw();if(env.testType==="race24"&&res.e24)drawE24Trace(res.e24);
   $("stressSec").style.display="";$("stressCnt").textContent=`${res.tests.filter(t=>t.status==="good").length}/${res.tests.length} clear`;
   const order={crit:0,warn:1,good:2};const tests=res.tests.slice().sort((a,b)=>order[a.status]-order[b.status]||b.util-a.util);
   const stRow=t=>`<button class="st ${t.status}" data-st="${t.id}"><div class="n">${t.name}<small>${t.sub}</small></div><div class="bar"><i style="width:${Math.min(100,t.util/1.25*100)}%"></i></div><div class="p">${Math.round(t.util*100)}%</div><div class="stx" hidden><b>Measured:</b> ${t.physics}<br><b>Fix:</b> ${t.fix}</div></button>`;
@@ -24990,7 +24174,6 @@ $("runTest").addEventListener("click",()=>{
   if(simNeeds(S.env.testType)){if(!testing){toast("Loading the track… a moment");simLateLoad(true);}return;}
   if(!testing&&S.env.testType==="drag"&&rnGate())return;
   if(S.env.testType==="race24"){if(!testing)e24Click();return;}
-  if(S.env.testType==="raid"&&S.env.raidMode==="raid"&&!testing){if(typeof raidDayAct!=="function"){toast("Loading the raids… a moment");return;}if(raidDayAct())return;}
   if(testing)return;const cost=testCost();if(career()&&C().cash<cost){toast("Not enough cash for dyno time");return;}
   if(S.env.testType==="drag"){if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(career()&&!has("race")){toast(`Needs the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade`);return;}}
   if(S.env.testType==="road"&&career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}
@@ -24999,7 +24182,6 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="bog"){const k=bogEnvFix(),l=clsLocked(SIM.BOG_CLASSES,k);if(l){toast(`${SIM.BOG_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(bogHookedWk(k)){toast(`Already ran ${SIM.BOG_CLASSES[wkCls("bogWk")].n} this week — one class a week; the next mud bog is week ${C().week+1}`);return;}}
   if(S.env.testType==="hill"){const k=hillEnvFix(),l=clsLocked(SIM.HILL_CLASSES,k);if(l){toast(`${SIM.HILL_CLASSES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(hillRanWk(k)){toast(`Already ran ${SIM.HILL_CLASSES[wkCls("hillWk")].n} this week — one class a week; the next running is week ${C().week+1}`);return;}}
   if(S.env.testType==="oval"&&ovalGate())return;
-  if(S.env.testType==="raid"&&S.env.raidMode!=="raid"&&raidGate())return;
   if(S.env.testType==="boat"){const k=boatEnvFix(),l=clsLocked(SIM.BOAT_CLASSES,k),lg=boatLegal(k);if(l){toast(`${SIM.BOAT_CLASSES[k].n} opens at ${l} rep`);return;}if(!lg.ok){toast(`Not legal for ${SIM.BOAT_CLASSES[k].n} — ${lg.why}`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(boatRanWk(k)&&!(boatLive()&&boatLive().cls===k)){toast(`Already ran ${SIM.BOAT_CLASSES[wkCls("boatWk")].n} this week — one class a week; the next night is week ${C().week+1}`);return;}}
   if(S.env.testType==="salt"){const k=saltEnvFix(),l=saltBodyLocked(k);if(l){toast(`${SIM.LSR_BODIES[k].n} opens at ${l} rep`);return;}if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}}
   if(S.env.testType==="pull"&&!pcLimitGate(cost))return;
@@ -25010,19 +24192,17 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType!=="pull_sled"&&ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:false});
   if(S.env.testType!=="salt"&&ENGINE_VIS.setSalt)ENGINE_VIS.setSalt({on:false});
   if(S.env.testType!=="bog"&&ENGINE_VIS.setBog)ENGINE_VIS.setBog({on:false});
-  if(S.env.testType!=="raid"&&ENGINE_VIS.setRaid)ENGINE_VIS.setRaid({on:false});
   if(S.env.testType!=="boat"&&ENGINE_VIS.setBoat)ENGINE_VIS.setBoat({on:false});
   if(S.env.testType!=="hill"&&ENGINE_VIS.setHill)ENGINE_VIS.setHill({on:false});
   if(S.env.testType!=="oval"&&ENGINE_VIS.setOval)ENGINE_VIS.setOval({on:false});
   if(S.env.testType!=="road"&&S.env.testType!=="race24"&&ENGINE_VIS.setRoad)ENGINE_VIS.setRoad({on:false});
-  if(S.env.testType!=="drag"&&S.env.testType!=="pull_sled"&&S.env.testType!=="salt"&&S.env.testType!=="road"&&S.env.testType!=="race24"&&S.env.testType!=="bog"&&S.env.testType!=="boat"&&S.env.testType!=="hill"&&S.env.testType!=="raid")$("app").classList.remove("onstrip");
+  if(S.env.testType!=="drag"&&S.env.testType!=="pull_sled"&&S.env.testType!=="salt"&&S.env.testType!=="road"&&S.env.testType!=="race24"&&S.env.testType!=="bog"&&S.env.testType!=="boat"&&S.env.testType!=="hill")$("app").classList.remove("onstrip");
   if(S.env.testType==="drag"){dragStart();return;}
   if(S.env.testType==="pull_sled"){pullStart();return;}
   if(S.env.testType==="road"){roadStart();return;}
   if(S.env.testType==="salt"){saltStart();return;}
   if(S.env.testType==="bog"){bogStart();return;}
   if(S.env.testType==="hill"){hillStart();return;}
-  if(S.env.testType==="raid"){if(S.env.raidMode==="raid")raidDayStart();else raidStart();return;}
   if(S.env.testType==="oval"){ovalStart();return;}
   if(S.env.testType==="boat"){boatStart();return;}
   const snap=testSnap(),cfg0=snap.cfg;
@@ -25076,7 +24256,7 @@ $("runTest").addEventListener("click",()=>{
 
 const ACH_ICONS={flame:"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",bolt:"M13 2 5 14h6l-1 8 8-12h-6z",gauge:"M4 17a8 8 0 1 1 16 0M12 17l4-6",clock:"M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",flag:"M5 21V4M5 4h11l-2 4 2 4H5",shield:"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z",coin:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9 10c0-2 6-2 6 0s-6 2-6 4 6 2 6 0",star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",cloud:"M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1A4.5 4.5 0 0 1 17 18z",snow:"M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7",drop:"M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z",hook:"M12 3v11a3.5 3.5 0 1 1-3.5-3.5",trophy:"M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8",chev:"M6 7l6 5-6 5M12 7l6 5-6 5",wheel:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 3v6.5M12 14.5V21M3.5 8l6.5 4M14 12l6.5 4",tree:"M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",cal:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",tick:"M5 12l5 5 9-10",engine:"M4 9h14l2 3v5H4zM8 9V6h6v3",target:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",people:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 10a2.5 2.5 0 1 0 0-5M18 15c2 .5 3 2.5 3 5"};
 const ACH_TIER={bronze:"Bronze",silver:"Silver",gold:"Gold"};
-const ACH_GROUPS=[["dyno","Dyno"],["diesel","Diesel"],["strip","Strip"],["n2o","Nitrous"],["pull","Pulling"],["bog","Mud bog"],["boat","Boat drags"],["hill","Cloudsplitter Peak"],["salt","Salt"],["oval","Oval"],["road","Road course"],["endure","Endurance"],["raid","Rally raid"],["shop","Shop & career"]];
+const ACH_GROUPS=[["dyno","Dyno"],["diesel","Diesel"],["strip","Strip"],["n2o","Nitrous"],["pull","Pulling"],["bog","Mud bog"],["boat","Boat drags"],["hill","Cloudsplitter Peak"],["salt","Salt"],["oval","Oval"],["road","Road course"],["endure","Endurance"],["shop","Shop & career"]];
 const ACH=[
   {g:"dyno",id:"firstfire",name:"First fire",desc:"Light an engine for the first time.",ic:"flame",tier:"bronze",check:x=>!!x.firstfire},
   {g:"dyno",id:"certified",name:"Certified",desc:"Pull a clean engine (career: certify one).",ic:"tick",tier:"bronze",check:x=>!!x.ok},
@@ -25135,16 +24315,6 @@ const ACH=[
   {g:"endure",id:"e24fin",name:"Saw the flag",desc:"Be classified at the end of the 24 Hours of Prairie Sky.",ic:"clock",tier:"bronze",check:x=>!!x.e24Fin},
   {g:"endure",id:"e24pod",name:"Sunday morning podium",desc:"Finish the 24 Hours on the class podium.",ic:"flag",tier:"silver",check:x=>!!x.e24Pod},
   {g:"endure",id:"e24win",name:"Prairie Sky winner",desc:"Win your class at the 24 Hours.",ic:"trophy",tier:"gold",check:x=>!!x.e24Win},
-
-  {g:"raid",id:"rdlap",name:"Washboard",desc:"Run a truck on the Jackpine test track's washboard ladder.",ic:"wheel",tier:"bronze",check:x=>x.raidLaps>0},
-  {g:"raid",id:"rdladder",name:"Nothing broke",desc:"Run every lap of the washboard ladder without a breakage.",ic:"shield",tier:"silver",check:x=>!!x.raidClean},
-  {g:"raid",id:"rdday",name:"To the bivouac",desc:"Finish a day of a raid.",ic:"flag",tier:"bronze",check:x=>x.raidDays>0},
-  {g:"raid",id:"rdfin",name:"Finisher",desc:"Finish a whole raid.",ic:"flag",tier:"silver",check:x=>!!x.raidFin},
-  {g:"raid",id:"rdpod",name:"Raid podium",desc:"Finish a raid in the top three of your class.",ic:"trophy",tier:"silver",check:x=>x.raidPos>0&&x.raidPos<=3},
-  {g:"raid",id:"rdwin",name:"Raid winner",desc:"Win your class in a raid.",ic:"trophy",tier:"gold",check:x=>x.raidPos===1},
-  {g:"raid",id:"rdice",name:"Ice road",desc:"Finish a winter raid.",ic:"snow",tier:"silver",check:x=>!!x.raidWinter},
-  {g:"raid",id:"rdlong",name:"They remember your name",desc:"Finish The Long Portage.",ic:"star",tier:"gold",check:x=>!!x.raidLong},
-  {g:"raid",id:"rdclean",name:"Clean sheet",desc:"Finish a raid without a single stop on any stage.",ic:"tick",tier:"gold",check:x=>!!x.raidNoStop},
   {g:"shop",id:"teamsign",name:"On the payroll",desc:"Sign your first race team.",ic:"people",tier:"bronze",check:()=>career()&&!!C().pc&&(!!C().pc.team||(C().pc.seasons||0)>0)},
   {g:"shop",id:"teampod",name:"Podium engine",desc:"Put a team on the podium at a round.",ic:"trophy",tier:"bronze",check:()=>career()&&!!C().pc&&(C().pc.podiums||0)>0},
   {g:"shop",id:"teamwin",name:"Round winner",desc:"Win a round with a team's engine.",ic:"flag",tier:"silver",check:()=>career()&&!!C().pc&&(C().pc.wins||0)>0},
@@ -25200,9 +24370,6 @@ function achFacts(x){
   else if(x.type==="salt"){const r=x.r;if(!x.failed&&r){if(r.valid&&r.mileMph>0)f.saltMph=r.mileMph;if(r.outcome==="record")f.saltRec=true;}}
   else if(x.type==="oval"){const r=x.r;if(!x.failed&&r&&r.stage==="feature"){f.ovalFin=true;if(r.place===1){f.ovalWin=true;if(r.gridMe>=6)f.ovalBack=true;if(r.surf==="asphalt")f.ovalPave=true;}}}
   else if(x.type==="road"){const r=x.r;if(!x.failed&&r&&r.lapT>0){f.roadT=r.lapT;if(r.zero100>0)f.roadZ=r.zero100;if(r.pb&&r.pb.was)f.roadRec=true;if(r.rivBeat)f.roadRiv=true;}}
-  else if(x.type==="raid"){const r=x.r;if(r&&r.laps>0){f.raidLaps=r.laps;if(!r.broken)f.raidClean=true;}}
-  else if(x.type==="raidday"){const s=x.s;if(s&&Array.isArray(s.results)){f.raidDays=s.results.length;const P=s.pay,id=s.entry&&s.entry.raid;
-    if(s.phase==="done"&&P){f.raidFin=true;f.raidPos=P.place;if(/^winter/.test(id))f.raidWinter=true;if(id==="longOne")f.raidLong=true;if(s.results.every(q=>!q.stops||!q.stops.length))f.raidNoStop=true;}}}
   else if(x.type==="pull"){const r=x.r;if(!x.failed){f.pullDone=true;if(r.full)f.full=true;if(r.place===1){f.pullWin=true;if(r.cls==="hotfarm")f.hotfarm=true;if(r.full&&r.pullOff!=null)f.pullOff=true;}}}
   else if(x.type==="retro"){const hp=R.hp?R.hp.v:career()&&C().bestHp>0?C().bestHp:0,rel=R.rel?R.rel.v:career()&&C().bestRel>0?C().bestRel:0,et=allBest(),P=R.pull&&typeof R.pull==="object"?Object.values(R.pull):[];
     if(hp>0){f.ok=true;f.hp=hp;}if(rel>0)f.rel=rel;if(et<Infinity)f.et=et;if(R.top&&R.top[0])f.mph=Math.max.apply(null,R.top.map(e=>e.mph||0));
@@ -25212,10 +24379,7 @@ function achFacts(x){
     if(S.firstFireDone&&!S.ffSkipped)f.firstfire=true;if(R.e24Best){f.e24Fin=true;if(R.e24Best<=3)f.e24Pod=true;if(R.e24Best===1)f.e24Win=true;}
     if(R.lsr&&typeof R.lsr==="object"){const pb=R.lsr.pb&&typeof R.lsr.pb==="object"?Object.values(R.lsr.pb):[];if(pb.length)f.saltMph=Math.max.apply(null,pb.map(e=>e&&e.mph||0));if(R.lsr.rec&&Object.values(R.lsr.rec).some(e=>e&&e.mph))f.saltRec=true;}
     for(const k in R)if(k==="oval"||k.indexOf("oval_")===0){const O=R[k];if(O&&typeof O==="object")for(const e of Object.values(O))if(e){if(e.feats>0)f.ovalFin=true;if(e.wins>0)f.ovalWin=true;}}
-    if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}
-    if(R.raid&&typeof R.raid==="object")for(const e of Object.values(R.raid))if(e&&+e.laps>0){f.raidLaps=Math.max(f.raidLaps||0,+e.laps);if(!e.kind)f.raidClean=true;}
-    if(R.raids&&typeof R.raids==="object")for(const [k,e] of Object.entries(R.raids))if(e&&+e.runs>0){f.raidDays=1;f.raidFin=true;const b=+e.best;if(b>0&&!(f.raidPos<=b))f.raidPos=b;
-      if(/^winter/.test(k))f.raidWinter=true;if(/^longOne:/.test(k))f.raidLong=true;}}
+    if(R.road&&typeof R.road==="object")for(const e of Object.values(R.road))if(e&&e.t>0){f.roadT=e.t;if(e.z>0&&!(f.roadZ<e.z))f.roadZ=e.z;}}
   else if(x.type==="ff")f.firstfire=true;
   else if(x.type==="swap")Object.assign(f,x.f||{});
   f.nightsWon=R.nightsWon||0;
@@ -25386,7 +24550,7 @@ function renderRecords(){const box=$("recBox");if(!box)return;const R=recs(),cr=
   const sub=e=>e.n?`<small>${esc(e.n)}${when(e)?" · "+when(e):""}</small>`:"<small>set earlier</small>";
   const top=R.top,be=cr&&C().bestEt||Infinity,best=top[0]&&top[0].et<=be?top[0]:(be<Infinity?{et:be}:null),hp=R.hp||(cr&&C().bestHp>0?{v:Math.round(C().bestHp)}:null),rel=R.rel||(cr&&C().bestRel>0?{v:C().bestRel}:null);
   $("recCnt").textContent=cr?"career":"sandbox";
-  const pr=dragRecHtml()+pullRecHtml()+bogRecHtml()+boatRecHtml()+saltRecHtml()+roadRecHtml()+hillRecHtml()+raidRecHtml()+ovalRecHtml()+e24RecHtml();
+  const pr=dragRecHtml()+pullRecHtml()+bogRecHtml()+boatRecHtml()+saltRecHtml()+roadRecHtml()+hillRecHtml()+ovalRecHtml()+e24RecHtml();
   if(!best&&!hp&&!rel&&!pr){box.innerHTML=`<p class="hint">No records yet. ${cr?"Certify an engine on the dyno or take it down the strip":"Pull an engine on the dyno or make a pass on the strip"} — the best numbers you set land here.</p>`;return;}
   box.innerHTML=`<div class="recs"><div class="rec big"><span>Quickest ET</span>${best?`<b>${best.et.toFixed(3)}<i>s${best.mph?" @ "+Math.round(best.mph)+" mph":""}</i></b>${sub(best)}`:`<b>—</b><small>no clean pass yet</small>`}</div>`
     +`<div class="rec"><span>${cr?"Top certified":"Top pulled"}</span>${hp?`<b>${hp.v.toLocaleString("en-CA")}<i>hp</i></b>${sub(hp)}`:`<b>—</b><small>${cr?"nothing certified":"no clean pull"} yet</small>`}</div>`
@@ -25743,7 +24907,6 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
 
 
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
-  if(typeof raidDayLock==="function"&&raidDayLock()){toast("A raid is on this week: finish it, or retire from it on its Raids screen");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;
   const due=pcDue();if(due&&!confirm(due))return;
   const w0=C().week;let oh=0,why="";
@@ -26634,7 +25797,7 @@ async function phoSave(c,fn,title,share){
 }
 const RC={armed:false,open:false,res:null,env:null,ghost:null,lastDyno:null,prev:{},cmp:null,trop:null,tropAt:0,wait:0,tries:0};
 const RC_DELAY=450,RC_WAIT=250,RC_TRIES=48;
-const RC_KICK={pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev",drag:"Drag pass",pull_sled:"Truck pull",salt:"Salt run",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",raid:"Jackpine 500",oval:"Dirt oval",race24:"24 Hours"};
+const RC_KICK={pull:"Dyno pull",endurance:"Endurance",overrev:"Over-rev",drag:"Drag pass",pull_sled:"Truck pull",salt:"Salt run",bog:"Mud bog",boat:"Boat drags",road:"Road test",hill:"Cloudsplitter Peak",oval:"Dirt oval",race24:"24 Hours"};
 
 const RC_HERO={
   pull:res=>({v:Math.round(res.peakHp),u:"hp",n:res.peakHp,key:"dyno",d:0}),
@@ -26876,7 +26039,7 @@ const PC_RULES={
   v8:{when:E=>["drag","oval","bog"].includes(E.ev)||(E.ev==="boat"&&E.cls!=="outboard"),payK:1.05,t:()=>"The fans come for the sound: a V8",ok:c=>c.layout==="V8"||c.layout==="V8F"},
   small:{when:E=>E.tier<=2&&["drag","hill","oval"].includes(E.ev),payK:1.08,ns:[2.0,2.5,3.0],t:n=>`A small-engine team: ${n.toFixed(1)} L or less`,ok:(c,res,n)=>(res.Vd||res.VdEq||0)/1000<=n+0.005},
   rev:{when:E=>E.tier<=3&&["oval","bog"].includes(E.ev),payK:1.06,ns:[6000,6500,7000],t:n=>`A sealed rev limit: redline ${n.toLocaleString()} rpm or lower`,ok:(c,res,n)=>c.redline<=n},
-  rel:{when:(E,T)=>T.style!=="steady"&&["oval","hill","boat","bog","raid"].includes(E.ev),payK:1.06,t:()=>"Long race days: 92% reliability or better",ok:(c,res)=>Math.round(res.rel)>=92},
+  rel:{when:(E,T)=>T.style!=="steady"&&["oval","hill","boat","bog"].includes(E.ev),payK:1.06,t:()=>"Long race days: 92% reliability or better",ok:(c,res)=>Math.round(res.rel)>=92},
   alky:{when:E=>["drag","oval","hill"].includes(E.ev),payK:1.05,t:()=>"A fuel sponsor: it burns E85 or methanol",ok:c=>["e85","methanol","flex"].includes(c.fuel)}};
 const pcRuleTxt=T=>{const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];return A?A.t(T.ruleN):"";};
 
@@ -27341,7 +26504,7 @@ function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);
 
-function pcBan(T){return PC_EVENTS[T.ev]&&PC_EVENTS[T.ev].ban!==false?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>`:"";}
+function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>`:"";}
 function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null);
   return`<div class="card pcr">${pcBan(T)}<h3>${esc(T.team)}<span>${fmt$(T.pay)} fee</span></h3><div class="client">${esc(T.name)} · ${E.n} · ${pcWhere(T)}${T.back?" · asking you back":""}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
@@ -27828,115 +26991,7 @@ PC_KIND.hill={needHp:E=>SIM.HILL_CLASSES[E.cls].field.hp*1.1,
 
 
 
-
-Object.assign(PC_EVENTS,{
-  raidsxs:{ev:"raid",cls:"sxs",n:"Side-by-side raid series",tier:0,rep:0,budget:[1500,3000],pay:[60000,80000],ban:false,tip:"Long stages in a light, long-travel buggy: a small engine that keeps cool and keeps going."},
-  raidlight:{ev:"raid",cls:"light4x4",n:"Light 4x4 raid series",tier:1,rep:40,budget:[2500,5500],pay:[130000,170000],ban:false,tip:"The class the works teams fight over. The truck has to stay between 1,800 and 2,200 kg with your engine in it."},
-  raidheavy:{ev:"raid",cls:"heavy",n:"Heavy truck raid series",tier:2,rep:120,budget:[6000,14000],pay:[280000,360000],ban:false,tip:"Ten-tonne trucks on long stages: torque low down, and a heavy engine is no trouble here."}});
-
-
-const PC_RAID_DAYS={summerSprint:3,summerRaid:5,midsummerSprint:3,nationalRaid:7,autumnRaid:5},PC_RAID_FIN="longOne",PC_RAID_FIN_N=14;
-const PC_RAID_POOL=[].concat(...Object.keys(PC_RAID_DAYS).map(id=>Array.from({length:PC_RAID_DAYS[id]},(_,i)=>[id,i])));
-
-const PC_RAID_FIELD={light4x4:["brannigan7","highbank11","privateer31","privateer47"],heavy:["hardpan501","highbank505","privateer512"],sxs:["jackrabbit301","highbank305","privateer318","privateer322"]},PC_RAID_N=8;
-const PC_RAID_NUM={light4x4:[10,99],heavy:[500,599],sxs:[300,399]};
-
-const PC_RAID_PACE={safe:"conserve",race:"steady",hero:"push"},PC_RAID_DRV={steady:"veteran",hotshoe:"charger",rookie:"gravelAce",veteran:"veteran"};
-const PC_RAID_PACE_W={conserve:"Conserve",steady:"Steady",push:"Push"},PC_RAID_ALT=350,PC_RAID_UP=0.4,PC_RAID_AIR=0.25;
-
-function pcRaidDayOf(T){const s=T.seed>>>0;if(T.round>=PC_ROUNDS-1)return[PC_RAID_FIN,s%PC_RAID_FIN_N];return PC_RAID_POOL[(s+T.round*5)%PC_RAID_POOL.length];}
-
-function pcRaidStageTxt(id,i){if(!SIM.simLateOk)return"";let sp=null;try{const R=SIM.raidDayTables().raids[id];sp=R&&R.stages[i];}catch(e){}if(!sp)return"";
-  return`${Math.round(SIM.raidStageKm(sp))} km of ${(RAID_TAG[sp.tag]||"gravel").toLowerCase()}${id===PC_RAID_FIN?": the finale":""}`;}
-
-function pcRaidRivalN(id){const m=/^([a-z]+)(\d+)$/.exec(id);return m?`${RAID_TEAM[m[1]]||"Privateer"} #${m[2]}`:"Privateer";}
-
-
-function pcRaidList(T,k,W){const base=SIM.raidRivalsIn(k),up=(1+PC_FIELD_UP*PC_RAID_UP*T.round)*Math.pow(W.k,PC_RAID_AIR),r4=v=>+(+v).toFixed(4);
-  return T.rivals.map(rv=>{const b=base.find(x=>x.id===rv.id);return b?{id:b.id,pace:r4(b.pace/up)}:{id:"",num:rv.num,pace:r4((+rv.pace||1.05)/up),spread:rv.spread,risk:rv.risk};});}
-
-function pcRaidFieldOf(list,k){const base=SIM.raidRivalsIn(k),tpl=base.find(x=>x.team==="privateer")||base[0],cl=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
-  return(Array.isArray(list)?list:[]).slice(0,12).map((x,i)=>{x=x&&typeof x==="object"?x:{};const b=typeof x.id==="string"&&x.id?base.find(y=>y.id===x.id):null,pace=cl(x.pace,0.7,1.3,1.05);
-    return b?Object.assign({},b,{pace}):Object.assign({},tpl,{id:"pc"+i,number:cl(x.num,1,999,0)|0,pace,spread:cl(x.spread,0.01,0.08,0.04),risk:cl(x.risk,0.05,0.6,0.25)});});}
-
-function pcRaidTruck(k,eng){const raw=S.env.raidB&&typeof S.env.raidB==="object"?S.env.raidB[k]:null,tries=raw?[[raidSafeBuild(raw,k),true],[SIM.raidStockBuild(k),false]]:[[SIM.raidStockBuild(k),false]];let last=null;
-  for(const [b,own] of tries){const truck=SIM.raidBuildTruck(b,eng),probs=SIM.raidCheckBuild(truck.build,eng,{});last={build:b,truck,own,probs};if(!probs.length)return last;}
-  return last;}
-
-function pcRaidDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,st=PC_STYLES[T.style],rs=pcRoundSeed(T),r=rnRng((rs^0x4A1D)>>>0),W=pcWx(T,true);
-  const day=W.site&&W.site.id?[W.site.id,W.site.i]:pcRaidDayOf(T),Rd=SIM.raidDayTables().raids[day[0]],si=Math.min(Rd.stages.length-1,day[1]),pace=PC_RAID_PACE[T.map]||"steady";
-  const list=pcRaidList(T,k,W),field=pcRaidFieldOf(list,k),lines=[`Round ${T.round+1}: ${pcWxTxt(W,false,T)}.`];
-  
-  let res=null,rel=0,tk;
-  if(!sat){res=pcMapRes(SIM.simulate(cfg,Object.assign({},S.env,stdCell(),pcWxEnv(W),{testType:"pull"})),o.M);rel=Math.max(0,res.rel-T.wear);tk=pcRaidTruck(k,SIM.raidEngineFit(k,res));}
-  else tk={build:SIM.raidStockBuild(k),own:false,probs:[]};
-  const eng=pcRaidEng(sat||tk.probs.length?SIM.raidRefEngine(k):SIM.raidEngineFit(k,res));
-  const drv=PC_RAID_DRV[pcSub(T)?"rookie":T.style]||"veteran",seed=rs%1000000007,state=SIM.raidEnterRaid(day[0],tk.build,drv,eng,{seed,field});state.stage=si;
-  const run=SIM.raidStartStage(state,SIM.raidMorningTruck(state),pace),len=SIM.raidStageKm(run.spec)*1000;
-  const nm=`${RAID_NAME[day[0]][0]}, day ${si+1}`,km=Math.round(len/1000),tag=(RAID_TAG[run.spec.tag]||"gravel").toLowerCase();
-  const rowsOf=me=>{const all=run.rivals.map((x,i)=>({n:T.rivals[i]?T.rivals[i].n:"A privateer",i,t:x.time}));if(me)all.push(me);
-    return all.sort((a,b)=>(a.dnf?1:0)-(b.dnf?1:0)||(a.dnf?b.s-a.s:a.t-b.t)||(a.me?-1:b.me?1:0));};
-  const top5=all=>"Top five: "+all.slice(0,5).map((x,i)=>`${i+1}. ${x.n} ${x.dnf?"DNF":rdClockP(x.t)}`).join(" · ");
-  if(sat||tk.probs.length){const all=rowsOf(null),rpos=T.rivals.map((x,i)=>all.findIndex(y=>y.i===i)+1);
-    lines.push(sat?`${nm}: sat this round out.`:`${nm}: the truck couldn't start. ${rdUpP(raidProbTxt(tk.probs[0],k))}.`);lines.push(top5(all));
-    return sat?{place:99,of:all.length+1,broke:false,why:"",lines,best:null,rpos,sat:true,rel}:{place:all.length+1,of:all.length+1,broke:false,dnf:true,why:"Outside the class",lines,best:null,rpos,sat:false,rel};}
-  
-  const haz=(100-rel)/100*0.25*st.wear*pcLuckK(),gone=r()<haz?len*(0.15+0.8*r()):null;let n=0;
-  while(run.status!=="finished"&&n++<4000){if(run.status==="checkpoint")SIM.raidLeaveCheckpoint(run,pace);else SIM.raidAdvanceStage(state,run);if(gone!=null&&run.at>=gone)break;}
-  const dnf=gone!=null&&run.at>=gone&&run.status!=="finished";let rec=null,time=null;
-  if(!dnf){rec=SIM.raidFinishStage(state,run);time=rec.time*(1+(0.85-o.sk)*0.05);}
-  const me={n:pcFirst(T)+" (yours)",me:true,i:-1,t:time,s:dnf?run.at:len,dnf};
-  const all=rowsOf(me),place=all.indexOf(me)+1,rpos=T.rivals.map((x,i)=>all.findIndex(y=>!y.me&&y.i===i)+1),lead=all[0];
-  const why=dnf?`The engine let go ${rdKmP(run.at)} km in, on the ${tag}${T.wear>8?" (it was due a freshen-up)":res.firstToFail?` (${res.firstToFail.toLowerCase()} was the weak link on the dyno)`:""}.`:"";
-  lines.push(`${nm}: ${km} km of ${tag}${day[0]===PC_RAID_FIN?", the finale":""}. The ${raidClsOf(k).name.toLowerCase()}, truck #${T.num}, ${tk.own?"on your build sheet":"stock"}, at ${PC_RAID_PACE_W[pace]}.`);
-  if(dnf)lines.push(`DNF, P${place} of ${all.length}. ${why}`);
-  else lines.push(`Stage time ${rdClockP(time)}, P${place} of ${all.length}${place>1?`, ${rdGapP(time-lead.t)} off ${lead.n}`:all[1]&&!all[1].dnf?`, ${rdGapP(all[1].t-time)} clear`:""}.`);
-  if(rec){const sp=rec.stops.length,peak=Math.max(...run.trace.oil)-273.15;
-    lines.push(`${rec.late?"Towed out by the sweep truck: the stage's longest time":sp?`${sp} stop${sp>1?"s":""} at the roadside`:"A clean run, no stops"} · shock oil peaked at ${Math.round(peak)} °C${rec.fuelStops?` · ${rec.fuelStops} fuel stop${rec.fuelStops>1?"s":""}`:""}.`);}
-  lines.push(top5(all));
-  return{place,of:all.length,broke:dnf,dnf,why,lines,best:time,rpos,sat:false,rel,watch:pcwRaidRec(k,day[0],si,seed,drv,pace,tk.build,eng,list,dnf?gone:null,T.num)};}
-
-const pcRaidEng=e=>({mass:+(+e.mass).toFixed(2),cost:0,power:+(+e.power).toFixed(1),torque:+(+e.torque).toFixed(5)});
-
-function pcwRaidRec(k,rid,si,seed,drv,pace,b,eng,list,gone,num){try{return{kind:"raid",cls:k,rid,si,seed,drv,pace,b:JSON.parse(JSON.stringify(b)),e:pcRaidEng(eng),
-  f:list,gone:gone==null?null:Math.round(gone),num:num|0};}catch(e){return null;}}
-
-const rdClockP=x=>{const s=Math.max(0,Math.round(+x||0)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=s%60;return`${h}:${String(m).padStart(2,"0")}:${String(z).padStart(2,"0")}`;};
-const rdGapP=x=>{const s=Math.max(0,Math.round(+x||0));return s<3600?`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:rdClockP(s);};
-const rdKmP=m=>((+m||0)/1000).toFixed(1),rdUpP=t=>t.charAt(0).toUpperCase()+t.slice(1);
-PC_KIND.raid={needHp:E=>SIM.RAID_ENGINE_REF[E.cls].power/745.7*1.1,
-  make(T,E,base,r){T.num=2+Math.floor(r()*97);},
-  rivals(T,E,r){const ids=PC_RAID_FIELD[E.cls]||[],out=ids.map(id=>({n:pcRaidRivalN(id),id,pts:0})),used=new Set(ids.map(id=>+id.replace(/\D/g,""))),R=PC_RAID_NUM[E.cls]||[10,99];
-    while(out.length<PC_RAID_N){let num,g=0;do{num=R[0]+Math.floor(r()*(R[1]-R[0]+1));}while(used.has(num)&&g++<50);used.add(num);
-      out.push({n:`Privateer #${num}`,id:"pc"+num,num,pace:+(0.97+0.11*r()).toFixed(3),spread:+(0.035+0.02*r()).toFixed(3),risk:+(0.2+0.14*r()).toFixed(3),pts:0});}
-    return out;},
-  back(n,T){n.num=T.num;},
-  site:T=>{const d=pcRaidDayOf(T);return{n:`${RAID_NAME[d[0]][0]}, day ${d[1]+1}`,alt:PC_RAID_ALT,id:d[0],i:d[1]};},
-  condTxt:W=>W.site&&W.site.id?pcRaidStageTxt(W.site.id,W.site.i):"",
-  range(T,E){const hp=SIM.RAID_ENGINE_REF[E.cls].power/745.7;return{lo:hp*0.85,hi:hp*1.2};},
-  but:()=>"",
-  
-  rules(T,E,res){if(!res||!SIM.simLateOk)return[];let tk;try{tk=pcRaidTruck(E.cls,SIM.raidEngineFit(E.cls,res));}catch(e){return[];}const c=raidClsOf(E.cls);
-    return[{ok:!tk.probs.length,lim:true,t:tk.probs.length?`The truck: ${raidProbTxt(tk.probs[0],E.cls)}`:`The truck: inside the ${c.name.toLowerCase()} class with this engine (${c.minMass.toLocaleString("en-CA")}–${c.maxMass.toLocaleString("en-CA")} kg)`}];},
-  day:pcRaidDay,
-  setupTxt(T){const k=PC_EVENTS[T.ev].cls,c=raidClsOf(k).name.toLowerCase(),own=S.env.raidB&&typeof S.env.raidB==="object"&&S.env.raidB[k];
-    return own?`<b>Truck:</b> yours, from the Jackpine 500 build sheet for the ${esc(c)} (parts and tune), as long as it stays inside the class with this engine. The map sets the pace: Safe is Conserve, Race is Steady, Hero is Push.`
-      :`<b>Truck:</b> the stock ${esc(c)}. Build one for this class on the Jackpine 500 test track and the team runs it. The map sets the pace: Safe is Conserve, Race is Steady, Hero is Push.`;},
-  pts:pl=>PC_PTS_OVAL[pl-1]||0,placeTxt:o=>o.sat?"Sat out":o.dnf?`DNF (P${o.place} of ${o.of})`:o.place===1?"Won the stage":`P${o.place} of ${o.of}`,eff:o=>o.sat||o.dnf?99:o.place,
-  fieldTxt(T,E){const hp=Math.round(SIM.RAID_ENGINE_REF[E.cls].power/745.7);return`The field's trucks make about ${hp} hp. Rounds 1–7 are stages from the summer raids, a different one each round; round 8 is a day of The Long Portage. The truck is rebuilt between rounds, so only the engine wears.`;},
-  where:T=>`${raidClsOf(PC_EVENTS[T.ev].cls).name} · truck #${T.num}`};
-
-
-
-
-
-
-
-
-
-
-
-const PC_FIT_REL={drag:80,boat:80,pull:80,bog:85,oval:90,hill:90,raid:90},PC_FIT_UP=1,PC_FIT_ROOM=1.3,PC_FIT_N=3;
+const PC_FIT_REL={drag:80,boat:80,pull:80,bog:85,oval:90,hill:90},PC_FIT_UP=1,PC_FIT_ROOM=1.3,PC_FIT_N=3;
 
 function pcFitSeed(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 
@@ -27990,7 +27045,7 @@ function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.s
   if(F.why==="cert"){$("pcFitTxt").textContent=`Build any engine you like and certify it on the dyno (Test tab): a team in a series it suits will offer a season for it, up to one tier past the series your rep has opened.`;$("pcFit").innerHTML="";return;}
   const eng=`${Math.round(res.peakHp).toLocaleString()} hp, ${Math.round(res.rel)}% reliable`;
   $("pcFitTxt").textContent=F.list.length?`Teams that want your certified ${engineName()} (${eng}) as it is. The pay is the series' usual; the budget covers this build. The offer stays while this engine is the certified one.`
-    :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval, the hill and the raids.`;
+    :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval and the hill.`;
   $("pcFit").innerHTML=F.list.map(T=>pcOffer(T)).join("");}
 
 
@@ -28079,11 +27134,9 @@ $("mkTeam").addEventListener("click",e=>{if(career()&&e.target.closest("[data-pc
 
 
 
-
-
 let PCW=null;
-const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill",raid:"setRaid"},PCW_SPD={oval:4,hill:8};
-const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1,raid:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
+const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill"},PCW_SPD={oval:4,hill:8};
+const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
 const pcwOk=L=>!!(L&&L.watch&&PCW_KINDS[L.watch.kind]);
 const pcw3=v=>v==null?null:+(+v).toFixed(3),pcw1=v=>v==null?null:+(+v).toFixed(1);
 
@@ -28105,22 +27158,19 @@ function pcwOvalRec(T,k,tk,seed,roster,ids,pr){try{
 
 function pcWatch(){const L=pcS().last;if(!pcwOk(L)||PCW)return;if(testing){toast("Let the run finish first");return;}
   if(SIMLATE_PC.includes(L.watch.kind)&&simWait(pcWatch,"Loading the replay…"))return;
-  if(L.watch.kind==="raid"){pcwRaidWatch();return;}
-  pcwOpen(L);const w=L.watch;
-  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
-
-function pcwOpen(L){const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";
+  const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";
   testing=true;PCW={kind:w.kind,w,L,t:0,last:performance.now(),speed:w.kind==="oval"?2:w.kind==="hill"?4:1};
   $("app").classList.add("onstrip");$("tab-events").classList.add("pcw");$("pcwSpd").hidden=!PCW_SPD[w.kind];$("pcwSpd").textContent=PCW.speed+"×";
   $("pcwLive").innerHTML=`<p class="hint">${esc(L.team)} · round ${L.round}: loading the race…</p>`;$("pcwCtl").style.display="";
-  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;return PCW;}
+  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;
+  try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
 function pcwFail(e){if(e&&window.console)console.warn("Watch it:",e);pcwEnd();toast("Couldn't replay that race");}
 function pcwEnd(){const P=PCW;if(!P)return;PCW=null;
   if(P.kind==="drag"){ENGINE_VIS.setStrip({on:false});shudStop(0);}else{const off=ENGINE_VIS[PCW_OFF[P.kind]];if(off)off({on:false});}
   $("app").classList.remove("onstrip");$("pcwCtl").style.display="none";$("tab-events").classList.remove("pcw");$("pcwLive").innerHTML="";
   testing=false;run.on=false;run.rpm=0;run.load=0;ENGINE_VIS.setAutoRotate(null);renderTest();
   if(curTab==="events"){showTab("market");requestAnimationFrame(()=>{const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"});});}}
-function pcwSkip(){const P=PCW;if(P&&P.kind==="raid"){P.skip=true;return;}if(!P||P.tEnd==null)return;
+function pcwSkip(){const P=PCW;if(!P||P.tEnd==null)return;
   if(P.kind==="drag"){if(P.sent>=2){if(!ENGINE_VIS.stripSkip())pcwEnd();}else P.t=Math.max(P.t,P.tEnd);}
   else P.t=Math.max(P.t,P.tEnd-4);}
 
@@ -28423,7 +27473,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-crate]");i
 
 
 var EH={t:""};
-const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",raid:null,oval:"banners/olate.webp",race24:null};   
+const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",oval:"banners/olate.webp",race24:null};   
 
 
 const EVH={
@@ -28435,7 +27485,6 @@ const EVH={
   boat:{h:190,v:"Cutbank Reach",d:"Heads-up over 1,000 ft of water: a slipping prop, the hump, then the plane.",cls:()=>Object.keys(SIM.BOAT_CLASSES).length+" classes"},
   road:{h:215,v:"Prairie Sky Raceway",d:"Your engine in a chassis: 0-100, the quarter, top speed and a flying lap.",cls:()=>Object.keys(SIM.ROAD_TRACKS).length+" circuits"},
   hill:{h:265,v:"Cloudsplitter Peak",d:"19.99 km and 156 turns, from 2,862 m up into thin air.",cls:()=>Object.keys(SIM.HILL_CLASSES).length+" classes"},
-  raid:{h:130,v:RAID_VENUE,d:"A rally-raid truck round your engine, on the washboard ladder until something gives.",cls:()=>SIM.RAID_CLASSES.length+" classes"},
   oval:{h:8,v:"Grid Road and Sundog Speedways",d:"A heat race, then the feature, in one gear on a banked oval.",cls:()=>Object.keys(SIM.OVAL_CLASSES).length+" classes"},
   race24:{h:235,v:"Prairie Sky Raceway",d:"A day and a night against twenty cars in three classes.",cls:()=>Object.keys(SIM.E24_CLASSES).length+" classes"}};
 
@@ -28449,7 +27498,6 @@ function evhMoney(t){if(!career())return["Entry","Free"];
   if(t==="oval")return["Feature",evhRange(evhTier(SIM.OVAL_CLASSES,OVAL_FPURSE[0],OVAL_PAY))];
   if(t==="boat")return["Winner",evhRange(Object.values(SIM.BOAT_CLASSES).map(c=>c.purse))];
   if(t==="salt")return["Record",evhRange(Object.values(SALT_PURSE))];
-  if(t==="raid")return["Raid win",evhRange(Object.keys(RAID_MONEY).flatMap(k=>Object.values(RAID_TIERS).map(T=>raidCash(T.prizes[0],k))))];
   if(t==="race24")return["Class win",evhRange(Object.values(SIM.E24_CLASSES).map(c=>c.prize[0]))];
   return["Entry",fmt$(ROAD_FEE)];}
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
@@ -28958,7 +28006,7 @@ function ppSync(){try{const s=ppMake();if(!s)return;const j=JSON.stringify(s);if
 
 
 
-const LATE_FNS={raidStart:"toast:Loading the race…",pcwRaidWatch:"toast:Loading the replay…",raidDayStart:"toast:Loading the race…",glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
+const LATE_FNS={glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:""};
 const LATE={ok:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};
 function lateStub(n,how){const toast1=how.startsWith("toast:")?how.slice(6):"";
   return (...a)=>{if(!how){LATE.q.push([n,a]);lateLoad(false);return;}
@@ -29017,9 +28065,9 @@ document.addEventListener("click",e=>{const o=e.target.closest&&e.target.closest
 
 
 
-const SIMLATE_EVTS=["race24","hill","raid","drag","pull_sled","bog","road","salt","boat","oval"];
-const SIMLATE_PC=["hill","drag","oval","pull","bog","boat","raid"];
-const LATE_EVTS=["drag","pull_sled","bog","salt","boat","hill","raid","oval","road","race24"];
+const SIMLATE_EVTS=["race24","hill","drag","pull_sled","bog","road","salt","boat","oval"];
+const SIMLATE_PC=["hill","drag","oval","pull","bog","boat"];
+const LATE_EVTS=["drag","pull_sled","bog","salt","boat","hill","oval","road","race24"];
 
 function evRunBtn(){const t=S.env.testType;if(simNeeds(t))return;if(t==="drag")rnRunBtn();else if(t==="pull_sled")pullRunBtn();else if(t==="boat")boatRunBtn();else if(t==="oval")ovalRunBtn();}
 const SIMLATE={st:0,t:0,retry:0,ask:null,chart:false};

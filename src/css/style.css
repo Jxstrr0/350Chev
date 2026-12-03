@@ -143,7 +143,7 @@ html:not(.desk) .evpick small{grid-column:2}html:not(.desk) .evpick button:not(.
 /* phone: the hold-to-run controls (strip, sled, salt, road) dock where the run button was, above the tab bar */
 html:not(.desk) #evCtls{position:sticky;bottom:-24px;z-index:6;margin:0 -16px;padding:0 16px;background:var(--soot)}
 html:not(.desk) #evCtls>div:not([style*="none"]){padding:8px 0}
-#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"]),#raidCtl:not([style*="none"])) #runDock{display:none}
+#tab-events:has(#dragCtl:not([style*="none"]),#pullCtl:not([style*="none"]),#saltCtl:not([style*="none"]),#bogCtl:not([style*="none"]),#boatCtl:not([style*="none"]),#roadCtl:not([style*="none"]),#e24Ctl:not([style*="none"]),#hillCtl:not([style*="none"])) #runDock{display:none}
 html.desk .dockslot{bottom:-28px}html.desk #runDock{margin:14px -16px 0;padding:10px 16px}
 /* the Advanced fold under an event's or test's essentials (open state per test type in S.advOpen) */
 .advf{margin:6px 0 10px}
@@ -314,21 +314,6 @@ input[type=range]{width:100%;height:40px;margin:0 0 6px;accent-color:var(--orang
 /* road test live card: speed · gear · lap clock · mini-map, the tach, sector splits */
 #roadCtl{margin-bottom:10px}
 #hillCtl{margin-bottom:10px}.hlh{grid-template-columns:auto auto 1fr auto}.hlh .rd-lt b{font-size:22px}.hl-bar{height:10px}.hl-bar .fill{background:linear-gradient(90deg,rgba(217,119,87,.3),rgba(217,119,87,.8))}
-/* Jackpine 500 (app/raid.js): the truck's parts and axles as folds, the tools grid, the live card, the report */
-details.rdslot,details.rdaxle{background:var(--panel);border:1px solid var(--edge);border-radius:8px;margin:0 0 6px;padding:0 10px}
-details.rdslot>summary,details.rdaxle>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:14px}
-details.rdslot>summary::-webkit-details-marker,details.rdaxle>summary::-webkit-details-marker{display:none}
-details.rdslot>summary span,details.rdaxle>summary span{color:var(--muted)}details.rdslot>summary b,details.rdaxle>summary b{color:var(--chalk);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details.rdslot>summary::after,details.rdaxle>summary::after{content:"▾";color:var(--muted);margin-left:2px}details[open].rdslot>summary::after,details[open].rdaxle>summary::after{content:"▴"}
-details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hint{margin:6px 0 0}
-.rdjump{outline:2px solid var(--accent,#d97757);outline-offset:2px;transition:outline-color 2s}
-.rdspots{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:180px;margin:0 auto 4px}.rdspots button{min-height:44px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);font-size:16px}.rdspots button.on{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}
-.rdbad{color:var(--crit)}
-#raidCtl{margin-bottom:10px}.rdlh{grid-template-columns:auto auto 1fr 1fr}.rdlh .rd-lt b{font-size:22px}.rdlcv{display:block;width:100%;height:84px;margin-top:6px}
-.rdbtns #raidSkip{flex:1.4}.rdbtns #raidSpdB{flex:.8}
-.rdfixes{display:flex;flex-direction:column;gap:6px}.rdfixes .btn{text-align:left;white-space:normal;min-height:44px}.rdfixes .btn small{display:block;opacity:.7;font-size:12px;margin-top:2px}.rdfixes .hint{margin:2px 0}
-.rtop.rdlaps div{grid-template-columns:22px 70px 56px minmax(0,1fr) auto}.rtop.rdrec2 div{grid-template-columns:14px 58px 64px minmax(0,1fr) auto}
-.seg.rdch{margin-bottom:6px}.rdtr{display:block;width:100%;height:170px;margin:4px 0 8px}
 .hl-next{margin-top:8px;display:grid;gap:4px;min-height:58px}.hl-c{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
 .hl-c.dim{opacity:.6;font-size:12px}.hl-c b{color:var(--chalk);white-space:nowrap;word-spacing:.14em}.hl-c span{color:var(--muted);font-family:var(--body);font-size:12px}.hl-c em.dr{font-style:normal;color:var(--crit)}
 .hl-c i.call{margin-left:auto;font-style:normal;font-family:var(--body);font-size:12px;letter-spacing:.04em;padding:1px 6px;border-radius:3px;border:1px solid var(--rule);color:var(--muted)}
@@ -351,28 +336,6 @@ details.rdslot[open],details.rdaxle[open]{padding-bottom:8px}details.rdslot .hin
 .rd-sec div.on{border-color:var(--orange)}.rd-sec b{color:var(--chalk);font-weight:500}.rd-sec i{font-style:normal;font-size:12px}.rd-sec i.up{color:var(--good)}.rd-sec i.dn{color:var(--crit)}
 .rdbtns{margin-top:8px;gap:8px}.rdbtns .btn{min-height:46px}.rdbtns #roadSkip{flex:1.6}.rdbtns #roadSpd{flex:.8}.rdbtns #roadCamB{flex:1.5}.rdbtns .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px;padding-right:8px}
 .rtop.rdrec div{grid-template-columns:22px 64px 46px minmax(0,1fr) auto}
-/* Jackpine 500's raids (app/raid-day.js): the trace rule's three bands (always with words), the roadbook, the condition list, the
-   results tables, the bivouac's jobs and its counter, the stage's live card and the checkpoint card */
-.rd-cool{color:var(--chalk)}.hint.rd-warm,li.rd-warm{color:var(--warn)}.hint.rd-hot,li.rd-hot{color:var(--crit)}.hint.rd-cool{border-left:3px solid var(--good);padding-left:8px}
-.hint.rd-warm{border-left:3px solid var(--warn);padding-left:8px}.hint.rd-hot{border-left:3px solid var(--crit);padding-left:8px}
-.rdhead{font-family:var(--display);font-weight:700;font-size:18px;color:var(--chalk);margin:4px 0 6px}
-ol.rdbook{list-style:none;margin:0 0 8px;padding:0;background:var(--panel);border:1px solid var(--edge);border-radius:8px}
-ol.rdbook li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:7px 10px;border-top:1px dashed var(--rule);font-size:13px;color:var(--muted);align-items:baseline}
-ol.rdbook li:first-child{border-top:0}ol.rdbook li b{font-family:var(--mono);color:var(--chalk);text-align:right;font-weight:500}ol.rdbook li.cp span{color:var(--chalk);font-weight:600}
-ol.rdbook li.rd-warm span{color:var(--warn)}
-ul.rdlist,ul.rdlog{list-style:none;margin:0 0 8px;padding:0}ul.rdlist li,ul.rdlog li{padding:6px 0;border-top:1px dashed var(--rule);font-size:13px;line-height:1.35}ul.rdlist li:first-child,ul.rdlog li:first-child{border-top:0}
-ul.rdlist li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-ul.rdlog{max-height:150px;overflow-y:auto;margin-top:6px}#evHud ul.rdlog{max-height:2.9em;overflow:hidden;margin-top:3px}#evHud ul.rdlog li{font-size:12px;padding:2px 0;border:0}
-.rtop.rdtab{margin:0 0 8px}.rtop.rdtab div{grid-template-columns:20px minmax(0,1fr) auto}.rtop.rdtab div.me{color:var(--chalk)}.rtop.rdtab div.me .nm{font-weight:700}
-.rtop.rdtab .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtop.rdtab .nm small{display:block;font-size:12px;color:var(--warn);white-space:normal}
-.rdjobs{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.rdjobs button{min-height:48px;text-align:left;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);padding:8px 10px;font:inherit;font-size:14px}
-.rdjobs button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.rdjobs button[aria-pressed=true]{border-color:var(--accent,#d97757);background:rgba(217,119,87,.18)}.rdjobs button[aria-pressed=true]::before{content:"✓ ";color:var(--accent,#d97757)}
-.rdjobs button:disabled{opacity:.55}
-.rdcount{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0 0 8px}.rdcount b{font-family:var(--mono);color:var(--chalk)}.rdcount small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
-.rdsbar{height:8px;border-radius:3px;background:var(--rule);overflow:hidden;margin-top:5px}.rdsbar i{display:block;height:100%;width:0;background:var(--accent,#d97757)}
-.rdsh{margin:0 0 4px;font-size:13px;color:var(--chalk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdscap{margin:4px 0 0;font-size:12px}#evHud .rdscap{display:none}#evHud .rdsh{font-size:12px}
-.rdcp{background:var(--panel);border:1px solid var(--accent,#d97757);border-radius:8px;padding:10px;margin:8px 0 0}.rdcp>b{font-family:var(--display);font-size:17px;color:var(--chalk)}.rdcpt{margin:4px 0;font-size:13px;line-height:1.4;color:var(--chalk)}
-.rdretire{margin:6px 0 4px;width:100%;min-height:44px}
 .rtop.e24rec div{grid-template-columns:22px 72px 76px minmax(0,1fr) auto}
 /* 24 Hours: event card, scrutineering, the live HUD (clock · positions · gaps · map), gauges, speed row, strategy, feed, report tables */
 .e24ev{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--orange);border-radius:8px;padding:10px 12px;margin-bottom:6px}
@@ -849,7 +812,7 @@ html.desk #app.onstrip #rpmbox{bottom:auto;top:80px}
 html.desk #chart{height:260px}
 html.desk #toast{left:calc((100% - var(--sbw))/2);bottom:auto;top:84px;max-width:min(560px,calc(100% - var(--sbw) - 40px))}
 /* drag strip, truck pull, salt flats and road test: their controls dock bottom-centre over the big view, in the view's dark ink */
-html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl,html.desk #raidCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(20,20,19,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   --soot:#141413;--panel:#1c1b19;--panel2:#252421;--rule:#2e2d2b;--chalk:#faf9f5;--muted:#b4b1aa;--dim:#9a9791;--orange:#d97757;--orange2:#e8956f;--good:#5cbf8a;--warn:#e2b24a;--crit:#ee5a5e;--info:#78a9dd;--accent2:#b48ce8;color:var(--chalk)}
 html.desk #dragLive{margin:10px 0 0}html.desk #dragLive:empty{display:none}
 html.desk #pullLive,html.desk #saltLive{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}html.desk #pullLive .ph-row,html.desk #saltLive .ph-row{grid-column:1/-1}
@@ -1034,8 +997,7 @@ html.evhud #rpmbox{display:none!important}
 #evHud .ph-row .peak{display:flex;align-items:baseline;gap:5px;padding:0;background:none;border:0;min-width:0}
 #evHud .ph-row .peak b{font-size:16px}#evHud .ph-row .peak b i{font-size:12px}#evHud .ph-row .peak span{margin:0;font-size:12px}
 /* road test and the 24 Hours: their own grids, made smaller; full width */
-#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive,#evHud #raidLive{display:block}
-#evHud .rdlcv{height:44px;margin-top:4px}#evHud .rdlh .rd-lt b{font-size:17px}
+#evHud #roadLive,#evHud #e24Hud,#evHud #hillLive{display:block}
 #evHud .hl-bar{height:7px;margin-top:5px}#evHud .hl-next{min-height:0;margin-top:4px;gap:3px}#evHud .hl-c{padding:3px 7px;font-size:12px}
 #evHud .hl-meters{gap:4px;margin-top:4px}#evHud .hl-meters .peak{display:flex;align-items:baseline;gap:5px;padding:2px 6px}#evHud .hl-meters .peak b{font-size:15px}#evHud .hl-meters .peak span{margin:0;font-size:12px}#evHud .hl-meters .peak span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}html:not(.desk) #evHud .hl-c+.hl-c{display:none}   /* phone: the next call only */
 #evHud .rdh,#evHud .e24h{background:none;border:0;padding:0;gap:8px}
@@ -1073,7 +1035,7 @@ html:not(.desk) #evHud .hl-meters .peak b{font-size:14px}html:not(.desk) #evHud 
 html.desk #evHud{left:18px;right:auto;bottom:16px;width:min(720px,calc(100% - min(320px,34%) - 56px));padding:10px 14px 9px;border-radius:10px;background:rgba(20,20,19,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 html.desk #evHud .ph-top b{font-size:34px}html.desk #evHud .ph-lbl{font-size:12px}html.desk #evHud .ph-row .peak b{font-size:19px}
 html.desk #evHud .rd-spd b{font-size:40px}html.desk #evHud .rd-map,html.desk #evHud .e24map{width:110px;height:78px}html.desk #evHud .e24c b,html.desk #evHud .e24p b{font-size:30px}
-html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl,#raidCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
+html.desk.evhud :is(#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl){left:auto;right:calc(var(--sbw) + 18px);bottom:16px;transform:none;width:min(320px,34%);padding:8px}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn,#saltShiftBtn),html.desk.evhud .hlbtns .btn,html.desk.evhud .boatbtns .btn{min-height:58px!important;font-size:19px!important;padding:8px 0!important}
 html.desk.evhud :is(#pullBtn,#bogBtn,#saltBtn) small{font-size:12px!important}
 html.desk.evhud #killBtn{min-height:48px}

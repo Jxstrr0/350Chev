@@ -58,7 +58,7 @@ const PC_RULES={
   v8:{when:E=>["drag","oval","bog"].includes(E.ev)||(E.ev==="boat"&&E.cls!=="outboard"),payK:1.05,t:()=>"The fans come for the sound: a V8",ok:c=>c.layout==="V8"||c.layout==="V8F"},
   small:{when:E=>E.tier<=2&&["drag","hill","oval"].includes(E.ev),payK:1.08,ns:[2.0,2.5,3.0],t:n=>`A small-engine team: ${n.toFixed(1)} L or less`,ok:(c,res,n)=>(res.Vd||res.VdEq||0)/1000<=n+0.005},
   rev:{when:E=>E.tier<=3&&["oval","bog"].includes(E.ev),payK:1.06,ns:[6000,6500,7000],t:n=>`A sealed rev limit: redline ${n.toLocaleString()} rpm or lower`,ok:(c,res,n)=>c.redline<=n},
-  rel:{when:(E,T)=>T.style!=="steady"&&["oval","hill","boat","bog","raid"].includes(E.ev),payK:1.06,t:()=>"Long race days: 92% reliability or better",ok:(c,res)=>Math.round(res.rel)>=92},
+  rel:{when:(E,T)=>T.style!=="steady"&&["oval","hill","boat","bog"].includes(E.ev),payK:1.06,t:()=>"Long race days: 92% reliability or better",ok:(c,res)=>Math.round(res.rel)>=92},
   alky:{when:E=>["drag","oval","hill"].includes(E.ev),payK:1.05,t:()=>"A fuel sponsor: it burns E85 or methanol",ok:c=>["e85","methanol","flex"].includes(c.fuel)}};
 const pcRuleTxt=T=>{const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];return A?A.t(T.ruleN):"";};
 /* the team rule on the race-day checklist, or null */
@@ -522,8 +522,8 @@ function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!
     when:due?`R${N.round+1} this week`:`R${N.round+1} in ${wk} wk`,whenTip:`${two?N.team+": ":""}Round ${N.round+1} of ${PC_ROUNDS} · race week ${N.due}`};}
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);
-/* the series banner across the top of an offer or a team's card (banners/<PC_EVENTS key>.webp, credits in banners/CREDITS.md); ban:false: no banner yet */
-function pcBan(T){return PC_EVENTS[T.ev]&&PC_EVENTS[T.ev].ban!==false?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>`:"";}
+/* the series banner across the top of an offer or a team's card (banners/<PC_EVENTS key>.webp, credits in banners/CREDITS.md) */
+function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>`:"";}
 function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null);
   return`<div class="card pcr">${pcBan(T)}<h3>${esc(T.team)}<span>${fmt$(T.pay)} fee</span></h3><div class="client">${esc(T.name)} · ${E.n} · ${pcWhere(T)}${T.back?" · asking you back":""}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
