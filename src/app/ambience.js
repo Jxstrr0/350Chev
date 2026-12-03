@@ -1,11 +1,9 @@
 /* ---- ambience beds and crowd reactions ----
-   Twelve 18-second ambience loops (sounds/amb/: strip, pull, bog, boat, salt, road, hill, oval, e24, the shop, and since
-   1.76.155.0 the Jackpine 500's raid (summer jack pines by a gravel road) and raidw (the winter raids)) and eight crowd
+   Ten 18-second ambience loops (sounds/amb/: strip, pull, bog, boat, salt, road, hill, oval, e24 and the shop) and eight crowd
    one-shots (sounds/crowd/: cheer, applause, groan, ooh, fullpull, bog, summit, dynoclap), generated with ElevenLabs sound effects
    for Longlight Interactive (credits in sounds/CREDITS.md). Each loop was cut so its tail crossfades into its head and saved with a
    quarter second of wrap-around either side, so the loop points sit inside clean audio whatever the decoder does with MP3 padding.
-   Which bed plays: the Events tab plays the venue of the event that is set up; every other tab plays the shop. The raid plays
-   raidw when the raid entered (or, before entering, the one picked) is a winter raid (ambRaidBed), raid otherwise. Nothing is fetched
+   Which bed plays: the Events tab plays the venue of the event that is set up; every other tab plays the shop. Nothing is fetched
    until sound is on and the slider is above zero; then only the bed for where you are is fetched (the service worker caches it)
    and decoded, with a 1.5 s crossfade when you move. Crowd reactions are fetched when the Events tab opens on that event and are
    called from each event's finish (crowdAfter), and from a certified dyno pull in the shop.
@@ -14,7 +12,7 @@
    idle-suspend the audio (ENGINE_SOUND.holdAwake). A hidden tab, sound off or the slider at zero stops the bed. */
 const AMB_FOR={drag:"strip",bracket:"strip",pull_sled:"pull",bog:"bog",boat:"boat",salt:"salt",road:"road",hill:"hill",oval:"oval",race24:"e24"};
 const AMB_LEN=18,AMB_ROLL=0.25,AMB_GAIN=0.9,CROWD_GAIN=1.1;
-const CROWD_FOR={raid:["cheer","applause"],raidw:["cheer","applause"],strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
+const CROWD_FOR={strip:["cheer","applause","groan","ooh"],pull:["fullpull","applause","groan"],bog:["bog","applause","groan"],boat:["cheer","applause","groan"],
   salt:["cheer"],hill:["summit","ooh","groan"],oval:["cheer","applause","groan"],e24:["cheer","applause"],shop:["dynoclap"]};
 const AMB={id:null,src:null,g:null,out:null,bufs:new Map(),bytes:{},n:0,stat:{fetched:0,errors:0}};
 function ambLvl(){return S.ambVol==null?40:Math.max(0,Math.min(100,+S.ambVol||0));}
@@ -29,13 +27,9 @@ function ambLoad(f){const ctx=ambCtx();if(!ctx)return Promise.resolve(null);
     .catch(e=>{delete AMB.bytes[f];AMB.stat.errors++;if(console.debug)console.debug("[ambience] clip unavailable:",f,e&&e.message);return null;});}
 function ambFile(id){return "sounds/amb/"+id+".mp3";}
 function crowdFile(id){return "sounds/crowd/"+id+".mp3";}
-/* the raid's bed: winter for the two winter raids (the raid held, else the one picked); the test track is summer */
-function ambRaidBed(){if(S.env.raidMode!=="raid")return "raid";let id=S.env.raidRaid;
-  try{const h=typeof rdHeld==="function"?rdHeld():null;if(h&&h.entry&&typeof h.entry.raid==="string")id=h.entry.raid;}catch(e){}
-  return typeof id==="string"&&/^winter/.test(id)?"raidw":"raid";}
 /* where you are decides the bed: the event that is set up in Events, the shop everywhere else */
 function ambWant(){if(!ambCtx()||!ambLvl()||document.hidden||!S.mode)return null;
-  return curTab==="events"&&!evhubOn()?(S.env.testType==="raid"?ambRaidBed():AMB_FOR[S.env.testType]||null):"shop";}
+  return curTab==="events"&&!evhubOn()?(AMB_FOR[S.env.testType]||null):"shop";}
 function ambFade(g,to,t){const ctx=g.context,now=ctx.currentTime;try{g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(to,now+t);}catch(e){g.gain.value=to;}}
 function ambStop(t){const s=AMB.src,g=AMB.g;AMB.src=null;AMB.g=null;AMB.id=null;if(!s)return;
   if(g&&t){ambFade(g,0,t);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect();}catch(e){}},t*1000+80);}else{try{s.stop();s.disconnect();if(g)g.disconnect();}catch(e){}}}
