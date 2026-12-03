@@ -46,14 +46,6 @@ sim/hill.js
 sim-late.js: sim/hill-run.js
 sim/oval.js
 sim-late.js: sim/oval-run.js
-sim/raid.js
-sim-late.js: sim/raid-run.js
-sim-late.js: sim/raid-wear.js
-sim-late.js: sim/raid-laps.js
-sim-late.js: sim/raid-build.js
-sim-late.js: sim/raid-days.js
-sim-late.js: sim/raid-stage.js
-sim-late.js: sim/raid-day.js
 sim/tunemap.js
 html/ld-sim.html
 sound/profile.js
@@ -95,8 +87,6 @@ scenes.js: vis/salt-event.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
-scenes.js: vis/raid-truck.js
-scenes.js: vis/raid.js
 vis/band.js
 vis/ultra.js
 vis/api.js
@@ -126,10 +116,7 @@ app-late.js: app/e24-run.js
 app/salt.js
 app-late.js: app/salt-run.js
 app/hill.js
-app/raid.js
 app-late.js: app/hill-run.js
-app-late.js: app/raid-run.js
-app-late.js: app/raid-day.js
 app/oval.js
 app-late.js: app/oval-run.js
 app/boat.js
@@ -152,7 +139,6 @@ app/team-bog.js
 app/team-boat.js
 app/team-pull.js
 app/team-hill.js
-app/team-raid.js
 app/team-fit.js
 app/team-show.js
 app/team-watch.js

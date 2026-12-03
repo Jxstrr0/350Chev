@@ -383,7 +383,6 @@ function loop(now){
   if(OVAL.on && OVAL.built){ ovalRender(); return; }
   if(SALT.on && SALT.built){ saltRender(); return; }
   if(BOG.on && BOG.built){ bogRender(); return; }
-  if(RAID.on && RAID.built){ raidRender(); return; }
   if(BOAT.on && BOAT.built){ boatRender(); return; }
   if(PULL.on && PULL.built){ pullRender(); return; }
   if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return; }
