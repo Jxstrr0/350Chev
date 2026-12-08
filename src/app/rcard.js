@@ -76,12 +76,13 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
   const CL=t==="pull"&&typeof pcLimitLine==="function"?pcLimitLine():null,cl=CL&&CL.bad?`<p class="clsline bad">${CL.html}</p>`:"";   // certified, but not for the signed team's class: say so beside the chip
   const again=$("runTest");
   $("rcBox").innerHTML=`<button class="rcx" data-rc="close" aria-label="Close">✕</button><div class="rckick">${kick}</div>${hero}${chip}${cl}${dy?`<canvas id="rcCv" aria-hidden="true"></canvas>`:""}${stats}${tr}
-    <div class="rcact"><button class="btn pri" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button><button class="btn" data-rc="build">Back to build</button><button class="btn" data-rc="share">Share</button></div>`;
+    <div class="rcact"><button class="btn pri" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button><button class="btn" data-rc="build">Back to build</button><button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
 }
 /* the dyno curve, with the ghost behind: drawChart draws S.base as its dashed baseline, so lend it the ghost for one draw */
 function rcChart(){const cv=$("rcCv");if(!cv||!RC.res||!RC.res.rpms)return;const g=S.base?S.base.res:(RC.ghost!==RC.res?RC.ghost:null),sb=S.base,cb=curves.base;
   try{S.base=g?{res:g,label:sb?sb.label:"last pull"}:null;curves.base=!!g;drawChart(RC.res,null,cv);}catch(e){}finally{S.base=sb;curves.base=cb;}}
 function rcShow(){if(RC.open)return;const box=$("rcBox"),wrap=$("rcard");
+  RC.why=!!rcTrop()&&typeof whyWinTake==="function"&&whyWinTake();   // a win in the trophy room: the why-support line, once a visit (app/supporter.js)
   const ec=[...document.querySelectorAll(".ecard:not(.inline)")].find(e=>e.offsetParent&&e.getBoundingClientRect().height>0);
   const go=()=>{rcPaint();wrap.hidden=false;document.documentElement.classList.add("rcon");RC.open=true;rcChart();holoWire(box);};
   if(document.startViewTransition&&ec&&!rcReduced()){ec.style.viewTransitionName="rcmorph";
