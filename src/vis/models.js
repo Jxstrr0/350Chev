@@ -9,6 +9,8 @@
 var MODEL_UNITS = 8.4;   /* scene units per metre (an oil drum, 0.88 m, is 7.4 units) */
 /* key: its file in models/ */
 var MODEL_FILES = {
+  folk:     "models/folk.glb",
+  crew:     "models/pit-crew.glb",   /* the race-night pit crew, vis/pits.js (pitsCrew3d); our own, the same script */   /* the salt flats' people, vis/salt-event.js (folkGeo); our own, tools/blender/people-models.py */
   weldcart: "models/welding-cart.glb",
   jerrycan: "models/jerrycan.glb",
   propane:  "models/propane-tank.glb",

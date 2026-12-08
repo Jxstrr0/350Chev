@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.165.0*/
+/*pew-scenes 1.76.166.0*/
 
 
 
@@ -3684,6 +3684,24 @@ function pitsPerson(shirt, pose, trim){
   G.userData={up:up, pose:pose, lean0:P.lean0, ph:Math.random()*6};
   up.rotation.x=G.userData.lean0; return G;
 }
+
+
+
+var PITS_CREW3D={};
+function pitsCrew3d(P, key){
+  if(GFX==="lite") return;
+  if(!THREE.GLTFLoader){ if(window.__pewPost) window.__pewPost(function(ok){ if(ok && THREE.GLTFLoader) pitsCrew3d(P, key); }); return; }
+  modelGet("crew", function(sc){
+    if(PITS.crew.indexOf(P)<0 || GFX==="lite") return;   
+    var c=PITS_CREW3D[key];
+    if(!c){ var body=sc.getObjectByName(key), hips=sc.getObjectByName(key+"_hips"), spine=sc.getObjectByName(key+"_spine"); if(!body || !hips || !spine) return;
+      var w=new THREE.Group(), inner=new THREE.Group(); inner.rotation.y=PI; inner.add(body); inner.add(hips); w.add(inner);
+      body.traverse(function(o){ if(o.isMesh){ o.frustumCulled=false; o.castShadow=true; o.receiveShadow=true; } });   
+      c=PITS_CREW3D[key]={w:w, spine:spine}; }
+    P.children.forEach(function(ch){ if(ch!==c.w) ch.visible=false; }); P.add(c.w); P.userData.spine=c.spine;
+    PITS.dirty=2;
+  });
+}
 function buildPitsScene(){
   var S5=new THREE.Scene(); PITS.scene=S5; PITS.tier=GFX; var M=pitsMats(), B=new StripBatch(), i, k;
   S5.background=PITS.bg||null; S5.fog=new THREE.Fog(0x1a212e, 22, 95);
@@ -3717,7 +3735,7 @@ function buildPitsScene(){
 
 function pitsProps(car){
   var u=car.userData, me=u.meta, G=PITS.props, M=pitsMats(), B=new StripBatch(), i, k, F=PITS.fit;
-  while(G.children.length){ var ch=G.children[0]; G.remove(ch); if(ch.geometry) ch.geometry.dispose(); else ch.traverse(function(q){ if(q.geometry) q.geometry.dispose(); }); }
+  while(G.children.length){ var ch=G.children[0]; G.remove(ch); if(ch.geometry) ch.geometry.dispose(); else ch.traverse(function(q){ if(q.geometry && !q.geometry.__cached) q.geometry.dispose(); }); }   
   PITS.crew=[];
   var bb=new THREE.Box3(); car.children.forEach(function(c){ if(c!==u.chute) bb.expandByObject(c); });
   var ox=car.position.x, L=u._len||4.6, hw=Math.max(0.5,bb.max.z), H=bb.max.y-PITS_LIFT;
@@ -3766,6 +3784,7 @@ function pitsProps(car){
   var eng=u._eng.clone(); eng.x+=ox; var Bm=pitsPerson(0x22262c, "lean", 0xe5562b); G.add(Bm); Bm.userData.key="launch";
   if(u.body==="rail"){ Bm.position.set(eng.x, 0, -(hw+0.42)); Bm.rotation.y=PI-0.08; } else { Bm.position.set(x1+0.42, 0, 0.3); Bm.rotation.y=PI/2; }   
   PITS.crew=[A, Bm];
+  pitsCrew3d(A, "crew_kneel"); pitsCrew3d(Bm, "crew_lean");
   pitsModels();
 }
 
@@ -3847,6 +3866,7 @@ function pitsAnimate(dt){
   PITS.t+=dt; var t=PITS.t, i;
   PITS.crew.forEach(function(p){ var U=p.userData, w=PITS.work[U.key]||0; if(w>0) PITS.work[U.key]=Math.max(0,w-dt);
     var a=U.pose==="lean"? 0.06*Math.sin(t*0.9+U.ph)+(w>0?0.12*Math.sin(t*9):0) : 0.04*Math.sin(t*0.7+U.ph)+(w>0?0.08*Math.sin(t*11):0);
+    if(U.spine){ U.spine.rotation.x=-a; U.spine.rotation.y=0.08*Math.sin(t*0.45+U.ph); return; }   
     U.up.rotation.x=U.lean0+a; U.up.rotation.y=0.08*Math.sin(t*0.45+U.ph); });
   if(PITS.fx){ var F=PITS.fit, car=PITS.car, n=PITS.heat*dt*5;
     PITS.acc=(PITS.acc||0)+n; while(PITS.acc>=1){ PITS.acc-=1; var s=Math.random()<0.5?1:-1;
@@ -8112,15 +8132,103 @@ function sePfFeather(k, s){
   k.put("metal","cyl6", 0, 2.1, 0, 0.04, 4.2, 0.04, 0x8d9296); k.put("cloth","plane", 0.38, 2.6, 0, 0.72, 3.0, 1, c);
 }
 
+
+var SE_HAIR=[0x2a1d14,0x1a1410,0x4a3020,0x6a4a2a,0x8a8a88,0xb08a50];
+var SE_CAP=[0xf4efe2,0xff7a1a,0x1d1f22,0x1d4787,0xb7261d];
 function sePfPerson(k, s, lite, seated){
   var sh=SE_SHIRT[Math.floor(seRng(s)*SE_SHIRT.length)], pa=SE_PANTS[Math.floor(seRng(s+1)*SE_PANTS.length)], sk=SE_SKIN[Math.floor(seRng(s+2)*SE_SKIN.length)], ht=0.92+seRng(s+3)*0.16;
+  var cap=seRng(s+4)<0.4?SE_CAP[Math.floor(seRng(s+5)*4)]:-1;
   if(lite){ k.put("solid","box", 0, ht*0.75, 0, 0.3, ht*1.5, 0.42, sh); k.put("solid","box", 0, ht*1.63, 0, 0.22, 0.24, 0.2, sk); return; }
-  if(seated){ k.put("solid","box", 0.25, 0.5, 0, 0.55, 0.18, 0.34, pa); k.put("solid","box", 0.5, 0.25, 0, 0.14, 0.5, 0.3, pa);
-    k.put("solid","cyl6", 0, 0.92, 0, 0.4, 0.62, 0.3, sh); k.put("skin","seHead", 0, 1.38, 0, 0.23, 0.26, 0.23, sk);
+  (k.folk||(k.folk=[])).push({m:k.base.clone(), s:s, sh:sh, pa:pa, sk:sk, ht:ht, cap:cap, seated:seated,
+    hr:SE_HAIR[Math.floor(seRng(s+6)*SE_HAIR.length)], body:FOLK_BODY[Math.floor(seRng(s+7)*4)], pose:seated?"sit":(seRng(s+8)<0.3?"hips":"stand")});
+}
+function sePfBoxPerson(k, q){
+  var ht=q.ht;
+  if(q.seated){ k.put("solid","box", 0.25, 0.5, 0, 0.55, 0.18, 0.34, q.pa); k.put("solid","box", 0.5, 0.25, 0, 0.14, 0.5, 0.3, q.pa);
+    k.put("solid","cyl6", 0, 0.92, 0, 0.4, 0.62, 0.3, q.sh); k.put("skin","seHead", 0, 1.38, 0, 0.23, 0.26, 0.23, q.sk);
     k.put("solid","box", 0.05, 0.3, 0, 0.5, 0.6, 0.5, 0x1d4787); return; }
-  k.put("solid","box", 0, ht*0.43, 0, 0.22, ht*0.86, 0.3, pa); k.put("solid","cyl6", 0, ht*1.17, 0, 0.42, ht*0.62, 0.3, sh);
-  k.put("skin","seHead", 0, ht*1.62, 0, 0.23, 0.26, 0.23, sk);
-  if(seRng(s+4)<0.4) k.put("solid","cyl6", 0.04, ht*1.62+0.12, 0, 0.26, 0.07, 0.26, [0xf4efe2,0xff7a1a,0x1d1f22,0x1d4787][Math.floor(seRng(s+5)*4)]);
+  k.put("solid","box", 0, ht*0.43, 0, 0.22, ht*0.86, 0.3, q.pa); k.put("solid","cyl6", 0, ht*1.17, 0, 0.42, ht*0.62, 0.3, q.sh);
+  k.put("skin","seHead", 0, ht*1.62, 0, 0.23, 0.26, 0.23, q.sk);
+  if(q.cap>=0) k.put("solid","cyl6", 0.04, ht*1.62+0.12, 0, 0.26, 0.07, 0.26, q.cap);
+}
+
+
+
+
+
+
+var FOLK={geo:null, mat:null, chair:null};
+var FOLK_BODY=["m1","f1","m2","f2"];
+function folkFlat(o){   
+  var g=new THREE.BufferGeometry(), src=o.geometry, M=o.matrixWorld, nm=new THREE.Matrix3().getNormalMatrix(M), v=new THREE.Vector3(), i;
+  function flt(a){ var n=a.count, out=new Float32Array(n*3), d=a.array instanceof Int16Array?32767:a.array instanceof Int8Array?127:1;
+    for(i=0;i<n*3;i++) out[i]=Math.max(a.array[i]/d, -1); return out; }
+  var P=flt(src.attributes.position), N=flt(src.attributes.normal);
+  for(i=0;i<P.length;i+=3){ v.set(P[i],P[i+1],P[i+2]).applyMatrix4(M); P[i]=v.x; P[i+1]=v.y; P[i+2]=v.z;
+    v.set(N[i],N[i+1],N[i+2]).applyMatrix3(nm).normalize(); N[i]=v.x; N[i+1]=v.y; N[i+2]=v.z; }
+  g.setAttribute("position", new THREE.BufferAttribute(P,3)); g.setAttribute("normal", new THREE.BufferAttribute(N,3));
+  g.setAttribute("aReg", src.attributes.color); g.setIndex(src.index); g.rotateY(PI/2);
+  g.userData.seat=(o.userData&&o.userData.seat)||0; return g;
+}
+function folkGeo(cb){
+  if(FOLK.geo){ cb(FOLK.geo); return; }
+  if(!THREE.GLTFLoader){ if(window.__pewPost) window.__pewPost(function(ok){ if(ok && THREE.GLTFLoader) folkGeo(cb); }); return; }
+  modelGet("folk", function(sc){
+    if(!FOLK.geo){ var G={}; sc.updateMatrixWorld(true); sc.traverse(function(o){ if(o.isMesh) G[o.name]=folkFlat(o); }); FOLK.geo=G; }
+    cb(FOLK.geo); });
+}
+function folkMat(){
+  if(FOLK.mat) return FOLK.mat;
+  var m=new THREE.MeshStandardMaterial({roughness:0.84});
+  m.onBeforeCompile=function(sh){
+    sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aReg; attribute vec3 iShirt, iSkin, iPants, iHair, iHat; attribute float iCap; varying vec3 vFolk;")
+      .replace("#include <begin_vertex>", ["#include <begin_vertex>",
+        "float cw=clamp(1.0-aReg.r-aReg.g-aReg.b-aReg.a, 0.0, 1.0);",
+        "vFolk=aReg.r*iShirt+aReg.g*iSkin+aReg.b*iPants+aReg.a*iHair+cw*(iCap>0.5?iHat:iHair);",
+        "if(iCap<0.5 && cw>0.5) transformed=vec3(0.0, 1.45, 0.0);"].join("\n"));   
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFolk;")
+      .replace("vec4 diffuseColor = vec4( diffuse, opacity );", "vec4 diffuseColor = vec4( vFolk, opacity );");
+  };
+  m.customProgramCacheKey=function(){ return "pewfolk"; };
+  FOLK.mat=m; return m;
+}
+function folkChairGeo(){   
+  if(FOLK.chair) return FOLK.chair;
+  var parts=[], B=function(x,y,z,sx,sy,sz){ parts.push(new THREE.BoxGeometry(sx,sy,sz).translate(x,y,z)); };
+  B(0.02, 0.97, 0, 0.46, 0.06, 0.46); B(-0.23, 1.45, 0, 0.04, 0.9, 0.46);
+  [[0.2,0.21],[0.2,-0.21],[-0.2,0.21],[-0.2,-0.21]].forEach(function(p){ B(p[0], 0.47, p[1], 0.03, 0.94, 0.03); });
+  var P=[], N=[]; parts.forEach(function(b){ b=b.toNonIndexed(); P.push.apply(P, b.attributes.position.array); N.push.apply(N, b.attributes.normal.array); b.dispose(); });
+  var g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P,3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N,3));
+  FOLK.chair=g; return g;
+}
+function folkBuild(k, ms){
+  var Q=k.folk; if(!Q || !Q.length || !SALT.scene) return;
+  var S=SALT.scene, fk=new SeKit(k.B, true);   
+  Q.forEach(function(q){ fk.base.copy(q.m); sePfBoxPerson(fk, q); });
+  var tmp=fk.build(S); tmp.forEach(function(m){ ms.push(m); });
+  folkGeo(function(G){
+    if(SALT.scene!==S) return;   
+    tmp.forEach(function(m){ S.remove(m); var j=ms.indexOf(m); if(j>=0) ms.splice(j,1); m.geometry.dispose(); });
+    var by={}, c=new THREE.Color(), on=ms.length?ms[0].visible:true, chairs=[];
+    Q.forEach(function(q){ var key=q.body+"_"+q.pose; (by[key]||(by[key]=[])).push(q); });
+    for(var key in by){ var geo=G[key]; if(!geo) continue; var L=by[key], n=L.length, g=geo.clone(), i;
+      var A={iShirt:new Float32Array(n*3), iSkin:new Float32Array(n*3), iPants:new Float32Array(n*3), iHair:new Float32Array(n*3), iHat:new Float32Array(n*3)}, cap=new Float32Array(n);
+      var im=new THREE.InstancedMesh(g, folkMat(), n), mm=new THREE.Matrix4(), bb=new THREE.Box3(), v=new THREE.Vector3();
+      for(i=0;i<n;i++){ var q=L[i], sc=q.seated?1:0.96+(q.ht-0.92)*0.5, lift=0;
+        if(q.seated){ var seat=geo.userData.seat||0.42; chairs.push({m:q.m, h:seat}); }
+        mm.makeScale(sc,sc,sc).premultiply(q.m); im.setMatrixAt(i, mm); bb.expandByPoint(v.setFromMatrixPosition(mm));
+        c.set(q.sh).convertSRGBToLinear().toArray(A.iShirt, i*3); c.set(q.sk).convertSRGBToLinear().toArray(A.iSkin, i*3);
+        c.set(q.pa).convertSRGBToLinear().toArray(A.iPants, i*3); c.set(q.hr).convertSRGBToLinear().toArray(A.iHair, i*3);
+        c.set(q.cap>=0?q.cap:0).convertSRGBToLinear().toArray(A.iHat, i*3); cap[i]=q.cap>=0?1:0; }
+      for(var a in A) g.setAttribute(a, new THREE.InstancedBufferAttribute(A[a], 3)); g.setAttribute("iCap", new THREE.InstancedBufferAttribute(cap, 1));
+      var sp=new THREE.Sphere(); bb.getBoundingSphere(sp); sp.radius+=3; g.boundingSphere=sp; im.frustumCulled=true;
+      im.instanceMatrix.needsUpdate=true; im.castShadow=false; im.receiveShadow=true; im.matrixAutoUpdate=false; im.updateMatrix(); im.visible=on;
+      S.add(im); ms.push(im); seOwn(im); }
+    if(chairs.length){ var ch=new THREE.InstancedMesh(folkChairGeo().clone(), seMats().cloth, chairs.length), cm=new THREE.Matrix4(), cb=new THREE.Box3(), cv=new THREE.Vector3();
+      chairs.forEach(function(q, i){ cm.makeScale(1, q.h, 1).premultiply(q.m); ch.setMatrixAt(i, cm); ch.setColorAt(i, c.set([0x1d4787,0x2c6b3a,0xb7261d,0x3b3f45][i%4]).convertSRGBToLinear()); cb.expandByPoint(cv.setFromMatrixPosition(cm)); });
+      var csp=new THREE.Sphere(); cb.getBoundingSphere(csp); csp.radius+=3; ch.geometry.boundingSphere=csp; ch.frustumCulled=true;
+      ch.instanceMatrix.needsUpdate=true; ch.receiveShadow=true; ch.matrixAutoUpdate=false; ch.updateMatrix(); ch.visible=on; S.add(ch); ms.push(ch); seOwn(ch); }
+  });
 }
 
 
@@ -8165,7 +8273,7 @@ function saltPitTown(B, lite){
     if(seRng(s+5)<0.5) sePfPickupBody(line, 0, SE_LIV[Math.floor(seRng(s+6)*SE_LIV.length)], lite); else sePfMotorhome(line, s, lite); }
   
   [[420,0],[260,1],[1300,1],[2600,0],[3900,1],[6200,0]].slice(0, lite?1:6).forEach(function(p, q){ road.at(p[0], -37.8+(p[1]?1.6:-1.6), p[1]?PI:0); sePfPickupBody(road, 0, SE_LIV[(q*3)%SE_LIV.length], lite); });
-  if(inst){ var a=pits.build(SALT.scene), b=line.build(SALT.scene); road.build(SALT.scene);   
+  if(inst){ var a=pits.build(SALT.scene), b=line.build(SALT.scene); road.build(SALT.scene); folkBuild(pits, a); folkBuild(line, b);   
     SALT.town.push({ms:a, c:new THREE.Vector3(-60,0,-85)}, {ms:b, c:new THREE.Vector3(300,0,-26)}); }
   saltReturnRoad();
   if(!lite) saltPitCars(ult?3:1);

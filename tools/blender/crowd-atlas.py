@@ -246,4 +246,5 @@ def main():
                 h.hide_render = False
 
 
-main()
+if __name__ == "__main__":
+    main()
