@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.164.0*/
+/*pew-scenes 1.76.165.0*/
 
 
 
@@ -682,33 +682,52 @@ function stripCrowdTex(){
   var t=new THREE.CanvasTexture(c); t.anisotropy=Math.min(4,MAXANISO); return t;
 }
 
-function stripCrowdMat(){
-  var m=new THREE.MeshStandardMaterial({roughness:0.92, metalness:0}), tex=stripCrowdTex();
-  var U={ uCrowd:STRIP_VU.uCrowd, uCrowdTex:{value:tex}, uCrowdLit:STRIP_U.uCrowdLit, uCard0:{value:STRIP_VU.cards[0]}, uCard1:{value:STRIP_VU.cards[1]}, uCard2:{value:STRIP_VU.cards[2]} };
+
+
+
+
+
+
+var STRIP_ATLAS={ tex:{value:null}, mode:{value:0}, want:null };
+function stripCrowdAtlas(){
+  var A=STRIP_ATLAS; if(!A.tex.value) A.tex.value=stripCrowdTex();
+  var f=GFX==="lite"?"tex/crowd-lite.jpg":"tex/crowd.jpg"; if(A.want===f) return; A.want=f;
+  new THREE.TextureLoader().load(f, function(t){ if(A.want!==f) return; t.encoding=THREE.LinearEncoding; t.anisotropy=Math.min(4,MAXANISO);
+    var old=A.tex.value; A.tex.value=t; A.mode.value=1; if(old && old!==t) old.dispose(); }, undefined, function(){});
+}
+
+
+
+function stripCrowdMat(o){
+  o=o||{}; var m=new THREE.MeshStandardMaterial({roughness:0.92, metalness:0}); stripCrowdAtlas();
+  var U={ uCrowd:o.u||STRIP_VU.uCrowd, uCrowdTex:STRIP_ATLAS.tex, uCrowdMode:STRIP_ATLAS.mode, uCrowdLit:o.lit||STRIP_U.uCrowdLit,
+    uStand:{value:o.stand?1:0}, uFaceCam:{value:o.faceCam?1:0}, uCard0:{value:STRIP_VU.cards[0]}, uCard1:{value:STRIP_VU.cards[1]}, uCard2:{value:STRIP_VU.cards[2]} };
   m.onBeforeCompile=function(sh){ for(var k in U) sh.uniforms[k]=U[k];
     sh.vertexShader=sh.vertexShader.replace("#include <common>", ["#include <common>",
-      "attribute vec4 aCw; attribute vec3 aShirt; attribute vec3 aSkin; attribute vec3 aHat; uniform vec4 uCrowd; uniform vec3 uCard0; uniform vec3 uCard1; uniform vec3 uCard2;",
-      "varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl;"].join("\n"))
+      "attribute vec4 aCw; attribute vec3 aShirt; attribute vec3 aSkin; attribute vec3 aHat; uniform vec4 uCrowd; uniform vec3 uCard0; uniform vec3 uCard1; uniform vec3 uCard2; uniform float uCrowdMode; uniform float uStand; uniform float uFaceCam;",
+      "varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl; varying float vLy;"].join("\n"))
     .replace("#include <beginnormal_vertex>", [
       "vec3 cC=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz; vec3 toC=cameraPosition-cC; vec3 rt=normalize(vec3(toC.z,0.0,-toC.x)+vec3(1e-4,0.0,0.0));",
-      "float tt=uCrowd.x, amp=uCrowd.y, ph=aCw.x, ex=aCw.y, pit=step(aCw.w,-0.5), hs=fract(ph*7.31);",
+      "float cap=step(9.0,aCw.x), tt=uCrowd.x, amp=uCrowd.y, ph=aCw.x-10.0*cap, ex=aCw.y, pit=step(aCw.w,-0.5), hs=fract(ph*7.31);",
       "float on=(1.0-pit)*step(0.02,amp)*step(amp>1.0?0.04:0.3,ex);",
       "float by=on*abs(sin(tt*(amp>1.0?10.0:8.0)+ph))*0.18*min(amp,2.0)*ex;",
       "float wdx=mod(aCw.z-uCrowd.z+37.5,75.0)-37.5; float wb=(1.0-pit)*uCrowd.w*exp(-wdx*wdx/14.0); by+=0.36*wb;",
-      "float pose=pit>0.5?(hs<0.45?2.0:5.0):(wb>0.3?4.0:(on>0.5?((amp>1.0&&ex>0.55)?3.0:2.0):(hs<0.72?0.0:1.0)));",
+      "float pose=pit>0.5?(hs<0.45?2.0:5.0):(wb>0.3?4.0:(on>0.5?((amp>1.0&&ex>0.55)?3.0:2.0):(uStand>0.5?(hs<0.75?2.0:5.0):(hs<0.72?0.0:1.0))));",
       "float yy=position.y+0.5, sway=sin(tt*(1.2+0.7*hs)+ph*3.0)*(0.02+0.05*on)*(1.0-pit*0.5);",
       "vec3 crowdPos=rt*(position.x*0.84+sway*yy*yy*1.6)+vec3(0.0,-0.5+yy*2.56+by,0.0);",
-      "vCuv=vec2((pose+position.x+0.5)*84.0/512.0, uv.y); vHl=pose<1.5?0.469:0.754;",
+      "float who=floor(fract(ph*13.7)*3.999); vLy=uv.y;",
+      "if(uCrowdMode>0.5){ vCuv=vec2((pose+6.0*cap+position.x+0.5)*168.0/2048.0, (3.0-who+uv.y)*0.25); vHl=pose<1.5?0.35:0.645; }",
+      "else { vCuv=vec2((pose+position.x+0.5)*84.0/512.0, uv.y); vHl=pose<1.5?0.469:0.754; }",
       "vec3 card=aCw.w<0.5?uCard0:(aCw.w<1.5?uCard1:uCard2); vShirt=mix(aShirt,card,clamp(wb*1.4,0.0,1.0)); vSkin=aSkin; vHat=aHat;",
       "float hp=fract(ph*3.17); vPants=hp<0.55?vec3(0.03,0.045,0.09):(hp<0.8?vec3(0.02,0.02,0.022):vec3(0.17,0.14,0.085));",
-      "vec3 objectNormal=pit>0.5?normalize(vec3(toC.x,0.0,toC.z)/max(length(toC.xz),1e-3)+vec3(0.0,0.5,0.0)):normalize(vec3(0.0,0.45,cC.z<0.0?1.0:-1.0));",
+      "vec3 objectNormal=(pit>0.5||uFaceCam>0.5)?normalize(vec3(toC.x,0.0,toC.z)/max(length(toC.xz),1e-3)+vec3(0.0,0.5,0.0)):normalize(vec3(0.0,0.45,cC.z<0.0?1.0:-1.0));",
       "#ifdef USE_TANGENT\nvec3 objectTangent=vec3(1.0,0.0,0.0);\n#endif"].join("\n"))
     .replace("#include <begin_vertex>", "vec3 transformed=crowdPos;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>", ["#include <common>",
-      "uniform sampler2D uCrowdTex; uniform float uCrowdLit; varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl;"].join("\n"))
-    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); if(ctx.a<0.42) discard;",
-      "float csh=ctx.r+ctx.g+ctx.b; vec3 cwt=ctx.rgb/max(csh,1e-3);",
-      "diffuseColor.rgb=(cwt.r*vShirt+cwt.g*vSkin+cwt.b*(vCuv.y>vHl?vHat:vPants))*min(csh,1.0);"].join("\n"))
+      "uniform sampler2D uCrowdTex; uniform float uCrowdLit; uniform float uCrowdMode; varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl; varying float vLy;"].join("\n"))
+    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); float csh=ctx.r+ctx.g+ctx.b; if(uCrowdMode>0.5?csh<0.17:ctx.a<0.42) discard;",
+      "vec3 cwt=ctx.rgb*ctx.rgb; cwt*=cwt; cwt/=max(cwt.r+cwt.g+cwt.b,1e-6);",   
+      "diffuseColor.rgb=(cwt.r*vShirt+cwt.g*vSkin+cwt.b*(vLy>vHl?vHat:vPants))*min(csh,1.0);"].join("\n"))
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uCrowdLit;");
   };
   m.customProgramCacheKey=function(){ return "stripCrowdBB"; };
@@ -718,16 +737,17 @@ var STRIP_VU={ uCrowd:{value:new THREE.Vector4(0,0,0,0)}, cards:[0x1d4787,0xd9a5
 var STRIP_SHIRTS=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xb7652a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0xd8d4ca,0x1d4787,0xb7261d],
     STRIP_SKIN=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], STRIP_HATS=[0x1d4787,0xb7261d,0x222222,0xe9e6dc,0x2c6b3a,0xe5701f], STRIP_HAIR=[0x1a1410,0x3a2616,0x6b4a2a,0x8c8a86,0xb08a50,0x120f0d];
 
-function stripBuildCrowd(S2, ppl, rng){
+function stripBuildCrowd(S2, ppl, rng, o){
   ppl.sort(function(a,b){ return a.r-b.r; });
   var n=ppl.length, g=new THREE.PlaneGeometry(1,1), i, cc=new THREE.Color();
   var aCw=new Float32Array(n*4), aSh=new Float32Array(n*3), aSk=new Float32Array(n*3), aHt=new Float32Array(n*3);
   function put(arr,i,hex){ cc.set(hex).convertSRGBToLinear(); arr[i*3]=cc.r; arr[i*3+1]=cc.g; arr[i*3+2]=cc.b; }
-  var mesh=new THREE.InstancedMesh(g, stripCrowdMat(), n), mm=new THREE.Matrix4(), base=[], mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+  var mesh=new THREE.InstancedMesh(g, stripCrowdMat(o), n), mm=new THREE.Matrix4(), base=[], mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
   for(i=0;i<n;i++){ var q=ppl[i], p=q.p; mm.makeTranslation(p[0],p[1],p[2]); mesh.setMatrixAt(i,mm);
-    aCw[i*4]=rng(i*9.1+0.3)*TAU; aCw[i*4+1]=q.card<0?0:rng(i*5.3+0.7); aCw[i*4+2]=q.xx||0; aCw[i*4+3]=q.card;
+    var capd=rng(i*2.9+0.4)<(q.card<0?0.55:0.35);   
+    aCw[i*4]=rng(i*9.1+0.3)*TAU+(capd?10:0); aCw[i*4+1]=q.card<0?0:rng(i*5.3+0.7); aCw[i*4+2]=q.xx||0; aCw[i*4+3]=q.card;
     put(aSh,i,STRIP_SHIRTS[Math.floor(rng(i*1.3+0.1)*STRIP_SHIRTS.length)]); put(aSk,i,STRIP_SKIN[Math.floor(rng(i*3.7+0.2)*STRIP_SKIN.length)]);
-    put(aHt,i,rng(i*2.9+0.4)<(q.card<0?0.55:0.35)?STRIP_HATS[Math.floor(rng(i*4.1)*STRIP_HATS.length)]:STRIP_HAIR[Math.floor(rng(i*6.7)*STRIP_HAIR.length)]);
+    put(aHt,i,capd?STRIP_HATS[Math.floor(rng(i*4.1)*STRIP_HATS.length)]:STRIP_HAIR[Math.floor(rng(i*6.7)*STRIP_HAIR.length)]);
     if(q.stand) base.push(p);
     for(var k=0;k<3;k++){ mn[k]=Math.min(mn[k],p[k]); mx[k]=Math.max(mx[k],p[k]); } }
   g.setAttribute("aCw", new THREE.InstancedBufferAttribute(aCw,4)); g.setAttribute("aShirt", new THREE.InstancedBufferAttribute(aSh,3));
@@ -736,7 +756,14 @@ function stripBuildCrowd(S2, ppl, rng){
   g.boundingSphere=new THREE.Sphere(ctr, ctr.distanceTo(new THREE.Vector3(mx[0],mx[1]+2.2,mx[2]))+1);
   mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=true; S2.add(mesh);   
   var rk=ppl.map(function(q){ return q.r; }), sr=[]; for(i=0;i<n;i++) if(ppl[i].stand) sr.push(ppl[i].r);
-  return { mesh:mesh, body:mesh, base:base, n:base.length, ranks:rk, standRanks:sr, live:false, wave:false, u:STRIP_VU.uCrowd, tier:null };
+  return { mesh:mesh, body:mesh, base:base, n:base.length, ranks:rk, standRanks:sr, live:false, wave:false, u:(o&&o.u)||STRIP_VU.uCrowd, tier:null, bb:true };
+}
+
+
+function venueCrowd(S3, pts, rng, stand){
+  var ppl=pts.map(function(p,i){ return {p:[p[0], p[1]+(stand?0.13:0), p[2]], r:i/pts.length, xx:p[0], card:0, stand:true}; });
+  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:{value:0}, stand:stand, faceCam:true});
+  return C;
 }
 
 
@@ -4123,15 +4150,7 @@ function buildPullScene(){
   
   (function(){ var ppl=[], occ=lite?0.45:ULT()?0.9:0.62;
     BX.forEach(function(sec){ for(var r=0;r<rows;r++){ for(var xx=sec[0]+0.5; xx<sec[1]-0.4; xx+=0.6){ if(rng(xx*3.1+r*17.7)>occ) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.2, 0.42+r*0.42+0.03, -9.0-r*0.8-0.02]); } } });
-    var n=ppl.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.62,0.34), new THREE.MeshStandardMaterial({roughness:0.95}), n),
-        headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], hats=[0x1d4787,0xff7a1a,0x222222,0xe9e6dc,0x2c6b3a,0x9e2a22];
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), base=[];
-    for(var s=0;s<n;s++){ var p=ppl[s]; mm.makeTranslation(p[0],p[1]+0.31,p[2]); bodyM.setMatrixAt(s,mm); mm.makeTranslation(p[0],p[1]+0.75,p[2]); headM.setMatrixAt(s,mm);
-      cc.set(shirts[Math.floor(rng(s*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(s,cc);
-      cc.set(rng(s*2.9)<0.45?hats[Math.floor(rng(s*4.1)*hats.length)]:skin[Math.floor(rng(s*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(s,cc); base.push(p); }
-    bodyM.receiveShadow=true; instCull(bodyM, 1.5); instCull(headM, 1.5); S3.add(bodyM); S3.add(headM);
-    PULL.crowd={body:bodyM, head:headM, base:base, n:n, phase:base.map(function(p,q){ return rng(q*9.1)*TAU; }), excite:base.map(function(p,q){ return rng(q*5.3); }), live:false}; })();
+    PULL.crowd=venueCrowd(S3, ppl, rng, false);    })();
 
   
   (function(){ var cv=newCanvas(512,256), tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; tx.anisotropy=MAXANISO;
@@ -4842,15 +4861,7 @@ function buildBogScene(){
   (function(){ var ppl=[], occ=lite?0.35:ULT()?0.88:0.6, slope=1.7/8;
     for(var r=0;r<8;r++){ var rz=-BOG_W/2-4.6-r*1.0, ry=Math.max(0,-BOG_W/2-4.5-rz)*slope;
       for(var xx=-22; xx<104; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.06)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.4]); } }
-    var n=ppl.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.8,0.32), new THREE.MeshStandardMaterial({roughness:0.95}), n),
-        headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], hats=[0x1d4787,0xff7a1a,0x222222,0xe9e6dc,0x2c6b3a,0x9e2a22];
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), base=[];
-    for(var s=0;s<n;s++){ var p=ppl[s]; mm.makeTranslation(p[0],p[1]+0.4,p[2]); bodyM.setMatrixAt(s,mm); mm.makeTranslation(p[0],p[1]+0.93,p[2]); headM.setMatrixAt(s,mm);
-      cc.set(shirts[Math.floor(rng(s*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(s,cc);
-      cc.set(rng(s*2.9)<0.45?hats[Math.floor(rng(s*4.1)*hats.length)]:skin[Math.floor(rng(s*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(s,cc); base.push(p); }
-    bodyM.receiveShadow=true; instCull(bodyM, 1.5); instCull(headM, 1.5); S3.add(bodyM); S3.add(headM);
-    BOG.crowd={body:bodyM, head:headM, base:base, n:n, phase:base.map(function(p,q){ return rng(q*9.1)*TAU; }), excite:base.map(function(p,q){ return rng(q*5.3); }), live:false}; })();
+    BOG.crowd=venueCrowd(S3, ppl, rng, true);    })();
   
   bogFxBuild(S3, lite);   
   BOG.cam=new THREE.PerspectiveCamera(46, 1, 0.3, 3600); BOG.built=true;
@@ -5609,7 +5620,7 @@ function bogFxReset(){
 
 function bogFxClearSplats(){
   BOGFX.decN=0; BOGFX.decI=0; if(BOGFX.decal){ BOGFX.decal.mesh.count=0; BOGFX.decal.mesh.visible=false; }
-  var C=BOG.crowd; if(C && BOGFX.crowdC && BOGFX.crowdC.body===C.body){ C.body.instanceColor.array.set(BOGFX.crowdC.b); C.head.instanceColor.array.set(BOGFX.crowdC.h); C.body.instanceColor.needsUpdate=C.head.instanceColor.needsUpdate=true; }
+  var C=BOG.crowd; if(C && BOGFX.crowdC && BOGFX.crowdC.body===C.body){ var A=bogFxCrowdCols(C); A[0].array.set(BOGFX.crowdC.b); A[1].array.set(BOGFX.crowdC.h); A[0].needsUpdate=A[1].needsUpdate=true; }
   BOGFX.crowdC=null;
 }
 function bogFxDecal(x, y, z, s){
@@ -5627,13 +5638,16 @@ function bogFxHitRail(x, y, z){
   return false;
 }
 
+
+function bogFxCrowdCols(C){ var g=C.mesh.geometry; return [g.attributes.aShirt, g.attributes.aSkin]; }
 function bogFxHitCrowd(x, z){
-  var C=BOG.crowd; if(!C || !C.body.instanceColor || GFX==="lite") return;
-  if(!BOGFX.crowdC || BOGFX.crowdC.body!==C.body) BOGFX.crowdC={body:C.body, b:C.body.instanceColor.array.slice(), h:C.head.instanceColor.array.slice()};
-  var B=C.body.instanceColor.array, H=C.head.instanceColor.array, mc=BOGFX.mudC||[0.13,0.095,0.065], hit=0;
+  var C=BOG.crowd; if(!C || !C.mesh || GFX==="lite") return;
+  var A=bogFxCrowdCols(C);
+  if(!BOGFX.crowdC || BOGFX.crowdC.body!==C.body) BOGFX.crowdC={body:C.body, b:A[0].array.slice(), h:A[1].array.slice()};
+  var B=A[0].array, H=A[1].array, mc=BOGFX.mudC||[0.13,0.095,0.065], hit=0;
   for(var i=0;i<C.n && hit<3;i++){ var p=C.base[i]; if(Math.abs(p[0]-x)>0.7 || p[2]<-BOG_W/2-7.2) continue;
     var k=0.6+Math.random()*0.25; for(var j=0;j<3;j++){ B[i*3+j]+= (mc[j]*1.4-B[i*3+j])*k; H[i*3+j]+=(mc[j]*1.4-H[i*3+j])*k*0.6; } hit++; }
-  if(hit){ C.body.instanceColor.needsUpdate=C.head.instanceColor.needsUpdate=true; }
+  if(hit){ A[0].needsUpdate=A[1].needsUpdate=true; }
 }
 
 function bogFxLens(dt, frontX, rearX, amt, bow){
@@ -6245,12 +6259,7 @@ function buildBoatScene(){
   (function(){ var ppl=[], occ=lite?0.3:0.6;
     for(var r=0;r<6;r++){ var rz=62+r*1.1, ry=0.6+Math.min(0.3,r*0.06); for(var xx=-30; xx<360; xx+=0.65){ if(xx>214&&xx<300) continue; if(rng(xx*3.1+r*17.7)>occ*(xx>180?1:0.55)*(1-r*0.08)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.4]); } }
     for(r=0;r<3;r++) for(xx=214; xx<298; xx+=0.62){ if(rng(xx*5.3+r)>(lite?0.45:0.8)) continue; ppl.push([xx, 1.55+r*0.6, 66+r*1.3]); }
-    var n=ppl.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.8,0.32), new THREE.MeshStandardMaterial({roughness:0.95}), n), headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], hats=[0x1d4787,0xff7a1a,0x222222,0xe9e6dc,0x9e2a22];
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), base=[];
-    for(var s=0;s<n;s++){ var p=ppl[s]; mm.makeTranslation(p[0],p[1]+0.4,p[2]); bodyM.setMatrixAt(s,mm); mm.makeTranslation(p[0],p[1]+0.93,p[2]); headM.setMatrixAt(s,mm);
-      cc.set(shirts[Math.floor(rng(s*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(s,cc); cc.set(rng(s*2.9)<0.45?hats[Math.floor(rng(s*4.1)*hats.length)]:skin[Math.floor(rng(s*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(s,cc); base.push(p); }
-    instCull(bodyM, 1.5); instCull(headM, 1.5); S3.add(bodyM); S3.add(headM); BOAT.crowd={body:bodyM, head:headM, base:base, n:n, phase:base.map(function(p,q){ return rng(q*9.1)*TAU; }), excite:base.map(function(p,q){ return rng(q*5.3); }), live:false}; })();
+    BOAT.crowd=venueCrowd(S3, ppl, rng, true);    })();
   
   BOAT.fx=new StripFx(lite?220:900, "fire", stripPuffTex()); BOAT.fx.mat.blending=THREE.NormalBlending; S3.add(BOAT.fx.mesh);
   BOAT.fxMist=lite?null:new StripFx(GFX==="ultra"?500:300, "smoke", stripPuffTex(), {flip:1}); if(BOAT.fxMist) S3.add(BOAT.fxMist.mesh);
@@ -8948,14 +8957,7 @@ function buildOvalScene(G){
   (function(){ var ppl=[], occ=lite?0.4:ULT()?0.9:0.66;
     for(var r=0;r<tiers;r++){ var rz=gz+r*1.55+0.2, ry=1.1+r*0.95;
       for(var xx=-64; xx<64; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.03)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.3]); } }
-    var n=ppl.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.7,0.34), new THREE.MeshStandardMaterial({roughness:0.95}), n), headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], hats=[0x1d4787,0xff7a1a,0x222222,0xe9e6dc,0x2c6b3a,0x9e2a22];
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), base=[];
-    for(var s2=0;s2<n;s2++){ var p=ppl[s2]; mm.makeTranslation(p[0],p[1]+0.35,p[2]); bodyM.setMatrixAt(s2,mm); mm.makeTranslation(p[0],p[1]+0.83,p[2]); headM.setMatrixAt(s2,mm);
-      cc.set(shirts[Math.floor(rng(s2*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(s2,cc);
-      cc.set(rng(s2*2.9)<0.45?hats[Math.floor(rng(s2*4.1)*hats.length)]:skin[Math.floor(rng(s2*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(s2,cc); base.push(p); }
-    instCull(bodyM,1.5); instCull(headM,1.5); S3.add(bodyM); S3.add(headM);
-    OVAL.crowd={body:bodyM, head:headM, base:base, n:n, phase:base.map(function(p,q2){ return rng(q2*9.1)*TAU; }), excite:base.map(function(p,q2){ return rng(q2*5.3); }), live:false}; })();
+    OVAL.crowd=venueCrowd(S3, ppl, rng, false);    })();
   
   (function(){ var t=ovalBoardTex(); ovalBoardDraw(t,[],""); var mat=new THREE.MeshBasicMaterial({map:t, toneMapped:false}); OVAL.board={tex:t, mat:mat, key:""};
     var mesh=new THREE.Mesh(new THREE.PlaneGeometry(10,20), mat); mesh.position.set(-ls*0.18, 12, -8); mesh.rotation.y=0; S3.add(mesh);
