@@ -284,10 +284,13 @@
         <div id="kbBox"><button class="btn sm ghost" id="kbHelpBtn" style="margin:0 0 10px">Keyboard shortcuts · ?</button></div>
 </div>
 <details class="sfold setfold" id="set-save" data-fold="save"><summary>Save <span class="cnt" id="setSumSave"></span></summary><div class="sfb">
-<div class="lbl"><span>Autosave</span><b id="autoLbl">autosave on</b></div>
-
+<div class="svh"><b>On this phone</b><span id="autoLbl">autosave on</span></div>
+        <p class="hint svs">The game saves itself as you play. Slots are snapshots: save one before a risky build, load it to roll back.</p>
         <div id="slots"></div>
-        <div class="row" style="margin-top:8px">
+        <p class="hint" id="bkStore" hidden></p>
+        <div class="svh"><b>Backup code</b></div>
+        <p class="hint svs">One code holds your whole game. Keep it in your notes and paste it into Restore on any phone.</p>
+        <div class="row">
           <button class="btn sm info" id="exportSave" style="flex:1" aria-haspopup="dialog">Back up</button>
           <button class="btn sm info" id="importSave" style="flex:1" aria-haspopup="dialog">Restore</button>
         </div>
@@ -296,8 +299,15 @@
           <button class="btn sm ghost" id="bkFileLoad" style="flex:1" aria-haspopup="dialog">Load backup file</button>
           <input type="file" id="bkFileIn" accept=".txt,text/plain" hidden aria-hidden="true" tabindex="-1">
         </div>
-        <p class="hint" id="bkStore" hidden></p>
-        <p class="hint">Autosave keeps your current game on this device. Slots are manual snapshots: save before a risky build, load to roll back. <b>Back up</b> gives you one code with all of it, and <b>Restore</b> brings it back on any phone or browser. A <b>backup file</b> holds the same code, so a copy lives outside the browser.</p>
+        <div class="svh"><b>Cloud backup</b><span id="clLbl">off</span></div>
+        <p class="hint svs" id="clInfo">Keeps a copy of your backup code online, so it survives a lost phone. Only the game is sent, under a private cloud code, with nothing about you.</p>
+        <div class="seg n2" id="clSeg"><button data-cl="1">On<small>backs up as you play</small></button><button data-cl="0">Off</button></div>
+        <div class="clcode" id="clCodeBox" hidden><span class="lb">Your cloud code</span><code id="clCode"></code><button class="btn sm ghost" id="clCopy">Copy</button></div>
+        <div class="row">
+          <button class="btn sm ghost" id="clNow" style="flex:1" hidden>Back up now</button>
+          <button class="btn sm ghost" id="clRestore" style="flex:1" aria-haspopup="dialog">Restore from cloud</button>
+        </div>
+        <div class="svh"><b>Start over</b></div>
         <button class="btn danger" id="resetGame">Wipe career</button>
         <div id="ppBlock" style="margin-top:12px">
           <button class="btn sm ghost" id="ppAdd" style="width:100%;border-color:#D97757">Add to Longlight Passport</button>

@@ -191,7 +191,7 @@ function renderShop(){
 }
 /* Settings live in their own pane (a button in the Shop), not in the Shop's scroll */
 function setOn(){return $("setPane").classList.contains("on");}
-function setOpen(){closeSheet();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
+function setOpen(){closeSheet();if(typeof clRender==="function")clRender();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
 function setClose(){if(!setOn())return;$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");}
 /* the way out always opens (1.76.145.1): if a career panel throws, Settings still opens on the Saves buttons */
 $("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}try{renderShop();}catch(e){try{renderSaves();}catch(_){}}setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);

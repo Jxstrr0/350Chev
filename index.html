@@ -714,6 +714,21 @@ div.up.crew.away{opacity:.82;border-style:dashed}
 .slot .acts button.pri{background:linear-gradient(180deg,#e8956f,#d97757);color:var(--hud-ink)}
 .slot .acts button[disabled]{opacity:.6;cursor:default}
 .slot .acts button.del{color:var(--crit)}
+
+
+.svh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 2px;padding-top:12px;border-top:1px solid var(--rule)}
+.sfb>.svh:first-child{margin-top:4px;padding-top:0;border-top:0}
+.svh b{font-family:var(--display);font-size:15px;font-weight:700;color:var(--chalk);letter-spacing:.02em}
+.svh span{font-family:var(--mono);font-size:13px;color:var(--orange2);white-space:nowrap}
+.hint.svs{margin:2px 0 10px;font-size:13px}
+.slot.empty{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px}
+.slot.empty h3{margin:0}
+.slot.empty .acts{margin:0;flex:0 0 auto}
+.slot.empty .acts button{flex:0 0 auto;min-width:84px}
+.clcode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.clcode .lb{flex:1 0 100%;font-size:12px;color:var(--muted)}
+.clcode code{flex:1 1 auto;font-family:var(--mono);font-size:17px;letter-spacing:.06em;color:var(--chalk);user-select:all;-webkit-user-select:all}
+.clin{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:18px;letter-spacing:.06em;text-transform:uppercase;padding:12px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);margin:4px 0 8px}
 textarea.code{width:100%;min-height:120px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.4;color:var(--chalk);background:var(--soot);border:1px solid var(--rule);border-radius:8px;padding:8px;word-break:break-all}
 textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 @media (pointer:coarse){#codeIn{font-size:16px}}
@@ -2585,10 +2600,13 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <div id="kbBox"><button class="btn sm ghost" id="kbHelpBtn" style="margin:0 0 10px">Keyboard shortcuts · ?</button></div>
 </div>
 <details class="sfold setfold" id="set-save" data-fold="save"><summary>Save <span class="cnt" id="setSumSave"></span></summary><div class="sfb">
-<div class="lbl"><span>Autosave</span><b id="autoLbl">autosave on</b></div>
-
+<div class="svh"><b>On this phone</b><span id="autoLbl">autosave on</span></div>
+        <p class="hint svs">The game saves itself as you play. Slots are snapshots: save one before a risky build, load it to roll back.</p>
         <div id="slots"></div>
-        <div class="row" style="margin-top:8px">
+        <p class="hint" id="bkStore" hidden></p>
+        <div class="svh"><b>Backup code</b></div>
+        <p class="hint svs">One code holds your whole game. Keep it in your notes and paste it into Restore on any phone.</p>
+        <div class="row">
           <button class="btn sm info" id="exportSave" style="flex:1" aria-haspopup="dialog">Back up</button>
           <button class="btn sm info" id="importSave" style="flex:1" aria-haspopup="dialog">Restore</button>
         </div>
@@ -2597,8 +2615,15 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
           <button class="btn sm ghost" id="bkFileLoad" style="flex:1" aria-haspopup="dialog">Load backup file</button>
           <input type="file" id="bkFileIn" accept=".txt,text/plain" hidden aria-hidden="true" tabindex="-1">
         </div>
-        <p class="hint" id="bkStore" hidden></p>
-        <p class="hint">Autosave keeps your current game on this device. Slots are manual snapshots: save before a risky build, load to roll back. <b>Back up</b> gives you one code with all of it, and <b>Restore</b> brings it back on any phone or browser. A <b>backup file</b> holds the same code, so a copy lives outside the browser.</p>
+        <div class="svh"><b>Cloud backup</b><span id="clLbl">off</span></div>
+        <p class="hint svs" id="clInfo">Keeps a copy of your backup code online, so it survives a lost phone. Only the game is sent, under a private cloud code, with nothing about you.</p>
+        <div class="seg n2" id="clSeg"><button data-cl="1">On<small>backs up as you play</small></button><button data-cl="0">Off</button></div>
+        <div class="clcode" id="clCodeBox" hidden><span class="lb">Your cloud code</span><code id="clCode"></code><button class="btn sm ghost" id="clCopy">Copy</button></div>
+        <div class="row">
+          <button class="btn sm ghost" id="clNow" style="flex:1" hidden>Back up now</button>
+          <button class="btn sm ghost" id="clRestore" style="flex:1" aria-haspopup="dialog">Restore from cloud</button>
+        </div>
+        <div class="svh"><b>Start over</b></div>
         <button class="btn danger" id="resetGame">Wipe career</button>
         <div id="ppBlock" style="margin-top:12px">
           <button class="btn sm ghost" id="ppAdd" style="width:100%;border-color:#D97757">Add to Longlight Passport</button>
@@ -20903,7 +20928,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.158.0";
+const VERSION="1.76.159.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -20927,7 +20952,7 @@ function applyTheme(){const t=S.theme||"dark";const eff=t==="auto"?(window.match
   if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();}
 function buzz(ms){if(S.haptics===false||!navigator.vibrate)return;try{navigator.vibrate(ms);}catch(e){}}
 function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,theme:"dark",haptics:true,viewMini:false,psi:false};}
-function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){}if(typeof ppSync==="function")ppSync();}
+function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
 function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
@@ -21034,7 +21059,9 @@ function clearSlot(i){try{localStorage.removeItem(slotKey(i));}catch(e){}}
 function slotSummary(o){if(!o)return"Empty";const d=o.savedAt?new Date(o.savedAt):null;const when=d?d.toLocaleDateString("en-CA",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"}):"";
   const head=o.mode==="career"||o.mode==="pit"?(o.career?.cv===2?`Career · wk ${o.career?.week??1} · ${fmt$(o.career?.cash??0)}`:"Career (from before team seasons: loads as a new career)"):"Test cell";return`${head} · ${(o.blueprints||[]).length} bp<br>${cfgLbl(Object.assign({},SIM.DEFAULT_CFG,o.cfg))}${when?"<br>"+when:""}`;}
 function decodeSave(t){t=(t||"").trim();if(t.startsWith("PEW2:"))t=t.slice(5);const o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s+/g,"")))));if(!o||!o.cfg)throw new Error("bad");return o;}
-function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;i<=SLOTS;i++){const o=readSlot(i);h+=`<div class="slot ${o?"full":""}"><div><h3>Slot ${i}${o?"":"<small>empty</small>"}</h3><p>${slotSummary(o)}</p></div><div class="acts"><button class="pri" data-save="${i}">Save</button><button data-load="${i}" ${o?"":"disabled"}>Load</button><button class="del" data-clear="${i}" ${o?"":"disabled"}>Clear</button></div></div>`;}box.innerHTML=h;}
+function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;i<=SLOTS;i++){const o=readSlot(i);
+  h+=o?`<div class="slot full"><div><h3>Slot ${i}</h3><p>${slotSummary(o)}</p></div><div class="acts"><button class="pri" data-save="${i}" aria-label="Save over slot ${i}">Save</button><button data-load="${i}" aria-label="Load slot ${i}">Load</button><button class="del" data-clear="${i}" aria-label="Clear slot ${i}">Clear</button></div></div>`
+    :`<div class="slot empty"><h3>Slot ${i}<small>empty</small></h3><div class="acts"><button class="pri" data-save="${i}" aria-label="Save to slot ${i}">Save</button></div></div>`;}box.innerHTML=h;}
 function applyLoaded(o,msg){if(testing){toast("Let the run finish first");return;}if(!hydrate(o)){toast("That save didn't read right.");return;}save();curTab="shop";bootSafe();toast(msg);}
 const C=()=>S.career;
 function rng(){C().seed=(C().seed*1664525+1013904223)>>>0;return C().seed/4294967296;}
@@ -24899,7 +24926,7 @@ function renderShop(){
 }
 
 function setOn(){return $("setPane").classList.contains("on");}
-function setOpen(){closeSheet();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
+function setOpen(){closeSheet();if(typeof clRender==="function")clRender();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
 function setClose(){if(!setOn())return;$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");}
 
 $("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}try{renderShop();}catch(e){try{renderSaves();}catch(_){}}setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);
@@ -25308,6 +25335,7 @@ function renderLegacy(){const el=$("legacyBox");if(!el)return;const r=lgRec(),le
 
 
 
+
 const BU_V=1,BU_PREFIX="PEW"+BU_V+":";
 const BU_B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",BU_MAXCODES=65536;
 
@@ -25471,11 +25499,11 @@ function buRestore(text,err){
   {const o=r.kind==="one"?r.save:r.data.save,bk=S&&buNum(S.bkAt)?S.bkAt:0;if(bk>(buNum(o.bkAt)?o.bkAt:0))o.bkAt=bk;}
   if(r.kind==="one"){
     if(!confirm("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are."))return;
-    closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return;}
+    closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return true;}
   if(!confirm(buAsk(r.data)))return;
   if(!buWrite(r.data)){say("store");return;}
   LG=null;
-  closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();}
+  closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();return true;}
 
 
 
@@ -25527,6 +25555,7 @@ async function buFileRead(inp){const f=inp.files&&inp.files[0];inp.value="";if(!
 
 function buRemindDue(){if(!S||!S.mode)return false;
   const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=4)||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
+  if(typeof clFresh==="function"&&clFresh(BU_REMIND_DAYS))return false;
   return prog&&(!buNum(S.bkAt)||Date.now()-S.bkAt>=BU_REMIND_DAYS*864e5);}
 function buBusy(){const h=document.documentElement.classList;
   return testing||h.contains("onevent")||h.contains("photo")||h.contains("troom")||$("sheet").classList.contains("on")||(typeof setOn==="function"&&setOn())
@@ -25546,6 +25575,114 @@ function buRemind(tries){if(buReminded||!buRemindDue())return;
   requestAnimationFrame(()=>bar.classList.add("on"));
   clearTimeout(buRemind.t);buRemind.t=setTimeout(buRemindHide,20000);}
 function buRemindHide(){const b=typeof document!=="undefined"&&document.getElementById("bkBar");if(b)b.classList.remove("on");}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const CL_URL="https://saves.longlight.games/v1/pew/",CL_KEY="pew2-cloud";
+const CL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const CL_WAIT=15000,CL_RETRY=60000,CL_KEEPALIVE=60000;
+let CL=null,clTimer=0,clBusy=false,clErr="",clDirty=false,clForce=false;
+const clNum=v=>typeof v==="number"&&isFinite(v)&&v>=0&&v<=8.64e15;
+function clClean(t){const c=String(t==null?"":t).toUpperCase().replace(/[^0-9A-Z]/g,"");
+  return c.length===16&&[...c].every(ch=>CL_ABC.includes(ch))?c:null;}
+const clShow=c=>c.replace(/(.{4})(?=.)/g,"$1-");
+function clNew(){let out="";while(out.length<16){const b=crypto.getRandomValues(new Uint8Array(24));
+  for(const x of b)if(x<248&&out.length<16)out+=CL_ABC[x%31];}return out;}
+
+function clState(){if(CL)return CL;let o=null;try{o=JSON.parse(localStorage.getItem(CL_KEY)||"null");}catch(e){}
+  if(!o||typeof o!=="object"||Array.isArray(o))o={};
+  CL={code:clClean(o.code),on:o.on===true,last:clNum(o.last)?o.last:0,fp:typeof o.fp==="string"?o.fp.replace(/[^0-9a-f]/g,"").slice(0,32):""};
+  return CL;}
+function clStore(){try{localStorage.setItem(CL_KEY,JSON.stringify(clState()));}catch(e){}}
+
+function clFp(str){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
+  for(let i=0;i<str.length;i++){const k=str.charCodeAt(i);h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044179);}
+  h1=Math.imul(h3^(h1>>>18),597399067);h2=Math.imul(h4^(h2>>>22),2869860233);h3=Math.imul(h1^(h3>>>17),951274213);h4=Math.imul(h2^(h4>>>19),2716044179);
+  h1^=h2^h3^h4;h2^=h1;h3^=h1;h4^=h1;return[h1,h2,h3,h4].map(h=>(h>>>0).toString(16).padStart(8,"0")).join("");}
+
+const clProgress=()=>!!(S&&S.mode);
+
+function clFresh(days){const c=clState();return c.on&&!!c.code&&c.last>0&&Date.now()-c.last<days*864e5;}
+
+function clSoon(){const c=clState();if(!c.on||!clProgress())return;
+  clDirty=true;if(!clTimer)clTimer=setTimeout(()=>clSend(false),CL_WAIT);}
+async function clSend(leaving){clearTimeout(clTimer);clTimer=0;const c=clState();
+  if(!c.on||!clProgress()||(!clDirty&&!clForce))return;
+  if(!leaving&&(clBusy||(typeof testing!=="undefined"&&testing))){clTimer=setTimeout(()=>clSend(false),CL_WAIT);return;}
+  let d,code;try{d=buMake();code=buCode(d);}catch(e){return;}
+  const fp=clFp(JSON.stringify(Object.assign({},d,{at:0})));
+  if(fp===c.fp&&!clForce){clDirty=false;return;}
+  if(leaving&&code.length>CL_KEEPALIVE)return;
+  if(!c.code){c.code=clNew();clStore();}
+  clDirty=false;clBusy=true;const was=clForce;clForce=false;
+  try{const r=await fetch(CL_URL+c.code,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({savedAt:Date.now(),code}),keepalive:leaving,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(r.status===413){clErr="big";}
+    else if(!r.ok)throw new Error("cloud "+r.status);
+    else{c.last=Date.now();c.fp=fp;clErr="";clStore();}}
+  catch(e){clDirty=true;clForce=was;clErr=navigator.onLine===false?"offline":"failed";if(!leaving)clTimer=setTimeout(()=>clSend(false),CL_RETRY);}
+  finally{clBusy=false;clRender();}}
+addEventListener("pagehide",()=>{if(clDirty)clSend(true);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&clDirty)clSend(true);});
+addEventListener("online",()=>{if(clDirty)clSend(false);});
+
+
+function clAgo(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";
+  const h=Math.round(m/60);if(h<24)return h+(h===1?" hour ago":" hours ago");
+  return new Date(t).toLocaleDateString("en-CA",{month:"short",day:"numeric"});}
+function clRender(){const box=$("clSeg");if(!box)return;const c=clState();
+  box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.cl==="1")===c.on));
+  $("clLbl").textContent=!c.on?"off":clErr==="offline"?"offline":clErr?"not sent":c.last?"backed up "+clAgo(c.last):"on";
+  $("clCodeBox").hidden=!c.code;if(c.code)$("clCode").textContent=clShow(c.code);
+  $("clNow").hidden=!c.on||!clProgress();
+  $("clInfo").textContent=!c.on?(c.code?"Off. Your cloud code below still holds the last copy that went up."
+      :"Keeps a copy of your backup code online, so it survives a lost phone. Only the game is sent, under a private cloud code, with nothing about you.")
+    :clErr==="offline"?"Offline. It backs up once you're connected again."
+    :clErr==="big"?"This game is too big for cloud backup. Use Save backup file instead."
+    :clErr?"The last copy didn't go through. It tries again by itself."
+    :c.code?"Keep your cloud code somewhere safe, like a note or a screenshot. It's the only way to bring this game back on a new phone."
+    :"It starts with your next save.";}
+$("clSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(!b)return;const c=clState();
+  c.on=b.dataset.cl==="1";clErr="";clStore();if(c.on){clDirty=true;clSend(false);}clRender();});
+$("clNow").addEventListener("click",()=>{clForce=true;clDirty=true;clSend(false);$("clLbl").textContent="sending…";});
+$("clCopy").addEventListener("click",async()=>{const c=clState();if(!c.code)return;
+  try{await navigator.clipboard.writeText(clShow(c.code));toast("Cloud code copied");}catch(e){toast("Long-press the code to copy it");}});
+$("clRestore").addEventListener("click",clRestoreOpen);
+function clRestoreOpen(){
+  buSheet("Restore from cloud",`<p class="hint" style="margin-top:0">Type the cloud code from your other phone (Settings › Save › Cloud backup there). It looks like K7QF-2MXP-9WCD-HT4R.</p>
+<input class="clin" id="clIn" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" aria-label="Cloud code" aria-describedby="clErr">
+<p class="hint buerr" id="clErr" role="alert"></p>
+<div class="row"><button class="btn pri" id="clFind" style="flex:1">Find my game</button></div>`);
+  const inp=$("clIn"),err=$("clErr");inp.addEventListener("input",()=>{err.textContent="";});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clFind(inp.value,err);}});
+  $("clFind").addEventListener("click",()=>clFind(inp.value,err));}
+async function clFind(text,err){const code=clClean(text);
+  if(!code){err.textContent="A cloud code has 16 letters and numbers, like K7QF-2MXP-9WCD-HT4R.";return;}
+  if(typeof testing!=="undefined"&&testing){err.textContent=BU_MSG.busy;return;}
+  err.textContent="Looking…";let data=null;
+  try{const r=await fetch(CL_URL+code,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(r.status===404){err.textContent="No game is saved under that code. Check it against the other phone.";return;}
+    if(!r.ok)throw new Error("cloud "+r.status);
+    data=await r.json();}
+  catch(e){err.textContent=navigator.onLine===false?"You're offline. Connect and try again.":"The cloud didn't answer. Try again in a minute.";return;}
+  const backup=data&&typeof data==="object"&&typeof data.code==="string"?data.code:"";
+  err.textContent="";
+  
+  buRestoreOpen();$("codeIn").value=backup;
+  if(buRestore(backup||"\u0000",$("codeErr"))===true){const c=clState();
+    c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp="";clErr="";clStore();clRender();}}
+clRender();
 
 
 
@@ -27669,7 +27806,7 @@ $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 
 $("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
 
-function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad");if(!b)return;
+function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}
 $("panel").addEventListener("click",ffGuard,true);$("setPane").addEventListener("click",ffGuard,true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ffSafeSave();});window.addEventListener("pagehide",ffSafeSave);
