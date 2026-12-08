@@ -1,6 +1,6 @@
 # Model credits
 
-3D models used by the workshop (`src/vis/models.js`), the pull track (`PULL_PROPS` in `src/vis/pull.js`), the drag pits (`PITS_MODELS` in `src/vis/pits.js`) and Pikes Peak (`hillModels` in `src/vis/hill.js`) on Full and Ultra graphics. Lite never loads them.
+3D models used by the workshop (`src/vis/models.js`), the pull track (`PULL_PROPS` in `src/vis/pull.js`), the drag pits (`PITS_MODELS` in `src/vis/pits.js`) Pikes Peak (`hillModels` in `src/vis/hill.js`), the salt-flat people (`folkBuild` in `src/vis/salt-event.js`) and the pit crew (`pitsCrew3d` in `src/vis/pits.js`) on Full and Ultra graphics. Lite never loads them.
 Each downloaded one is packed for the game with `tools/pack-model.py`: textures cut to 256 px (normal maps 128 px) and vertex data quantized. The `hill-*` files are our own, modelled in Blender by `tools/blender/hill-props.py` (flat colours, no textures); edit that script and re-run it to change them.
 Keep this file in step with the folder: every model listed with its source, author and licence.
 
@@ -25,5 +25,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `hill-rock.glb` | Granite boulder | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `hill-fir.glb` | Fir, two levels of detail | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `eng-parts.glb` | The engine's small parts: flange bolt, stud and nut, pulley bolt, rivet, AN nut, hose clamp, two ignition coils, plug boot, wiring plug, oil filter, fuel injector, alternator, starter motor, water pump (geometry only) | Longlight Interactive | `tools/blender/engine-parts.py` | CC0 |
+| `folk.glb` | Salt-flat people: four MakeHuman bodies standing, hands on hips and sitting, with a cap that comes and goes (game colours painted per person) | MakeHuman community (bodies, clothes, hair) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
+| `pit-crew.glb` | Two pit crew, kneeling with a tyre gauge and leaning on the car, with their own textures and a bending spine | MakeHuman community (bodies, clothes, hair, textures) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 
 CC0 needs no credit, but we give it anyway. A CC-BY model must be listed here with its author and a link, and the same line goes in the game's credits.

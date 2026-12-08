@@ -92,6 +92,24 @@ function pitsPerson(shirt, pose, trim){
   G.userData={up:up, pose:pose, lean0:P.lean0, ph:Math.random()*6};
   up.rotation.x=G.userData.lean0; return G;
 }
+/* Full / Ultra: the two crew are MakeHuman people from models/pit-crew.glb (tools/blender/people-models.py), posed like the
+   code people above and skinned to a hips and a spine joint, so pitsAnimate sways the upper body the same way. The code people
+   stand in until the file lands, and stay on Lite. The model faces +z, so it sits in the person turned half round */
+var PITS_CREW3D={};
+function pitsCrew3d(P, key){
+  if(GFX==="lite") return;
+  if(!THREE.GLTFLoader){ if(window.__pewPost) window.__pewPost(function(ok){ if(ok && THREE.GLTFLoader) pitsCrew3d(P, key); }); return; }
+  modelGet("crew", function(sc){
+    if(PITS.crew.indexOf(P)<0 || GFX==="lite") return;   /* the car (and its crew) changed while the file came */
+    var c=PITS_CREW3D[key];
+    if(!c){ var body=sc.getObjectByName(key), hips=sc.getObjectByName(key+"_hips"), spine=sc.getObjectByName(key+"_spine"); if(!body || !hips || !spine) return;
+      var w=new THREE.Group(), inner=new THREE.Group(); inner.rotation.y=PI; inner.add(body); inner.add(hips); w.add(inner);
+      body.traverse(function(o){ if(o.isMesh){ o.frustumCulled=false; o.castShadow=true; o.receiveShadow=true; } });   /* a skinned mesh's bounds don't follow its bones */
+      c=PITS_CREW3D[key]={w:w, spine:spine}; }
+    P.children.forEach(function(ch){ if(ch!==c.w) ch.visible=false; }); P.add(c.w); P.userData.spine=c.spine;
+    PITS.dirty=2;
+  });
+}
 function buildPitsScene(){
   var S5=new THREE.Scene(); PITS.scene=S5; PITS.tier=GFX; var M=pitsMats(), B=new StripBatch(), i, k;
   S5.background=PITS.bg||null; S5.fog=new THREE.Fog(0x1a212e, 22, 95);
@@ -125,7 +143,7 @@ function buildPitsScene(){
 /* everything that sits around the car: rebuilt when the car (body / tyre) changes */
 function pitsProps(car){
   var u=car.userData, me=u.meta, G=PITS.props, M=pitsMats(), B=new StripBatch(), i, k, F=PITS.fit;
-  while(G.children.length){ var ch=G.children[0]; G.remove(ch); if(ch.geometry) ch.geometry.dispose(); else ch.traverse(function(q){ if(q.geometry) q.geometry.dispose(); }); }
+  while(G.children.length){ var ch=G.children[0]; G.remove(ch); if(ch.geometry) ch.geometry.dispose(); else ch.traverse(function(q){ if(q.geometry && !q.geometry.__cached) q.geometry.dispose(); }); }   /* __cached: the 3D crew (models.js) is kept for the next car */
   PITS.crew=[];
   var bb=new THREE.Box3(); car.children.forEach(function(c){ if(c!==u.chute) bb.expandByObject(c); });
   var ox=car.position.x, L=u._len||4.6, hw=Math.max(0.5,bb.max.z), H=bb.max.y-PITS_LIFT;
@@ -174,6 +192,7 @@ function pitsProps(car){
   var eng=u._eng.clone(); eng.x+=ox; var Bm=pitsPerson(0x22262c, "lean", 0xe5562b); G.add(Bm); Bm.userData.key="launch";
   if(u.body==="rail"){ Bm.position.set(eng.x, 0, -(hw+0.42)); Bm.rotation.y=PI-0.08; } else { Bm.position.set(x1+0.42, 0, 0.3); Bm.rotation.y=PI/2; }   /* over the motor: alongside a rail, over the nose of a car */
   PITS.crew=[A, Bm];
+  pitsCrew3d(A, "crew_kneel"); pitsCrew3d(Bm, "crew_lean");
   pitsModels();
 }
 /* glTF props around the pit space, Full / Ultra (vis/models.js): [key, anchor, dx, y, z, turn, tilt]. anchor "r" counts dx from the car's
@@ -255,6 +274,7 @@ function pitsAnimate(dt){
   PITS.t+=dt; var t=PITS.t, i;
   PITS.crew.forEach(function(p){ var U=p.userData, w=PITS.work[U.key]||0; if(w>0) PITS.work[U.key]=Math.max(0,w-dt);
     var a=U.pose==="lean"? 0.06*Math.sin(t*0.9+U.ph)+(w>0?0.12*Math.sin(t*9):0) : 0.04*Math.sin(t*0.7+U.ph)+(w>0?0.08*Math.sin(t*11):0);
+    if(U.spine){ U.spine.rotation.x=-a; U.spine.rotation.y=0.08*Math.sin(t*0.45+U.ph); return; }   /* the 3D crew: the pose already leans, this only sways */
     U.up.rotation.x=U.lean0+a; U.up.rotation.y=0.08*Math.sin(t*0.45+U.ph); });
   if(PITS.fx){ var F=PITS.fit, car=PITS.car, n=PITS.heat*dt*5;
     PITS.acc=(PITS.acc||0)+n; while(PITS.acc>=1){ PITS.acc-=1; var s=Math.random()<0.5?1:-1;
