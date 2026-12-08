@@ -404,6 +404,33 @@ function bootSafe(){
   try{boot();}
   catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
     boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);}}
+/* ---- the start screen (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each keeping its own
+   look; it opens every launch, not only the first). A first visit picks Career (the big button) or Test cell (app/help.js runs
+   them). After that: one big Continue with where you are, the other mode as this game's extra, then Saves · Settings · Help in
+   the shared order, with a dot on Saves for how safe the game is (the Settings Saves card's count), and the studio foot.
+   Settings and Saves open over it (html.pewhome). ---- */
+function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&!clErr)n++;
+  if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
+function introWhere(){if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
+  const L=LAYOUTS[S.cfg&&S.cfg.layout];return `Test cell · ${S.name||(L?L.name:"the engine on the stand")}`;}
+function introPaint(){if(!S)return;const seen=!!S.seen;
+  $("intro").classList.toggle("seen",seen);$("introFirst").hidden=seen;$("introCont").hidden=!seen;
+  if(seen){const other=career()?"sandbox":"career";
+    $("introCont").innerHTML=`<button type="button" data-go="continue" class="hcont"><b>Continue</b><small>${esc(introWhere())}</small></button>`
+      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Switch to the sandbox: everything unlocked, no money"}</small></button>`;}
+  const n=introPlaces(),dot=$("introSaves").querySelector(".hdot");dot.hidden=!seen;dot.classList.toggle("ok",n>1);
+  $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
+// the tour and First Fire, started from Settings over the start screen, run in the game: the start screen steps aside first
+for(const id of ["replayTour","replayFF"])$(id).addEventListener("click",()=>{$("intro").style.display="none";},true);
+new MutationObserver(()=>document.documentElement.classList.toggle("pewhome",$("intro").style.display!=="none")).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+$("intro").addEventListener("click",e=>{
+  const h=e.target.closest("[data-h]");
+  if(h){const a=h.dataset.h;if(a==="help")S.folds={help:1};else if(a==="set")S.folds={};
+    if(!setOn())$("setOpen").click();if(a==="saves")setTimeout(()=>mSavesView(true,"phone"),30);return;}
+  const g=e.target.closest("[data-go]");if(!g)return;
+  if(g.dataset.go!=="continue"&&testing){toast("Let the run finish first");return;}
+  $("intro").style.display="none";ensureSound();
+  if(g.dataset.go!=="continue"){setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}});
 function boot(){
   if(!S.mode)S.mode="sandbox";
   /* 1.76.33: an old career or a Pit Crew game loaded as a fresh team-season career (state.js hydrate): Legacy perks, once, and say so */
@@ -420,7 +447,7 @@ function boot(){
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
   if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
-  $("intro").style.display=S.seen?"none":"flex";
+  if(!S.seen)$("intro").style.display="flex";introPaint();   // the start screen: shown at every launch by start(), and always until a mode is picked
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();
 }
@@ -428,6 +455,7 @@ function start(hot){
   load();
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
   bootSafe();
+  if(!(hot&&hot.S))$("intro").style.display="flex";   // the start screen opens every launch (1.76.163.0, Kelbo); not on a hot reload
   supPaint();setTimeout(supCheck,2500);   // Longlight Supporter perks (app/supporter.js): this phone's answer now, a fresh one once the garage is up (asked sooner, a slow phone's busy start could run out its 6 s wait)
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});

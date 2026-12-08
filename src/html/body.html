@@ -335,14 +335,23 @@
   <div id="intro">
     <div class="box">
       <h1>Prairie<br>Engine <em>Works</em></h1>
-      <p>Design an engine down to the piston alloy and rod bolts, then find out what breaks. Ninety-six base engines modelled on real ones, forty-three measured failure modes, and every material interaction spelled out.</p>
+      <p class="pitch">Design an engine down to the piston alloy and rod bolts, then find out what breaks. Ninety-six base engines modelled on real ones, forty-three measured failure modes, and every material interaction spelled out.</p>
       <div id="introLay" hidden><span>Play on</span><div class="seg n2"><button data-lay="phone">Phone<small>portrait, touch</small></button><button data-lay="desktop">Desktop<small>wide screen, mouse + keys</small></button></div></div>
-      <div class="modebox">
-        <button data-mode="sandbox"><b>Test cell</b><small>Sandbox — everything unlocked, no money. For testing theories.</small></button>
+      <!-- the start screen, every launch (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each
+           keeping its own look): one big button (Career on a first visit, then Continue), this game's extras, then the row every game
+           shares, Saves · Settings · Help, in that order, and the studio foot. introPaint (app/boot.js) fills #introCont. -->
+      <div class="modebox" id="introFirst">
         <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno, five stock starter engines. Build engines for race teams a season at a time, race the events, grow the shop.</small></button>
+        <button data-mode="sandbox"><b>Test cell</b><small>Sandbox — everything unlocked, no money. For testing theories.</small></button>
       </div>
-      <div class="credit">A game by Longlight Interactive · <span id="verLbl"></span></div>
+      <div class="modebox" id="introCont" hidden></div>
+      <nav class="hshared" aria-label="Saves, Settings and Help">
+        <button type="button" data-h="saves" id="introSaves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z"/><path d="M5 8l2-3h10l2 3"/><path d="M10 12h4"/></svg><span>Saves</span><i class="hdot" hidden></i></button>
+        <button type="button" data-h="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
+        <button type="button" data-h="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Help</span></button>
+      </nav>
       <p class="credit llsup" data-supline=""></p>
+      <div class="credit">A Longlight Interactive game · <span id="verLbl"></span></div>
     </div>
   </div>
 </div>

@@ -799,6 +799,22 @@ html.desk #achToast{left:calc((100% - var(--sbw))/2);bottom:auto;top:var(--atop,
 #intro p{color:var(--chalk);font-size:16px;line-height:1.5;max-width:36ch}
 #intro .credit{font-size:12px;letter-spacing:.06em;text-transform:none;color:var(--dim);margin-top:14px}
 #intro .modebox button{padding:14px}
+/* the start screen's shared layout (1.76.163.0): one column, the big button first (Career on a first visit, Continue after),
+   then this game's extra, then Saves · Settings · Help (the same order and icons in every Longlight game, icon over label, 56 px) */
+#intro .modebox{grid-template-columns:1fr;margin-bottom:10px}
+#intro .modebox button:first-child{border-color:var(--orange);min-height:60px}
+#intro .modebox .hcont{background:var(--orange);border-color:var(--orange);color:#141413}
+#intro .modebox .hcont b{font-size:18px}#intro .modebox .hcont small{color:#141413;opacity:.8}
+#intro.seen .pitch{display:none}
+#intro .hshared{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 4px}
+#intro .hshared button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:var(--chalk);font:inherit;font-size:13px;font-weight:600}
+#intro .hshared svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#intro .hshared button:hover,#intro .hshared button:focus-visible{border-color:var(--orange)}
+/* Saves' safety dot: lilac when the game is in two places or more, orange when only on this phone (its name says it in words) */
+#intro .hdot{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px #141413}
+#intro .hdot.ok{background:var(--accent2,#b48ce8)}
+/* Settings and its Saves page open over the start screen */
+html.pewhome #scrim{z-index:51}html.pewhome #setPane{z-index:53}html.pewhome #sheet{z-index:54}html.pewhome #toast{z-index:55}
 /* desktop: the engine view fills the window, the panel becomes a sidebar with its tabs on top. Everything is
    scoped under html.desk so the phone column is untouched; below 900 px wide the phone layout comes back. */
 html.desk #app{--sbw:min(var(--sbw-user,clamp(400px,30vw,520px)),60vw);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) var(--sbw);grid-template-rows:52px minmax(0,1fr)}

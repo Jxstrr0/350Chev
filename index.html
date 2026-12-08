@@ -822,6 +822,22 @@ html.desk #achToast{left:calc((100% - var(--sbw))/2);bottom:auto;top:var(--atop,
 #intro .modebox button{padding:14px}
 
 
+#intro .modebox{grid-template-columns:1fr;margin-bottom:10px}
+#intro .modebox button:first-child{border-color:var(--orange);min-height:60px}
+#intro .modebox .hcont{background:var(--orange);border-color:var(--orange);color:#141413}
+#intro .modebox .hcont b{font-size:18px}#intro .modebox .hcont small{color:#141413;opacity:.8}
+#intro.seen .pitch{display:none}
+#intro .hshared{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 4px}
+#intro .hshared button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:var(--chalk);font:inherit;font-size:13px;font-weight:600}
+#intro .hshared svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#intro .hshared button:hover,#intro .hshared button:focus-visible{border-color:var(--orange)}
+
+#intro .hdot{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px #141413}
+#intro .hdot.ok{background:var(--accent2,#b48ce8)}
+
+html.pewhome #scrim{z-index:51}html.pewhome #setPane{z-index:53}html.pewhome #sheet{z-index:54}html.pewhome #toast{z-index:55}
+
+
 html.desk #app{--sbw:min(var(--sbw-user,clamp(400px,30vw,520px)),60vw);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) var(--sbw);grid-template-rows:52px minmax(0,1fr)}
 html.desk #app.mini{--sbw:min(60vw,780px)}
 html.desk #view,html.desk #app.mini #view{grid-column:1;grid-row:1/3;min-height:0;transition:none}
@@ -2681,14 +2697,23 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
   <div id="intro">
     <div class="box">
       <h1>Prairie<br>Engine <em>Works</em></h1>
-      <p>Design an engine down to the piston alloy and rod bolts, then find out what breaks. Ninety-six base engines modelled on real ones, forty-three measured failure modes, and every material interaction spelled out.</p>
+      <p class="pitch">Design an engine down to the piston alloy and rod bolts, then find out what breaks. Ninety-six base engines modelled on real ones, forty-three measured failure modes, and every material interaction spelled out.</p>
       <div id="introLay" hidden><span>Play on</span><div class="seg n2"><button data-lay="phone">Phone<small>portrait, touch</small></button><button data-lay="desktop">Desktop<small>wide screen, mouse + keys</small></button></div></div>
-      <div class="modebox">
-        <button data-mode="sandbox"><b>Test cell</b><small>Sandbox — everything unlocked, no money. For testing theories.</small></button>
+      <!-- the start screen, every launch (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each
+           keeping its own look): one big button (Career on a first visit, then Continue), this game's extras, then the row every game
+           shares, Saves · Settings · Help, in that order, and the studio foot. introPaint (app/boot.js) fills #introCont. -->
+      <div class="modebox" id="introFirst">
         <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno, five stock starter engines. Build engines for race teams a season at a time, race the events, grow the shop.</small></button>
+        <button data-mode="sandbox"><b>Test cell</b><small>Sandbox — everything unlocked, no money. For testing theories.</small></button>
       </div>
-      <div class="credit">A game by Longlight Interactive · <span id="verLbl"></span></div>
+      <div class="modebox" id="introCont" hidden></div>
+      <nav class="hshared" aria-label="Saves, Settings and Help">
+        <button type="button" data-h="saves" id="introSaves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4z"/><path d="M5 8l2-3h10l2 3"/><path d="M10 12h4"/></svg><span>Saves</span><i class="hdot" hidden></i></button>
+        <button type="button" data-h="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
+        <button type="button" data-h="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Help</span></button>
+      </nav>
       <p class="credit llsup" data-supline=""></p>
+      <div class="credit">A Longlight Interactive game · <span id="verLbl"></span></div>
     </div>
   </div>
 </div>
@@ -20987,7 +21012,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.162.0";
+const VERSION="1.76.163.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -24987,7 +25012,7 @@ function renderShop(){
 
 function setOn(){return $("setPane").classList.contains("on");}
 function setOpen(){closeSheet();if(typeof clRender==="function")clRender();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
-function setClose(){if(!setOn())return;if(typeof mSavesView==="function")mSavesView(false);$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");}
+function setClose(){if(!setOn())return;if(typeof mSavesView==="function")mSavesView(false);$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");if(typeof introPaint==="function")introPaint();}   
 
 $("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}try{renderShop();}catch(e){try{renderSaves();}catch(_){}}setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);
 $("setPane").addEventListener("click",e=>{if(e.target.closest("#glOpen,#lessonsOpen,#kbHelpBtn,#sndCredBtn,#replayTour,#replayFF,#modeBox button"))setClose();});
@@ -28901,6 +28926,33 @@ function bootSafe(){
   try{boot();}
   catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
     boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);}}
+
+
+
+
+
+function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&!clErr)n++;
+  if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
+function introWhere(){if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
+  const L=LAYOUTS[S.cfg&&S.cfg.layout];return `Test cell · ${S.name||(L?L.name:"the engine on the stand")}`;}
+function introPaint(){if(!S)return;const seen=!!S.seen;
+  $("intro").classList.toggle("seen",seen);$("introFirst").hidden=seen;$("introCont").hidden=!seen;
+  if(seen){const other=career()?"sandbox":"career";
+    $("introCont").innerHTML=`<button type="button" data-go="continue" class="hcont"><b>Continue</b><small>${esc(introWhere())}</small></button>`
+      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Switch to the sandbox: everything unlocked, no money"}</small></button>`;}
+  const n=introPlaces(),dot=$("introSaves").querySelector(".hdot");dot.hidden=!seen;dot.classList.toggle("ok",n>1);
+  $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
+
+for(const id of ["replayTour","replayFF"])$(id).addEventListener("click",()=>{$("intro").style.display="none";},true);
+new MutationObserver(()=>document.documentElement.classList.toggle("pewhome",$("intro").style.display!=="none")).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+$("intro").addEventListener("click",e=>{
+  const h=e.target.closest("[data-h]");
+  if(h){const a=h.dataset.h;if(a==="help")S.folds={help:1};else if(a==="set")S.folds={};
+    if(!setOn())$("setOpen").click();if(a==="saves")setTimeout(()=>mSavesView(true,"phone"),30);return;}
+  const g=e.target.closest("[data-go]");if(!g)return;
+  if(g.dataset.go!=="continue"&&testing){toast("Let the run finish first");return;}
+  $("intro").style.display="none";ensureSound();
+  if(g.dataset.go!=="continue"){setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}});
 function boot(){
   if(!S.mode)S.mode="sandbox";
   
@@ -28917,7 +28969,7 @@ function boot(){
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
   if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
-  $("intro").style.display=S.seen?"none":"flex";
+  if(!S.seen)$("intro").style.display="flex";introPaint();
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();
 }
@@ -28925,6 +28977,7 @@ function start(hot){
   load();
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
   bootSafe();
+  if(!(hot&&hot.S))$("intro").style.display="flex";
   supPaint();setTimeout(supCheck,2500);
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
