@@ -20903,7 +20903,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.157.0";
+const VERSION="1.76.158.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -28296,9 +28296,13 @@ function tick(now){
   const tsIdle=!rotP&&isTs(S.cfg)&&quick&&quick.twoStroke?quick.twoStroke.idleRpm:0;
   if(!testing){const idleBase=rotP?rotP.idle:tsIdle?tsIdle:SIM.isDiesel(S.cfg)?(S.cfg.bore*S.cfg.stroke>=9e3?650:700):S.cfg.cam>70?1300:S.cfg.cam>45?1000:800;thrSpring(now);const th=run.thr,lope=1-Math.min(1,th*4);idleTarget=run.idle?idleBase+th*Math.max(0,S.cfg.redline-idleBase)+lope*(Math.sin(now/300)*20*(1+camV/50)+(camV>65?Math.random()*60:0)):0;idleRpm+=(idleTarget-idleRpm)*Math.min(1,dt*(run.idle?2.5:4));rpm=idleRpm;load=run.idle?0.08+0.14*th:0;on=idleRpm>150;
     if(run.idle&&now-thrT>150){thrT=now;$("thrRpm").textContent=Math.round(idleRpm/50)*50;}}
-  
-  const tgt=on?rpm:0;visRpm+=(tgt-visRpm)*Math.min(1,dt*(tgt>visRpm?9:1.6));if(!on&&visRpm<60)visRpm=0;
-  visLoad+=((on?load:0)-visLoad)*Math.min(1,dt*7);
+
+
+
+
+  const strip=testing&&on&&((S.env.testType==="drag"&&DR&&DR.d)||(PCW&&PCW.kind==="drag"));
+  const tgt=on?rpm:0;visRpm+=(tgt-visRpm)*Math.min(1,dt*(strip?40:tgt>visRpm?9:1.6));if(!on&&visRpm<60)visRpm=0;
+  visLoad+=((on?load:0)-visLoad)*Math.min(1,dt*(strip?30:7));
   rpm=visRpm;load=visLoad;on=visRpm>40;
   glassHeat(now,on?rpm:0,S.cfg.redline);
   
