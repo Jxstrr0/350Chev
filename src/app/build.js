@@ -41,7 +41,7 @@ $("pFam").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(
 $("pCls").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;S.pCls=b.dataset.pc;renderPresets();save();});
 $("pReset").addEventListener("click",()=>{S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();save();toast("Filters reset");});
 function presetLocked(cfg){for(const k in OPT){if(k==="layout")continue;const o=OPT[k][cfg[k]];if(locked(o))return (UPGRADES.find(u=>u.id===o.req)||{}).name;}const L=OPT.layout[cfg.layout];if(locked(L))return (UPGRADES.find(u=>u.id===L.req)||{}).name;return null;}
-$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);toast(`${p.name} loaded — ${p.blurb}`);tourAdvance(1);});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);toast(`${p.name} loaded: ${p.blurb}`);tourAdvance(1);});
 /* live deltas: what each option would do to hp / reliability / unit cost, from a real simulate() call (cached) */
 const deltaCache=new Map();
 function probe(k,v){const key=cfgHash(S.cfg)+"|"+envHash()+"|"+k+"="+v;let r=deltaCache.get(key);if(r)return r;
@@ -189,7 +189,7 @@ function applyOpt(k,v){
   const fam=k==="fuel"?fuelFamilyDefaults(S.cfg,wasD,wasF):k==="layout"?rotaryFamilyDefaults(S.cfg,wasR):k==="cycle"?twoStrokeFamilyDefaults(S.cfg,wasT):null;if(fam)delete S.cfg.map;
   if(fam&&k==="fuel"&&isTs(S.cfg)&&isCI(S.cfg.fuel)){S.cfg.induct="blower";S.cfg.scav="uniflow";S.cfg.xpipe="muffled";}   // a two-stroke diesel needs a blower to breathe
   const moved=clampCfgLimits();
-  if(fam)toast(fam);else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""} — that part will not carry more`);
+  if(fam)toast(fam);else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);
   afterCfgChange(true);}
 let dragBase=null,baseTimer=null,baseField=null;
 const HOLD_MS=2000;                       // how long the reading stays up after you stop
@@ -300,7 +300,7 @@ const SPECS={
     ["Airflow",o=>o.veBonus?(o.veBonus>0?"+":"")+Math.round(o.veBonus*100)+"%":"standard"],["Tuned for",o=>xN(o.rTune)+" rpm"],
     ["Restriction",o=>fac(o.loss)],["Fuel delivery",o=>o.wet?"wet manifold":null]]},
   asp:{price:o=>o.cost,line:o=>o.compound?"two stages":({na:"atmospheric",turbo:"exhaust driven",roots:"crank driven",screw:"crank driven",centrifugal:"belt driven"})[o.kind],specs:[
-    ["Drive",o=>({na:"none — atmospheric",turbo:"exhaust gas",roots:"geared to the crank",screw:"geared to the crank",centrifugal:"belt off the crank"})[o.kind]||null],
+    ["Drive",o=>({na:"none: atmospheric",turbo:"exhaust gas",roots:"geared to the crank",screw:"geared to the crank",centrifugal:"belt off the crank"})[o.kind]||null],
     ["Staging",o=>o.compound?"two stages, cooled between":null],
     ["Units",o=>o.units>1&&!o.compound?o.units+" chargers":null]]},
   turboSize:{specs:[
@@ -321,8 +321,8 @@ const SPECS={
     ["Cetane",o=>o.ci?"CN "+o.cetane:null],
     ["Blend",o=>o.flex?"E0–E85, read by the sensor"+(S.cfg.fuel==="flex"?" · now E"+Math.round(S.cfg.ethanolPct==null?85:S.cfg.ethanolPct):""):null],
     ["Octane",o=>o.ci?null:o.flex?OPT.fuel.r91.ron+"–"+o.ron+" RON by blend":o.ron+" RON / "+o.mon+" MON"],["Energy",o=>(o.flex?(OPT.fuel.r91.lhv/1e6).toFixed(1)+"–":"")+(o.lhv/1e6).toFixed(1)+" MJ/kg"],
-    ["Air per fuel",o=>o.flex?x1(OPT.fuel.r91.afr)+"–"+x1(o.afr)+":1":x1(o.afr)+":1"],["Charge cooling",o=>o.ci?null:o.gas?"none — arrives as vapour":Math.round(o.hov/1000)+" kJ/kg"],
-    ["Oxygen",o=>o.oxy?o.oxy+"% by weight":null],["Lead",o=>o.lead?"leaded — kills cats and O₂ sensors":null],
+    ["Air per fuel",o=>o.flex?x1(OPT.fuel.r91.afr)+"–"+x1(o.afr)+":1":x1(o.afr)+":1"],["Charge cooling",o=>o.ci?null:o.gas?"none: arrives as vapour":Math.round(o.hov/1000)+" kJ/kg"],
+    ["Oxygen",o=>o.oxy?o.oxy+"% by weight":null],["Lead",o=>o.lead?"leaded: kills cats and O₂ sensors":null],
     ["Air displaced",o=>o.displace?"~"+x1(o.displace*100)+"% of the cylinder":null],
     ["Tank",o=>o.tankKg?o.tankKg+" kg for "+o.tankL+" "+(o.unit||"L")+" ≈ "+Math.round(o.tankL*o.dens*o.lhv/(43.4e6*0.745))+" L of petrol":null],
     ["Cold start",o=>o.vapor?"weak below −30 °C":null],
@@ -336,8 +336,8 @@ const SPECS={
     ["Injection pressure",o=>o.bar.toLocaleString("en-CA")+" bar"],
     ["Fuel per stroke",o=>quick&&quick.n?"~"+Math.round(o.qL*quick.Vd/1000/quick.n*((OPT.dNoz[S.cfg.dNoz]||{mult:1}).mult))+" mm³ a cylinder":o.qL+" mm³ per litre"],
     ["Pump keeps up to",o=>o.rpmMax.toLocaleString("en-CA")+" rpm"],
-    ["Smoke control",o=>o.smokeLim>=0.9?"ECU holds λ":o.smokeLim>=0.5?"boost aneroid":"barely — smokes on spool"],
-    ["Pilot injection",o=>o.pilot>=0.8?"yes — quiet":o.pilot>0?"partial":"none — it clatters"],
+    ["Smoke control",o=>o.smokeLim>=0.9?"ECU holds λ":o.smokeLim>=0.5?"boost aneroid":"barely: smokes on spool"],
+    ["Pilot injection",o=>o.pilot>=0.8?"yes: quiet":o.pilot>0?"partial":"none: it clatters"],
     ["Weight",o=>o.massKg?o.massKg+" kg":null]]},
   dNoz:{price:o=>o.cost?o.cost+" each":0,specs:[
     ["Flow vs stock",o=>o.mult===1?"standard":"×"+o.mult.toFixed(1)],
@@ -373,7 +373,7 @@ const SPECS={
     ["Kit",o=>({dry:"dry · nozzle only",wet:o.stages===2?"wet · two plates":"wet · plate",direct:"direct port · nozzle per runner",diesel:"diesel · oxygen only"})[o.kind]||null],
     ["Fuel from",o=>o.kind==="dry"?"your injectors (rail raised)":o.kind==="diesel"?"the injection pump":o.kind?"its own jets, off your pump":null],
     ["Watch for",o=>o.kind==="dry"?"lean spike":o.plate?"intake backfire":o.kind==="diesel"?"peak pressure":o.kind?"rod and gasket load":null]]},
-  rotPort:{specs:[["Breathing",o=>fac(o.ve)],["Strongest near",o=>xN(o.rpmC)+" rpm"],["Port area",o=>fac(o.flow)],["Overlap",o=>o.overlap<=0?"none":o.overlap<0.1?"slight":o.overlap<0.3?"some":o.overlap<0.6?"big — it braps":"huge"],["Idles at",o=>o.idle+" rpm"]]},
+  rotPort:{specs:[["Breathing",o=>fac(o.ve)],["Strongest near",o=>xN(o.rpmC)+" rpm"],["Port area",o=>fac(o.flow)],["Overlap",o=>o.overlap<=0?"none":o.overlap<0.1?"slight":o.overlap<0.3?"some":o.overlap<0.6?"big: it braps":"huge"],["Idles at",o=>o.idle+" rpm"]]},
   apexSeal:{price:o=>o.cost+"/rotor",specs:[["Thickness",o=>o.thick+" mm"],["Fatigue in bending",o=>o.fatigue+" MPa"],["Seal mass",o=>fac(o.dens*o.thick/21600)],["Knock",o=>o.brittle>=1?"shatters":o.brittle>=0.5?"cracks":"bends, survives"],["Friction",o=>fac(o.fric)],["Wear",o=>fac(o.wear)]]},
   rotHousing:{price:o=>o.cost+"/housing",specs:[["Chatter limit",o=>fac(o.chatter)],["Hot lobe",o=>o.hotC?o.hotC+" °C":"baseline"],["Exhaust heat",o=>o.egtC?"+"+o.egtC+" °C":null]]},
   sidePlate:{specs:[["Side-seal wear",o=>fac(o.sideSeal)],["Stiffness",o=>fac(o.stiff)],["Weight",o=>fac(o.massFac)]]},

@@ -97,7 +97,7 @@ function rcClose(then){if(!RC.open)return;RC.open=false;RC.trop=null;
 /* ---- share: the card as a 1080 × 1350 picture ---- */
 function rcShareCanvas(){const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),t=RC.env.testType,h=rcHero(),v=rcVerdict();
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#26221d");g.addColorStop(1,"#121110");x.fillStyle=g;x.fillRect(0,0,W,H);
-  const tint=getComputedStyle(document.documentElement).getPropertyValue("--glass-tint").trim()||"217,119,87";
+  const tint=getComputedStyle(document.documentElement).getPropertyValue("--glass-tint").trim()||"242,106,27";
   const r=x.createRadialGradient(W*.2,H*.12,0,W*.2,H*.12,W*.9);r.addColorStop(0,`rgba(${tint},.35)`);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,W,H);
   const D='"Chakra Petch","Barlow Condensed",sans-serif',M='"IBM Plex Mono",Menlo,monospace',P=72;x.textBaseline="alphabetic";
   x.fillStyle="rgba(255,255,255,.6)";x.font=`500 34px ${M}`;x.fillText(phoFit(x,(RC_KICK[t]||"Run").toUpperCase(),W-P*2),P,130);

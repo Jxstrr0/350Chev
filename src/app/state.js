@@ -132,10 +132,10 @@ function loanPay(){const l=C().loan||0;return l>0?Math.min(l,Math.max(LOAN_MIN_P
 function loanRate(){return typeof lgLoanRate==="function"?lgLoanRate():LOAN_RATE;}   // app/legacy.js: the Good credit perk lowers it
 function loanInt(){return Math.round((C().loan||0)*loanRate());}
 function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loanPay();c.cash-=i+p;c.loan-=p;c.loanPaid=(c.loanPaid||0)+i+p;
-  if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
+  if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.166.0";
+const VERSION="1.76.167.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 /* a new career. cv:2 = the team-season career (1.76.33); a save from before it starts over (hydrate) */
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -359,7 +359,7 @@ function applyGlass(){const off=S.glass===false||!!(typeof PERF!=="undefined"&&P
 /* Shop Glass PR 3: the glass takes on the light of the scene that's up (the garage when no event scene is showing). --glass-tint
    tints the panel glows, rims, bead and picks; it eases from one venue's light to the next over VENUE_TINT_MS.
    Called from rvSync (runview.js), which already watches the scene come and go. */
-const VENUE_TINT={garage:[217,119,87],drag:[232,168,104],dragNight:[132,160,240],pull_sled:[214,150,82],bog:[156,124,80],salt:[196,212,232],
+const VENUE_TINT={garage:[242,106,27],drag:[232,168,104],dragNight:[132,160,240],pull_sled:[214,150,82],bog:[156,124,80],salt:[196,212,232],
   road:[118,186,136],hill:[146,178,222],oval:[232,120,72],boat:[78,168,212],race24:[196,112,156]};
 function glassVenue(){if(!S)return;const de=document.documentElement,tt=S.env&&S.env.testType;let k=de.classList.contains("onevent")?tt:"garage";
   if(k==="drag"&&S.night)k="dragNight";const to=VENUE_TINT[k]||VENUE_TINT.garage;if(glassVenue.to===to)return;glassVenue.to=to;
@@ -403,7 +403,7 @@ $("fpsSeg").addEventListener("click",e=>{const b=e.target.closest("[data-fps]");
 $("savSeg").addEventListener("click",e=>{const b=e.target.closest("[data-sav]");if(!b)return;S.fpsSaver=b.dataset.sav==="1"?1:0;applyFps();save();toast(S.fpsSaver?"FRAME SAVER · AUTO":"FRAME SAVER · OFF");});
 $("capSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cap]");if(!b)return;S.fpsCap=+b.dataset.cap===60?60:0;applyFps();save();toast(S.fpsCap?"CAPPED AT 60 FPS":"FRAME RATE · DISPLAY MAX");});
 function renderDev(){$("devBox").style.display=career()?"":"none";if(!career())return;document.querySelectorAll("#devSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.dev==="1")===dev()));$("devRow").style.display=dev()?"":"none";}
-$("devSeg").addEventListener("click",e=>{const b=e.target.closest("[data-dev]");if(!b||!career())return;C().dev=b.dataset.dev==="1";toast(C().dev?"DEV MODE ON — everything unlocked, tests free":"Dev mode off");renderDev();hud();recompute();save();renderBuild();renderPresets();renderShop();renderTest();});
+$("devSeg").addEventListener("click",e=>{const b=e.target.closest("[data-dev]");if(!b||!career())return;C().dev=b.dataset.dev==="1";toast(C().dev?"DEV MODE ON: everything unlocked, tests free":"Dev mode off");renderDev();hud();recompute();save();renderBuild();renderPresets();renderShop();renderTest();});
 $("devCash").addEventListener("click",()=>{if(!career())return;C().cash+=1e5;hud();save();toast("+$100,000");});
 $("devRep").addEventListener("click",()=>{if(!career())return;C().rep+=100;hud();save();toast("+100 rep");});
 $("devWeek").addEventListener("click",()=>{if(!career()||typeof advanceWeek!=="function")return;if(simTeamNeeds()&&simWait(()=>$("devWeek").click(),"Loading the race…"))return;advanceWeek();save();hud();renderShop();recompute();});

@@ -44,11 +44,11 @@ function swapQuips(r){const q=[],V=r.V,n=V.n,hp=Math.round((quick&&quick.peakHp)
 function swapTag(){const r=swapLive();if(!r)return null;return{v:r.v,n:r.V.n,q:swapQuips(r)[0],mostly:!!r.mostly,inf:!!r.inf,mass:Math.round(r.mass),front:+r.front.toFixed(3),dl:+r.dlRatio.toFixed(2),cool:+r.coolRatio.toFixed(2),eng:S.cfg.layout};}
 /* a result screen banner: which car, the quip, what broke */
 function swapVerdict(res){const r=res&&(res.road||res.drag||res.salt||res.e24);const t=r&&r.swap;if(!t)return"";const brk=r.swapBroke||r.broke==="driveline"||(r.dnf&&r.dnf.id==="swap_driveline");
-  return `<div class="swban${brk?" brk":""}"><b>${esc(t.n)} · engine swap</b><span>${esc(t.q)}${brk?" The driveline let go — the engine is fine; the car needs a stronger gearbox and axle.":""}</span></div>`;}
-function swapRoadVerdict(r){const b=r.swapBroke;return `<div class="verdict fail"><div style="flex:1"><div class="big">DRIVELINE LET GO</div><p>${esc(r.chName)} — it broke on the exit of ${esc(b.corner)}, ${b.t.toFixed(1)} s into the lap. The gearbox and axle are rated below what this engine makes. No lap time; the engine is fine.</p></div></div>`;}
+  return `<div class="swban${brk?" brk":""}"><b>${esc(t.n)} · engine swap</b><span>${esc(t.q)}${brk?" The driveline let go: the engine is fine; the car needs a stronger gearbox and axle.":""}</span></div>`;}
+function swapRoadVerdict(r){const b=r.swapBroke;return `<div class="verdict fail"><div style="flex:1"><div class="big">DRIVELINE LET GO</div><p>${esc(r.chName)}: it broke on the exit of ${esc(b.corner)}, ${b.t.toFixed(1)} s into the lap. The gearbox and axle are rated below what this engine makes. No lap time; the engine is fine.</p></div></div>`;}
 /* the note on each car event's panel */
 function swapEnvNote(){const v=S.env&&S.env.swapV,V=v&&SIM.VEHICLES[v];if(!V)return"";const r=swapLive();
-  if(!r)return `<p class="hint swnote">Your ${esc(V.n)} swap ${swapOwns(v)?"doesn't fit yet (Build › Swap)":"isn't bought yet"} — this runs in the event car. <button class="chip" data-swoff>Clear the swap</button></p>`;
+  if(!r)return `<p class="hint swnote">Your ${esc(V.n)} swap ${swapOwns(v)?"doesn't fit yet (Build › Swap)":"isn't bought yet"}: this runs in the event car. <button class="chip" data-swoff>Clear the swap</button></p>`;
   const bad=r.items.filter(x=>x.st==="r"&&x.k!=="mass").map(x=>x.n.split(" · ")[0].toLowerCase());
   return `<div class="swnote on"><b>Car · ${esc(V.n)}</b><span>engine swap · ${Math.round(r.mass+75).toLocaleString("en-CA")} kg with a driver · ${Math.round(r.front*100)}% front · ${V.drive.toUpperCase()}${bad.length?` · <em>${bad.join(", ")} red</em>`:""}. Body, weight, tyres and drag come from the car.</span><button class="chip" data-swoff>Use the event cars</button></div>`;}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-swoff]");if(!b)return;if(testing){toast("Let the run finish first");return;}S.env.swapV=null;save();if(typeof renderEnv==="function")renderEnv();swapRender();toast("Back to the event cars");});
@@ -113,13 +113,13 @@ function swapRender(){if(!SW_READY)return;const box=$("swapBody"),sum=$("swapSum
   h+=`<div class="chips swg">${SIM.VEH_GROUPS.map(([id,n])=>`<button class="chip${g0===id?" on":""}" data-swg="${id}">${n}</button>`).join("")}<button class="chip${!V?" on":""}" data-swv="">None</button></div>`;
   h+=`<div class="seg wide swvs">${Object.values(SIM.VEHICLES).filter(x=>x.g===g0).map(x=>`<button data-swv="${x.id}" class="${v===x.id?"on":""}">${esc(x.n)}<small>${x.mass.toLocaleString("en-CA")} kg · ${x.drive.toUpperCase()}${swapOwns(x.id)?"":` · ${fmt$(x.price)}`}</small></button>`).join("")}</div>`;
   if(!V){box.innerHTML=h;return;}
-  if(!swapOwns(v)){h+=`<div class="swbuy"><span>${esc(V.n)} — the donor car costs <b>${fmt$(V.price)}</b>.</span><button class="btn sm pri" data-swbuy="${v}" ${C().cash<V.price?"disabled":""}>Buy it</button></div>`;box.innerHTML=h;return;}
+  if(!swapOwns(v)){h+=`<div class="swbuy"><span>${esc(V.n)}: the donor car costs <b>${fmt$(V.price)}</b>.</span><button class="btn sm pri" data-swbuy="${v}" ${C().cash<V.price?"disabled":""}>Buy it</button></div>`;box.innerHTML=h;return;}
   if(!r){box.innerHTML=h;return;}
   const own=swapOwnFx(v),D=r.dims;
   h+=`<div class="swsilw">${swapSil(r)}<div class="swcap"><span>Engine ${D.L} × ${D.W} × ${D.H} mm${V.tv?" · turned across the car":""}</span><span>Bay ${V.bay.join(" × ")} mm · stock ${esc(V.famN)}</span></div></div>`;
   const shellAt=r.items.findIndex(x=>x.st==="r"&&(x.k==="len"||x.k==="wid"||x.k==="hgt"));   // the shell is offered once, on the first red bay item
   h+=`<div class="swrep">${r.items.map((it,ii)=>{const st=it.st;let val,why;
-    if(it.k==="len"||it.k==="wid"||it.k==="hgt"){val=it.room==null?`${it.have} mm · any`:`${it.have} / ${it.room} mm`;why=it.room==null?"the shell goes over it":st==="r"?`${it.over} mm too big`:st==="a"?"tight — a pry bar and patience":`${-it.over} mm spare`;}
+    if(it.k==="len"||it.k==="wid"||it.k==="hgt"){val=it.room==null?`${it.have} mm · any`:`${it.have} / ${it.room} mm`;why=it.room==null?"the shell goes over it":st==="r"?`${it.over} mm too big`:st==="a"?"tight: a pry bar and patience":`${-it.over} mm spare`;}
     else if(it.k==="mass"){val=`${it.have.toLocaleString("en-CA")} kg · ${Math.round(it.front*100)}% front`;why=r.mostly?"the engine outweighs the car":`${it.have>=it.stock?"+":""}${(it.have-it.stock).toLocaleString("en-CA")} kg · front ${it.dF>=0?"+":""}${(it.dF*100).toFixed(1)} pts — ${it.dF>0.04?"pushes in corners, light at the back on launch":it.dF<-0.04?"light nose, loose on turn-in, hooks on launch":"handles as it did"}`;}
     else if(it.k==="rad"){val=`${it.have} / ${it.room} kW`;why=st==="r"?"overheats in long events (24 h, salt)":st==="a"?"runs hot in long events":"keeps up";}
     else{val=`${it.have.toLocaleString("en-CA")} / ${it.room.toLocaleString("en-CA")} N·m`;why=st==="r"?"breaks the first time it sees full load":st==="a"?"near its rating":"inside its rating";}
@@ -130,7 +130,7 @@ function swapRender(){if(!SW_READY)return;const box=$("swapBody"),sum=$("swapSum
   // the result: the car on this engine (a standing start and top speed, judged with the road test's own sim)
   if(r.fits){let z="—",tp="—",qm="—";try{const p=SIM.roadPrep(S.cfg,quick),a=SIM.roadRun(p,{ch:r.look,car:r.car,tyre:r.car.tyre});z=a.zero100!=null?a.zero100.toFixed(1)+" s":"—";tp=Math.round(a.top.kmh)+" km/h";qm=a.quarter?a.quarter.t.toFixed(1)+" s":"—";}catch(e){}
     h+=`<div class="swres"><div class="vstats"><div><b>${z}</b><span>0–100 km/h</span></div><div><b>${qm}</b><span>1/4 mile</span></div><div><b>${tp}</b><span>top speed</span></div><div><b>${Math.round((quick.peakHp||0)/(r.mass/1000))}</b><span>hp / tonne</span></div></div><p class="swq">${esc(swapQuips(r).slice(0,2).join(" "))}</p></div>`;}
-  else h+=`<p class="hint" style="color:var(--crit)">It doesn't go in yet — fix the red bay items. Until then the events run in their own cars.</p>`;
+  else h+=`<p class="hint" style="color:var(--crit)">It doesn't go in yet: fix the red bay items. Until then the events run in their own cars.</p>`;
   if(r.cost&&swapFree())h+=`<p class="hint">Fixes fitted: ${fmt$(r.cost)} worth (free in the sandbox).</p>`;
   box.innerHTML=h;}
 $("swapAcc").querySelector(".acch").addEventListener("click",e=>{toggleSec(e.currentTarget);swapRender();});
@@ -138,10 +138,10 @@ $("swapBody").addEventListener("click",e=>{const t=e.target.closest("button");if
   if(t.dataset.swg!=null){swOpenG=t.dataset.swg;swapRender();return;}
   if(testing){toast("Let the run finish first");return;}
   if(t.dataset.swv!=null){S.env.swapV=t.dataset.swv||null;if(t.dataset.swv)swOpenG=SIM.VEHICLES[t.dataset.swv].g;save();swapRender();buzz(6);return;}
-  if(t.dataset.swbuy){const V=SIM.VEHICLES[t.dataset.swbuy];if(!V||C().cash<V.price){toast("Not enough cash");return;}C().cash-=V.price;swapStore().own[V.id]=1;logEvent(`Bought a ${V.n} as a swap donor — ${fmt$(V.price)}`);hud();save();swapRender();toast(`${V.n} is in the shop`);return;}
+  if(t.dataset.swbuy){const V=SIM.VEHICLES[t.dataset.swbuy];if(!V||C().cash<V.price){toast("Not enough cash");return;}C().cash-=V.price;swapStore().own[V.id]=1;logEvent(`Bought a ${V.n} as a swap donor: ${fmt$(V.price)}`);hud();save();swapRender();toast(`${V.n} is in the shop`);return;}
   const v=swapVid();if(!v)return;const st=swapStore(),own=swapOwnFx(v);
   if(t.dataset.swf){const id=t.dataset.swf,f=SIM.SWAP_FIX[id];if(!f)return;if(f.need&&!own.includes(f.need)){toast(`${SIM.SWAP_FIX[f.need].n} first`);return;}
-    if(!swapFree()){if(C().cash<f.cost){toast("Not enough cash");return;}C().cash-=f.cost;logEvent(`${SIM.VEHICLES[v].n}: ${f.n.toLowerCase()} — ${fmt$(f.cost)}`);hud();}
+    if(!swapFree()){if(C().cash<f.cost){toast("Not enough cash");return;}C().cash-=f.cost;logEvent(`${SIM.VEHICLES[v].n}: ${f.n.toLowerCase()}: ${fmt$(f.cost)}`);hud();}
     st.fx[v]=own.filter(o=>!(f.tier&&SIM.SWAP_FIX[o].grp===f.grp)).concat(id);save();swapRender();buzz(8);return;}
-  if(t.dataset.swr){const id=t.dataset.swr;st.fx[v]=own.filter(o=>o!==id&&(SIM.SWAP_FIX[o].need!==id));save();swapRender();if(!swapFree())toast("Taken off — no refund on cut metal");}});
+  if(t.dataset.swr){const id=t.dataset.swr;st.fx[v]=own.filter(o=>o!==id&&(SIM.SWAP_FIX[o].need!==id));save();swapRender();if(!swapFree())toast("Taken off: no refund on cut metal");}});
 var SW_READY=true;   // a var (hoisted, undefined until here): recompute() may call swapRender before this file has run

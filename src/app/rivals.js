@@ -89,12 +89,12 @@ function rivalsWeek(){if(!career())return;const s=rivS(),c=C(),pl=c.rep;
     let g=(RIV_GAIN[0]+r*RIV_GAIN[1])*v.pace*(0.4+rivRng()*1.2);
     const gap=(pl-r)/Math.max(40,r);g*=gap>0?1+Math.min(RIV_CATCH[1],gap*RIV_CATCH[0]):Math.max(RIV_EASE,1+gap*0.5);   // the board stays a race: they chase a runaway and ease off a laggard
     s.r[v.id]=r=Math.min(RIV_MAX,r+g);
-    const ti=rivTier(r);if(s.tier[v.id]==null)s.tier[v.id]=ti;else if(ti>s.tier[v.id]){s.tier[v.id]=ti;if(c.rep>=10)logEvent(`${v.name} has made ${REP_TIERS[ti][1]} — ${REP_TIERS[ti][0]} rep on the board`,"");}}
+    const ti=rivTier(r);if(s.tier[v.id]==null)s.tier[v.id]=ti;else if(ti>s.tier[v.id]){s.tier[v.id]=ti;if(c.rep>=10)logEvent(`${v.name} has made ${REP_TIERS[ti][1]}: ${REP_TIERS[ti][0]} rep on the board`,"");}}
   const ch=s.ch;
   if(ch){const v=RIVALS.find(x=>x.id===ch.rv);
     if(ch.st==="offer"&&c.week>ch.exp){logEvent(`${v.name} withdrew the challenge`,"");s.ch=null;s.cool=2;}
     else if(ch.st==="on"&&c.week>ch.exp){s.hist.forfeit++;s.hist.lost++;c.rep=Math.max(0,c.rep-ch.lose);s.r[v.id]=Math.min(RIV_MAX,s.r[v.id]+Math.max(2,s.r[v.id]*0.02));
-      s.last[v.id]={w:c.week,pw:0,ev:ch.ev,ns:1};logEvent(`You never showed for ${v.name}'s challenge — −${ch.lose} rep. ${rivPick(v.won)}`,"bad");toastAfter(`Challenge forfeited · −${ch.lose} rep`);s.ch=null;s.cool=3;}}
+      s.last[v.id]={w:c.week,pw:0,ev:ch.ev,ns:1};logEvent(`You never showed for ${v.name}'s challenge: −${ch.lose} rep. ${rivPick(v.won)}`,"bad");toastAfter(`Challenge forfeited · −${ch.lose} rep`);s.ch=null;s.cool=3;}}
   else if(s.cool>0)s.cool--;
   else if(c.rep>=30&&rivRng()<0.45)rivIssue();
   rivalsPos();rivRing();rivTopWeek();rivFeudWeek();}
@@ -137,7 +137,7 @@ function rivIssue(){const s=rivS(),c=C(),pl=c.rep;
   const beat=RIV_BEAT.includes(ev),need=beat?"beat":ev==="endurance"?"ahead":ev==="drag"||ahead?"win":"podium";
   const win=Math.round((3+tier*RIV_WIN_TIER)*(need==="win"||(need!=="podium"&&ahead)?1.3:1)),purse=Math.min(RIV_PURSE_CAP,Math.round((150+pl*7)/50)*50);
   s.ch=Object.assign({id:Math.floor(rivRng()*1e9),rv:v.id,ev,need,st:"offer",wk:c.week,exp:c.week+2,win,lose:Math.max(2,Math.round(win*RIV_LOSE_PCT)),purse},beat?rivPost(ev,ahead):need==="ahead"?{ah:ahead?1:0}:{});
-  logEvent(beat?`${v.name} posted ${rivTgtTxt(s.ch)} — ${rivWhere(s.ch)} — and dares you to beat it. See Team`:`${v.name} challenges you at ${RIV_EV_TXT[ev]} — see Market`,"");toastAfter(`${v.name} wants a head-to-head`);}
+  logEvent(beat?`${v.name} posted ${rivTgtTxt(s.ch)} (${rivWhere(s.ch)}) and dares you to beat it. See Team`:`${v.name} challenges you at ${RIV_EV_TXT[ev]}: see Market`,"");toastAfter(`${v.name} wants a head-to-head`);}
 /* a result in the field: the open challenge, if it is on and about this event */
 function rivalsEvent(kind,o){const s=rivS(),ch=s.ch;if(!ch||ch.st!=="on"||ch.ev!==kind)return;
   if(kind==="drag"){const d=S.last&&S.last.res&&S.last.res.drag;if(!(d&&d.race)||(typeof DR!=="undefined"&&DR&&DR.night))return;}   // a heads-up pass only: not a solo pass, not race night
@@ -150,10 +150,10 @@ function rivalsEvent(kind,o){const s=rivS(),ch=s.ch;if(!ch||ch.st!=="on"||ch.ev!
   const vs=ch.need==="beat"?` (${val!=null?(kind==="road"?fmtLap(val,2):kind==="hill"?fmtHill(val):val.toFixed(2)+" mph"):"no time"} against ${rivTgtTxt(ch)})`:o.rvTxt?` (${o.rvTxt})`:"";
   s.last[v.id]={w:c.week,pw:won?1:0,ev:ch.ev};
   if(won){s.hist.won++;if(!s.hist.beat||typeof s.hist.beat!=="object")s.hist.beat={};s.hist.beat[v.id]=(s.hist.beat[v.id]||0)+1;c.rep+=ch.win;c.cash+=ch.purse;s.r[v.id]=Math.max(0,s.r[v.id]-Math.max(3,s.r[v.id]*0.04));
-    logEvent(`Head-to-head beat ${v.name} at ${RIV_EV_TXT[ch.ev]}${vs} — ${fmt$(ch.purse)} side bet, +${ch.win} rep. ${rivPick(v.lost)}`,"good");toastAfter(`BEAT ${v.name.toUpperCase()} · +${ch.win} REP · ${fmt$(ch.purse)}`);
+    logEvent(`Head-to-head beat ${v.name} at ${RIV_EV_TXT[ch.ev]}${vs}: ${fmt$(ch.purse)} side bet, +${ch.win} rep. ${rivPick(v.lost)}`,"good");toastAfter(`BEAT ${v.name.toUpperCase()} · +${ch.win} REP · ${fmt$(ch.purse)}`);
     if(s.feud&&s.feud.rv===v.id)rivFeudWin(v);else rivFeudMaybe(v,RIV_FEUD_P);}
   else{s.hist.lost++;c.rep=Math.max(0,c.rep-ch.lose);s.r[v.id]=Math.min(RIV_MAX,s.r[v.id]+Math.max(2,s.r[v.id]*0.02));
-    logEvent(`Head-to-head lost to ${v.name} at ${RIV_EV_TXT[ch.ev]}${vs} — −${ch.lose} rep. ${rivPick(v.won)}`,"bad");toastAfter(`${v.name} won the head-to-head · −${ch.lose} rep`);
+    logEvent(`Head-to-head lost to ${v.name} at ${RIV_EV_TXT[ch.ev]}${vs}: −${ch.lose} rep. ${rivPick(v.won)}`,"bad");toastAfter(`${v.name} won the head-to-head · −${ch.lose} rep`);
     if(s.feud&&s.feud.rv===v.id)logEvent(rivPick(RIV_FEUD[v.id].gloat),"bad");}
   rivalsPos();}
 /* ---- feuds ---- */
@@ -200,5 +200,5 @@ function rivalsRender(){let sec=$("rivSec");
 function rivClick(e){const s=rivS(),ch=s.ch;
   const go=e.target.closest("[data-rvgo]");if(go){if(!ch||ch.st!=="on")return;evGo(RIV_EV[ch.ev],ch.ev==="drag"?{race:"heads"}:ch.ev==="road"?{roadCh:ch.car,roadTrk:ch.trk}:ch.ev==="hill"?{hillCls:ch.k}:{});return;}
   if(!ch)return;const v=RIVALS.find(x=>x.id===ch.rv);
-  if(e.target.closest("[data-rvacc]")){ch.st="on";ch.exp=C().week+3;logEvent(`Accepted ${v.name}'s challenge at ${RIV_EV_TXT[ch.ev]} — run it by week ${ch.exp}`,"");save();renderShop();toast(`CHALLENGE ON · ${v.name.toUpperCase()}`);buzz(20);return;}
+  if(e.target.closest("[data-rvacc]")){ch.st="on";ch.exp=C().week+3;logEvent(`Accepted ${v.name}'s challenge at ${RIV_EV_TXT[ch.ev]}: run it by week ${ch.exp}`,"");save();renderShop();toast(`CHALLENGE ON · ${v.name.toUpperCase()}`);buzz(20);return;}
   if(e.target.closest("[data-rvno]")){s.hist.declined++;s.ch=null;s.cool=3;logEvent(`Turned down ${v.name}. They'll tell people.`,"");save();renderShop();}}

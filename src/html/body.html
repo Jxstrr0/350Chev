@@ -117,7 +117,7 @@
       <div id="e24Side" style="display:none"></div>
       <div id="evCtls">
         <div id="dragCtl" style="display:none"><div class="dsteps" id="dragSteps" hidden><i>1 BURNOUT</i><b>›</b><i>2 STAGE</i><b>›</b><i>3 LAUNCH</i></div><button class="btn pri" id="dragBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">LAUNCH</button><div class="peaks" id="dragLive"></div></div>
-        <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away — tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
+        <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away, tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
         <div id="roadCtl" style="display:none"><div id="roadLive"></div><div class="row rdbtns"><button class="btn pri" id="roadSkip">SKIP ▸▸</button><button class="btn" id="roadSpd">2×</button><button class="btn" id="roadCamB">Cam · Auto</button></div></div>
         <div id="hillCtl" style="display:none"><div id="hillLive"></div><div class="row hlbtns"><button class="btn" id="hillLift">LIFT</button><button class="btn pri" id="hillPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="hillSkip">SKIP ▸▸</button><button class="btn" id="hillSpdB">4×</button><button class="btn" id="hillCamB">Cam · Auto</button></div></div>
         <div id="ovalCtl" style="display:none"><div id="ovalLive"></div><div class="row hlbtns"><button class="btn" id="ovalSave">SAVE</button><button class="btn pri" id="ovalPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="ovalSkip">SKIP ▸▸</button><button class="btn" id="ovalSpdB">4×</button><button class="btn" id="ovalCamB">Cam · Auto</button></div></div>
@@ -282,7 +282,7 @@
 <button class="btn sm pri" id="pwaInstall" hidden style="margin:0 0 6px">Install app</button>
 <p class="hint" id="pwaInstallHint" hidden>Opens full screen from your home screen or desktop and works offline once loaded.</p>
 <div id="pwaIos" hidden><p class="hint"><b>Add to Home Screen:</b> tap <b>Share</b> in the browser bar, then <b>Add to Home Screen</b>. It then opens full screen and works offline.</p>
-<p class="hint">Home-screen app has its own saves — move your career with the save code.</p></div>
+<p class="hint">The home-screen app keeps its own saves. Move your career with the save code.</p></div>
 </div>
 <button class="btn sm ghost" id="replayTour" style="margin:6px 0 10px">Replay the career tour</button>
         <button class="btn sm ghost" id="replayFF" style="margin:0 0 10px">Replay First Fire</button>
@@ -335,14 +335,14 @@
   <div id="intro">
     <div class="box">
       <h1>Prairie<br>Engine <em>Works</em></h1>
-      <p class="pitch">Design an engine down to the piston alloy and rod bolts, then find out what breaks. Ninety-six base engines modelled on real ones, forty-three measured failure modes, and every material interaction spelled out.</p>
+      <p class="pitch">Spec an engine down to the rod bolts, bolt it to the dyno and see what lets go. Ninety-six engines to start from, and forty-three ways to break one.</p>
       <div id="introLay" hidden><span>Play on</span><div class="seg n2"><button data-lay="phone">Phone<small>portrait, touch</small></button><button data-lay="desktop">Desktop<small>wide screen, mouse + keys</small></button></div></div>
       <!-- the start screen, every launch (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each
            keeping its own look): one big button (Career on a first visit, then Continue), this game's extras, then the row every game
            shares, Saves · Settings · Help, in that order, and the studio foot. introPaint (app/boot.js) fills #introCont. -->
       <div class="modebox" id="introFirst">
-        <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno, five stock starter engines. Build engines for race teams a season at a time, race the events, grow the shop.</small></button>
-        <button data-mode="sandbox"><b>Test cell</b><small>Sandbox — everything unlocked, no money. For testing theories.</small></button>
+        <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno and five tired stock engines. Build for race teams a season at a time.</small></button>
+        <button data-mode="sandbox"><b>Test cell</b><small>Every part unlocked and no bills. Break whatever you like.</small></button>
       </div>
       <div class="modebox" id="introCont" hidden></div>
       <nav class="hshared" aria-label="Saves, Settings and Help">

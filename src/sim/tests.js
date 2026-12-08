@@ -38,7 +38,7 @@
     if (!dsl) T("detonation", "Detonation margin", (knockMargin >= 0 ? "+" : "") + knockMargin.toFixed(1) + " ON margin",
       detUtil,
       "Octane requirement " + knockOnReq.toFixed(0) + " from " + (cfg.cr).toFixed(1) + ":1 static (" + (cfg.cr * Math.pow((air.p + maxBoost * 1e5) / 101325, 0.24)).toFixed(1) + ":1 effective at " + maxBoost.toFixed(2) + " bar), " + maxChargeC.toFixed(0) + " °C charge and " + g.b.toFixed(0) + " mm bore; the fuel supplies " + fuelON.toFixed(0) + ".",
-      knockMargin < 0 ? "Raise the fuel's octane, drop compression or boost, or cool the charge." : "Margin is adequate — keep charge temperature down.");
+      knockMargin < 0 ? "Raise the fuel's octane, drop compression or boost, or cool the charge." : "Margin is adequate: keep charge temperature down.");
     if (flexW) T("flex_blend", "Winter blend", "E" + flexW.pct + " \u00b7 " + (flexW.margin >= 0 ? "+" : "") + flexW.margin.toFixed(1) + " ON",
       0.95 - (flexW.margin + 1) * 0.062,
       "Tuned at E" + flexW.nowPct + ", but the pump's winter blend can be as weak as E" + flexW.pct + ": less ethanol, a little less octane and less evaporative cooling, so the build needs " + flexW.onReq.toFixed(0) + " and gets " + flexW.fuelON.toFixed(0) + ". The sensor moves the timing" + (flexW.retardDeg > 0.5 ? ", pulling about " + flexW.retardDeg.toFixed(1) + "\u00b0 and " + (flexW.lossPct < 1 ? "under 1%" : flexW.lossPct.toFixed(0) + "%") + " of the power" + (flexW.margin < -1.8 ? " \u2014 and past that it runs out of timing to pull" : "") : ", and nothing has to give") + ".",
@@ -108,7 +108,7 @@
     const bucklWorkKn = 0.45 * Pcr;
     T("rod_buckling", "Rod buckling", (Fcomp / 1000).toFixed(0) + " / " + bucklWorkKn.toFixed(0) + " kN",
       (Fcomp / 1000) / bucklWorkKn,
-      "Peak gas load puts " + (Fcomp / 1000).toFixed(0) + " kN of compression into a rod whose Euler critical load is " + Pcr.toFixed(0) + " kN (E = " + O.rod.E + " GPa, " + lRodMm.toFixed(0) + " mm between centres). Real columns are never run to Euler — the working limit is 45% of it, " + bucklWorkKn.toFixed(0) + " kN.",
+      "Peak gas load puts " + (Fcomp / 1000).toFixed(0) + " kN of compression into a rod whose Euler critical load is " + Pcr.toFixed(0) + " kN (E = " + O.rod.E + " GPa, " + lRodMm.toFixed(0) + " mm between centres). Real columns are never run to Euler: the working limit is 45% of it, " + bucklWorkKn.toFixed(0) + " kN.",
       "A stiffer rod material or a bigger beam section; titanium's 114 GPa needs extra area.");
 
     T("rod_bolts", "Rod bolt stress", sigBolt.toFixed(0) + " / " + (0.90 * O.rb.uts).toFixed(0) + " MPa",
@@ -124,13 +124,13 @@
 
     T("torsional", "Crank torsional", torAmp.toFixed(2) + " / " + torLimit.toFixed(2) + "°",
       torUtil,
-      "First torsional mode is about " + f1.toFixed(0) + " Hz; the " + majorOrder + (majorOrder === 1 ? "st" : "th") + "-order firing harmonic crosses it at " + resRpm.toFixed(0) + " rpm" + (inRes ? " — inside the operating range" : " — outside the operating range") + ". Damper absorbs " + (O.dmp.damping * 100).toFixed(0) + "%.",
+      "First torsional mode is about " + f1.toFixed(0) + " Hz; the " + majorOrder + (majorOrder === 1 ? "st" : "th") + "-order firing harmonic crosses it at " + resRpm.toFixed(0) + " rpm" + (inRes ? ": inside the operating range" : ": outside the operating range") + ". Damper absorbs " + (O.dmp.damping * 100).toFixed(0) + "%.",
       "Fit a viscous damper, use a stiffer crank, or keep the resonant order out of the rev range.");
 
     const brgLimit = Math.round(O.brg.limitMPa * ((O.fu.corrosive > 0.5 && !O.brg.methanolOK) ? 0.80 : 1) * (dsl ? 1.4 : 1) * (tsCaseB ? 1.6 : 1));   // a crankcase two-stroke runs needle rollers   // diesel shells: thicker steel back, harder overlay
     T("bearing_load", "Bearing specific load", bearMPa.toFixed(0) + " / " + brgLimit + " MPa",
       bearMPa / brgLimit,
-      "Peak rod load " + (Fcomp / 1000).toFixed(0) + " kN over a " + djPin.toFixed(0) + " × " + wPin.toFixed(0) + (O.brg.areaK && O.brg.areaK !== 1 ? " mm base journal, +" + Math.round((O.brg.areaK - 1) * 100) + "% oversize = " + Aproj.toFixed(0) + " mm² projected area," : " mm projected area") + " is " + bearMPa.toFixed(0) + " MPa; the overlay is rated " + brgLimit + ((O.fu.corrosive > 0.5 && !O.brg.methanolOK) ? " (derated 20% — " + O.fu.name + " corrodes a bimetal overlay)" : "") + " MPa.",
+      "Peak rod load " + (Fcomp / 1000).toFixed(0) + " kN over a " + djPin.toFixed(0) + " × " + wPin.toFixed(0) + (O.brg.areaK && O.brg.areaK !== 1 ? " mm base journal, +" + Math.round((O.brg.areaK - 1) * 100) + "% oversize = " + Aproj.toFixed(0) + " mm² projected area," : " mm projected area") + " is " + bearMPa.toFixed(0) + " MPa; the overlay is rated " + brgLimit + ((O.fu.corrosive > 0.5 && !O.brg.methanolOK) ? " (derated 20%: " + O.fu.name + " corrodes a bimetal overlay)" : "") + " MPa.",
       "Wider or larger-diameter journals, or a trimetal/coated bearing with more load capacity.");
 
     const filmMin = +(0.55 + 0.45 * (O.brg.galling == null ? 1 : O.brg.galling)).toFixed(2);
@@ -158,7 +158,7 @@
 
     T("valve_piston", "Valve-to-piston", valvePistonMm.toFixed(2) + " mm · min 0.90",
       0.90 / Math.max(0.02, valvePistonMm),
-      "At 12° after overlap TDC the piston has dropped " + pistonDrop.toFixed(2) + " mm while the valve is still " + liftAtOverlap.toFixed(2) + " mm off its seat, and the " + cfg.cr.toFixed(1) + ":1 dome takes " + domeMm.toFixed(2) + " mm — " + valvePistonMm.toFixed(2) + " mm left.",
+      "At 12° after overlap TDC the piston has dropped " + pistonDrop.toFixed(2) + " mm while the valve is still " + liftAtOverlap.toFixed(2) + " mm off its seat, and the " + cfg.cr.toFixed(1) + ":1 dome takes " + domeMm.toFixed(2) + " mm: " + valvePistonMm.toFixed(2) + " mm left.",
       "Cut deeper valve pockets, reduce overlap or lift, or drop the compression ratio.");
 
     T("valve_temp", "Exhaust valve temp", valveC.toFixed(0) + " / " + O.valve.maxTempC + " °C",
@@ -183,7 +183,7 @@
         : maxFlowLb.toFixed(0) + " / " + compCap.toFixed(0) + " lb/min",
       compUtil,
       boosted ? ("Peak demand is about " + maxFlowLb.toFixed(0) + " lb/min (power ÷ 10) against " + compCap.toFixed(0) + " lb/min of wheel capacity; past the choke line the compressor just heats the air."
-      ) : "Naturally aspirated — no compressor in the system.",
+      ) : "Naturally aspirated: no compressor in the system.",
       "Step up a turbo size, or split the flow across two smaller units.");
 
     T("turbine_temp", "Turbine inlet temp", (bm.kind === "turbo") ? maxEgt.toFixed(0) + " / " + O.tm.maxEgtC + " °C" : "no turbine",
@@ -329,7 +329,7 @@
           if (before < 0.5 && damage[id] >= 0.5) log.push({ hour: h, event: "50% fatigue life used: " + id });
           if (before < 1 && damage[id] >= 1 && failedAtHour === null) {
             failedAtHour = h;
-            log.push({ hour: h, event: "FAILURE — " + id + " reached its fatigue limit" });
+            log.push({ hour: h, event: "FAILURE: " + id + " reached its fatigue limit" });
           }
         }
         if (failedAtHour !== null) break;
@@ -349,17 +349,17 @@
       const ev = [];
       let survived = true;
       const fUtil = ts && !tm.valves ? 0 : orRpm / floatRpm;
-      if (fUtil > 1.0) { survived = false; ev.push("Valve float at " + orRpm.toFixed(0) + " rpm (control lost at " + floatRpm.toFixed(0) + ") — valves kissed the pistons."); }
+      if (fUtil > 1.0) { survived = false; ev.push("Valve float at " + orRpm.toFixed(0) + " rpm (control lost at " + floatRpm.toFixed(0) + "): valves kissed the pistons."); }
       else if (fUtil > 0.93) ev.push("Springs on the edge of surge at " + orRpm.toFixed(0) + " rpm but the valves stayed on the cam.");
       const sigT2 = sigRodT * k, boltU = (preload + 0.35 * (Frec * k / 2) / aBolt) / (0.90 * O.rb.uts);
-      if (sigT2 > O.rod.fatigue) { survived = false; ev.push("Rod beam at " + sigT2.toFixed(0) + " MPa, past the " + O.rod.fatigue + " MPa endurance limit — a crack starts here."); }
-      else if (sigT2 > O.rod.fatigue * 0.92) ev.push("Rod beam reached " + sigT2.toFixed(0) + " MPa against a " + O.rod.fatigue + " MPa endurance limit — it survived, but that is one cycle off the S-N curve you will not get back.");
+      if (sigT2 > O.rod.fatigue) { survived = false; ev.push("Rod beam at " + sigT2.toFixed(0) + " MPa, past the " + O.rod.fatigue + " MPa endurance limit: a crack starts here."); }
+      else if (sigT2 > O.rod.fatigue * 0.92) ev.push("Rod beam reached " + sigT2.toFixed(0) + " MPa against a " + O.rod.fatigue + " MPa endurance limit: it survived, but that is one cycle off the S-N curve you will not get back.");
       if (boltU > 1.0) { survived = false; ev.push("Rod bolts yielded: " + (preload + 0.35 * (Frec * k / 2) / aBolt).toFixed(0) + " MPa against " + O.rb.uts + " MPa."); }
-      else if (boltU > 0.9) ev.push("Rod bolts reached " + (boltU * 100).toFixed(0) + "% of tensile — replace them.");
+      else if (boltU > 0.9) ev.push("Rod bolts reached " + (boltU * 100).toFixed(0) + "% of tensile: replace them.");
       if (!tsCaseB && orRpm > pumpLimit) ev.push("Oil pump cavitated above " + pumpLimit + " rpm; pressure dropped for a fraction of a second.");
       if (!tsCaseB && orRpm > pumpLimit * 1.10) { survived = false; ev.push("Sustained loss of oil pressure wiped the rod bearings."); }
       if (ts && TSI && TSI.pipeRpm && orRpm > TSI.pipeRpm * 1.12) ev.push("Way over the pipe at " + orRpm.toFixed(0) + " rpm: the power fell off a cliff, which is what saved it.");
-      if (ev.length === 0) ev.push(ts ? "Nothing complained \u2014 the rods, pistons and crank all had margin at " + orRpm.toFixed(0) + " rpm." : "Nothing complained — the valvetrain, rods and oil system all had margin at " + orRpm.toFixed(0) + " rpm.");
+      if (ev.length === 0) ev.push(ts ? "Nothing complained \u2014 the rods, pistons and crank all had margin at " + orRpm.toFixed(0) + " rpm." : "Nothing complained: the valvetrain, rods and oil system all had margin at " + orRpm.toFixed(0) + " rpm.");
       overrev = { survived: survived, events: ev };
     }
     if (env.testType === "overrev" && rot) {
@@ -586,11 +586,11 @@
 
     /* --- notes --------------------------------------------------------- */
     const notes = [];
-    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit — that is " + ((1 - 1 / (1 + 0.0018 * sq(maxRetard))) * 100).toFixed(1) + "% of indicated work thrown away.");
+    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - 1 / (1 + 0.0018 * sq(maxRetard))) * 100).toFixed(1) + "% of indicated work thrown away.");
     if (boosted && compUtil > 0.95) notes.push("The compressor is past its choke line; more boost pressure here just makes hot air.");
-    if (!rot && !boosted && vm.rpmCam > redline * 0.95) notes.push("The cam is timed for more rpm than the redline allows — you are paying for duration you never use.");
+    if (!rot && !boosted && vm.rpmCam > redline * 0.95) notes.push("The cam is timed for more rpm than the redline allows: you are paying for duration you never use.");
     if (!rot && inRes) notes.push("A " + majorOrder + "th-order torsional resonance sits at " + resRpm.toFixed(0) + " rpm, inside the rev range.");
-    if (!rot && hotMm < 0.030) notes.push("Running clearance is only " + (hotMm * 1000).toFixed(0) + " µm — a cold-start full-throttle pull will scuff it.");
+    if (!rot && hotMm < 0.030) notes.push("Running clearance is only " + (hotMm * 1000).toFixed(0) + " µm: a cold-start full-throttle pull will scuff it.");
     if (misCr > 0) notes.push("The map's cruise cell asks for \u03bb " + lamCr.toFixed(2) + " at " + Math.round(nCr) + " rpm and " + Math.round(loadCr * 100) + "% load: past about \u03bb " + mapMisLam(O.hd.burn).toFixed(2) + " the charge stops lighting every time. It misfires, surges and runs the exhaust hot.");
     if (dsl && leanTop) notes.push("The injection system runs out at " + leanRpm + " rpm: \u03bb " + lamTop.toFixed(2) + " instead of " + lamAt(leanRpm).toFixed(2) + ". A diesel just makes less power there \u2014 it runs cooler, not hotter.");
     if (dsl && smokePk > 0.35) notes.push("Peak smoke is about " + Math.round(smokePk * 100) + "% opacity: there is more fuel going in than air to burn it" + (lamMin < cfg.lambda - 0.05 ? ", worst while the turbo is still spooling (\u03bb " + lamMin.toFixed(2) + ")" : "") + ".");

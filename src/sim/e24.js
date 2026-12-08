@@ -22,10 +22,10 @@
   // what a failure of that subsystem is in the pit lane: [chance it can be fixed, minutes, the fix]; anything else is terminal
   const E24_FIX = { swap_driveline: [0.55, 35, "gearbox changed in the pits"], cooling: [0.85, 7, "split radiator hose replaced"], fuel_delivery: [0.9, 9, "fuel pump changed"], turbine_temp: [0.6, 24, "turbo changed"],
     compressor_map: [0.7, 24, "turbo changed"], vgt_vanes: [0.7, 20, "turbo vane ring freed"], als_heat: [0.7, 22, "cooked turbo changed"],
-    oil_starvation: [0.45, 6, "oil surge — topped up, pickup checked"], detonation: [0.35, 5, "burnt plug changed, map pulled back"], preignition_egt: [0.35, 6, "plugs changed, map richened"],
-    valve_temp: [0.3, 8, "misfire — plugs and leads"], head_lift: [0.25, 18, "head bolts re-torqued"], gasket_shear: [0.25, 18, "weeping head gasket — coolant topped up"],
-    cold_start: [1, 3, "starter changed"], flex_blend: [1, 4, "fuel filter changed"], slap_blowby: [0.8, 4, "blow-by — oil topped up"], ring_gap: [0.6, 4, "oil consumption — topped up"],
-    hot_clearance: [0.4, 6, "scuffed piston — oil topped up"], coolant_seal: [0.4, 12, "O-ring weep — coolant topped up"], carbon_seals: [0.7, 5, "carbon cleared with a hot lap"], oil_metering: [0.8, 5, "oil metering pump changed"] };
+    oil_starvation: [0.45, 6, "oil surge: topped up, pickup checked"], detonation: [0.35, 5, "burnt plug changed, map pulled back"], preignition_egt: [0.35, 6, "plugs changed, map richened"],
+    valve_temp: [0.3, 8, "misfire: plugs and leads"], head_lift: [0.25, 18, "head bolts re-torqued"], gasket_shear: [0.25, 18, "weeping head gasket: coolant topped up"],
+    cold_start: [1, 3, "starter changed"], flex_blend: [1, 4, "fuel filter changed"], slap_blowby: [0.8, 4, "blow-by: oil topped up"], ring_gap: [0.6, 4, "oil consumption: topped up"],
+    hot_clearance: [0.4, 6, "scuffed piston: oil topped up"], coolant_seal: [0.4, 12, "O-ring weep: coolant topped up"], carbon_seals: [0.7, 5, "carbon cleared with a hot lap"], oil_metering: [0.8, 5, "oil metering pump changed"] };
   /* the crew chief's judgement: wear = the most any part may be worn by the flag; dSave / dPush = how much failure risk per hour
      Conserve must save, or Push may add, to be worth it; cruise / reach = how far beyond what the pace could win or lose over the
      hours left a gap must be before it stops mattering; margin = seconds, about a pit stop; punct = seconds a puncture costs */

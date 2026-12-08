@@ -23,7 +23,7 @@
 #setPane #resetGame{margin-top:2px}
 /* THROTTLE slider beside START (1.76.61.0): a glass pill. Since 1.76.104.0 it shows with the engine off too (class off: touching it starts the engine), but only where
    it sits in the row; the pill that floats above the row on a phone off Build, and any pill during an event, still wait for a running engine */
-.hudbtns>.thr{pointer-events:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:22px;background:rgba(20,20,19,.62);box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.3);color:var(--chalk);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.05em;flex:0 1 210px;min-width:130px}
+.hudbtns>.thr{pointer-events:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:22px;background:rgba(19,21,25,.62);box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.3);color:var(--chalk);font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.05em;flex:0 1 210px;min-width:130px}
 .hudbtns>.thr[hidden],html.onevent .hudbtns>.thr.off{display:none}
 .thr.off>b{color:var(--chalk);opacity:.6}
 .thr>span{flex:none}

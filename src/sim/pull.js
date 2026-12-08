@@ -27,9 +27,9 @@
     return function (c) {
       const t = pullTurbo(c);
       if (t.kind === "na") return { ok: true, why: "naturally aspirated" };
-      if (t.kind !== "turbo") return { ok: false, why: "turbo only — no blowers" };
+      if (t.kind !== "turbo") return { ok: false, why: "turbo only: no blowers" };
       if (t.compound || t.units > 1) return { ok: false, why: "single turbo only" };
-      if (t.mm > mm) return { ok: false, why: t.mm + " mm inducer — limit " + inch + "\" (" + mm + " mm)" };
+      if (t.mm > mm) return { ok: false, why: t.mm + " mm inducer: limit " + inch + "\" (" + mm + " mm)" };
       return { ok: true, why: "single " + t.mm + " mm turbo" };
     };
   }
@@ -41,7 +41,7 @@
         if (!pullIsD(c)) return { ok: false, why: "diesel only" };
         const t = pullSingleMax(66, "2.6")(c); if (!t.ok) return t;
         const nz = OPT.dNoz && OPT.dNoz[c.dNoz];
-        if (nz && nz.mult > 1.6) return { ok: false, why: "nozzles over +60% — run Smoker" };
+        if (nz && nz.mult > 1.6) return { ok: false, why: "nozzles over +60%: run Smoker" };
         return { ok: true, why: "pump diesel · " + t.why };
       } },
     smoker26: { n: "2.6 Smoker", d: "diesel · 66 mm single · any injection", tier: 2, rep: 40, diesel: true,
@@ -61,7 +61,7 @@
       legal: function (c) {
         if (!pullIsD(c)) return { ok: false, why: "diesel only" };
         const t = pullTurbo(c);
-        if (t.kind !== "na" && t.kind !== "turbo") return { ok: false, why: "turbos only — no blowers" };
+        if (t.kind !== "na" && t.kind !== "turbo") return { ok: false, why: "turbos only: no blowers" };
         return { ok: true, why: t.kind === "na" ? "open class" : t.compound ? "compound turbos" : t.units > 1 ? "twin turbos" : "single " + t.mm + " mm turbo" };
       } },
     hotfarm: { n: "Hot Farm tractor", d: "2WD tractor · ag tyres · 3.0\" single", tier: 3, rep: 120, diesel: true,
