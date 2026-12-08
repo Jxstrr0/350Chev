@@ -178,7 +178,7 @@ Files added after the map above was written (their place in the order is in `man
 | `app/rail.js` | the results rail: a third column on desktop, a peek sheet over the tab bar on a phone |
 | `app/rcard.js` | the full-screen results card after a run the player drives (hero number, verdict chip, delta, dyno ghost curve, Share), its Settings switch, and the holographic tilt for trophy cards; also `phoSlug`, `phoFit` and `phoSave`, the picture helpers it shares with photo mode |
 | `app/shopsb.js` | the sandbox Shop: bench and parts catalogue |
-| `app/folds.js` | Settings folds, open state remembered in `S.folds` |
+| `app/folds.js` | Settings in the shared Longlight layout: the Saves card and Saves page (`mSavesView`), the folds (one open at a time, remembered in `S.folds`) and their one-line summaries |
 | `app/perf.js` | auto-adjust graphics: steps one tier down (ultra > full > lite) when the frame rate stays low |
 | `app/warm.js` | event warm-up: while an event's setup screen is up, builds its scene and compiles its shaders (`ENGINE_VIS.warm`) so Go doesn't stall |
 

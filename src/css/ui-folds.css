@@ -24,3 +24,22 @@
 .ddhint{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:-4px}
 .ddhint details.more{flex:0 0 auto}.ddhint details.more[open]{flex:1 0 100%}
 .sthead .chip{padding:0 14px}
+/* the shared Longlight menu layout (1.76.162.0, app/folds.js): the Saves card on top, the Saves page, the foot */
+#setPane .msaves{border:1px solid var(--edge);border-radius:8px;background:var(--panel);margin-bottom:12px;overflow:hidden}
+#setPane .msaves .mhd{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px}
+#setPane .msaves .mhd>b{flex:1;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:.04em}
+#setPane .mbadge{padding:2px 10px;border:1.5px solid currentColor;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+#setPane .mbadge.ok,#setPane .mrow small.ok{color:var(--good)}
+#setPane .mbadge.warn,#setPane .mrow small.warn{color:var(--warn)}
+#setPane .mrow{width:100%;min-height:56px;display:flex;align-items:center;gap:10px;padding:6px 12px;border:0;border-top:1px solid var(--edge);background:none;color:var(--chalk);text-align:left;font:inherit;cursor:pointer}
+#setPane .mrow>span{flex:1;min-width:0;display:flex;flex-direction:column}
+#setPane .mrow b{font-size:15px;font-weight:600}
+#setPane .mrow small{font-size:12px;color:var(--muted)}
+#setPane .mrow::after{content:"";flex:0 0 auto;width:8px;height:8px;margin-right:2px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+html.desk #setPane .mrow:hover{background:var(--panel2)}
+#setPane .mprev{margin-right:2px}
+#setPane.saves #mSaves,#setPane.saves .setfold,#setPane.saves #mFoot{display:none}
+#setPane .msavepg>.sfb{padding:0 2px}
+#setPane .mfoot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
+#setPane .mfoot a{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--accent2)}
+#setPane .mfoot .hint{margin:2px 0 0}
