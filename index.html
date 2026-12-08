@@ -735,7 +735,7 @@ textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 .bucount{font-family:var(--mono);font-size:12px;margin:4px 0 10px}
 .buerr{color:var(--crit);font-weight:600;margin:6px 0 10px}.buerr:empty{display:none}
 
-#tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabh);display:grid;grid-template-columns:repeat(6,1fr);background:var(--tabbg);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+#tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabh);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--tabbg);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
 #testProg{position:absolute;left:0;top:-2px;height:2px;width:0;background:var(--orange);transition:width .12s linear;box-shadow:0 0 6px var(--orange)}
 #testProg.done{transition:opacity .6s;opacity:0}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);position:relative}
@@ -744,6 +744,9 @@ textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 #tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs .dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--crit);display:none}
 #tabs .dot.on{display:block}
+
+
+html.tcell #tabs [data-tab=market],html.tcell #recSec .trgo,html.tcell #achFold{display:none}
 
 #sheet,#setPane{position:absolute;left:0;right:0;bottom:0;max-height:72%;background:var(--panel);border-top:1px solid var(--rule);border-radius:12px 12px 0 0;z-index:30;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column}
 
@@ -826,7 +829,7 @@ html.desk #tabs{position:relative;grid-column:2;grid-row:1;height:52px;border-to
 html.desk #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}
 html.desk #tabs svg{width:18px;height:18px}
 
-html.desk #tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.desk #tabs{grid-auto-columns:minmax(0,1fr)}
 html.desk #tabs button{flex-direction:column;gap:2px;font-size:12px;letter-spacing:.04em;min-width:0;white-space:nowrap}
 @media (min-width:1760px){html.desk #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}}
 html.desk #app.mini #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}
@@ -2492,7 +2495,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <details class="sfold"><summary>Bank</summary><div class="sfb"><div class="row"><button class="btn sm info" id="borrow" style="flex:1">Draw</button><button class="btn sm info" id="repay" style="flex:1">Repay</button></div><p class="hint" id="bankHint"></p></div></details>
       </div>
       <div id="sandboxBox">
-        <div class="hint sbhead">Test cell: every part and dyno is open, and nothing costs money.<details class="more"><summary aria-label="More info">ⓘ</summary><div>Career progress is kept separately, so switching back loses nothing. Parts tagged Career show which Career upgrade would unlock them there.</div></details></div>
+        <div class="hint sbhead">Test cell: every part and dyno is open, and nothing costs money.<details class="more"><summary aria-label="More info">ⓘ</summary><div>Career progress is kept separately, so switching back loses nothing.</div></details></div>
         <div class="sec"><h2>Bench <span class="cnt" id="sbBenchCnt"></span></h2>
           <div class="hint">Your build against every saved blueprint, best figure of each in clay.<details class="more"><summary aria-label="More info">ⓘ</summary><div>Figures are a standard pull in the current test-cell conditions: peak hp, peak torque, reliability score and engine weight. Load swaps a blueprint in; blueprints are also kept in the Build tab.</div></details></div>
           <div id="sbBench"></div>
@@ -20928,7 +20931,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.159.0";
+const VERSION="1.76.160.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -21267,7 +21270,7 @@ function hud(){
   if(typeof tabBadges==="function")tabBadges();
   if(career()){$("cashLbl").textContent=fmt$(C().cash);$("cashLbl").style.color=C().cash<0?"var(--crit)":"";$("repLbl").textContent=`Rep ${C().rep} · ${repTier()[1]}`;pcHud();}
 
-  else{const lesson=typeof ff!=="undefined"&&ff;$("cashLbl").textContent=lesson?"First fire":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):"all parts unlocked";$("weekLbl").textContent=lesson?"LESSON":"SANDBOX";for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}
+  else{const lesson=typeof ff!=="undefined"&&ff;$("cashLbl").textContent=lesson?"First fire":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):"physics bench";$("weekLbl").textContent=lesson?"LESSON":"SANDBOX";for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}
   if(typeof lgHud==="function")lgHud();
 }
 
@@ -24422,7 +24425,7 @@ function achCheck(x){
     const f=achFacts(x);if(!S.ach||typeof S.ach!=="object")S.ach={};const got=[];
     for(const a of ACH){if(S.ach[a.id])continue;let ok=false;try{ok=!!a.check(f);}catch(e){}
       if(ok){S.ach[a.id]={d:Date.now(),w:career()?C().week:null};got.push(a);}}
-    if(got.length){if(x.type==="retro")achQ.push({sum:got.length});else got.forEach(a=>achQ.push(a));achShow();}
+    if(got.length&&career()){if(x.type==="retro")achQ.push({sum:got.length});else got.forEach(a=>achQ.push(a));achShow();}
     achRefresh();
   }catch(e){if(window.ACHDBG)throw e;}}
 function achShow(){if(achBusy||!achQ.length)return;const a=achQ.shift(),el=$("achToast");if(!el)return;achBusy=true;
@@ -26099,10 +26102,10 @@ function sbParts(){
       for(const k in opts){const o=opts[k];if(!famOK(o,k))continue;
         if(q&&!(`${lb} ${o.name} ${o.sub||""} ${o.info||""}`.toLowerCase().includes(q)))continue;
         if(n>=CAP){n++;continue;}n++;
-        const fit=c[f.key]===k,req=o.req?UPGRADES.find(u=>u.id===o.req):null;
+        const fit=c[f.key]===k;
         const chips=chipsFor(tbl,o).map(([l,v])=>`<i><em>${l}</em>${v}</i>`).join("");
         const more=(chips||o.info)?`<details class="more"><summary aria-label="More info">ⓘ</summary><div>${chips?`<div class="chips">${chips}</div>`:""}${o.info?`<p>${o.info}</p>`:""}</div></details>`:"";
-        fh+=`<div class="opt sbp${fit?" cur":""}"><div class="oh"><div class="sbt"><b>${o.name}</b>${req?`<span class="tag lk">Career: ${req.name}</span>`:""}<div class="sbl">${specLine(tbl,o)}${more}</div></div>`
+        fh+=`<div class="opt sbp${fit?" cur":""}"><div class="oh"><div class="sbt"><b>${o.name}</b><div class="sbl">${specLine(tbl,o)}${more}</div></div>`
           +`<button class="btn sm" data-sbfit="${f.key}" data-v="${k}" ${fit?"disabled":""}>${fit?"Fitted":"Fit"}</button></div></div>`;}
       if(fh)h+=`<h3 class="sbf">${lb}${q?` <small>${sec.t}</small>`:""}</h3>`+fh;}}
   $("sbList").innerHTML=h||`<p class="hint">${q?"No part matches that.":"Nothing to show."}</p>`;
@@ -27632,7 +27635,9 @@ const EVH={
 
 const evhRange=a=>{const lo=Math.min(...a),hi=Math.max(...a);return lo===hi?fmt$(lo):fmt$(lo)+"–"+fmt$(hi);};
 const evhTier=(T,top,pay)=>Object.values(T).map(c=>top*(pay[c.tier]||1));
-function evhMoney(t){if(!career())return["Entry","Free"];
+
+const EVH_MEASURE={drag:"ET, 60 ft, mph",bracket:"ET vs your dial-in",pull_sled:"Distance",salt:"Mile speed",bog:"Time or distance",boat:"ET, mph",road:"0-100, lap time",hill:"Time to the top",oval:"Lap time",race24:"Laps in 24 h"};
+function evhMoney(t){if(!career())return["Measures",EVH_MEASURE[t]||"Time"];
   if(t==="drag"||t==="bracket")return["Purse","by your ET"];
   if(t==="pull_sled")return["Winner",evhRange(evhTier(SIM.PULL_CLASSES,PULL_PURSE[0],PULL_PAY))];
   if(t==="bog")return["Winner",evhRange(evhTier(SIM.BOG_CLASSES,BOG_PURSE[0],BOG_PAY))];
@@ -27656,7 +27661,7 @@ function evhubRender(){if(!EH)return;try{
   else if(EH.t&&!testing&&inEv)EH.t=evCur();
   document.documentElement.classList.toggle("evin",!!EH.t);
   const g=$("evGrid"),h=EV_T.map(evhCard).join("");if(g.dataset.h!==h){g.dataset.h=h;g.innerHTML=h;}
-  const md=career()?"Career: entries cost money and the purses and rep pay out.":"Test cell: free entry, nothing on the books.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
+  const md=career()?"Career: entries cost money and the purses and rep pay out.":"Test cell: every event open, your engine measured. No money, no prizes.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
   if(EH.t){const st=evStatus(EH.t),nm=EV_NAME[EH.t],sb=[EVH[EH.t].v,evhCap(st.s)].filter(Boolean).join(" · ");
     if($("evHeadName").textContent!==nm)$("evHeadName").textContent=nm;if($("evHeadSub").textContent!==sb)$("evHeadSub").textContent=sb;}
   }catch(e){}}
@@ -28505,7 +28510,8 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
 
 let tabTok=0;
 function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||t==="market")renderShop();}
-function showTab(t,defer){setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
+function showTab(t,defer){if(t==="market"&&!career())t="build";   
+  setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
   if(!defer){fin();return;}
   const pn=$("panel");if(pn.scrollTop||tabScroll[t])pn.scrollTop=tabScroll[t]||0;
@@ -28520,6 +28526,15 @@ function revealVerdict(){const pn=$("panel"),v=$("verdict").firstElementChild;if
 
 
 function tabBead(){const d=$("tabBead"),b=document.querySelector("#tabs button.on");if(!d||!b)return;d.style.setProperty("--bx",b.offsetLeft+"px");d.style.setProperty("--bw",b.offsetWidth+"px");if(!d.classList.contains("ready")&&b.offsetWidth)requestAnimationFrame(()=>d.classList.add("ready"));}
+
+
+
+
+const TAB_SHOP={career:["Shop",'<path d="M3 11l9-7 9 7v10H3z"/><path d="M7 21v-8h10v8"/><path d="M7 16h10"/>'],
+  tcell:["Bench",'<path d="M2 10h20"/><path d="M4 10v10M20 10v10"/><path d="M4 15h16"/><path d="M8 10V5h4v5"/><path d="M12 7h3"/>']};
+function tabsForMode(){const tc=!career(),b=document.querySelector('#tabs [data-tab="shop"]');document.documentElement.classList.toggle("tcell",tc);
+  if(b){const L=TAB_SHOP[tc?"tcell":"career"],sv=b.querySelector("svg");if(sv&&sv.dataset.m!==L[0]){sv.innerHTML=L[1];sv.dataset.m=L[0];}if(b.lastChild&&b.lastChild.nodeType===3)b.lastChild.nodeValue=L[0];}
+  if(tc&&curTab==="market")curTab="build";}
 window.addEventListener("resize",tabBead);if(document.fonts)document.fonts.ready.then(tabBead);
 document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{const again=b.dataset.tab===curTab;showTab(b.dataset.tab,!again);if(again)$("panel").scrollTo({top:0,behavior:calmScroll()});}));
 
@@ -28690,12 +28705,13 @@ function glShort(){const p=$("panel");return !document.documentElement.classList
 const COARSE=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);
 function touchHint(){if(!COARSE||S.touchHint)return;S.touchHint=1;save();toastAfter("Drag the engine to orbit · pinch to zoom");}
 const TAB_KEYS=["build","test","events","analysis","market","shop"];
+const tabKeys=()=>TAB_KEYS.filter(t=>career()||t!=="market");
 const KEY_TIP={sndBtn:"Engine sound on / off <kbd>S</kbd>",idleBtn:"Start or stop the idle <kbd>I</kbd>",viewBtn:"Size, X-ray, heat map <kbd>V</kbd>",setOpen:"Settings · sound, display, help, saves",runTest:"Run the test <kbd>R</kbd>",
   dragBtn:"Hold the button or <kbd>Space</kbd>",pullBtn:"Hold the button or <kbd>Space</kbd> for throttle",gl:COARSE?"Drag to orbit · pinch to zoom":"Drag to orbit · right-drag to pan · wheel to zoom · double-click to reframe",kbHelpBtn:"Or press <kbd>?</kbd>"};
 function tipText(el){if(el.id==="gl"&&(evScene()||ENGINE_VIS.eventScene&&ENGINE_VIS.eventScene()))return "";
   if(el.id==="gl"&&glShort())return "";
   if(el.dataset.tip)return el.dataset.tip;if(KEY_TIP[el.id])return KEY_TIP[el.id];
-  if(el.matches("#tabs button")){const i=TAB_KEYS.indexOf(el.dataset.tab);return i<0?"":`${el.textContent.trim()} <kbd>${i+1}</kbd>`;}
+  if(el.matches("#tabs button")){const i=tabKeys().indexOf(el.dataset.tab);return i<0?"":`${el.textContent.trim()} <kbd>${i+1}</kbd>`;}
   if(el.matches("#buildForm .seg button[data-k][data-v]")){const f=sliderField(el.dataset.k),o=f&&(OPT[f.optTable||f.key]||{})[el.dataset.v];if(!o)return "";
     return `<b>${o.name}</b>${o.cost?` · $${o.cost.toLocaleString("en-CA")}`:""}${o.info?"<br>"+o.info:o.sub?"<br>"+o.sub:""}${el.dataset.req?`<br><b>Needs ${el.dataset.req}</b>`:""}`;}
   if(el.matches(".lbl .q"))return "Every option side by side";
@@ -28746,7 +28762,7 @@ document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.meta
   if(k==="?"){kbHelp();e.preventDefault();return;}
   const lk=k.toLowerCase();
   if(lk==="k"&&typeof pullKill==="function"&&pullKill()){e.preventDefault();}
-  else if(/^[1-6]$/.test(k)){const b=document.querySelector(`#tabs [data-tab="${TAB_KEYS[+k-1]}"]`);if(b){b.click();e.preventDefault();}}
+  else if(/^[1-6]$/.test(k)){const b=document.querySelector(`#tabs [data-tab="${tabKeys()[+k-1]}"]`);if(b){b.click();e.preventDefault();}}
   else if(lk==="s")$("sndBtn").click();
   else if(lk==="i"||lk==="e")$("idleBtn").click();
   else if(lk==="v")$("viewBtn").click();
@@ -28777,7 +28793,7 @@ function boot(){
   advSet($("abSec"),!!(S.advOpen&&S.advOpen.ab));
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
-  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");showTab(curTab);glApply();
+  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
   $("intro").style.display=S.seen?"none":"flex";
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();

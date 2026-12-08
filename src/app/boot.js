@@ -136,7 +136,8 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
    that frame. Anything else that calls showTab (tour, links, loading a build) still renders at once. */
 let tabTok=0;
 function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||t==="market")renderShop();}
-function showTab(t,defer){setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
+function showTab(t,defer){if(t==="market"&&!career())t="build";   /* the test cell has no Team tab (tabsForMode) */
+  setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
   if(!defer){fin();return;}
   const pn=$("panel");if(pn.scrollTop||tabScroll[t])pn.scrollTop=tabScroll[t]||0;   // (a page both at the top needs no scroll, so no forced layout here)
@@ -151,6 +152,15 @@ function revealVerdict(){const pn=$("panel"),v=$("verdict").firstElementChild;if
 /* the floating tab bar's glass bead (css/ui-glass.css) slides under the active tab: its x and width come from that button.
    The first placement doesn't animate (.ready turns the spring on afterwards). */
 function tabBead(){const d=$("tabBead"),b=document.querySelector("#tabs button.on");if(!d||!b)return;d.style.setProperty("--bx",b.offsetLeft+"px");d.style.setProperty("--bw",b.offsetWidth+"px");if(!d.classList.contains("ready")&&b.offsetWidth)requestAnimationFrame(()=>d.classList.add("ready"));}
+/* Test cell vs Career tab bars (1.76.160.0, Kelbo, 8 Dec 2026: "a tool is a tool and not a game in the sandbox").
+   Career keeps all six tabs. The test cell is a physics bench, so html.tcell hides what is game there (css/style.css):
+   no Team tab (race teams, sponsors and goals are career only), no trophy room or achievements in Analysis, and the
+   Shop tab is called Bench, because in the test cell it is the bench of blueprints and the parts catalogue (app/shopsb.js). */
+const TAB_SHOP={career:["Shop",'<path d="M3 11l9-7 9 7v10H3z"/><path d="M7 21v-8h10v8"/><path d="M7 16h10"/>'],
+  tcell:["Bench",'<path d="M2 10h20"/><path d="M4 10v10M20 10v10"/><path d="M4 15h16"/><path d="M8 10V5h4v5"/><path d="M12 7h3"/>']};
+function tabsForMode(){const tc=!career(),b=document.querySelector('#tabs [data-tab="shop"]');document.documentElement.classList.toggle("tcell",tc);
+  if(b){const L=TAB_SHOP[tc?"tcell":"career"],sv=b.querySelector("svg");if(sv&&sv.dataset.m!==L[0]){sv.innerHTML=L[1];sv.dataset.m=L[0];}if(b.lastChild&&b.lastChild.nodeType===3)b.lastChild.nodeValue=L[0];}
+  if(tc&&curTab==="market")curTab="build";}
 window.addEventListener("resize",tabBead);if(document.fonts)document.fonts.ready.then(tabBead);
 document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{const again=b.dataset.tab===curTab;showTab(b.dataset.tab,!again);if(again)$("panel").scrollTo({top:0,behavior:calmScroll()});}));
 /* engine view size: manual only. Nothing resizes it while you scroll — it stays where you put it,
@@ -321,12 +331,13 @@ function glShort(){const p=$("panel");return !document.documentElement.classList
 const COARSE=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);   // a touch screen: say drag and pinch, not wheel and right-drag
 function touchHint(){if(!COARSE||S.touchHint)return;S.touchHint=1;save();toastAfter("Drag the engine to orbit · pinch to zoom");}
 const TAB_KEYS=["build","test","events","analysis","market","shop"];
+const tabKeys=()=>TAB_KEYS.filter(t=>career()||t!=="market");   // the number keys follow the tabs on show: the test cell has no Team tab
 const KEY_TIP={sndBtn:"Engine sound on / off <kbd>S</kbd>",idleBtn:"Start or stop the idle <kbd>I</kbd>",viewBtn:"Size, X-ray, heat map <kbd>V</kbd>",setOpen:"Settings · sound, display, help, saves",runTest:"Run the test <kbd>R</kbd>",
   dragBtn:"Hold the button or <kbd>Space</kbd>",pullBtn:"Hold the button or <kbd>Space</kbd> for throttle",gl:COARSE?"Drag to orbit · pinch to zoom":"Drag to orbit · right-drag to pan · wheel to zoom · double-click to reframe",kbHelpBtn:"Or press <kbd>?</kbd>"};
 function tipText(el){if(el.id==="gl"&&(evScene()||ENGINE_VIS.eventScene&&ENGINE_VIS.eventScene()))return "";
   if(el.id==="gl"&&glShort())return "";   // a short view (the panel up close under it) has no room for the hint: it would sit on the brand and the buttons   // the orbit hint is for the engine stand only: no "drag to orbit" over an event scene, the pits or a vis-side scene
   if(el.dataset.tip)return el.dataset.tip;if(KEY_TIP[el.id])return KEY_TIP[el.id];
-  if(el.matches("#tabs button")){const i=TAB_KEYS.indexOf(el.dataset.tab);return i<0?"":`${el.textContent.trim()} <kbd>${i+1}</kbd>`;}
+  if(el.matches("#tabs button")){const i=tabKeys().indexOf(el.dataset.tab);return i<0?"":`${el.textContent.trim()} <kbd>${i+1}</kbd>`;}
   if(el.matches("#buildForm .seg button[data-k][data-v]")){const f=sliderField(el.dataset.k),o=f&&(OPT[f.optTable||f.key]||{})[el.dataset.v];if(!o)return "";
     return `<b>${o.name}</b>${o.cost?` · $${o.cost.toLocaleString("en-CA")}`:""}${o.info?"<br>"+o.info:o.sub?"<br>"+o.sub:""}${el.dataset.req?`<br><b>Needs ${el.dataset.req}</b>`:""}`;}
   if(el.matches(".lbl .q"))return "Every option side by side";
@@ -377,7 +388,7 @@ document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.meta
   if(k==="?"){kbHelp();e.preventDefault();return;}
   const lk=k.toLowerCase();
   if(lk==="k"&&typeof pullKill==="function"&&pullKill()){e.preventDefault();}
-  else if(/^[1-6]$/.test(k)){const b=document.querySelector(`#tabs [data-tab="${TAB_KEYS[+k-1]}"]`);if(b){b.click();e.preventDefault();}}
+  else if(/^[1-6]$/.test(k)){const b=document.querySelector(`#tabs [data-tab="${tabKeys()[+k-1]}"]`);if(b){b.click();e.preventDefault();}}
   else if(lk==="s")$("sndBtn").click();
   else if(lk==="i"||lk==="e")$("idleBtn").click();
   else if(lk==="v")$("viewBtn").click();
@@ -408,7 +419,7 @@ function boot(){
   advSet($("abSec"),!!(S.advOpen&&S.advOpen.ab));
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
-  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");showTab(curTab);glApply();
+  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
   $("intro").style.display=S.seen?"none":"flex";
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();

@@ -26,7 +26,9 @@ const EVH={
 /* the money cell: [label, text]. Career reads the same tables the payouts do; the sandbox has no entry fees */
 const evhRange=a=>{const lo=Math.min(...a),hi=Math.max(...a);return lo===hi?fmt$(lo):fmt$(lo)+"–"+fmt$(hi);};
 const evhTier=(T,top,pay)=>Object.values(T).map(c=>top*(pay[c.tier]||1));
-function evhMoney(t){if(!career())return["Entry","Free"];
+/* the test cell has no money, so that cell says what the event measures instead (1.76.160.0: the test cell is a bench, not a game) */
+const EVH_MEASURE={drag:"ET, 60 ft, mph",bracket:"ET vs your dial-in",pull_sled:"Distance",salt:"Mile speed",bog:"Time or distance",boat:"ET, mph",road:"0-100, lap time",hill:"Time to the top",oval:"Lap time",race24:"Laps in 24 h"};
+function evhMoney(t){if(!career())return["Measures",EVH_MEASURE[t]||"Time"];
   if(t==="drag"||t==="bracket")return["Purse","by your ET"];
   if(t==="pull_sled")return["Winner",evhRange(evhTier(SIM.PULL_CLASSES,PULL_PURSE[0],PULL_PAY))];
   if(t==="bog")return["Winner",evhRange(evhTier(SIM.BOG_CLASSES,BOG_PURSE[0],BOG_PAY))];
@@ -50,7 +52,7 @@ function evhubRender(){if(!EH)return;try{
   else if(EH.t&&!testing&&inEv)EH.t=evCur();                      // a lock or a mode switch moved the pick: follow it
   document.documentElement.classList.toggle("evin",!!EH.t);
   const g=$("evGrid"),h=EV_T.map(evhCard).join("");if(g.dataset.h!==h){g.dataset.h=h;g.innerHTML=h;}
-  const md=career()?"Career: entries cost money and the purses and rep pay out.":"Test cell: free entry, nothing on the books.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
+  const md=career()?"Career: entries cost money and the purses and rep pay out.":"Test cell: every event open, your engine measured. No money, no prizes.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
   if(EH.t){const st=evStatus(EH.t),nm=EV_NAME[EH.t],sb=[EVH[EH.t].v,evhCap(st.s)].filter(Boolean).join(" · ");
     if($("evHeadName").textContent!==nm)$("evHeadName").textContent=nm;if($("evHeadSub").textContent!==sb)$("evHeadSub").textContent=sb;}
   }catch(e){}}
