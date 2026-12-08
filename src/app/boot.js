@@ -64,9 +64,13 @@ function tick(now){
   const tsIdle=!rotP&&isTs(S.cfg)&&quick&&quick.twoStroke?quick.twoStroke.idleRpm:0;
   if(!testing){const idleBase=rotP?rotP.idle:tsIdle?tsIdle:SIM.isDiesel(S.cfg)?(S.cfg.bore*S.cfg.stroke>=9e3?650:700):S.cfg.cam>70?1300:S.cfg.cam>45?1000:800;thrSpring(now);const th=run.thr,lope=1-Math.min(1,th*4);idleTarget=run.idle?idleBase+th*Math.max(0,S.cfg.redline-idleBase)+lope*(Math.sin(now/300)*20*(1+camV/50)+(camV>65?Math.random()*60:0)):0;idleRpm+=(idleTarget-idleRpm)*Math.min(1,dt*(run.idle?2.5:4));rpm=idleRpm;load=run.idle?0.08+0.14*th:0;on=idleRpm>150;
     if(run.idle&&now-thrT>150){thrT=now;$("thrRpm").textContent=Math.round(idleRpm/50)*50;}}
-  /* the picture follows the rpm with inertia: a test ending or a stall spins down instead of freezing */
-  const tgt=on?rpm:0;visRpm+=(tgt-visRpm)*Math.min(1,dt*(tgt>visRpm?9:1.6));if(!on&&visRpm<60)visRpm=0;
-  visLoad+=((on?load:0)-visLoad)*Math.min(1,dt*7);
+  /* the picture follows the rpm with inertia: a test ending or a stall spins down instead of freezing.
+     On the drag strip (a pass, or Watch it for a drag team) the sim's rpm already carries the engine's own inertia, so the sound
+     and the engine follow it within a frame or two: a shift drops the note as the car shifts, instead of sliding down for a second
+     and a half after it (1.76.158.0). Only the spin-down once the pass is over keeps the slow fall. */
+  const strip=testing&&on&&((S.env.testType==="drag"&&DR&&DR.d)||(PCW&&PCW.kind==="drag"));
+  const tgt=on?rpm:0;visRpm+=(tgt-visRpm)*Math.min(1,dt*(strip?40:tgt>visRpm?9:1.6));if(!on&&visRpm<60)visRpm=0;
+  visLoad+=((on?load:0)-visLoad)*Math.min(1,dt*(strip?30:7));   // the throttle too: the lift on a shift and the stab at the green land with the picture
   rpm=visRpm;load=visLoad;on=visRpm>40;
   glassHeat(now,on?rpm:0,S.cfg.redline);   // the glass rims warm with the revs (state.js)
   /* anti-lag: fires on the lift after real load (end of a pull, the spin-down) — bangs in the sound, flame at the tip */
