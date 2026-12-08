@@ -4,7 +4,9 @@
    sheet docked over the tab bar: one line (peaks, verdict chip, Run), tap or drag it up for the whole rail.
    It renders from the same sources as Test: S.last when it matches the build (else the live estimate, quick), the
    chart through drawChart() on its own canvas, the verdict headline Test already rendered into #verdict, the
-   stress rows in Test's .st markup, and the career team's race-day checks (rlTeam). Run clicks #runTest, so it is the same run. */
+   stress rows in Test's .st markup, and the career team's race-day checks (rlTeam). Run clicks #runTest, so it is the same run.
+   At its foot: a quiet Support Longlight link to the studio's tip page, in a new tab (Kelbo, 8 December 2026: one on every
+   game's results screen). */
 var RL=null;   // var, not const: recompute() can schedule a refresh before this file has run
 const RAIL_MQ=matchMedia("(min-width:1100px)");
 function railCol(){return document.documentElement.classList.contains("desk")&&RAIL_MQ.matches;}
@@ -65,7 +67,8 @@ function railDyno(){if(testing)return;pickTest(railDynoT());$("runTest").click()
   el.innerHTML=`<div class="rlhead" id="rlHead"><button class="rlgrab" id="rlGrab" aria-expanded="false" aria-controls="rlBody" aria-label="Show results"><i></i></button>
     <button class="btn pri rlrun" id="rlRun">Run</button><div class="rlpk" id="rlPk"></div><span class="rlchip" id="rlChip"></span><span class="rltag" id="rlTag"></span></div>
     <div class="rlbody" id="rlBody"><button class="chip rldyno" id="rlDyno" hidden>Dyno pull instead</button>
-    <div class="rlchart"><canvas id="rlChart"></canvas></div><div id="rlV"></div><div id="rlK"></div><div id="rlD"></div></div>`;
+    <div class="rlchart"><canvas id="rlChart"></canvas></div><div id="rlV"></div><div id="rlK"></div><div id="rlD"></div>
+    <a class="rlsup" href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a></div>`;
   app.insertBefore(el,$("tabs"));
   RL={open:false,raf:0,drag:null,dragRef:null,liveK:"",live:null,kKey:"",kHtml:""};
   $("rlRun").addEventListener("click",e=>{e.stopPropagation();railRun();});

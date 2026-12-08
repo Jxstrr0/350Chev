@@ -1247,6 +1247,8 @@ html:not(.desk) #app.rkon #achToast{bottom:var(--abot,calc(var(--tabh) + var(--r
 .rlv.pass{border-color:var(--good)}.rlv.pass b{color:var(--good)}.rlv.fail{border-color:var(--crit)}.rlv.fail b{color:var(--crit)}.rlv.marg{border-color:var(--warn)}.rlv.marg b{color:var(--warn)}
 .rlv small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:13px;line-height:1.35;color:var(--muted)}
 .rlsec{margin-top:14px}
+/* the Support Longlight link at the foot of the results rail: muted, underlined, a full-height tap target */
+.rlsup{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;font-size:12px;color:var(--muted);text-decoration:underline}
 .rlsec h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .rlsec h3 em{font-style:normal;font-family:var(--body);font-size:12px;letter-spacing:0;text-transform:none;color:var(--warn);margin-right:auto}
 .rlsec h3 .chip{min-height:32px;padding:4px 12px;font-size:12px;text-transform:none;letter-spacing:0}
