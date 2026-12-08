@@ -428,6 +428,7 @@ function start(hot){
   load();
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
   bootSafe();
+  supPaint();setTimeout(supCheck,2500);   // Longlight Supporter perks (app/supporter.js): this phone's answer now, a fresh one once the garage is up (asked sooner, a slow phone's busy start could run out its 6 s wait)
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);   // perf: the salt class records for this build, while idle. Not on Lite: each blocks a phone for a few hundred ms just as the garage opens, and Analysis and the salt look them up when they need them

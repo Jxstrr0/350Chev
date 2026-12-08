@@ -7,7 +7,7 @@
    light there is an exposure change plus a colour grade laid over the picture. Esc or the X leaves.
    The build sheet is a 1200x1600 spec card: the engine in a studio, peak numbers, the hp / torque curve, key parts, best results. It works from
    the VIEW tray too, with no photo mode needed. Both end in a PNG: saved with a download link, or the phone's share sheet. No sim is touched. */
-const PHO={on:false,scene:"",light:"asis",back:"garage",vig:true,cap:false,big:true,spin:false,open:true,busy:false,poll:0,from:null};
+const PHO={on:false,scene:"",light:"asis",back:"garage",vig:true,cap:false,big:true,spin:false,stamp:false,open:true,busy:false,poll:0,from:null};
 const PHO_ICON={cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   doc:'<svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
 /* venue "light": a colour laid over the frame (CSS blend in the preview, the same canvas blend in the saved picture) */
@@ -22,7 +22,7 @@ function phoBuild(){
     <div class="phdock" role="group" aria-label="Photo controls"><div class="phbody" id="phBody">
       <div class="phrow"><span class="phl">Light</span>${chips("light",[["asis","As is"],["studio","Studio"],["golden","Golden"],["night","Night"]])}</div>
       <div class="phrow" id="phRowBack"><span class="phl">Backdrop</span>${chips("back",[["garage","Garage"],["grey","Grey"],["white","White"],["black","Black"],["dusk","Dusk"]])}</div>
-      <div class="phrow"><span class="phl">Look</span><div class="phchips" data-ph="opt"><button type="button" data-o="vig" aria-pressed="true">Vignette</button><button type="button" data-o="cap" aria-pressed="false">Caption</button><button type="button" data-o="spin" id="phSpin" aria-pressed="false">Spin</button><button type="button" data-o="big" aria-pressed="true">2×</button></div></div>
+      <div class="phrow"><span class="phl">Look</span><div class="phchips" data-ph="opt"><button type="button" data-o="vig" aria-pressed="true">Vignette</button><button type="button" data-o="cap" aria-pressed="false">Caption</button><button type="button" data-o="spin" id="phSpin" aria-pressed="false">Spin</button><button type="button" data-o="big" aria-pressed="true">2×</button><button type="button" data-o="stamp" id="phStamp" aria-pressed="false" aria-label="Supporter stamp" hidden>Stamp</button></div></div>
     </div><div class="phact"><button type="button" class="phpri" id="phShot">Save photo</button><button type="button" id="phShare" hidden>Share</button><button type="button" id="phSheetBtn">Build sheet</button><button type="button" id="phMore" aria-expanded="true" aria-controls="phBody">Look ▾</button></div></div>`;
   v.appendChild(ui);
   const fab=document.createElement("button");fab.type="button";fab.id="phBtn";fab.setAttribute("aria-label","Photo mode");fab.innerHTML=PHO_ICON.cam;v.appendChild(fab);
@@ -38,7 +38,8 @@ function phoSync(){
   const st=ENGINE_VIS.photoState?ENGINE_VIS.photoState():{scene:""};PHO.scene=st.scene;const venue=!!st.scene&&st.scene!=="x";
   document.querySelectorAll('#phUi [data-ph="light"] button').forEach(b=>{const on=b.dataset.v===PHO.light;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
   document.querySelectorAll('#phUi [data-ph="back"] button').forEach(b=>{const on=b.dataset.v===PHO.back;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
-  const o={vig:PHO.vig,cap:PHO.cap,spin:PHO.spin,big:PHO.big};
+  const sup=phoSup();if(!sup)PHO.stamp=false;$("phStamp").hidden=!sup;   // the Supporter stamp chip shows only for a Longlight Supporter
+  const o={vig:PHO.vig,cap:PHO.cap,spin:PHO.spin,big:PHO.big,stamp:PHO.stamp};
   document.querySelectorAll('#phUi [data-o]').forEach(b=>{const on=!!o[b.dataset.o];b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
   $("phRowBack").hidden=venue;$("phSpin").hidden=venue;
   $("phHint").textContent=venue?"Drag to look around the action · pinch or scroll to zoom · two fingers slide · double-tap resets":"Drag to orbit · pinch or scroll to zoom · two fingers slide · double-tap resets";
@@ -67,6 +68,16 @@ function phoClose(){
   window.dispatchEvent(new Event("resize"));
   const f=PHO.from;PHO.from=null;try{if(f&&f.isConnected&&f.offsetParent&&f.focus)f.focus({preventScroll:true});else $("viewBtn").focus({preventScroll:true});}catch(e){}
 }
+/* Longlight Supporter (app/supporter.js, 8 December 2026): a round lilac stamp, on the saved photo when the Look chip is on and in the
+   build sheet's corner. Looks only; nobody else sees the chip */
+const phoSup=()=>{try{return typeof supYes==="function"&&supYes();}catch(e){return false;}};
+function phoStamp(x,cx,cy,r){
+  x.save();x.translate(cx,cy);x.rotate(-0.21);x.globalAlpha=.9;x.strokeStyle="#b48ce8";x.fillStyle="#b48ce8";
+  x.lineWidth=Math.max(2,r*.07);x.beginPath();x.arc(0,0,r,0,Math.PI*2);x.stroke();x.lineWidth=Math.max(1,r*.025);x.beginPath();x.arc(0,0,r*.8,0,Math.PI*2);x.stroke();
+  x.textAlign="center";x.textBaseline="middle";const fz=k=>`700 ${Math.round(r*k)}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`;
+  x.font=fz(.25);x.fillText("LONGLIGHT",0,-r*.2);x.font=fz(.2);x.fillText("SUPPORTER",0,r*.1);x.font=fz(.3);x.fillText("★",0,r*.44);
+  x.restore();
+}
 function phoGrade(){const g=PHO.scene&&PHO.scene!=="x"?PHO_GRADE[PHO.light]:null;return g;}
 /* the saved picture: the frame, the grade, the vignette, the caption */
 function phoCompose(cv){
@@ -76,6 +87,7 @@ function phoCompose(cv){
   if(PHO.cap){const u=Math.max(1,Math.round(Math.min(w,h)/900*10)),pad=u*3.2;x.save();x.textBaseline="alphabetic";x.shadowColor="rgba(0,0,0,.7)";x.shadowBlur=u*1.5;
     x.fillStyle="rgba(255,255,255,.92)";x.font=`700 ${u*2.6}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`;x.fillText(phoFit(x,engineName().toUpperCase(),w-pad*2),pad,h-pad-u*2.4);
     x.fillStyle="rgba(255,255,255,.7)";x.font=`500 ${u*1.7}px "IBM Plex Mono",Menlo,Consolas,monospace`;x.fillText("PRAIRIE ENGINE WORKS",pad,h-pad);x.restore();}
+  if(PHO.stamp&&phoSup()){const r=Math.min(w,h)*.085;phoStamp(x,w-r*1.35,h-r*1.35,r);}
   return out;
 }
 async function phoShot(share){
@@ -152,8 +164,9 @@ async function phoSheetCanvas(){
   {const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,"rgba(217,119,87,.16)");g.addColorStop(1,"rgba(217,119,87,0)");x.fillStyle=g;x.fillRect(0,0,W,300);}
   x.fillStyle=ORG;x.fillRect(L,44,6,92);
   x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle=ORG2;x.font=M(24,600);x.fillText("PRAIRIE ENGINE WORKS · BUILD SHEET",L+24,70);
-  x.fillStyle=INK;{let fz=64;x.font=F(fz,700);while(fz>36&&x.measureText(name).width>R-L-24){fz-=4;x.font=F(fz,700);}x.fillText(phoFit(x,name,R-L-24),L+24,126);}
+  x.fillStyle=INK;{const nw=R-L-24-(phoSup()?150:0);let fz=64;x.font=F(fz,700);while(fz>36&&x.measureText(name).width>nw){fz-=4;x.font=F(fz,700);}x.fillText(phoFit(x,name,nw),L+24,126);}
   x.fillStyle=MUTE;x.font=M(24);x.fillText(phoFit(x,cfgLbl(cfg),R-L),L,170);
+  if(phoSup())phoStamp(x,R-72,96,62);   // Longlight Supporter: the stamp in the sheet's corner
   /* the engine in a studio */
   const PX=L,PY=192,PW=R-L,PH2=480;let shot=null;try{shot=ENGINE_VIS.photoShot?ENGINE_VIS.photoShot(1620,Math.round(1620*PH2/PW)):null;}catch(e){shot=null;}
   x.save();x.beginPath();x.roundRect?x.roundRect(PX,PY,PW,PH2,10):x.rect(PX,PY,PW,PH2);x.clip();

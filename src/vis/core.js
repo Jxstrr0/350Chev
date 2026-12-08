@@ -353,6 +353,7 @@ function castMaskMaps(w, h, draw, str){
    2. PROCEDURAL MATERIAL DEFINITIONS
    ==========================================================================*/
 var MAT = {};           /* key -> MeshStandardMaterial (cached, shared)      */
+var VIS_SUP = {on:false, banner:null};   /* Longlight Supporter (ENGINE_VIS.setSupporter): the garage banner mesh and whether to show it */
 var MATS_BUILT = false;
 
 /* --- surface fns -------------------------------------------------------- */
@@ -1181,6 +1182,18 @@ function buildMaterials(){
     x.fillStyle="#1a1a1a"; x.font="700 30px sans-serif"; x.textAlign="left";
     x.fillText("POWER / TORQUE", 44, 34);
   },{rough:0.85});
+
+  /* the Longlight Supporter banner on the garage's left wall (8 December 2026; shown only for a Supporter, ENGINE_VIS.setSupporter):
+     studio purple with lilac edges and ivory words, a studio piece */
+  MAT.llBanner = drawMat(1024,256,function(x,w,h){
+    x.fillStyle="#7b3fc4"; x.fillRect(0,0,w,h);
+    x.fillStyle="#b48ce8"; x.fillRect(0,14,w,10); x.fillRect(0,h-24,w,10);
+    x.fillStyle="#faf9f5"; x.textAlign="center"; x.textBaseline="middle";
+    var fz=96; x.font="700 "+fz+"px 'Chakra Petch', 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    while(fz>48&&x.measureText("LONGLIGHT SUPPORTER").width>w-80){ fz-=4; x.font="700 "+fz+"px 'Chakra Petch', 'Barlow Condensed', 'Arial Narrow', sans-serif"; }
+    x.fillText("LONGLIGHT SUPPORTER", w/2, h/2-14);
+    x.fillStyle="#e7dcf7"; x.font="600 34px 'Barlow', 'Arial Narrow', sans-serif"; x.fillText("THANKS FOR KEEPING THE SHOP LIGHTS ON", w/2, h/2+60);
+  },{rough:0.8});
 
   MAT.raceBanner = drawMat(1024,224,function(x,w,h){
     x.fillStyle="#e2731f"; x.fillRect(0,0,w,h);

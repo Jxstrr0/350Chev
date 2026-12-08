@@ -51,6 +51,11 @@ function buildGarageMesh(owned){
   }
   buildUpgrades(B, G, extrasPush(lights), W, D, Hh, owned, sandbox);
 
+  /* the Longlight Supporter banner (8 December 2026): high on the left wall, above the posters, in the shop and the test cell;
+     hidden unless the app says this player is a Supporter (ENGINE_VIS.setSupporter) */
+  var llb=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5), MAT.llBanner);
+  llb.position.set(-W/2+0.72, Hh-7.5, 1); llb.rotation.y=PI/2; llb.visible=!!VIS_SUP.on; G.add(llb); VIS_SUP.banner=llb;
+
   /* the engine stand is not part of the room: api.js fitStand builds it to suit the engine on it */
   /* the workshop monitor beside it (the app draws on it through ENGINE_VIS.setScreen) */
   var mon=buildMonitor(B, G);
