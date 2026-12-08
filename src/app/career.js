@@ -192,7 +192,7 @@ function renderShop(){
 /* Settings live in their own pane (a button in the Shop), not in the Shop's scroll */
 function setOn(){return $("setPane").classList.contains("on");}
 function setOpen(){closeSheet();if(typeof clRender==="function")clRender();$("setOpen").classList.add("open");$("setPane").classList.add("on");$("scrim").classList.add("on");$("setBody").scrollTop=0;$("setClose").focus({preventScroll:true});}
-function setClose(){if(!setOn())return;if(typeof mSavesView==="function")mSavesView(false);$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");}
+function setClose(){if(!setOn())return;if(typeof mSavesView==="function")mSavesView(false);$("setOpen").classList.remove("open");$("setPane").classList.remove("on");if(!$("sheet").classList.contains("on"))$("scrim").classList.remove("on");if(typeof introPaint==="function")introPaint();}   /* back on the start screen: a restore or a mode switch shows */
 /* the way out always opens (1.76.145.1): if a career panel throws, Settings still opens on the Saves buttons */
 $("setOpen").addEventListener("click",()=>{if(setOn()){setClose();return;}try{renderShop();}catch(e){try{renderSaves();}catch(_){}}setOpen();});$("setClose").addEventListener("click",setClose);$("scrim").addEventListener("click",setClose);
 $("setPane").addEventListener("click",e=>{if(e.target.closest("#glOpen,#lessonsOpen,#kbHelpBtn,#sndCredBtn,#replayTour,#replayFF,#modeBox button"))setClose();});
