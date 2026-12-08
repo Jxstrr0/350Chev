@@ -76,12 +76,13 @@ const BODY_SETUP={street:{gears:6,first:3.3,top:0.8,final:3.75,tyreDia:27,tyre:"
   prostock:{gears:5,first:2.5,top:1.0,final:4.25,tyreDia:33,tyre:"slick",chute:"yes",launchRpm:7000,rearBias:0.56,mass:1070},
   gasser:{gears:4,first:2.5,top:1.0,final:4.5,tyreDia:30,tyre:"slick",chute:"no",launchRpm:5000,rearBias:0.6,mass:1360}};
 /* drag v2: the car's paint (S.paint sandbox / C().paint career; unset = the valve-cover colour, as before) */
-const PAINTS=[["cover","Match the covers",null],["red","Red",0xb3261e],["white","White",0xe6e4de],["black","Black",0x16181b],["yellow","Yellow",0xe2b21b],["orange","Orange",0xd85f14],["blue","Blue",0x1f4fa8],["green","Green",0x1e6a3b],["purple","Purple",0x5b2a86],["silver","Silver",0xa9aeb5]];
+const PAINTS=[["cover","Match the covers",null],["red","Red",0xb3261e],["white","White",0xe6e4de],["black","Black",0x16181b],["yellow","Yellow",0xe2b21b],["orange","Orange",0xd85f14],["blue","Blue",0x1f4fa8],["green","Green",0x1e6a3b],["purple","Purple",0x5b2a86],["silver","Silver",0xa9aeb5],
+  ["pearlclay","Pearl clay",0xd97757,1],["lilac","Lilac",0xb48ce8,1],["midnight","Midnight purple",0x2b1450,1]];   // 1: a Longlight Supporter paint (8 December 2026, app/supporter.js): offered only to Supporters; a car already wearing one keeps it
 function paintKey(){const k=(career()?C():S).paint;return PAINTS.some(p=>p[0]===k)?k:"cover";}
 function carPaint(){const p=PAINTS.find(x=>x[0]===paintKey());return p&&p[2]!=null?p[2]:((window.COVER_COLORS||{})[S.cfg.cover]||0xa32a26);}
 const hex6=n=>"#"+(n>>>0).toString(16).padStart(6,"0");
 function paintHtml(){const k=paintKey(),cov=(window.COVER_COLORS||{})[S.cfg.cover]||0xa32a26;
-  return`<div class="lbl"><span>Paint</span><b>${(PAINTS.find(p=>p[0]===k)||PAINTS[0])[1]}</b></div><div class="paints" role="radiogroup" aria-label="Paint">${PAINTS.map(([id,n,c])=>`<button data-paint="${id}" role="radio" aria-checked="${k===id}" aria-label="${n}" title="${n}" class="${k===id?"on":""}${c==null?" cov":""}"><i style="background:${hex6(c==null?cov:c)}"></i></button>`).join("")}</div>`;}
+  return`<div class="lbl"><span>Paint</span><b>${(PAINTS.find(p=>p[0]===k)||PAINTS[0])[1]}</b></div><div class="paints" role="radiogroup" aria-label="Paint">${PAINTS.filter(p=>!p[3]||supYes()||p[0]===k).map(([id,n,c])=>`<button data-paint="${id}" role="radio" aria-checked="${k===id}" aria-label="${n}" title="${n}" class="${k===id?"on":""}${c==null?" cov":""}"><i style="background:${hex6(c==null?cov:c)}"></i></button>`).join("")}</div>${supYes()?`<p class="hint llsup"><span class="llbadge">Longlight Supporter</span> Pearl clay, Lilac and Midnight purple are a thank-you for supporting Longlight.</p>`:""}`;}
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-paint]");if(!b)return;(career()?C():S).paint=b.dataset.paint;renderEnv();save();});
 /* drag v3: the body shell, picked per class next to the paint (S.shell sandbox / C().shell career: {street:"fox", promod:"c7", ...});
    unset = the class default, a diesel street car defaults to the pickup */
@@ -222,7 +223,7 @@ function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envB
   (A.e||[]).forEach(k=>{const r=$("er-"+k);if(r&&box.contains(r))add(r.closest(".env"),"e:"+k);});
   (A.k||[]).forEach(([a,k])=>seg(box.querySelector(`[data-${a}="${k}"]`),a.slice(0,-1)+"k:"+k));
   (A.x||[]).forEach(q=>{const b=box.querySelector(q);if(b)add(b.closest(".row")||b,q);});
-  if(A.paint){const p=box.querySelector(".paints");if(p){const l=p.previousElementSibling;if(l&&l.classList.contains("lbl"))add(l,"paint");add(p,"paint");}}
+  if(A.paint){const p=box.querySelector(".paints");if(p){const l=p.previousElementSibling,n=p.nextElementSibling;if(l&&l.classList.contains("lbl"))add(l,"paint");add(p,"paint");if(n&&n.classList.contains("llsup"))add(n,"paint");}}   // the Supporter note goes with its paints
   if(evT){(A.m||[]).forEach(q=>{const b=box.querySelector(q);if(!b)return;
       if(b.matches(".su-grid")){const lv=$("suLive");let l=b.previousElementSibling;if(l&&l===lv)l=l.previousElementSibling;if(l&&l.classList.contains("lbl"))add(l,q);if(lv&&box.contains(lv))add(lv,q);add(b,q);for(let n=b.nextElementSibling;n;n=n.nextElementSibling){add(n,q);if(n.matches("p.hint"))break;}}else seg(b,q);});
     box.querySelectorAll("[data-evadv]").forEach(add);}

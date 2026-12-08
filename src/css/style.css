@@ -1446,3 +1446,11 @@ html.desk #evHud #saltLive{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}h
 html:not(.desk) #evHud :is(#saltLive,#boatLive) .ph-top{flex-wrap:wrap;row-gap:2px}
 html:not(.desk) #evHud :is(#saltLive,#boatLive) .ph-top span{flex:1 1 100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:not(.desk) #evHud .e24gp{white-space:normal}html:not(.desk) #evHud .e24gp span{white-space:normal;overflow:visible;line-height:1.15}   /* "ahead +26 laps · #86" wraps instead of cutting at the map */
+/* Longlight Supporter line (app/supporter.js, 8 December 2026): the badge or a quiet sign-in link, and the thank-you everyone sees.
+   A studio piece: purple and ivory from the Longlight brand */
+.llsup{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
+.llsup:empty{display:none}
+.llsup a{color:inherit;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
+.llbadge{display:inline-block;padding:3px 10px;border-radius:999px;background:#7b3fc4;color:#faf9f5;font-weight:700;font-size:12px;letter-spacing:.04em}
+#intro .llsup{justify-content:flex-start;margin-top:6px}
+.setsup{margin:18px 0 6px;text-align:center}

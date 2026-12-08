@@ -133,6 +133,7 @@ const ENGINE_VIS = {
   scenesReady: function(){ return SCNL.ok; },
   warmed: function(){ return Object.keys(WARM.k); },   /* harness */
   reframe: function(){ frameEngine(); },
+  setSupporter: function(on){ VIS_SUP.on=!!on; if(VIS_SUP.banner) VIS_SUP.banner.visible=VIS_SUP.on; },   /* Longlight Supporter (app/supporter.js): the garage banner */
   /* heat map: zones = [{zone, r,g,b, amount, pulse}] or null to clear */
   setHeat: function(zones){
     heatZones = zones||null;
