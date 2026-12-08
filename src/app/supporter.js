@@ -12,7 +12,8 @@
      supYes      true when this phone knows the player is a Supporter
      supCheck    ask the service again (offline or down: keep what this phone knows)
      supOn       call fn(yes) whenever the answer changes
-     supLineHtml the badge (or a quiet sign-in link), plus the thank-you everyone sees ===================== */
+     supLineHtml the badge (or a quiet sign-in link), plus the thank-you everyone sees
+     whyLink     a why-support line as a link (whyWinTake: the win line's once-a-visit turn) ===================== */
 const SUP_ME="https://account.longlight.games/api/me",SUP_SIGN="https://longlight.games/account.html",SUP_KEY="pew2-supporter",
   SUP_KEEP=60*24*3600*1000,SUP_WAIT=6000,SUP_AGAIN=30000;   // a yes lasts 60 days signed out; a slow check gives up after 6 s; re-check at most every 30 s
 const SUP_SUBS=new Set();
@@ -31,7 +32,21 @@ function supOn(fn){SUP_SUBS.add(fn);return()=>SUP_SUBS.delete(fn);}
 function supLineHtml(thanks){return(SUP_YES?`<span class="llbadge">Longlight Supporter</span>`:`<a href="${SUP_SIGN}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a>`)+
   (thanks?`<span>Thanks to everyone who supports Longlight.</span>`:"");}
 /* every Supporter line on the page ([data-supline], "thanks" for the one with the thank-you) redraws on a new answer, and the 3D's boards follow */
-function supPaint(){document.querySelectorAll("[data-supline]").forEach(e=>{e.innerHTML=supLineHtml(e.dataset.supline==="thanks");});
+/* the why-support lines (1.76.164.0, Kelbo, 8 December 2026): three quiet lines that say why someone might back Longlight, each
+   one link to the studio's tip page, never for a Supporter. title: the start screen's foot; menu: the foot of Settings, in place of
+   the bare Support Longlight link (a Supporter sees that link, data-plain); win: the results card after a run that put a win in the
+   trophy room, at most once a visit (a flag, nothing stored). Fixed strings only: nothing from a save reaches them. */
+const WHY_URL="https://longlight.games/support.html",WHY={
+  title:["Longlight is one person on the prairies. ","Supporters keep the lights on",", and get 6 more games."],
+  menu:["Enjoying this? ","Supporters fund the next update",", plus a little extra in every game."],
+  win:["Nice run! If this game gave you a good break, you can ","back it here","."]};
+let WHY_WIN=false;
+function whyInner(where,plain){if(SUP_YES)return plain||"";const w=WHY[where];return w?`<span>${w[0]}<u>${w[1]}</u>${w[2]}</span>`:"";}   // one span, so a flex link keeps the sentence in one piece
+function whyLink(where,cls,plain){const h=whyInner(where,plain);
+  return `<a class="${cls}${SUP_YES?"":" why"}" href="${WHY_URL}" target="_blank" rel="noopener" data-why="${where}" data-plain="${plain||""}"${h?"":" hidden"}>${h}</a>`;}
+function whyWinTake(){if(WHY_WIN||SUP_YES)return false;WHY_WIN=true;return true;}   // the win line's turn: once a visit, never for a Supporter
+function whyPaint(){document.querySelectorAll("[data-why]").forEach(e=>{const h=whyInner(e.dataset.why,e.dataset.plain);e.innerHTML=h;e.hidden=!h;e.classList.toggle("why",!SUP_YES);});}
+function supPaint(){document.querySelectorAll("[data-supline]").forEach(e=>{e.innerHTML=supLineHtml(e.dataset.supline==="thanks");});whyPaint();
   if(typeof ENGINE_VIS!=="undefined"&&ENGINE_VIS.setSupporter)ENGINE_VIS.setSupporter(SUP_YES);}
 supOn(supPaint);
 supOn(()=>{try{if(typeof renderEnv==="function"&&$("envBox"))renderEnv();}catch(e){}});   // the Paint row's Supporter colours (app/test.js)

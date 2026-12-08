@@ -1469,4 +1469,10 @@ html:not(.desk) #evHud .e24gp{white-space:normal}html:not(.desk) #evHud .e24gp s
 .llsup a{color:inherit;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
 .llbadge{display:inline-block;padding:3px 10px;border-radius:999px;background:#7b3fc4;color:#faf9f5;font-weight:700;font-size:12px;letter-spacing:.04em}
 #intro .llsup{justify-content:flex-start;margin-top:6px}
+/* the why-support lines (app/supporter.js whyLink): a quiet sentence, only its key words underlined; the whole line is one link, 44 px tall */
+a.why{text-decoration:none;line-height:1.4}a.why u{text-decoration:underline;text-underline-offset:2px}
+#intro .hwhy{display:flex;align-items:center;min-height:44px;margin-top:10px;letter-spacing:.02em;color:var(--dim)}
+#intro .hwhy[hidden]{display:none}
+.rcwhy{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--muted)}
+.rcwhy[hidden]{display:none}
 .setsup{margin:18px 0 6px;text-align:center}

@@ -1490,6 +1490,12 @@ html:not(.desk) #evHud .e24gp{white-space:normal}html:not(.desk) #evHud .e24gp s
 .llsup a{color:inherit;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
 .llbadge{display:inline-block;padding:3px 10px;border-radius:999px;background:#7b3fc4;color:#faf9f5;font-weight:700;font-size:12px;letter-spacing:.04em}
 #intro .llsup{justify-content:flex-start;margin-top:6px}
+
+a.why{text-decoration:none;line-height:1.4}a.why u{text-decoration:underline;text-underline-offset:2px}
+#intro .hwhy{display:flex;align-items:center;min-height:44px;margin-top:10px;letter-spacing:.02em;color:var(--dim)}
+#intro .hwhy[hidden]{display:none}
+.rcwhy{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin-top:10px;font-size:13px;color:var(--muted)}
+.rcwhy[hidden]{display:none}
 .setsup{margin:18px 0 6px;text-align:center}
 
 
@@ -1914,6 +1920,7 @@ html.desk #setPane .mrow:hover{background:var(--panel2)}
 #setPane .msavepg>.sfb{padding:0 2px}
 #setPane .mfoot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
 #setPane .mfoot a{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--accent2)}
+#setPane .mfoot a.why{justify-content:center;text-align:center;font-size:13px;padding:4px 8px}
 #setPane .mfoot .hint{margin:2px 0 0}
 
 details.combo{padding:0 12px;margin-bottom:6px}
@@ -2683,7 +2690,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <div class="svh"><b>Start over</b></div>
         <button class="btn danger" id="resetGame">Wipe career</button>
 </div></div>
-<div class="mfoot" id="mFoot"><a href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a>
+<div class="mfoot" id="mFoot"><a href="https://longlight.games/support.html" target="_blank" rel="noopener" data-why="menu" data-plain="Support Longlight">Support Longlight</a>
 <p class="hint llsup setsup" data-supline="thanks"></p>
 <p class="hint" id="mVer"></p></div>
   </div></div>
@@ -2712,6 +2719,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
         <button type="button" data-h="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
         <button type="button" data-h="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span>Help</span></button>
       </nav>
+      <a class="credit hwhy" href="https://longlight.games/support.html" target="_blank" rel="noopener" data-why="title" data-plain="" hidden></a>
       <p class="credit llsup" data-supline=""></p>
       <div class="credit">A Longlight Interactive game · <span id="verLbl"></span></div>
     </div>
@@ -21012,7 +21020,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.163.0";
+const VERSION="1.76.164.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -25783,6 +25791,7 @@ clRender();
 
 
 
+
 const SUP_ME="https://account.longlight.games/api/me",SUP_SIGN="https://longlight.games/account.html",SUP_KEY="pew2-supporter",
   SUP_KEEP=60*24*3600*1000,SUP_WAIT=6000,SUP_AGAIN=30000;
 const SUP_SUBS=new Set();
@@ -25801,7 +25810,21 @@ function supOn(fn){SUP_SUBS.add(fn);return()=>SUP_SUBS.delete(fn);}
 function supLineHtml(thanks){return(SUP_YES?`<span class="llbadge">Longlight Supporter</span>`:`<a href="${SUP_SIGN}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a>`)+
   (thanks?`<span>Thanks to everyone who supports Longlight.</span>`:"");}
 
-function supPaint(){document.querySelectorAll("[data-supline]").forEach(e=>{e.innerHTML=supLineHtml(e.dataset.supline==="thanks");});
+
+
+
+
+const WHY_URL="https://longlight.games/support.html",WHY={
+  title:["Longlight is one person on the prairies. ","Supporters keep the lights on",", and get 6 more games."],
+  menu:["Enjoying this? ","Supporters fund the next update",", plus a little extra in every game."],
+  win:["Nice run! If this game gave you a good break, you can ","back it here","."]};
+let WHY_WIN=false;
+function whyInner(where,plain){if(SUP_YES)return plain||"";const w=WHY[where];return w?`<span>${w[0]}<u>${w[1]}</u>${w[2]}</span>`:"";}
+function whyLink(where,cls,plain){const h=whyInner(where,plain);
+  return `<a class="${cls}${SUP_YES?"":" why"}" href="${WHY_URL}" target="_blank" rel="noopener" data-why="${where}" data-plain="${plain||""}"${h?"":" hidden"}>${h}</a>`;}
+function whyWinTake(){if(WHY_WIN||SUP_YES)return false;WHY_WIN=true;return true;}
+function whyPaint(){document.querySelectorAll("[data-why]").forEach(e=>{const h=whyInner(e.dataset.why,e.dataset.plain);e.innerHTML=h;e.hidden=!h;e.classList.toggle("why",!SUP_YES);});}
+function supPaint(){document.querySelectorAll("[data-supline]").forEach(e=>{e.innerHTML=supLineHtml(e.dataset.supline==="thanks");});whyPaint();
   if(typeof ENGINE_VIS!=="undefined"&&ENGINE_VIS.setSupporter)ENGINE_VIS.setSupporter(SUP_YES);}
 supOn(supPaint);
 supOn(()=>{try{if(typeof renderEnv==="function"&&$("envBox"))renderEnv();}catch(e){}});
@@ -26118,12 +26141,13 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
   const CL=t==="pull"&&typeof pcLimitLine==="function"?pcLimitLine():null,cl=CL&&CL.bad?`<p class="clsline bad">${CL.html}</p>`:"";
   const again=$("runTest");
   $("rcBox").innerHTML=`<button class="rcx" data-rc="close" aria-label="Close">✕</button><div class="rckick">${kick}</div>${hero}${chip}${cl}${dy?`<canvas id="rcCv" aria-hidden="true"></canvas>`:""}${stats}${tr}
-    <div class="rcact"><button class="btn pri" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button><button class="btn" data-rc="build">Back to build</button><button class="btn" data-rc="share">Share</button></div>`;
+    <div class="rcact"><button class="btn pri" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button><button class="btn" data-rc="build">Back to build</button><button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
 }
 
 function rcChart(){const cv=$("rcCv");if(!cv||!RC.res||!RC.res.rpms)return;const g=S.base?S.base.res:(RC.ghost!==RC.res?RC.ghost:null),sb=S.base,cb=curves.base;
   try{S.base=g?{res:g,label:sb?sb.label:"last pull"}:null;curves.base=!!g;drawChart(RC.res,null,cv);}catch(e){}finally{S.base=sb;curves.base=cb;}}
 function rcShow(){if(RC.open)return;const box=$("rcBox"),wrap=$("rcard");
+  RC.why=!!rcTrop()&&typeof whyWinTake==="function"&&whyWinTake();
   const ec=[...document.querySelectorAll(".ecard:not(.inline)")].find(e=>e.offsetParent&&e.getBoundingClientRect().height>0);
   const go=()=>{rcPaint();wrap.hidden=false;document.documentElement.classList.add("rcon");RC.open=true;rcChart();holoWire(box);};
   if(document.startViewTransition&&ec&&!rcReduced()){ec.style.viewTransitionName="rcmorph";

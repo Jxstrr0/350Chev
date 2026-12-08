@@ -42,4 +42,5 @@ html.desk #setPane .mrow:hover{background:var(--panel2)}
 #setPane .msavepg>.sfb{padding:0 2px}
 #setPane .mfoot{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
 #setPane .mfoot a{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--accent2)}
+#setPane .mfoot a.why{justify-content:center;text-align:center;font-size:13px;padding:4px 8px}
 #setPane .mfoot .hint{margin:2px 0 0}
