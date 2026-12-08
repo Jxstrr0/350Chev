@@ -1,7 +1,7 @@
-/* ===================== SANDBOX SHOP (v1.68): the Shop tab in the test cell =====================
+/* ===================== SANDBOX SHOP (v1.68): the Shop tab in the test cell, labelled Bench there since 1.76.160.0 =====================
    Career's Shop sells upgrades; the test cell has everything, so its Shop is a bench instead:
    · Bench: the current build next to every saved blueprint (hp, Nm, reliability, kg; best of each in clay), tap to load
-   · Parts: a catalogue of every part the build can take, with stats, the Career upgrade that gates it, and a Fit button
+   · Parts: a catalogue of every part the build can take, with stats and a Fit button (no Career unlock tags since 1.76.160.0: a tool, not a game)
    · Quick starts: back to the stock engine, or a random preset to poke at
    Called from renderShop() when career() is false. Markup lives in #sandboxBox (body.html); styles in css/ui-shop.css. */
 const SB={sec:"",q:"",all:false,sims:new Map()};
@@ -29,10 +29,10 @@ function sbParts(){
       for(const k in opts){const o=opts[k];if(!famOK(o,k))continue;
         if(q&&!(`${lb} ${o.name} ${o.sub||""} ${o.info||""}`.toLowerCase().includes(q)))continue;
         if(n>=CAP){n++;continue;}n++;
-        const fit=c[f.key]===k,req=o.req?UPGRADES.find(u=>u.id===o.req):null;
+        const fit=c[f.key]===k;
         const chips=chipsFor(tbl,o).map(([l,v])=>`<i><em>${l}</em>${v}</i>`).join("");
         const more=(chips||o.info)?`<details class="more"><summary aria-label="More info">ⓘ</summary><div>${chips?`<div class="chips">${chips}</div>`:""}${o.info?`<p>${o.info}</p>`:""}</div></details>`:"";
-        fh+=`<div class="opt sbp${fit?" cur":""}"><div class="oh"><div class="sbt"><b>${o.name}</b>${req?`<span class="tag lk">Career: ${req.name}</span>`:""}<div class="sbl">${specLine(tbl,o)}${more}</div></div>`
+        fh+=`<div class="opt sbp${fit?" cur":""}"><div class="oh"><div class="sbt"><b>${o.name}</b><div class="sbl">${specLine(tbl,o)}${more}</div></div>`
           +`<button class="btn sm" data-sbfit="${f.key}" data-v="${k}" ${fit?"disabled":""}>${fit?"Fitted":"Fit"}</button></div></div>`;}
       if(fh)h+=`<h3 class="sbf">${lb}${q?` <small>${sec.t}</small>`:""}</h3>`+fh;}}
   $("sbList").innerHTML=h||`<p class="hint">${q?"No part matches that.":"Nothing to show."}</p>`;

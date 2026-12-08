@@ -714,7 +714,7 @@ textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 .bucount{font-family:var(--mono);font-size:12px;margin:4px 0 10px}
 .buerr{color:var(--crit);font-weight:600;margin:6px 0 10px}.buerr:empty{display:none}
 /* tabs */
-#tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabh);display:grid;grid-template-columns:repeat(6,1fr);background:var(--tabbg);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+#tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabh);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--tabbg);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
 #testProg{position:absolute;left:0;top:-2px;height:2px;width:0;background:var(--orange);transition:width .12s linear;box-shadow:0 0 6px var(--orange)}
 #testProg.done{transition:opacity .6s;opacity:0}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--display);font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);position:relative}
@@ -723,6 +723,9 @@ textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 #tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs .dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--crit);display:none}
 #tabs .dot.on{display:block}
+/* the test cell's tab bar (html.tcell, tabsForMode in app/boot.js): a physics bench, so no Team tab, and Analysis drops the trophy room and achievements.
+   Columns come from grid-auto-columns, so five tabs share the bar as evenly as six. */
+html.tcell #tabs [data-tab=market],html.tcell #recSec .trgo,html.tcell #achFold{display:none}
 /* sheet */
 #sheet,#setPane{position:absolute;left:0;right:0;bottom:0;max-height:72%;background:var(--panel);border-top:1px solid var(--rule);border-radius:12px 12px 0 0;z-index:30;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column}
 /* a sheet opened from Settings (Back up, Restore) sits above the Settings pane; opening Settings closes any sheet first (PEW playtest, 30 Nov 2026) */
@@ -805,7 +808,7 @@ html.desk #tabs{position:relative;grid-column:2;grid-row:1;height:52px;border-to
 html.desk #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}
 html.desk #tabs svg{width:18px;height:18px}
 /* six tabs in a ~430 px sidebar: icon over label (as on the phone) until the sidebar is wide enough for one row */
-html.desk #tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.desk #tabs{grid-auto-columns:minmax(0,1fr)}
 html.desk #tabs button{flex-direction:column;gap:2px;font-size:12px;letter-spacing:.04em;min-width:0;white-space:nowrap}
 @media (min-width:1760px){html.desk #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}}
 html.desk #app.mini #tabs button{flex-direction:row;gap:7px;font-size:12px;letter-spacing:.06em}

@@ -397,7 +397,7 @@ function achCheck(x){
     const f=achFacts(x);if(!S.ach||typeof S.ach!=="object")S.ach={};const got=[];
     for(const a of ACH){if(S.ach[a.id])continue;let ok=false;try{ok=!!a.check(f);}catch(e){}
       if(ok){S.ach[a.id]={d:Date.now(),w:career()?C().week:null};got.push(a);}}
-    if(got.length){if(x.type==="retro")achQ.push({sum:got.length});else got.forEach(a=>achQ.push(a));achShow();}
+    if(got.length&&career()){if(x.type==="retro")achQ.push({sum:got.length});else got.forEach(a=>achQ.push(a));achShow();}   // the test cell is a bench, not a game: it still keeps achievements, quietly, with no pop-up
     achRefresh();
   }catch(e){if(window.ACHDBG)throw e;}}
 function achShow(){if(achBusy||!achQ.length)return;const a=achQ.shift(),el=$("achToast");if(!el)return;achBusy=true;
