@@ -160,7 +160,7 @@ function bogFxReset(){
 /* splats on the rail / banners and on the front rows: cleared when the night's mud is rebuilt */
 function bogFxClearSplats(){
   BOGFX.decN=0; BOGFX.decI=0; if(BOGFX.decal){ BOGFX.decal.mesh.count=0; BOGFX.decal.mesh.visible=false; }
-  var C=BOG.crowd; if(C && BOGFX.crowdC && BOGFX.crowdC.body===C.body){ C.body.instanceColor.array.set(BOGFX.crowdC.b); C.head.instanceColor.array.set(BOGFX.crowdC.h); C.body.instanceColor.needsUpdate=C.head.instanceColor.needsUpdate=true; }
+  var C=BOG.crowd; if(C && BOGFX.crowdC && BOGFX.crowdC.body===C.body){ var A=bogFxCrowdCols(C); A[0].array.set(BOGFX.crowdC.b); A[1].array.set(BOGFX.crowdC.h); A[0].needsUpdate=A[1].needsUpdate=true; }
   BOGFX.crowdC=null;
 }
 function bogFxDecal(x, y, z, s){
@@ -178,13 +178,16 @@ function bogFxHitRail(x, y, z){
   return false;
 }
 /* ... or reaching the front rows: the nearest few spectators get browned */
+/* the crowd's two colour lists: shirt and skin of the billboard people (aShirt, aSkin) */
+function bogFxCrowdCols(C){ var g=C.mesh.geometry; return [g.attributes.aShirt, g.attributes.aSkin]; }
 function bogFxHitCrowd(x, z){
-  var C=BOG.crowd; if(!C || !C.body.instanceColor || GFX==="lite") return;
-  if(!BOGFX.crowdC || BOGFX.crowdC.body!==C.body) BOGFX.crowdC={body:C.body, b:C.body.instanceColor.array.slice(), h:C.head.instanceColor.array.slice()};
-  var B=C.body.instanceColor.array, H=C.head.instanceColor.array, mc=BOGFX.mudC||[0.13,0.095,0.065], hit=0;
+  var C=BOG.crowd; if(!C || !C.mesh || GFX==="lite") return;
+  var A=bogFxCrowdCols(C);
+  if(!BOGFX.crowdC || BOGFX.crowdC.body!==C.body) BOGFX.crowdC={body:C.body, b:A[0].array.slice(), h:A[1].array.slice()};
+  var B=A[0].array, H=A[1].array, mc=BOGFX.mudC||[0.13,0.095,0.065], hit=0;
   for(var i=0;i<C.n && hit<3;i++){ var p=C.base[i]; if(Math.abs(p[0]-x)>0.7 || p[2]<-BOG_W/2-7.2) continue;
     var k=0.6+Math.random()*0.25; for(var j=0;j<3;j++){ B[i*3+j]+= (mc[j]*1.4-B[i*3+j])*k; H[i*3+j]+=(mc[j]*1.4-H[i*3+j])*k*0.6; } hit++; }
-  if(hit){ C.body.instanceColor.needsUpdate=C.head.instanceColor.needsUpdate=true; }
+  if(hit){ A[0].needsUpdate=A[1].needsUpdate=true; }
 }
 /* --- mud on the lens of a low camera near the truck (Full/Ultra) --- */
 function bogFxLens(dt, frontX, rearX, amt, bow){

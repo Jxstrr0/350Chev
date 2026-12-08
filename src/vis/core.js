@@ -159,6 +159,7 @@ function ctex(canvas, srgb, aniso){
 var _crM=new THREE.Matrix4();
 function crowdTick(Z, dt, o){
   var C=Z.crowd; if(!C) return; Z.cheer=Math.max(0,Z.cheer-dt*o.decay);
+  if(C.bb){ C.u.value.x=(Z.t||0)%600; C.u.value.y=Z.cheer<0.02?0:Z.cheer; C.live=Z.cheer>=0.02; return; }   /* billboard people (venueCrowd): the bounce runs in their shader */
   if(Z.cheer<0.02 && !C.live) return;
   var t=Z.t, amp=Z.cheer, wild=amp>1, th=wild?o.hi:o.lo, f=wild?o.f1:o.f0, i, m=_crM;
   for(i=0;i<C.n;i++){ var p=C.base[i], e=C.excite[i], y=amp>0.02&&e>th?Math.abs(Math.sin(t*f+C.phase[i]))*o.amp*Math.min(amp,2)*e:0;

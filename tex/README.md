@@ -1,11 +1,13 @@
 # Baked art
 
-Pictures rendered in Blender for the game, all our own work (Longlight Interactive, CC0). Nothing here is drawn by
+Pictures rendered in Blender for the game, all our own work (Longlight Interactive, CC0), apart from the MakeHuman people in the crowd pictures (CC0, below). Nothing here is drawn by
 hand or downloaded: each file comes out of a script in `tools/blender/`, so a change is an edit to the script and a
 re-run. Keep this list in step with the folder.
 
 | File | What | Made by | Used in |
 |---|---|---|---|
+| `crowd.jpg` | The crowd: four people (two men, two women, younger and older) in six poses (seated, seated with a drink, standing, arms up, holding a card, hands on hips), bare-headed and in a ball cap; 168 x 512 px a person. Red = shirt or card, green = skin, blue = trousers below the shoulders and hair or cap above, each times the light; black = empty | `tools/blender/crowd-atlas.py`, then `crowd-pack.py` | `stripCrowdAtlas` in `src/vis/strip-venue.js` (Full / Ultra): the stands at the drag strip, pull, bog, boat ramp and ovals |
+| `crowd-lite.jpg` | The same at half size | the same | `stripCrowdAtlas`, Lite |
 | `env-workshop.jpg` | The career workshop seen from the engine stand, all the way round: what chrome and paint mirror | `tools/blender/workshop-env.py` | `envPanoUse` in `src/vis/core.js` |
 | `env-testcell.jpg` | The same for the test cell | `tools/blender/workshop-env.py` | `envPanoUse` in `src/vis/core.js` |
 | `fx-smoke.jpg` | One smoke puff over its life, 16 frames in a 4 x 4 grid: red = density, green = baked light (square root) | `tools/blender/smoke-flipbook.py` | `stripFlipUse` in `src/vis/strip-run.js`, Full / Ultra: the particle smoke at salt, road, ovals, pull, hill, pits, boat |
@@ -32,6 +34,14 @@ re-run. Keep this list in step with the folder.
 To re-render: `python3.11 -m pip install bpy pillow numpy`, then `python3.11 tools/blender/workshop-env.py` (about
 five minutes on four cores) or `python3.11 tools/blender/ground-bake.py` (under a minute a surface; `--only asphalt`
 does one), `contact-shadow.py`, `horizon.py` or `smoke-flipbook.py` (a few minutes; `--preview DIR` writes a normal-looking copy), then `node build.js` so the service worker's media cache name picks up the new files.
+
+The crowd people are MakeHuman people (CC0; base mesh, skins, eyes, hair, brows and lashes from the MakeHuman
+system assets, clothes from the MakeHuman community repository listed in `tools/blender/mh-assets.json` with their
+authors), built with MPFB 2.0.18 (MakeHuman's Blender add-on, GPL 3, a build tool only: none of its code is in the
+game). To re-render: `python3.11 tools/blender/people-setup.py` once, then `python3.11 tools/blender/crowd-atlas.py --
+/tmp/crowd-tiles` (about two minutes) and `python3 tools/blender/crowd-pack.py /tmp/crowd-tiles tex`. The game
+paints each person's shirt, skin, trousers and hair or cap colours from the region shares, so four people make a
+whole stand.
 
 The two `env-*` pictures look washed out when opened directly: they store bright lights on a log curve that the game
 undoes (see the top of the script). Add `--preview` to get a normal-looking PNG beside each one.

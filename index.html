@@ -11123,6 +11123,7 @@ function ctex(canvas, srgb, aniso){
 var _crM=new THREE.Matrix4();
 function crowdTick(Z, dt, o){
   var C=Z.crowd; if(!C) return; Z.cheer=Math.max(0,Z.cheer-dt*o.decay);
+  if(C.bb){ C.u.value.x=(Z.t||0)%600; C.u.value.y=Z.cheer<0.02?0:Z.cheer; C.live=Z.cheer>=0.02; return; }   
   if(Z.cheer<0.02 && !C.live) return;
   var t=Z.t, amp=Z.cheer, wild=amp>1, th=wild?o.hi:o.lo, f=wild?o.f1:o.f0, i, m=_crM;
   for(i=0;i<C.n;i++){ var p=C.base[i], e=C.excite[i], y=amp>0.02&&e>th?Math.abs(Math.sin(t*f+C.phase[i]))*o.amp*Math.min(amp,2)*e:0;
@@ -21020,7 +21021,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":" — loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.164.0";
+const VERSION="1.76.165.0";
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}

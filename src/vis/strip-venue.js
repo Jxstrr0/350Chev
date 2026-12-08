@@ -45,33 +45,52 @@ function stripCrowdTex(){
   var t=new THREE.CanvasTexture(c); t.anisotropy=Math.min(4,MAXANISO); return t;
 }
 /* billboard crowd material: cylindrical billboards in the vertex shader, pose + bounce + sway + card wave all on the GPU */
-function stripCrowdMat(){
-  var m=new THREE.MeshStandardMaterial({roughness:0.92, metalness:0}), tex=stripCrowdTex();
-  var U={ uCrowd:STRIP_VU.uCrowd, uCrowdTex:{value:tex}, uCrowdLit:STRIP_U.uCrowdLit, uCard0:{value:STRIP_VU.cards[0]}, uCard1:{value:STRIP_VU.cards[1]}, uCard2:{value:STRIP_VU.cards[2]} };
+/* The people (since 1.76.165.0): tex/crowd.jpg (Lite: crowd-lite.jpg), rendered in Blender from MakeHuman's CC0 people by
+   tools/blender/crowd-atlas.py, the same pipeline as On the Record's cast. 4 people (rows: a man, a woman, an older man, an
+   older woman) x 12 tiles (the 6 poses above, then the same 6 in a ball cap), each tile 168 x 512 px (84 x 256 on Lite) =
+   0.84 x 2.56 m, bottom at seat ref - 0.5 m. Same channel code as the drawn atlas, but black is empty (a JPEG has no alpha:
+   inside a person the shading never drops below 0.28, so anything darker than 0.17 is empty), and the B channel is hair or cap above the shoulder line (uHl).
+   Until the picture lands (or if it can't load) the drawn atlas stands in: uCrowdMode 0 = drawn, 1 = rendered. */
+var STRIP_ATLAS={ tex:{value:null}, mode:{value:0}, want:null };
+function stripCrowdAtlas(){
+  var A=STRIP_ATLAS; if(!A.tex.value) A.tex.value=stripCrowdTex();
+  var f=GFX==="lite"?"tex/crowd-lite.jpg":"tex/crowd.jpg"; if(A.want===f) return; A.want=f;
+  new THREE.TextureLoader().load(f, function(t){ if(A.want!==f) return; t.encoding=THREE.LinearEncoding; t.anisotropy=Math.min(4,MAXANISO);
+    var old=A.tex.value; A.tex.value=t; A.mode.value=1; if(old && old!==t) old.dispose(); }, undefined, function(){});
+}
+/* o (optional, the other venues since 1.76.165.0): {u: the scene's own {value:Vector4} (time, cheer, wave x, wave on), lit: a
+   glow uniform, stand: 1 = a standing crowd (a bank or a rail) that still jumps when it cheers, faceCam: 1 = lit as if facing
+   the camera (stands that don't face the strip's z = 0 line)} */
+function stripCrowdMat(o){
+  o=o||{}; var m=new THREE.MeshStandardMaterial({roughness:0.92, metalness:0}); stripCrowdAtlas();
+  var U={ uCrowd:o.u||STRIP_VU.uCrowd, uCrowdTex:STRIP_ATLAS.tex, uCrowdMode:STRIP_ATLAS.mode, uCrowdLit:o.lit||STRIP_U.uCrowdLit,
+    uStand:{value:o.stand?1:0}, uFaceCam:{value:o.faceCam?1:0}, uCard0:{value:STRIP_VU.cards[0]}, uCard1:{value:STRIP_VU.cards[1]}, uCard2:{value:STRIP_VU.cards[2]} };
   m.onBeforeCompile=function(sh){ for(var k in U) sh.uniforms[k]=U[k];
     sh.vertexShader=sh.vertexShader.replace("#include <common>", ["#include <common>",
-      "attribute vec4 aCw; attribute vec3 aShirt; attribute vec3 aSkin; attribute vec3 aHat; uniform vec4 uCrowd; uniform vec3 uCard0; uniform vec3 uCard1; uniform vec3 uCard2;",
-      "varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl;"].join("\n"))
+      "attribute vec4 aCw; attribute vec3 aShirt; attribute vec3 aSkin; attribute vec3 aHat; uniform vec4 uCrowd; uniform vec3 uCard0; uniform vec3 uCard1; uniform vec3 uCard2; uniform float uCrowdMode; uniform float uStand; uniform float uFaceCam;",
+      "varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl; varying float vLy;"].join("\n"))
     .replace("#include <beginnormal_vertex>", [
       "vec3 cC=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz; vec3 toC=cameraPosition-cC; vec3 rt=normalize(vec3(toC.z,0.0,-toC.x)+vec3(1e-4,0.0,0.0));",
-      "float tt=uCrowd.x, amp=uCrowd.y, ph=aCw.x, ex=aCw.y, pit=step(aCw.w,-0.5), hs=fract(ph*7.31);",
+      "float cap=step(9.0,aCw.x), tt=uCrowd.x, amp=uCrowd.y, ph=aCw.x-10.0*cap, ex=aCw.y, pit=step(aCw.w,-0.5), hs=fract(ph*7.31);",
       "float on=(1.0-pit)*step(0.02,amp)*step(amp>1.0?0.04:0.3,ex);",
       "float by=on*abs(sin(tt*(amp>1.0?10.0:8.0)+ph))*0.18*min(amp,2.0)*ex;",
       "float wdx=mod(aCw.z-uCrowd.z+37.5,75.0)-37.5; float wb=(1.0-pit)*uCrowd.w*exp(-wdx*wdx/14.0); by+=0.36*wb;",
-      "float pose=pit>0.5?(hs<0.45?2.0:5.0):(wb>0.3?4.0:(on>0.5?((amp>1.0&&ex>0.55)?3.0:2.0):(hs<0.72?0.0:1.0)));",
+      "float pose=pit>0.5?(hs<0.45?2.0:5.0):(wb>0.3?4.0:(on>0.5?((amp>1.0&&ex>0.55)?3.0:2.0):(uStand>0.5?(hs<0.75?2.0:5.0):(hs<0.72?0.0:1.0))));",
       "float yy=position.y+0.5, sway=sin(tt*(1.2+0.7*hs)+ph*3.0)*(0.02+0.05*on)*(1.0-pit*0.5);",
       "vec3 crowdPos=rt*(position.x*0.84+sway*yy*yy*1.6)+vec3(0.0,-0.5+yy*2.56+by,0.0);",
-      "vCuv=vec2((pose+position.x+0.5)*84.0/512.0, uv.y); vHl=pose<1.5?0.469:0.754;",
+      "float who=floor(fract(ph*13.7)*3.999); vLy=uv.y;",
+      "if(uCrowdMode>0.5){ vCuv=vec2((pose+6.0*cap+position.x+0.5)*168.0/2048.0, (3.0-who+uv.y)*0.25); vHl=pose<1.5?0.35:0.645; }",
+      "else { vCuv=vec2((pose+position.x+0.5)*84.0/512.0, uv.y); vHl=pose<1.5?0.469:0.754; }",
       "vec3 card=aCw.w<0.5?uCard0:(aCw.w<1.5?uCard1:uCard2); vShirt=mix(aShirt,card,clamp(wb*1.4,0.0,1.0)); vSkin=aSkin; vHat=aHat;",
       "float hp=fract(ph*3.17); vPants=hp<0.55?vec3(0.03,0.045,0.09):(hp<0.8?vec3(0.02,0.02,0.022):vec3(0.17,0.14,0.085));",
-      "vec3 objectNormal=pit>0.5?normalize(vec3(toC.x,0.0,toC.z)/max(length(toC.xz),1e-3)+vec3(0.0,0.5,0.0)):normalize(vec3(0.0,0.45,cC.z<0.0?1.0:-1.0));",
+      "vec3 objectNormal=(pit>0.5||uFaceCam>0.5)?normalize(vec3(toC.x,0.0,toC.z)/max(length(toC.xz),1e-3)+vec3(0.0,0.5,0.0)):normalize(vec3(0.0,0.45,cC.z<0.0?1.0:-1.0));",
       "#ifdef USE_TANGENT\nvec3 objectTangent=vec3(1.0,0.0,0.0);\n#endif"].join("\n"))
     .replace("#include <begin_vertex>", "vec3 transformed=crowdPos;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>", ["#include <common>",
-      "uniform sampler2D uCrowdTex; uniform float uCrowdLit; varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl;"].join("\n"))
-    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); if(ctx.a<0.42) discard;",
-      "float csh=ctx.r+ctx.g+ctx.b; vec3 cwt=ctx.rgb/max(csh,1e-3);",
-      "diffuseColor.rgb=(cwt.r*vShirt+cwt.g*vSkin+cwt.b*(vCuv.y>vHl?vHat:vPants))*min(csh,1.0);"].join("\n"))
+      "uniform sampler2D uCrowdTex; uniform float uCrowdLit; uniform float uCrowdMode; varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl; varying float vLy;"].join("\n"))
+    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); float csh=ctx.r+ctx.g+ctx.b; if(uCrowdMode>0.5?csh<0.17:ctx.a<0.42) discard;",
+      "vec3 cwt=ctx.rgb*ctx.rgb; cwt*=cwt; cwt/=max(cwt.r+cwt.g+cwt.b,1e-6);",   /* the atlas is a JPG: raising each part to the 4th power before sharing out keeps its noise from speckling one colour into the next */
+      "diffuseColor.rgb=(cwt.r*vShirt+cwt.g*vSkin+cwt.b*(vLy>vHl?vHat:vPants))*min(csh,1.0);"].join("\n"))
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uCrowdLit;");
   };
   m.customProgramCacheKey=function(){ return "stripCrowdBB"; };
@@ -81,16 +100,17 @@ var STRIP_VU={ uCrowd:{value:new THREE.Vector4(0,0,0,0)}, cards:[0x1d4787,0xd9a5
 var STRIP_SHIRTS=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xb7652a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0xd8d4ca,0x1d4787,0xb7261d],
     STRIP_SKIN=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], STRIP_HATS=[0x1d4787,0xb7261d,0x222222,0xe9e6dc,0x2c6b3a,0xe5701f], STRIP_HAIR=[0x1a1410,0x3a2616,0x6b4a2a,0x8c8a86,0xb08a50,0x120f0d];
 /* people: [{p:[x,refY,z], r:rank, xx:wave x, card:0..2 or -1 (pits/staging: standing, no bounce/wave), stand:bool}] */
-function stripBuildCrowd(S2, ppl, rng){
+function stripBuildCrowd(S2, ppl, rng, o){
   ppl.sort(function(a,b){ return a.r-b.r; });
   var n=ppl.length, g=new THREE.PlaneGeometry(1,1), i, cc=new THREE.Color();
   var aCw=new Float32Array(n*4), aSh=new Float32Array(n*3), aSk=new Float32Array(n*3), aHt=new Float32Array(n*3);
   function put(arr,i,hex){ cc.set(hex).convertSRGBToLinear(); arr[i*3]=cc.r; arr[i*3+1]=cc.g; arr[i*3+2]=cc.b; }
-  var mesh=new THREE.InstancedMesh(g, stripCrowdMat(), n), mm=new THREE.Matrix4(), base=[], mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+  var mesh=new THREE.InstancedMesh(g, stripCrowdMat(o), n), mm=new THREE.Matrix4(), base=[], mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
   for(i=0;i<n;i++){ var q=ppl[i], p=q.p; mm.makeTranslation(p[0],p[1],p[2]); mesh.setMatrixAt(i,mm);
-    aCw[i*4]=rng(i*9.1+0.3)*TAU; aCw[i*4+1]=q.card<0?0:rng(i*5.3+0.7); aCw[i*4+2]=q.xx||0; aCw[i*4+3]=q.card;
+    var capd=rng(i*2.9+0.4)<(q.card<0?0.55:0.35);   /* a cap (its colour from STRIP_HATS) or bare hair (STRIP_HAIR) */
+    aCw[i*4]=rng(i*9.1+0.3)*TAU+(capd?10:0); aCw[i*4+1]=q.card<0?0:rng(i*5.3+0.7); aCw[i*4+2]=q.xx||0; aCw[i*4+3]=q.card;
     put(aSh,i,STRIP_SHIRTS[Math.floor(rng(i*1.3+0.1)*STRIP_SHIRTS.length)]); put(aSk,i,STRIP_SKIN[Math.floor(rng(i*3.7+0.2)*STRIP_SKIN.length)]);
-    put(aHt,i,rng(i*2.9+0.4)<(q.card<0?0.55:0.35)?STRIP_HATS[Math.floor(rng(i*4.1)*STRIP_HATS.length)]:STRIP_HAIR[Math.floor(rng(i*6.7)*STRIP_HAIR.length)]);
+    put(aHt,i,capd?STRIP_HATS[Math.floor(rng(i*4.1)*STRIP_HATS.length)]:STRIP_HAIR[Math.floor(rng(i*6.7)*STRIP_HAIR.length)]);
     if(q.stand) base.push(p);
     for(var k=0;k<3;k++){ mn[k]=Math.min(mn[k],p[k]); mx[k]=Math.max(mx[k],p[k]); } }
   g.setAttribute("aCw", new THREE.InstancedBufferAttribute(aCw,4)); g.setAttribute("aShirt", new THREE.InstancedBufferAttribute(aSh,3));
@@ -99,7 +119,14 @@ function stripBuildCrowd(S2, ppl, rng){
   g.boundingSphere=new THREE.Sphere(ctr, ctr.distanceTo(new THREE.Vector3(mx[0],mx[1]+2.2,mx[2]))+1);
   mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=true; S2.add(mesh);   /* r128 leaves InstancedMesh unculled; the sphere above holds every one */
   var rk=ppl.map(function(q){ return q.r; }), sr=[]; for(i=0;i<n;i++) if(ppl[i].stand) sr.push(ppl[i].r);
-  return { mesh:mesh, body:mesh, base:base, n:base.length, ranks:rk, standRanks:sr, live:false, wave:false, u:STRIP_VU.uCrowd, tier:null };
+  return { mesh:mesh, body:mesh, base:base, n:base.length, ranks:rk, standRanks:sr, live:false, wave:false, u:(o&&o.u)||STRIP_VU.uCrowd, tier:null, bb:true };
+}
+/* the other venues' crowds (pull, bog, boat, oval; since 1.76.165.0 the same billboard people as the strip, one draw instead of
+   a box body and a box head each): pts [[x, y, z]], y the seat (stand: the ground). crowdTick (core.js) drives its clock */
+function venueCrowd(S3, pts, rng, stand){
+  var ppl=pts.map(function(p,i){ return {p:[p[0], p[1]+(stand?0.13:0), p[2]], r:i/pts.length, xx:p[0], card:0, stand:true}; });
+  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:{value:0}, stand:stand, faceCam:true});
+  return C;
 }
 
 /* --- instanced kits: unit primitives (StripBatch geometry names) merged into one geometry with a per-vertex paint slot;

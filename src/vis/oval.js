@@ -173,14 +173,7 @@ function buildOvalScene(G){
   (function(){ var ppl=[], occ=lite?0.4:ULT()?0.9:0.66;
     for(var r=0;r<tiers;r++){ var rz=gz+r*1.55+0.2, ry=1.1+r*0.95;
       for(var xx=-64; xx<64; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.03)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.3]); } }
-    var n=ppl.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.7,0.34), new THREE.MeshStandardMaterial({roughness:0.95}), n), headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], hats=[0x1d4787,0xff7a1a,0x222222,0xe9e6dc,0x2c6b3a,0x9e2a22];
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), base=[];
-    for(var s2=0;s2<n;s2++){ var p=ppl[s2]; mm.makeTranslation(p[0],p[1]+0.35,p[2]); bodyM.setMatrixAt(s2,mm); mm.makeTranslation(p[0],p[1]+0.83,p[2]); headM.setMatrixAt(s2,mm);
-      cc.set(shirts[Math.floor(rng(s2*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(s2,cc);
-      cc.set(rng(s2*2.9)<0.45?hats[Math.floor(rng(s2*4.1)*hats.length)]:skin[Math.floor(rng(s2*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(s2,cc); base.push(p); }
-    instCull(bodyM,1.5); instCull(headM,1.5); S3.add(bodyM); S3.add(headM);
-    OVAL.crowd={body:bodyM, head:headM, base:base, n:n, phase:base.map(function(p,q2){ return rng(q2*9.1)*TAU; }), excite:base.map(function(p,q2){ return rng(q2*5.3); }), live:false}; })();
+    OVAL.crowd=venueCrowd(S3, ppl, rng, false);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
   /* scoreboard in the infield, facing the stand */
   (function(){ var t=ovalBoardTex(); ovalBoardDraw(t,[],""); var mat=new THREE.MeshBasicMaterial({map:t, toneMapped:false}); OVAL.board={tex:t, mat:mat, key:""};
     var mesh=new THREE.Mesh(new THREE.PlaneGeometry(10,20), mat); mesh.position.set(-ls*0.18, 12, -8); mesh.rotation.y=0; S3.add(mesh);
