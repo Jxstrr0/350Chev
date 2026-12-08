@@ -693,6 +693,21 @@ div.up.crew.away{opacity:.82;border-style:dashed}
 .slot .acts button.pri{background:linear-gradient(180deg,#e8956f,#d97757);color:var(--hud-ink)}
 .slot .acts button[disabled]{opacity:.6;cursor:default}
 .slot .acts button.del{color:var(--crit)}
+/* Settings › Save (1.76.159.0): one heading per part (On this phone, Backup code, Cloud backup, Start over), a short line
+   under each, empty slots as one slim row, and the cloud code in a box with Copy */
+.svh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 2px;padding-top:12px;border-top:1px solid var(--rule)}
+.sfb>.svh:first-child{margin-top:4px;padding-top:0;border-top:0}
+.svh b{font-family:var(--display);font-size:15px;font-weight:700;color:var(--chalk);letter-spacing:.02em}
+.svh span{font-family:var(--mono);font-size:13px;color:var(--orange2);white-space:nowrap}
+.hint.svs{margin:2px 0 10px;font-size:13px}
+.slot.empty{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px}
+.slot.empty h3{margin:0}
+.slot.empty .acts{margin:0;flex:0 0 auto}
+.slot.empty .acts button{flex:0 0 auto;min-width:84px}
+.clcode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.clcode .lb{flex:1 0 100%;font-size:12px;color:var(--muted)}
+.clcode code{flex:1 1 auto;font-family:var(--mono);font-size:17px;letter-spacing:.06em;color:var(--chalk);user-select:all;-webkit-user-select:all}
+.clin{width:100%;box-sizing:border-box;font-family:var(--mono);font-size:18px;letter-spacing:.06em;text-transform:uppercase;padding:12px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--chalk);margin:4px 0 8px}
 textarea.code{width:100%;min-height:120px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.4;color:var(--chalk);background:var(--soot);border:1px solid var(--rule);border-radius:8px;padding:8px;word-break:break-all}
 textarea.code:focus-visible{outline:2px solid var(--orange2);outline-offset:2px}
 @media (pointer:coarse){#codeIn{font-size:16px}}   /* 16px or phones zoom the page when the paste box gets focus */

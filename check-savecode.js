@@ -379,6 +379,45 @@ check("a save from the rally raid versions loads with the raid's leftovers clear
   for (const x of [{ env: {}, career: null }, { env: {}, career: "x", ach: "x", sbTrophies: { log: "x" }, sbRecords: 7, last: "x" }]) loadRaidGone(x).raidGone();
 });
 
+/* ---- cloud backup (src/app/cloud.js): the code, this phone's key, and what a backup holds ---- */
+function loadCloud(store) {
+  const el = () => ({ addEventListener() {}, querySelectorAll: () => [], classList: { toggle() {} }, hidden: false, textContent: "" });
+  const ctx = { localStorage: store || fakeStorage(), crypto: require("crypto").webcrypto, S: null, navigator: {}, $: el,
+    document: { addEventListener() {}, hidden: false }, addEventListener() {}, setTimeout, clearTimeout, toast() {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp};", ctx, { filename: "cloud.js" });
+  return ctx.api;
+}
+check("cloud codes are 16 letters and numbers nobody can misread; typed ones are tidied, bad ones refused", () => {
+  const c = loadCloud();
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) { const k = c.clNew(); assert(/^[2-9A-HJKMNP-Z]{16}$/.test(k), k); seen.add(k); }
+  assert.strictEqual(seen.size, 200);
+  assert.strictEqual(c.clClean(" k7qf-2mxp-9wcd-ht4r "), "K7QF2MXP9WCDHT4R");
+  assert.strictEqual(c.clShow("K7QF2MXP9WCDHT4R"), "K7QF-2MXP-9WCD-HT4R");
+  for (const bad of ["", "K7QF2MXP9WCDHT4", "K7QF2MXP9WCDHT4R2", "K7QF2MXP9WCDHT4O", "K7QF2MXP9WCDHT41", null, {}]) assert.strictEqual(c.clClean(bad), null, String(bad));
+});
+check("this phone's cloud key: anything odd in it reads as off with no code, and the fingerprint ignores the time", () => {
+  for (const raw of ["{nope", "[1,2]", "null", '{"code":"<b>x</b>","on":"yes","last":-5,"fp":"zz<>"}', '{"on":true,"last":1e99}']) {
+    const st = fakeStorage(); st.setItem("pew2-cloud", raw);
+    const s = loadCloud(st).clState();
+    assert.strictEqual(s.code, null, raw); assert.strictEqual(s.last, 0, raw); assert(/^[0-9a-f]*$/.test(s.fp), raw);
+    if (raw.includes('"yes"')) assert.strictEqual(s.on, false);
+  }
+  const st = fakeStorage(); st.setItem("pew2-cloud", '{"code":"K7QF-2MXP-9WCD-HT4R","on":true,"last":5,"fp":"ab12"}');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(loadCloud(st).clState())), { code: "K7QF2MXP9WCDHT4R", on: true, last: 5, fp: "ab12" });
+  const c = loadCloud();
+  assert.strictEqual(c.clFp(JSON.stringify({ a: 1, at: 0 })), c.clFp(JSON.stringify({ a: 1, at: 0 })));
+  assert.notStrictEqual(c.clFp(JSON.stringify({ a: 1 })), c.clFp(JSON.stringify({ a: 2 })));
+});
+check("a backup code never carries this phone's cloud code", () => {
+  const ctx = load(); ctx.live = game(); ctx.S = ctx.live;
+  ctx.localStorage.setItem("pew2-cloud", JSON.stringify({ code: "K7QF2MXP9WCDHT4R", on: true, last: 1, fp: "" }));
+  const code = ctx.buCode(), back = ctx.buRead(code);
+  assert(!JSON.stringify(back).includes("K7QF2MXP9WCDHT4R"));
+  assert(!code.includes("K7QF2MXP9WCDHT4R"));
+});
+
 let bad = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log("ok   " + name); }

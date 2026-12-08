@@ -1,7 +1,8 @@
 
 /* ===================== SAVE CODES: Back up / Restore =====================
    One code holds everything this game keeps in the browser, so a player can move to another phone or browser, or keep
-   a copy somewhere safe. All of it lives in localStorage on this device; nothing is ever sent anywhere.
+   a copy somewhere safe. All of it lives in localStorage on this device; nothing is sent anywhere unless the player
+   switches on Cloud backup (app/cloud.js), which sends this same code.
      save    the current game ("pew2-save"), taken live with snapshot(). Settings (sound, theme, units, graphics) ride in it.
      slots   the 3 manual slots ("pew2-slot1" .. "pew2-slot3"), null for an empty one
      legacy  the Legacy record ("pew2-legacy", app/legacy.js), null if this device never had one
@@ -12,8 +13,8 @@
    paste can never leave a half-restored game.
    "PEW2:" already belongs to the older one-game codes (plain base64 JSON, decodeSave in app/state.js). Restore still reads
    those, so the next version of THIS format must be PEW3:, not PEW2:.
-   UI: Shop tab -> Saves -> Back up / Restore (buttons #exportSave / #importSave, hooked up in app/career.js), plus the backup
-   file buttons and the reminder at the end of this file.
+   UI: Settings -> Save -> Back up / Restore (buttons #exportSave / #importSave, hooked up in app/career.js), plus the backup
+   file buttons and the reminder at the end of this file. Cloud backup (app/cloud.js) keeps a copy of this same code online.
    Tests: `node check-savecode.js` in the repo root. */
 const BU_V=1,BU_PREFIX="PEW"+BU_V+":";
 const BU_B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",BU_MAXCODES=65536;
@@ -178,11 +179,11 @@ function buRestore(text,err){
   {const o=r.kind==="one"?r.save:r.data.save,bk=S&&buNum(S.bkAt)?S.bkAt:0;if(bk>(buNum(o.bkAt)?o.bkAt:0))o.bkAt=bk;}   // this device's last-backup time survives a restore
   if(r.kind==="one"){
     if(!confirm("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are."))return;
-    closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return;}
+    closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return true;}
   if(!confirm(buAsk(r.data)))return;
   if(!buWrite(r.data)){say("store");return;}
   LG=null;   // the Legacy record is cached in memory (app/legacy.js): read the restored one next time
-  closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();}
+  closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();return true;}   // true: restored (the cloud restore, app/cloud.js, needs to know)
 
 /* ===================== SAVE SAFETY: backup files, keep-my-storage, the backup reminder (1.76.66) =====================
    The game lives at its own address (pew.longlight.games), so it has its own browser storage pot; saves from before the
@@ -234,6 +235,7 @@ async function buFileRead(inp){const f=inp.files&&inp.files[0];inp.value="";if(!
    Once per session, never over an event, a run, a sheet, Settings, a tour or the intro; it tries again later if busy. */
 function buRemindDue(){if(!S||!S.mode)return false;
   const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=4)||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
+  if(typeof clFresh==="function"&&clFresh(BU_REMIND_DAYS))return false;   // cloud backup on and recent: no reminder (app/cloud.js)
   return prog&&(!buNum(S.bkAt)||Date.now()-S.bkAt>=BU_REMIND_DAYS*864e5);}
 function buBusy(){const h=document.documentElement.classList;
   return testing||h.contains("onevent")||h.contains("photo")||h.contains("troom")||$("sheet").classList.contains("on")||(typeof setOn==="function"&&setOn())

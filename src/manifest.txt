@@ -128,6 +128,7 @@ app/career.js
 app/rivals.js
 app/legacy.js
 app/savecode.js
+app/cloud.js
 app/crew.js
 app-late.js: app/trophy.js
 app-late.js: app/photo.js
