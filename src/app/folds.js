@@ -17,7 +17,8 @@ let mSavesView=()=>{};
     const t=typeof S.bkAt==="number"&&S.bkAt>0?S.bkAt:0,d=t?Math.floor((Date.now()-t)/864e5):-1;
     set("mSvCode",!t?"Not made yet":d<1?"Made today":d<2?"Made yesterday":`Made ${d} days ago`);
     const c=typeof clState==="function"?clState():{on:false},cl=$("mSvCloud");
-    if(cl){const lb=$("clLbl");set("mSvCloud",c.on?cap(lb?lb.textContent:"on"):"Off · keeps a free copy online");cl.className=c.on&&!clErr?"ok":"warn";}
+    if(cl){const lb=$("clLbl");const itch=typeof CL_ITCH!=="undefined"&&CL_ITCH;   // the itch copy: Restore from cloud only (app/cloud.js)
+      set("mSvCloud",itch?"Restore only on itch.io":c.on?cap(lb?lb.textContent:"on"):"Off · keeps a free copy online");cl.className=itch?"":c.on&&!clErr?"ok":"warn";}
     const k=mPlaces(),b=$("mBadge");if(b){b.textContent=k>1?`Safe in ${k} places`:"Only on this phone";b.className="mbadge "+(k>1?"ok":"warn");}}
   function foldSums(){if(!S)return;
     set("setSumSound",`${S.sound===false?"off":"on"} · ${S.vol}%`);

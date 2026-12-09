@@ -385,12 +385,14 @@ check("a save from the rally raid versions loads with the raid's leftovers clear
 });
 
 /* ---- cloud backup (src/app/cloud.js): the code, this phone's key, and what a backup holds ---- */
-function loadCloud(store) {
+function loadCloud(store, itch) {
   const el = () => ({ addEventListener() {}, querySelectorAll: () => [], classList: { toggle() {} }, hidden: false, textContent: "" });
   const ctx = { localStorage: store || fakeStorage(), crypto: require("crypto").webcrypto, S: null, navigator: {}, $: el,
     document: { addEventListener() {}, hidden: false }, addEventListener() {}, setTimeout, clearTimeout, toast() {} };
+  if (itch) ctx.ON_ITCH = true;   // the itch.io copy (app/state.js sets it from the address)
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp};", ctx, { filename: "cloud.js" });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;}};", ctx, { filename: "cloud.js" });
+  ctx.api.ctx = ctx;
   return ctx.api;
 }
 check("cloud codes are 16 letters and numbers nobody can misread; typed ones are tidied, bad ones refused", () => {
@@ -414,6 +416,21 @@ check("this phone's cloud key: anything odd in it reads as off with no code, and
   const c = loadCloud();
   assert.strictEqual(c.clFp(JSON.stringify({ a: 1, at: 0 })), c.clFp(JSON.stringify({ a: 1, at: 0 })));
   assert.notStrictEqual(c.clFp(JSON.stringify({ a: 1 })), c.clFp(JSON.stringify({ a: 2 })));
+});
+check("the itch.io copy never reads, writes or sends with a cloud key, even one another itch game planted", () => {
+  const planted = '{"code":"K7QF-2MXP-9WCD-HT4R","on":true,"last":5,"fp":"ab12"}';
+  const st = fakeStorage(); st.setItem("pew2-cloud", planted);
+  const c = loadCloud(st, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.clState())), { code: null, on: false, last: 0, fp: "" });
+  let sent = 0; c.ctx.fetch = () => { sent++; return Promise.resolve({ ok: true, status: 200 }); };
+  c.ctx.S = { mode: "career" }; c.ctx.buMake = () => ({ at: 1 }); c.ctx.buCode = () => "PEW1:x";
+  c.clState().on = true; c.clState().code = "K7QF2MXP9WCDHT4R";   // even if something flips the switch in memory
+  c.clStore(); c.clSoon(); c.setDirty(); c.clSend(false); c.clSend(true);   // clSend reaches fetch (or not) before its first await
+  assert.strictEqual(sent, 0, "a copy was sent from the itch copy");
+  assert.strictEqual(st.getItem("pew2-cloud"), planted, "the itch copy wrote the cloud key");
+  /* the same key on the game's own address still reads as before */
+  const st2 = fakeStorage(); st2.setItem("pew2-cloud", planted);
+  assert.strictEqual(loadCloud(st2).clState().code, "K7QF2MXP9WCDHT4R");
 });
 check("a backup code never carries this phone's cloud code", () => {
   const ctx = load(); ctx.live = game(); ctx.S = ctx.live;
