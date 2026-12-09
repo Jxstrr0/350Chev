@@ -68,7 +68,7 @@ function railDyno(){if(testing)return;pickTest(railDynoT());$("runTest").click()
     <button class="btn pri rlrun" id="rlRun">Run</button><div class="rlpk" id="rlPk"></div><span class="rlchip" id="rlChip"></span><span class="rltag" id="rlTag"></span></div>
     <div class="rlbody" id="rlBody"><button class="chip rldyno" id="rlDyno" hidden>Dyno pull instead</button>
     <div class="rlchart"><canvas id="rlChart"></canvas></div><div id="rlV"></div><div id="rlK"></div><div id="rlD"></div>
-    <a class="rlsup" href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a></div>`;
+    ${ON_ITCH?"":`<a class="rlsup" href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a>`}</div>`;
   app.insertBefore(el,$("tabs"));
   RL={open:false,raf:0,drag:null,dragRef:null,liveK:"",live:null,kKey:"",kHtml:""};
   $("rlRun").addEventListener("click",e=>{e.stopPropagation();railRun();});

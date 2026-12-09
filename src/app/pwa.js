@@ -24,7 +24,7 @@
   $("pwaReload").addEventListener("click",()=>{if(waiting)waiting.postMessage({type:"SKIP_WAITING"});else location.reload();});
   /* register on a real host (not localhost, so dev and smoke tests are never cached), or anywhere over http(s) with ?sw=1; never on file:// */
   const host=location.hostname,web=/^https?:$/.test(location.protocol),local=/^(localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0\.0\.0\.0)$/.test(host);
-  if(!("serviceWorker" in navigator)||!web||(local&&!/[?&]sw=1(&|$)/.test(location.search)))return;
+  if(!("serviceWorker" in navigator)||!web||ON_ITCH||(local&&!/[?&]sw=1(&|$)/.test(location.search)))return;   // itch swaps the files on every upload: no offline copy there
   const sw=navigator.serviceWorker;
   sw.addEventListener("controllerchange",()=>{if(reloading||!waiting)return;reloading=true;location.reload();});
   sw.register("sw.js").then(reg=>{
