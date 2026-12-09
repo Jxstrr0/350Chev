@@ -36,12 +36,12 @@ function spShape(x, shape, cx, cy, r, col, bg){
   else { for(i=0;i<10;i++){ a=-PI/2+i/10*TAU; q=(i%2)?r*0.42:r; x.lineTo(Math.cos(a)*q, Math.sin(a)*q); } x.closePath(); x.fill(); }   /* star */
   x.restore();
 }
-/* the logo: a plate in the brand colour, the brand's emblem (sponsors/<id>.png, ElevenLabs image art picked by Kelbo, credits in
-   sponsors/CREDITS.md) on a light badge at the left, the name in the game's display font and the tag line. The emblem is fetched the
-   first time a logo is drawn; until it (and the font) arrive the old drawn mark stands in, then every cached logo canvas is redrawn
-   in place and its textures and the composites built from it (door decals) are refreshed. Wild Oat's art carries its own name, so it
-   is drawn whole on a dark plate with no wordmark. */
-var SP_EMB={}, SP_FULL={wildoat:1}, LIV_FX=[], spFontOk=false;
+/* the logo: a plate in the brand colour, the brand's emblem (sponsors/<id>.png, drawn in code by tools/draw-sponsors.js since
+   1.76.168.0, credits in sponsors/CREDITS.md) on a light badge at the left, the name in the game's display font and the tag line. The
+   emblem is fetched the first time a logo is drawn; until it (and the font) arrive the old drawn mark stands in, then every cached logo
+   canvas is redrawn in place and its textures and the composites built from it (door decals) are refreshed. SP_FULL lists any brand
+   whose art carries its own name, drawn whole on a dark plate with no wordmark (none since 1.76.168.0: Wild Oat's old art did). */
+var SP_EMB={}, SP_FULL={}, LIV_FX=[], spFontOk=false;
 function spEmblem(id){
   var e=SP_EMB[id]; if(e) return e.ok?e.img:null;
   if(typeof Image==="undefined") return null;
