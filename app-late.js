@@ -1,4 +1,4 @@
-/*pew-late 1.76.169.0*/
+/*pew-late 1.76.170.0*/
 
 
 
@@ -111,6 +111,14 @@ function slipCanvas(l){const r=l.res.drag,res=l.res,D=slipData(r,res),W=1080,H=1
   x.textAlign="center";x.font=F(24,600);x.fillText("THANK YOU FOR RACING",W/2,B-20);
   spSlipDraw(x,Rt+60,B-4);
   return c;}
+
+function friendLane(env,veh){const f=S.friend;if(!f)return null;const c=Object.assign({},f.c);
+  const res=SIM.dragPrep(c,env),lt=SIM.launchTech(c),kg=res.kg||f.kg||veh.engKg;
+  const v=Object.assign({},veh,{mass:veh.mass+(kg-(veh.engKg||0)),engKg:Math.round(kg),redline:c.redline,
+    shiftRpm:veh.shiftRpm>0?Math.min(veh.shiftRpm,c.redline):0,launchRpm:lt.launchCtl!=="none"?lt.twoStepRpm:Math.min(S.env.launchRpm,c.redline),
+    launchCtl:lt.launchCtl,twoStepRpm:lt.twoStepRpm,launchRetard:lt.launchRetard,transBrake:lt.transBrake,n2o:undefined});
+  if(res.nitrous&&res.n2oTq)v.n2o=n2oVeh(env);
+  return{c,res,veh:v,name:f.n};}
 function dragStart(){
   $("app").classList.add("onstrip");
   const env=stdEnv();const res=SIM.dragPrep(S.cfg,env);const veh=dragVeh();
@@ -120,7 +128,11 @@ function dragStart(){
   const snap=testSnap(),hk=hKey(snap.h),soak=soakFor(hk);
   const d=SIM.dragRun(res,Object.assign({},veh,{burnout:true,soakC:soak}));DR={d,res,env,veh,hk,soak,snap,last:performance.now(),failed:false,downAt:null,lastPtr:0};DR.hw=stripHw(snap.cfg);if(DR.hw.diesel)DR.hw.smoke=+Math.min(1,(res.smoke||0)/60).toFixed(2);
   if(dragAuto()){DR.auto=true;DR.drv=SIM.dragDriver(Math.floor(Math.random()*4294967296),res,veh);DR.vt=DR.last;}
-  if(env.race==="heads"){
+  const fl=env.race==="friend"&&friendReady()?friendLane(env,veh):null;
+  if(fl){const opp=SIM.dragPass(fl.res,Object.assign({},fl.veh,{auto:true,holdTime:1.1,noFail:true,dtCap:0,soakC:0,tyreTemp:fl.veh.transBrake==="line_lock"?0.85:0.36}));
+    DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
+    DR.race.look=rivalLook(fl.name,"",veh.body,stripHw(fl.c));DR.race.fx=oppFx(opp.trace,fl.veh,rnHash(fl.name+":"+(opp.et||0)));}
+  else if(env.race==="heads"||env.race==="friend"){
 
     const opp=SIM.dragPass(res,Object.assign({},veh,{auto:true,mass:veh.mass*(0.97+Math.random()*0.06),holdTime:0.9+Math.random()*0.5,noFail:true,dtCap:0,soakC:0,tyreTemp:veh.transBrake==="line_lock"?0.85:0.36}));const k=0.965+Math.random()*0.075;
     DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};

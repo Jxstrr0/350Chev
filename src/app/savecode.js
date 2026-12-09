@@ -29,7 +29,8 @@ const BU_MSG={
   notcode:"That doesn't look like a save code. Backup codes start with \"PEW1:\".",
   bad:"That code opened, but the save inside doesn't look right, so nothing was changed.",
   store:"This browser wouldn't let the game save (storage may be full or blocked), so nothing was changed.",
-  busy:"Let the run finish first, then restore."
+  busy:"Let the run finish first, then restore.",
+  engine:"That's an engine code, not a backup. Race it under Race a friend in Events > Drag."
 };
 const buFail=k=>{const e=new Error(BU_MSG[k]);e.bu=k;return e;};   // an error with a message that's fine to show the player
 
@@ -110,6 +111,7 @@ function buFullOk(d){return buObj(d)&&d.v===BU_V&&buSaveOk(d.save)&&Array.isArra
 function buRead(text){
   const s=String(text==null?"":text).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g,"");
   if(!s)throw buFail("empty");
+  if(/PEWE\d+:/.test(s))throw buFail("engine");   // an engine code (app/engcode.js) pasted into Restore
   const m=/PEW(\d+):/.exec(s);
   if(!m){
     if(/(^|[^A-Za-z0-9])[A-Za-z]{2,8}\d+:[A-Za-z0-9_-]/.test(s))throw buFail("other");   // e.g. GG1:... from another game

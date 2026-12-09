@@ -100,11 +100,23 @@ function ffTick(){if(!ff)return;if(ff.ending){if(!testing)ffFinish(true);return;
   if(st==="fire"){if(ph==="go"&&run.idle){ffSet("ok");return;}}
   else if(st==="limit"||st==="cert"){
     if(testing){if(ph!=="run"){ffSet("run");return;}}
-    else if(S.last&&S.last!==ff.ref){ff.ref=S.last;const bad=ffFailed(S.last);if(!bad)buzz(20);ffSet(st==="limit"?(bad?"broke":"held"):(bad?"still":"done"));ffShow();return;}
+    else if(S.last&&S.last!==ff.ref){ff.ref=S.last;const bad=ffFailed(S.last);if(!bad)buzz(20);ffBeat(S.last,bad,st);ffSet(st==="limit"?(bad?"broke":"held"):(bad?"still":"done"));ffShow();return;}
     else if(ph==="run"){ffSet("go");return;}}
   else if(st==="fix"){const ok=!!quick&&!quick.fails.length;if(ph==="go"&&ok){buzz(20);ffSet("ok");return;}if(ph==="ok"&&!ok){ffSet("go");return;}}
   const P=ffCur(),dt=performance.now()-ff.t0;if(P.auto&&dt>P.auto){ffNext();return;}
   $("ffNext").style.display=dt>=(P.d||0)?"":"none";ffPlace();}
+/* the payoff (1.76.170.0, from the itch.io review): each First Fire pull ends on the dyno's verdict stamped over the engine,
+   what let go and where, or the peak horsepower counting up. Looks only; the coach box below says the same in words. */
+function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r=l.res;clearTimeout(el._t);cancelAnimationFrame(el._raf);
+  let big,small;
+  if(bad){const f=r.fails[0]||"It let go";big=/valve float/i.test(f)?"Valve float":"Let go";small=/valve float/i.test(f)?`past ${ffFloat(r,l.cfg)} rpm`:String(f);}
+  else{big=Math.round(r.peakHp||0)+" hp";small=st==="cert"?"Certified":"It held";}
+  el.className="";void el.offsetWidth;el.innerHTML=`<b>${esc(big)}</b><small>${esc(small)}</small>`;el.className="on"+(bad?" fail":"");
+  if(bad)buzz([30,40,60]);
+  const hp=Math.round(r.peakHp||0);
+  if(!bad&&hp>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const b=el.querySelector("b"),t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/900);b.textContent=Math.round(hp*(1-Math.pow(1-k,3)))+" hp";if(k<1)el._raf=requestAnimationFrame(step);};el._raf=requestAnimationFrame(step);}
+  el._t=setTimeout(()=>{el.className="";},3100);}
 function ffStart(to){if(ff)return;if(testing){toast("Let the dyno finish first");return;}
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
@@ -125,7 +137,7 @@ function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 // a new player's first tap on the intro runs First Fire before the mode they picked (capture beats the handler above)
-$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
+$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
 // buttons that swap the whole game end First Fire first, so they act on the player's own save
 function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}

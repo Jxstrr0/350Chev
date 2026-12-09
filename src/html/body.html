@@ -207,7 +207,7 @@
   </div></div>
 
   <div id="tour" hidden><div id="tourSpot"></div><div id="tourBox"><div class="step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p><div class="row"><button class="btn sm ghost" id="tourSkip">Skip</button><button class="btn sm pri" id="tourNext" style="flex:1">Next</button></div></div></div>
-  <div id="ff" hidden><div id="ffSpot"></div><div id="ffBox" role="dialog" aria-labelledby="ffTitle" aria-live="polite"><div class="step" id="ffStep"></div><h3 id="ffTitle"></h3><p id="ffText"></p><div class="row"><button class="btn sm ghost" id="ffSkip">Skip</button><button class="btn sm" id="ffShow">Show me</button><button class="btn sm pri" id="ffNext" style="flex:1">Next</button></div></div></div>
+  <div id="ff" hidden><div id="ffSpot"></div><div id="ffBeat" aria-hidden="true"></div><div id="ffBox" role="dialog" aria-labelledby="ffTitle" aria-live="polite"><div class="step" id="ffStep"></div><h3 id="ffTitle"></h3><p id="ffText"></p><div class="row"><button class="btn sm ghost" id="ffSkip">Skip</button><button class="btn sm" id="ffShow">Show me</button><button class="btn sm pri" id="ffNext" style="flex:1">Next</button></div></div></div>
   <div id="les" hidden><div id="lesSpot"></div><div id="lesBox" role="dialog" aria-labelledby="lesTitle" aria-live="polite"><div class="step" id="lesStep"></div><h3 id="lesTitle"></h3><p id="lesText"></p><div class="row"><button class="btn sm ghost" id="lesSkip">Skip</button><button class="btn sm" id="lesKeep" style="display:none">Keep this build</button><button class="btn sm pri" id="lesNext" style="flex:1">Next</button></div></div></div>
   <div id="glPop" role="dialog" aria-live="polite" hidden></div>
   <div id="scrim"></div>
@@ -334,6 +334,7 @@
   <div id="achToast"></div>
 
   <div id="intro">
+    <button type="button" id="introRev" aria-label="Rev the engine"><span>Tap the engine to rev it</span></button>
     <div class="box">
       <h1>Prairie<br>Engine <em>Works</em></h1>
       <p class="pitch">Spec an engine down to the rod bolts, bolt it to the dyno and see what lets go. Ninety-six engines to start from, and forty-three ways to break one.</p>

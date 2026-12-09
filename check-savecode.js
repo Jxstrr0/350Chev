@@ -125,6 +125,11 @@ check("a code from another game is rejected", () => {
   assert.strictEqual(msg(a, "GG1:CYQwLiBcIAQBYA6s9ccc5z"), "other");
   assert.strictEqual(msg(a, "RS2:abcdef123456"), "other");
 });
+check("an engine code pasted into Restore says where it goes", () => {
+  const a = load();
+  assert.strictEqual(msg(a, "PEWE1:CYQwLiBcIAQBYA6s9ccc5z"), "engine");
+  assert.strictEqual(msg(a, "my engine: PEWE1:abcdef123456"), "engine");
+});
 check("a code from a newer version gets its own message", () => {
   const a = load(); a.live = game();
   const body = a.buCode().slice(5);

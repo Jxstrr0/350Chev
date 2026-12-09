@@ -1513,6 +1513,42 @@ a.why{text-decoration:none;line-height:1.4}a.why u{text-decoration:underline;tex
 #intro.seen h1{margin-bottom:16px}
 
 
+
+
+#intro{--stg:min(34vh,300px);flex-direction:column;justify-content:flex-start;padding-top:0;background:linear-gradient(180deg,rgba(19,21,25,.08) 0,rgba(19,21,25,.22) calc(var(--stg) - 70px),rgba(19,21,25,.94) var(--stg)) local}
+#intro .box{margin:auto 0;width:100%}
+#introRev{flex:0 0 var(--stg);align-self:stretch;margin:0 -24px;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 14px;border:0;background:none;color:var(--chalk);font:inherit;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#introRev span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:3px;background:rgba(19,21,25,.55);border:1px solid rgba(255,255,255,.14)}
+#introRev span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 0 rgba(242,106,27,.6);animation:revPulse 1.6s ease-out infinite}
+#introRev:focus-visible span{border-color:var(--orange)}
+#introRev.hot span::before{background:var(--orange2)}
+@keyframes revPulse{to{box-shadow:0 0 0 9px rgba(242,106,27,0)}}
+html.pewhome #hud,html.pewhome #tag{visibility:hidden}
+html.desk #intro{flex-direction:row;align-items:stretch;padding:0 32px 0 0;background:linear-gradient(90deg,rgba(19,21,25,.06) 0,rgba(19,21,25,.2) 34%,rgba(19,21,25,.94) 48%) local}
+html.desk #introRev{flex:1 1 auto;margin:0;padding-bottom:28px}
+html.desk #intro .box{flex:0 0 min(600px,50vw);margin:auto 0;padding:24px 0}
+@media (prefers-reduced-motion:reduce){#introRev span::before{animation:none}}
+
+#ffBeat{position:absolute;left:50%;top:20%;transform:translate(-50%,-50%) rotate(-3deg);z-index:6;pointer-events:none;display:none;text-align:center;padding:10px 22px 12px;border:4px solid var(--orange);border-radius:3px;background:rgba(19,21,25,.78);color:var(--chalk);font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+#ffBeat b{display:block;font-size:clamp(38px,11vw,68px);line-height:1;font-variant-numeric:tabular-nums;color:var(--orange2)}
+#ffBeat small{display:block;margin-top:6px;font-size:13px;letter-spacing:.08em;color:var(--chalk)}
+#ffBeat.fail{border-color:var(--crit)}#ffBeat.fail b{color:var(--crit)}
+#ffBeat.on{display:block;animation:ffbIn .32s cubic-bezier(.2,1.4,.4,1) both,ffbOut .4s ease-in 2.6s forwards}
+@keyframes ffbIn{from{opacity:0;transform:translate(-50%,-50%) rotate(-3deg) scale(1.6)}}
+@keyframes ffbOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#ffBeat.on{animation:ffbOut .4s ease-in 2.6s forwards}}
+
+.frlane{margin:8px 0 12px;display:grid;gap:8px}
+.frcar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border:1px solid var(--rule);border-left:4px solid var(--accent2);border-radius:3px}
+.frcar b{display:block;font-family:var(--display);text-transform:uppercase;letter-spacing:.04em}.frcar span{font-size:13px;color:var(--muted)}
+.frlane textarea{width:100%;min-height:52px;font:13px/1.35 var(--mono,monospace);padding:8px;border-radius:3px;border:1px solid var(--rule);background:transparent;color:inherit;resize:vertical;word-break:break-all}
+.frbtns{display:flex;gap:8px}.frbtns .btn{flex:1;min-height:44px}
+.frlane .hint:empty{display:none}
+.frcar.on{border-left-color:var(--orange)}
+.frmore summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:14px}
+.frmore[open]{display:grid;gap:8px}
+
+
 .hudbtns{gap:6px}
 .hudbtns>button,#app.mini .hudbtns>button,html.desk #app.mini .hudbtns>button{width:44px;height:44px;padding:0;gap:0;justify-content:center;position:relative}
 .hudbtns>button .lb{display:none}
@@ -2590,7 +2626,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
   </div></div>
 
   <div id="tour" hidden><div id="tourSpot"></div><div id="tourBox"><div class="step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p><div class="row"><button class="btn sm ghost" id="tourSkip">Skip</button><button class="btn sm pri" id="tourNext" style="flex:1">Next</button></div></div></div>
-  <div id="ff" hidden><div id="ffSpot"></div><div id="ffBox" role="dialog" aria-labelledby="ffTitle" aria-live="polite"><div class="step" id="ffStep"></div><h3 id="ffTitle"></h3><p id="ffText"></p><div class="row"><button class="btn sm ghost" id="ffSkip">Skip</button><button class="btn sm" id="ffShow">Show me</button><button class="btn sm pri" id="ffNext" style="flex:1">Next</button></div></div></div>
+  <div id="ff" hidden><div id="ffSpot"></div><div id="ffBeat" aria-hidden="true"></div><div id="ffBox" role="dialog" aria-labelledby="ffTitle" aria-live="polite"><div class="step" id="ffStep"></div><h3 id="ffTitle"></h3><p id="ffText"></p><div class="row"><button class="btn sm ghost" id="ffSkip">Skip</button><button class="btn sm" id="ffShow">Show me</button><button class="btn sm pri" id="ffNext" style="flex:1">Next</button></div></div></div>
   <div id="les" hidden><div id="lesSpot"></div><div id="lesBox" role="dialog" aria-labelledby="lesTitle" aria-live="polite"><div class="step" id="lesStep"></div><h3 id="lesTitle"></h3><p id="lesText"></p><div class="row"><button class="btn sm ghost" id="lesSkip">Skip</button><button class="btn sm" id="lesKeep" style="display:none">Keep this build</button><button class="btn sm pri" id="lesNext" style="flex:1">Next</button></div></div></div>
   <div id="glPop" role="dialog" aria-live="polite" hidden></div>
   <div id="scrim"></div>
@@ -2717,6 +2753,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
   <div id="achToast"></div>
 
   <div id="intro">
+    <button type="button" id="introRev" aria-label="Rev the engine"><span>Tap the engine to rev it</span></button>
     <div class="box">
       <h1>Prairie<br>Engine <em>Works</em></h1>
       <p class="pitch">Spec an engine down to the rod bolts, bolt it to the dyno and see what lets go. Ninety-six engines to start from, and forty-three ways to break one.</p>
@@ -21038,7 +21075,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.169.0";
+const VERSION="1.76.170.0";
 
 
 
@@ -21083,6 +21120,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];
   try{raidGone();}catch(e){}
   try{careerGuard();}catch(e){}
+  try{friendGuard();}catch(e){delete S.friend;}
   return true;}
 
 
@@ -21849,7 +21887,7 @@ function renderEnv(){
     <div class="lbl"><span>Body &amp; aero</span></div><div class="seg segbody">${Object.entries(SIM.AERO).map(([k,v])=>`<button data-lp="${k}" data-ek="body" class="${e.body===k?"on":""}">${v.n}<small>${v.d}</small></button>`).join("")}</div><div class="segbodynote">${(SIM.AERO[e.body]||{}).d||""}</div>${paintHtml()}${shellHtml()}
     ${(SIM.AERO[e.body||"street"]||{}).bars?"":`<div class="lbl"><span>Wheelie bars</span></div><div class="seg">${[["no","Not fitted","the nose may come up"],["yes","Bolt-on bars",`+10 kg · rides the bars, no DQ${career()?(wbarOwned()?" · owned":" · "+fmt$(WBAR_COST)):""}`]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="wbar" class="${(e.wbar||"no")===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
     <div class="lbl"><span>Parachute</span></div><div class="seg">${[["no","Not fitted","brakes only"],["yes","Fitted","required over 150 mph"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="chute" class="${e.chute===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
-    ${RN_FMT[S.env.dragFmt]?"":`<div class="lbl"><span>Other lane</span></div><div class="seg">${[["solo","Time trial","just you and the clocks"],["heads","Heads-up race","tree, reaction time, a rival"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="race" class="${e.race===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
+    ${RN_FMT[S.env.dragFmt]?"":`<div class="lbl"><span>Other lane</span></div><div class="seg">${[["solo","Time trial","just you and the clocks"],["heads","Heads-up race","tree, reaction time, a rival"],["friend","A friend's engine","race their engine code"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="race" class="${e.race===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>${friendLaneHtml()}`}
     <div class="lbl"><span>Shifting</span></div><div class="seg">${[["auto","Auto","shifts near redline"],["manual","Manual","tap SHIFT: miss it and over-rev"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shiftMode" class="${e.shiftMode===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
     ${dragShiftHtml(sl)}
     ${dragDriveHtml()}
@@ -22844,6 +22882,78 @@ function rnTuneLim(N,k){const lt=SIM.launchTech(S.cfg);
   const p0=SIM.TYRES[N.lock.tyre].psi||16;return{lo:+(p0*0.5).toFixed(1),hi:+(p0*1.4).toFixed(1),step:0.5,v:S.env.tyrePsi>0?S.env.tyrePsi:p0};}
 $("envBox").addEventListener("change",e=>{if(!(e.target.dataset&&e.target.dataset.rnr))return;save();const sc=$("panel").scrollTop;renderEnv();$("panel").scrollTop=sc;});
 $("envBox").addEventListener("click",e=>{if(e.target.closest('[data-ek="tyre"],[data-ek="body"]')&&S.env.tyrePsi!=null){delete S.env.tyrePsi;renderEnv();save();}});
+
+
+
+
+
+
+
+
+
+
+const ENG_V=1,ENG_PREFIX="PEWE"+ENG_V+":",ENG_MAX=24000;
+const ENG_MSG={
+  empty:"Paste a friend's engine code into the box first.",
+  damaged:"That engine code is damaged or cut off. Copy the whole code again, from PEWE1: right to the end.",
+  newer:"That engine code was made by a newer version of the game. Reload the page to update, then try again.",
+  backup:"That's a backup code, not an engine code. Restore it in Settings > Saves.",
+  notcode:"That doesn't look like an engine code. Engine codes start with \"PEWE1:\".",
+  bad:"That code opened, but the engine inside doesn't look right."};
+const engFail=k=>{const e=new Error(ENG_MSG[k]);e.eng=k;return e;};
+function engName(n){return String(n==null?"":n).replace(/[\u0000-\u001F\u007F<>]/g,"").replace(/\s+/g," ").trim().slice(0,28)||"A friend's engine";}
+
+function engCode(){const D=SIM.DEFAULT_CFG,c={};for(const k of Object.keys(S.cfg))if(S.cfg[k]!==D[k])c[k]=S.cfg[k];
+  const body=buZip(new TextEncoder().encode(JSON.stringify({v:ENG_V,n:engName(engineName()),c})));return ENG_PREFIX+body+buSum(body);}
+
+function engRead(text){
+  const raw=String(text==null?"":text),s=raw.replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g,"");
+  if(!s)throw engFail("empty");
+  if(/PEW\d+:/.test(s))throw engFail("backup");
+  const m=/PEWE(\d+):/.exec(s);if(!m)throw engFail("notcode");
+  if(+m[1]!==ENG_V)throw engFail(+m[1]>ENG_V?"newer":"notcode");
+
+
+  const at=raw.indexOf(m[0]),tight=at<0?"":raw.slice(at+m[0].length).replace(/[^A-Za-z0-9_-][\s\S]*$/,""),loose=s.slice(m.index+m[0].length).replace(/[^A-Za-z0-9_-].*$/,"");
+  const c=[tight,loose].find(x=>x.length>=7&&x.length<=ENG_MAX&&buSum(x.slice(0,-6))===x.slice(-6));
+  if(!c)throw engFail("damaged");
+  const body=c.slice(0,-6);
+  let d;try{d=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array(buUnzip(body))));}catch(e){throw engFail("damaged");}
+  if(!d||typeof d!=="object"||Array.isArray(d)||d.v!==ENG_V||!d.c||typeof d.c!=="object"||Array.isArray(d.c))throw engFail("bad");
+  const f={n:engName(d.n),c:Object.assign({},SIM.DEFAULT_CFG,cleanText(d.c))};
+  if(!friendFix(f))throw engFail("bad");
+  return f;}
+
+function friendFix(f){if(!f||typeof f!=="object"||!f.c||typeof f.c!=="object"||Array.isArray(f.c))return false;
+  f.n=engName(f.n);f.c=Object.assign({},SIM.DEFAULT_CFG,f.c);cfgGuard(f.c);
+  try{const r=SIM.simulate(Object.assign({},f.c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"}));f.hp=Math.round(r.peakHp)||0;f.kg=Math.round(r.kg)||0;}catch(e){return false;}
+  return true;}
+function friendGuard(){if(S.friend==null)return;const f=S.friend;
+  if(!friendFix(f)){delete S.friend;return;}
+  S.friend={n:f.n,c:f.c,hp:f.hp,kg:f.kg};}
+const friendReady=()=>!!(S.friend&&S.friend.c);
+
+
+
+function friendLaneHtml(){const F=S.friend,L=F&&LAYOUTS[F.c.layout],on=S.env.race==="friend";
+  const paste=`<textarea id="frIn" rows="2" placeholder="PEWE1:…" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="A friend's engine code"></textarea>
+    <div class="frbtns"><button type="button" class="btn sm" data-fr="load">Load their engine</button><button type="button" class="btn sm pri" data-fr="share">Share my engine</button></div>`;
+  return `<div class="lbl"><span>Race a friend</span></div><div class="frlane">${F?`<div class="frcar${on?" on":""}"><div><b>${esc(F.n)}</b><span>${F.hp.toLocaleString("en-CA")} hp${L?" · "+esc(L.name):""} · ${on?"in the other lane, in a car like yours":"loaded"}</span></div>${on?"":`<button type="button" class="btn sm" data-fr="race">Race them</button>`}<button type="button" class="btn sm ghost" data-fr="clear">Clear</button></div>
+    <details class="frmore"><summary>Load another engine, or share mine</summary>${paste}</details>`
+    :`<p class="hint">Got an engine code from a friend? Paste it here: their engine runs in the other lane, in a car like yours, so it's engine against engine.</p>${paste}`}
+    <p class="hint" id="frMsg" aria-live="polite"></p></div>`;}
+async function friendShare(){let code="";try{code=engCode();}catch(e){toast("Couldn't make a code for this engine");return;}
+  const text=`My engine for Prairie Engine Works: ${engName(engineName())}. Paste it under Race a friend in Events > Drag.\n${code}`;
+  if(navigator.share&&!ON_ITCH){try{await navigator.share({text});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+  try{await navigator.clipboard.writeText(text);toast("Engine code copied. Send it to a friend.");return;}catch(e){}
+  const ta=$("frIn");if(ta){ta.value=code;try{ta.select();}catch(e){}}const m=$("frMsg");if(m)m.textContent="Your engine code is in the box: copy it and send it to a friend.";}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fr]");if(!b)return;const a=b.dataset.fr;
+  if(testing){toast("Let the run finish first");return;}
+  if(a==="share"){friendShare();return;}
+  if(a==="clear"){delete S.friend;if(S.env.race==="friend")S.env.race="heads";save();renderEnv();return;}
+  if(a==="race"){if(friendReady()){S.env.race="friend";save();renderEnv();}return;}
+  if(a==="load"){const m=$("frMsg");let f;try{f=engRead(($("frIn")||{}).value);}catch(err){if(m)m.textContent=err.eng?err.message:ENG_MSG.bad;return;}
+    S.friend={n:f.n,c:f.c,hp:f.hp,kg:f.kg};S.env.race="friend";save();renderEnv();toast(`${f.n} is in the other lane`);}});
 
 
 
@@ -25465,7 +25575,8 @@ const BU_MSG={
   notcode:"That doesn't look like a save code. Backup codes start with \"PEW1:\".",
   bad:"That code opened, but the save inside doesn't look right, so nothing was changed.",
   store:"This browser wouldn't let the game save (storage may be full or blocked), so nothing was changed.",
-  busy:"Let the run finish first, then restore."
+  busy:"Let the run finish first, then restore.",
+  engine:"That's an engine code, not a backup. Race it under Race a friend in Events > Drag."
 };
 const buFail=k=>{const e=new Error(BU_MSG[k]);e.bu=k;return e;};
 
@@ -25546,6 +25657,7 @@ function buFullOk(d){return buObj(d)&&d.v===BU_V&&buSaveOk(d.save)&&Array.isArra
 function buRead(text){
   const s=String(text==null?"":text).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g,"");
   if(!s)throw buFail("empty");
+  if(/PEWE\d+:/.test(s))throw buFail("engine");
   const m=/PEW(\d+):/.exec(s);
   if(!m){
     if(/(^|[^A-Za-z0-9])[A-Za-z]{2,8}\d+:[A-Za-z0-9_-]/.test(s))throw buFail("other");
@@ -27952,11 +28064,23 @@ function ffTick(){if(!ff)return;if(ff.ending){if(!testing)ffFinish(true);return;
   if(st==="fire"){if(ph==="go"&&run.idle){ffSet("ok");return;}}
   else if(st==="limit"||st==="cert"){
     if(testing){if(ph!=="run"){ffSet("run");return;}}
-    else if(S.last&&S.last!==ff.ref){ff.ref=S.last;const bad=ffFailed(S.last);if(!bad)buzz(20);ffSet(st==="limit"?(bad?"broke":"held"):(bad?"still":"done"));ffShow();return;}
+    else if(S.last&&S.last!==ff.ref){ff.ref=S.last;const bad=ffFailed(S.last);if(!bad)buzz(20);ffBeat(S.last,bad,st);ffSet(st==="limit"?(bad?"broke":"held"):(bad?"still":"done"));ffShow();return;}
     else if(ph==="run"){ffSet("go");return;}}
   else if(st==="fix"){const ok=!!quick&&!quick.fails.length;if(ph==="go"&&ok){buzz(20);ffSet("ok");return;}if(ph==="ok"&&!ok){ffSet("go");return;}}
   const P=ffCur(),dt=performance.now()-ff.t0;if(P.auto&&dt>P.auto){ffNext();return;}
   $("ffNext").style.display=dt>=(P.d||0)?"":"none";ffPlace();}
+
+
+function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r=l.res;clearTimeout(el._t);cancelAnimationFrame(el._raf);
+  let big,small;
+  if(bad){const f=r.fails[0]||"It let go";big=/valve float/i.test(f)?"Valve float":"Let go";small=/valve float/i.test(f)?`past ${ffFloat(r,l.cfg)} rpm`:String(f);}
+  else{big=Math.round(r.peakHp||0)+" hp";small=st==="cert"?"Certified":"It held";}
+  el.className="";void el.offsetWidth;el.innerHTML=`<b>${esc(big)}</b><small>${esc(small)}</small>`;el.className="on"+(bad?" fail":"");
+  if(bad)buzz([30,40,60]);
+  const hp=Math.round(r.peakHp||0);
+  if(!bad&&hp>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const b=el.querySelector("b"),t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/900);b.textContent=Math.round(hp*(1-Math.pow(1-k,3)))+" hp";if(k<1)el._raf=requestAnimationFrame(step);};el._raf=requestAnimationFrame(step);}
+  el._t=setTimeout(()=>{el.className="";},3100);}
 function ffStart(to){if(ff)return;if(testing){toast("Let the dyno finish first");return;}
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
@@ -27977,7 +28101,7 @@ function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 
-$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
+$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
 
 function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}
@@ -28992,7 +29116,23 @@ function introPaint(){if(!S)return;const seen=!!S.seen;
   $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
 
 for(const id of ["replayTour","replayFF"])$(id).addEventListener("click",()=>{$("intro").style.display="none";},true);
-new MutationObserver(()=>document.documentElement.classList.toggle("pewhome",$("intro").style.display!=="none")).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+new MutationObserver(()=>{const on=$("intro").style.display!=="none";document.documentElement.classList.toggle("pewhome",on);introStage(on);}).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+
+
+
+
+
+const INTRO_REV={thr:0.85,hold:220};let introIdle=false,introRevved=false;
+function introStage(on,force){
+  if(on){if(!run.idle&&!testing&&!ff){run.idle=true;introIdle=true;introRevved=false;$("idleBtn").classList.add("on");}return;}
+  if(!introIdle)return;introIdle=false;
+  if(!introRevved||force){run.idle=false;run.thr=0;$("idleBtn").classList.remove("on");}}
+$("introRev").addEventListener("click",()=>{if(testing)return;
+  ensureSound();if(!S.sound){S.sound=true;$("sndBtn").classList.add("on");ENGINE_SOUND.start();}
+  if(!run.idle){run.idle=true;introIdle=true;$("idleBtn").classList.add("on");}
+  if(!introRevved)sfx("idleStart");introRevved=true;
+  run.thr=INTRO_REV.thr;THR.held=false;THR.rel=performance.now()-(THR_HOLD-INTRO_REV.hold);
+  $("introRev").classList.add("hot");buzz(12);});
 $("intro").addEventListener("click",e=>{
   const h=e.target.closest("[data-h]");
   if(h){const a=h.dataset.h;if(a==="help")S.folds={help:1};else if(a==="set")S.folds={};
