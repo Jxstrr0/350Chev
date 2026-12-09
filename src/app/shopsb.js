@@ -48,6 +48,6 @@ function renderSbShop(){if(!$("sbBench"))return;sbBench();sbParts();}
     if(e.target.closest("#sbStock")){if(testing){toast("Let the run finish first");return;}if(!confirm("Replace the current build with the stock engine? Save it to the bench first to keep it."))return;
       S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;resetBase();afterCfgChange(true);renderSbShop();toast("STOCK ENGINE");return;}
     if(e.target.closest("#sbRand")){if(testing){toast("Let the run finish first");return;}const p=PRESETS[Math.floor(Math.random()*PRESETS.length)];
-      S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);renderSbShop();toast(`${p.name} loaded — ${p.blurb}`);}});
+      S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);renderSbShop();toast(`${p.name} loaded: ${p.blurb}`);}});
   $("sbSec").addEventListener("change",e=>{SB.sec=e.target.value;sbParts();});
   $("sbQ").addEventListener("input",e=>{SB.q=e.target.value;sbParts();});})();

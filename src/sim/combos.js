@@ -23,7 +23,7 @@
     /* --- expansion / sealing ------------------------------------------ */
     if (cfg.headMat === "alu" && cfg.blockMat === "grey_iron" && cfg.gasket === "composite") {
       add(boosted ? "bad" : "warn", "Alu head on an iron block, composite gasket",
-        "The head grows at 22e-6/K and the block at 11e-6/K, so every heat cycle scrubs the deck faces across each other by tens of microns. A graphite-faced composite gasket frets away at that interface until it leaks — this is the classic blown head gasket.");
+        "The head grows at 22e-6/K and the block at 11e-6/K, so every heat cycle scrubs the deck faces across each other by tens of microns. A graphite-faced composite gasket frets away at that interface until it leaks: this is the classic blown head gasket.");
     }
     if (cfg.headMat === "alu" && cfg.blockMat === "grey_iron" && cfg.gasket === "mls") {
       add("good", "MLS handles the expansion mismatch",
@@ -31,7 +31,7 @@
     }
     if (cfg.gasket === "mls" && cfg.blockMat === "grey_iron" && cfg.studs === "bolts_tty") {
       add("warn", "MLS wants a ground deck and studs",
-        "MLS needs about 0.5 µm Ra on both decks and a very even clamp. On a rough as-cast or worn deck with torque-to-yield bolts it will weep coolant at one corner — surface the deck and fit studs.");
+        "MLS needs about 0.5 µm Ra on both decks and a very even clamp. On a rough as-cast or worn deck with torque-to-yield bolts it will weep coolant at one corner: surface the deck and fit studs.");
     }
     if (cfg.gasket === "copper_oring" && cfg.blockMat !== "grey_iron" && cfg.blockMat !== "cgi") {
       add("warn", "O-ring groove in aluminium",
@@ -41,15 +41,15 @@
     /* --- pistons ------------------------------------------------------- */
     if (cfg.piston === "forged_2618" && cfg.pistonClearance === "tight") {
       add("bad", "2618 at tight clearance will seize",
-        "2618 grows at 22.5e-6/K — about 0.0040 in of clearance on an 86 mm bore. Build it at 0.0019 in and the skirt takes up all of it before the crown is even warm, then picks up the bore.");
+        "2618 grows at 22.5e-6/K: about 0.0040 in of clearance on an 86 mm bore. Build it at 0.0019 in and the skirt takes up all of it before the crown is even warm, then picks up the bore.");
     }
     if (cfg.piston === "forged_4032" && cfg.pistonClearance === "loose") {
       add("warn", "4032 does not need that much room",
-        "4032's 12.5% silicon holds it to 19.5e-6/K. Run it at race clearance and you get cold slap, more blow-by and a ring pack that never quite stabilises — 0.0020-0.0025 in is the spec.");
+        "4032's 12.5% silicon holds it to 19.5e-6/K. Run it at race clearance and you get cold slap, more blow-by and a ring pack that never quite stabilises: 0.0020-0.0025 in is the spec.");
     }
     if (cfg.piston === "hyper" && (boost > 0.5 || detMargin < 3)) {
       add("bad", "Hypereutectic under boost or near the knock limit",
-        "The primary silicon crystals that give A390 its low expansion also make it notch-sensitive with almost no ductility. One detonation event does not dent it — it cracks the top ring land clean off.");
+        "The primary silicon crystals that give A390 its low expansion also make it notch-sensitive with almost no ductility. One detonation event does not dent it: it cracks the top ring land clean off.");
     }
     if (cfg.piston === "hyper" && cfg.pistonClearance === "tight" && !boosted) {
       add("good", "Hypereutectic likes a tight bore",
@@ -155,11 +155,11 @@
     /* --- valvetrain -------------------------------------------------------- */
     if (cfg.head === "pushrod2v" && cfg.redline > 7000) {
       add("bad", "Pushrods past 7,000 rpm",
-        "Lifter, pushrod, rocker and valve all reciprocate. That mass makes the valvetrain's own natural frequency the limit long before the springs run out of seat load — it floats, then it bends a pushrod.");
+        "Lifter, pushrod, rocker and valve all reciprocate. That mass makes the valvetrain's own natural frequency the limit long before the springs run out of seat load: it floats, then it bends a pushrod.");
     }
     if (cfg.valveMat === "ti" && cfg.redline > 8000) {
       add("good", "Titanium valves for high rpm",
-        "At 4.43 g/cc a titanium intake valve is 40% lighter than steel, which moves the float point up close to 900 rpm for the same spring. Intake side only — it has no hot strength.");
+        "At 4.43 g/cc a titanium intake valve is 40% lighter than steel, which moves the float point up close to 900 rpm for the same spring. Intake side only: it has no hot strength.");
     }
     if (cfg.valveMat === "ti" && boost > 0.8 && cfg.turbineMat !== "inconel") {
       add("bad", "Titanium valves in a hot boosted exhaust",
@@ -175,11 +175,11 @@
     }
     if (cfg.lift > 78 && cfg.cr > 12.0 && cfg.cam > 70) {
       add("bad", "High lift, high compression, wild cam",
-        "All three eat the same piece of space. Big overlap holds the valve off its seat while the piston is still near TDC, and a high-compression dome is filling that space — the valve reliefs run out and the valve kisses the piston.");
+        "All three eat the same piece of space. Big overlap holds the valve off its seat while the piston is still near TDC, and a high-compression dome is filling that space: the valve reliefs run out and the valve kisses the piston.");
     }
     if (cfg.springs === "single" && cfg.redline > 7500) {
       add("warn", "Single springs at high rpm",
-        "One coil has one natural frequency, and above about 7,500 rpm a cam harmonic will excite it into surge — the spring stops controlling the valve even though its static load looks fine.");
+        "One coil has one natural frequency, and above about 7,500 rpm a cam harmonic will excite it into surge: the spring stops controlling the valve even though its static load looks fine.");
     }
     if (cfg.springs === "ti_retainers" && cfg.redline < 6500) {
       add("info", "Titanium retainers below 6,500 rpm",
@@ -193,7 +193,7 @@
     /* --- induction, boost, fuel --------------------------------------------- */
     if (cfg.asp === "twin_turbo" && L.n <= 4) {
       add("warn", "Twin turbos on a four-cylinder",
-        "Two turbos exist to shorten the exhaust path from each bank or to stage flow. A four has one bank and not much exhaust energy — you have doubled the plumbing, the cost and the heat soak for very little spool gain.");
+        "Two turbos exist to shorten the exhaust path from each bank or to stage flow. A four has one bank and not much exhaust energy: you have doubled the plumbing, the cost and the heat soak for very little spool gain.");
     }
     if (cfg.asp === "twin_turbo" && L.banks === 2) {
       add("good", "One turbo per bank",
@@ -213,7 +213,7 @@
     }
     if (!dsl && boosted && cfg.ic === "none" && boost > 0.5) {
       add("bad", "No intercooler above 0.5 bar",
-        "At 72% compressor efficiency a 1.5 pressure ratio puts the charge at 90-110 °C. That is straight off your knock margin and straight off your air density — you lose twice.");
+        "At 72% compressor efficiency a 1.5 pressure ratio puts the charge at 90-110 °C. That is straight off your knock margin and straight off your air density: you lose twice.");
     }
     if (cfg.ic === "water_air" && cfg.oilSystem !== "dry") {
       add("info", "Water-to-air is a sprint cooler",
@@ -237,7 +237,7 @@
     }
     if (cfg.rings === "cast" && boost > 0.5) {
       add("bad", "Cast iron top ring under boost",
-        "A plain cast ring cannot take the thermal load or the gap growth. It butts, then it micro-welds to the bore and breaks — usually taking the second land with it.");
+        "A plain cast ring cannot take the thermal load or the gap growth. It butts, then it micro-welds to the bore and breaks: usually taking the second land with it.");
     }
     if (cfg.rings === "steel" && boost > 0.8) {
       add("good", "Steel top rings for boost",
@@ -306,7 +306,7 @@
     }
     if (cfg.fuel === "methanol" && cfg.cr < 12 && !boosted) {
       add("info", "Methanol without the compression to use it",
-        "M100's value is its 1,100 kJ/kg latent heat and 109 RON — both are there so you can raise compression or boost. At " + cfg.cr.toFixed(1) + ":1 naturally aspirated you are just buying range problems.");
+        "M100's value is its 1,100 kJ/kg latent heat and 109 RON: both are there so you can raise compression or boost. At " + cfg.cr.toFixed(1) + ":1 naturally aspirated you are just buying range problems.");
     }
     if (cfg.lambda < 0.82 && !boosted) {
       add("warn", "Very rich on a naturally aspirated engine",
@@ -406,7 +406,7 @@
     }
     if (cfg.cooling === "std" && boost > 1.2) {
       add("warn", "Stock radiator with serious boost",
-        "Heat rejected to coolant tracks roughly with crank power. Double the power and the standard core simply runs out of surface area — it will be fine for one pull and hopeless on lap three.");
+        "Heat rejected to coolant tracks roughly with crank power. Double the power and the standard core simply runs out of surface area: it will be fine for one pull and hopeless on lap three.");
     }
     if (cfg.exhaust === "cast_log" && boosted) {
       add("info", "Cast log manifold on a turbo",
@@ -446,7 +446,7 @@
     }
     if (cfg.studs === "age625" || (cfg.rodBolts === "age625" && (cfg.blockMat === "grey_iron" || cfg.blockMat === "cgi"))) {
       add("warn", "Superalloy fasteners into cast threads",
-        "Custom Age 625+ will happily out-pull the thread it is screwed into. In an iron block the female thread is the weak link — use thread inserts or you will pull the deck threads instead of stretching the stud.");
+        "Custom Age 625+ will happily out-pull the thread it is screwed into. In an iron block the female thread is the weak link: use thread inserts or you will pull the deck threads instead of stretching the stud.");
     }
     if (cfg.studs === "arp_studs" && boost > 1.0) {
       add("good", "Studs, not bolts, for boost",
@@ -458,11 +458,11 @@
     }
     if (cfg.layout === "V8F") {
       add("info", "Flat-plane trade-off",
-        "The 180° crank needs no heavy counterweights and gives perfectly alternating bank firing — that is where the light crank and the howl come from. You inherit an inline-four's second-order shake as the price.");
+        "The 180° crank needs no heavy counterweights and gives perfectly alternating bank firing: that is where the light crank and the howl come from. You inherit an inline-four's second-order shake as the price.");
     }
     if (cfg.layout === "I6" || cfg.layout === "V12" || cfg.layout === "F6") {
       add("good", "Inherently balanced layout",
-        "Primary and secondary forces and couples all cancel without balance shafts. Nothing you do to the reciprocating mass can unbalance it — only the torsional behaviour of the crank limits you.");
+        "Primary and secondary forces and couples all cancel without balance shafts. Nothing you do to the reciprocating mass can unbalance it: only the torsional behaviour of the crank limits you.");
     }
     if (cfg.cr > 13 && cfg.fuel === "r87") {
       add("bad", "Regular fuel at high compression",
@@ -479,9 +479,9 @@
     /* --- always-on character notes ------------------------------------------- */
     add("info", "Bore/stroke character",
       "At " + g.b.toFixed(0) + " × " + g.s.toFixed(0) + " mm the stroke/bore ratio is " + (g.s / g.b).toFixed(2) +
-      (g.s / g.b < 0.95 ? " — oversquare, so it breathes at high rpm and keeps piston speed down."
-        : g.s / g.b > 1.05 ? " — undersquare, which builds low-end torque but caps the redline through piston speed."
-          : " — near square, the all-round compromise most modern engines settle on."));
+      (g.s / g.b < 0.95 ? ": oversquare, so it breathes at high rpm and keeps piston speed down."
+        : g.s / g.b > 1.05 ? ": undersquare, which builds low-end torque but caps the redline through piston speed."
+          : ": near square, the all-round compromise most modern engines settle on."));
     add("info", "Peak cylinder pressure path",
       "Peak pressure runs about " + (quick.loads.pmaxMPa * 10).toFixed(0) + " bar, which is what the crown, the rod, the bearings, the head studs and the gasket all have to carry. Every part choice in this build is really a choice about that one number.");
     if (dsl) add("info", "Exhaust gas temperature",
@@ -500,7 +500,7 @@
       LAYOUTS[cfg.layout].name + ", firing " + LAYOUTS[cfg.layout].firingOrder.join("-") + ". Inherent balance rates " + LAYOUTS[cfg.layout].smooth + "/100 before you add a damper or balance shafts.");
     if (quick.rel === 0 && quick.fails.length) {
       add("bad", "Something in this build fails outright",
-        "The physics says " + quick.fails.slice(0, 3).join(", ") + " " + (quick.fails.length > 1 ? "are" : "is") + " past the material limit. Reliability is zero until that is fixed — everything else is academic.");
+        "The physics says " + quick.fails.slice(0, 3).join(", ") + " " + (quick.fails.length > 1 ? "are" : "is") + " past the material limit. Reliability is zero until that is fixed: everything else is academic.");
     }
     /* --- launch hardware (strip only) --------------------------------- */
     if (cfg.launchCtl === "two_step_retard" && cfg.asp === "na")
@@ -508,7 +508,7 @@
     if (cfg.launchCtl === "two_step_retard" && (cfg.exhaust === "cast_log" || cfg.exhaust === "cast_tubular") && cfg.launchRetard >= 20)
       add("warn", "Heavy launch retard on a cast manifold", "At " + Math.round(cfg.launchRetard) + "° the turbine inlet climbs past " + (cfg.exhaust === "cast_log" ? 900 : 930) + " °C within a couple of seconds on the limiter, and cast manifolds crack from exactly that heat cycling. Keep the holds short, or fit tubular headers.");
     if (cfg.launchCtl === "two_step_retard" && OPT.asp[cfg.asp].kind === "turbo" && cfg.turbineMat === "cast_iron" && cfg.launchRetard >= 25)
-      add("warn", "Ni-resist turbine behind a hot two-step", "The cast turbine housing is good to about 950 °C. Launch retard this heavy gets there in about two seconds on the line — an Inconel hot side takes another hundred degrees.");
+      add("warn", "Ni-resist turbine behind a hot two-step", "The cast turbine housing is good to about 950 °C. Launch retard this heavy gets there in about two seconds on the line: an Inconel hot side takes another hundred degrees.");
     /* --- turbine geometry and anti-lag ------------------------------------ */
     const turboK = OPT.asp[cfg.asp].kind === "turbo";
     if (turboK && cfg.turbine === "vgt") {
@@ -517,14 +517,14 @@
       else if (dsl) add("good", "Variable geometry on a diesel", "Cool, clean diesel exhaust is what VGTs were made for: the vanes shut to light the turbo just off idle and open up top, so one turbo does the job of a small one and a big one.");
       else if (cfg.turbineMat !== "inconel")
         add("bad", "VGT needs Inconel on petrol", "Petrol exhaust runs 200-300 °C hotter than diesel. A vane ring in a cast hot side warps and binds at about 880 °C; the production petrol VGTs use superalloy vanes good to about 1,000 °C and still run rich to stay under it.");
-      else add("info", "Petrol VGT", "Superalloy vanes take about 1,000 °C. Earlier boost and a freer top end, at three times the price of a fixed turbine — keep the mixture rich enough that the vanes never see more.");
+      else add("info", "Petrol VGT", "Superalloy vanes take about 1,000 °C. Earlier boost and a freer top end, at three times the price of a fixed turbine: keep the mixture rich enough that the vanes never see more.");
     }
     if (turboK && !dsl && cfg.als && cfg.als !== "off" && OPT.als[cfg.als]) {
       const ao = OPT.als[cfg.als];
       add(cfg.als === "air" || cfg.turbineMat !== "inconel" ? "bad" : "warn", "ALS cooks turbos", ao.name + " keeps the turbine spinning by burning fuel in the manifold every time the throttle shuts: the inlet spikes to about " + Math.round(quick.thermals.egtPeakC + ao.egtAdd) + " °C on every lift. Rally teams treat the turbo as a consumable. " + (cfg.turbineMat !== "inconel" ? "On a Ni-resist turbine it is a matter of passes, not seasons." : "Inconel buys time, not immunity."));
       if (cfg.exhaust === "cast_log" || cfg.exhaust === "cast_tubular")
         add("warn", "Anti-lag on a cast manifold", "Every bang is a heat cycle on the manifold. Cast manifolds crack from exactly that; a fabricated tubular manifold flexes instead.");
-      if (cfg.launchCtl === "two_step_retard") add("info", "ALS and launch retard together", "On the line the two-step holds the revs and the retard and the anti-lag both heat the turbine — boost comes up fastest, and so does the turbine inlet temperature. Keep the holds short.");
+      if (cfg.launchCtl === "two_step_retard") add("info", "ALS and launch retard together", "On the line the two-step holds the revs and the retard and the anti-lag both heat the turbine: boost comes up fastest, and so does the turbine inlet temperature. Keep the holds short.");
       else if (cfg.launchCtl === "none") add("info", "Anti-lag without a two-step", "ALS will still build some boost on the line while the driver holds the revs, but a two-step holds them steadier and adds its own heat.");
     }
     /* --- nitrous kits (the newer kits: dry, stacked plates, diesel) ------ */

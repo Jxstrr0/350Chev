@@ -37,7 +37,7 @@ window.addEventListener("resize",()=>{if(tourStep>=0)tourPlace();});
 $("panel").addEventListener("scroll",()=>{if(tourStep>=0)tourPlace();},{passive:true});
 function setMode(m){
   if(S.mode===m)return;if(testing){toast("Let the run finish first");return;}S.mode=m;
-  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet — starting from the base four.");}
+  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet: starting from the base four.");}
   save();boot();
 }
 document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.addEventListener("click",()=>{$("intro").style.display="none";S.seen=true;ensureSound();setMode(b.dataset.mode);save();if(career()&&!S.tourDone)setTimeout(startTour,350);else touchHint();}));
@@ -59,18 +59,18 @@ const FFT={idle:{under:"view",get:()=>ffRect($("idleBtn"))},view:{get:()=>ffRect
   run:{tab:"test",get:()=>ffRect($("runTest"))||ffRect($("rlRun"))},verdict:{tab:"test",get:()=>ffRect(document.querySelector("#verdict .verdict"))},
   springs:{tab:"build",sec:"Valvetrain",get:()=>{const b=document.querySelector('#buildForm button[data-k="springs"]'),sg=b&&b.parentElement,a=ffRect(sg&&sg.previousElementSibling),c=ffRect(sg);if(!a||!c)return c;
     const l=Math.min(a.left,c.left),r=Math.max(a.right,c.right);return{left:l,right:r,width:r-l,top:a.top,bottom:c.bottom,height:c.bottom-a.top};}}};
-const FF_RUN={t:"Find the limit",x:()=>"Watch the tach — it's going all the way to redline.",tgt:"view",d:1e9};
+const FF_RUN={t:"Find the limit",x:()=>"Watch the tach: it's going all the way to redline.",tgt:"view",d:1e9};
 const FF={
   fire:{go:{t:"Fire it up",x:()=>`${ff.rig.p.name}, straight off the stand. Tap Start (the power button up top) to turn it over.`,tgt:"idle",d:2500},
     ok:{t:"Fire it up",x:()=>"It's alive. Now let's find out where it breaks.",tgt:"view",auto:2600}},
   limit:{go:{t:"Find the limit",x:()=>`The redline's at ${S.cfg.redline.toLocaleString()} rpm on the stock single valve springs. Tap Run to pull it on the dyno.`,tgt:"run",d:3000},run:FF_RUN,
-    broke:{t:"Valve float",x:()=>`Past about ${ffFloat(S.last.res,S.last.cfg)} rpm the springs can't close the valves in time — they float and hit the pistons.`,tgt:"verdict",n:"Fix it"},
+    broke:{t:"Valve float",x:()=>`Past about ${ffFloat(S.last.res,S.last.cfg)} rpm the springs can't close the valves in time: they float and hit the pistons.`,tgt:"verdict",n:"Fix it"},
     held:{t:"It held",x:()=>"You changed something and it survived. Next shows the one-part fix anyway.",tgt:"verdict"}},
-  fix:{go:{t:"Fix it with one change",x:()=>"Valve float is a spring problem. Under Valve springs, fit a stiffer one — try the Beehive.",tgt:"springs",d:3500},
-    ok:{t:"Fix it with one change",x:()=>`${S.cfg.springs!=="single"?OPT.springs[S.cfg.springs].name+" fitted. ":""}The valves now follow the cam to about ${ffFloat(quick,S.cfg)} rpm — past the ${S.cfg.redline.toLocaleString()} redline.`,tgt:"springs",auto:2600}},
+  fix:{go:{t:"Fix it with one change",x:()=>"Valve float is a spring problem. Under Valve springs, fit a stiffer one: try the Beehive.",tgt:"springs",d:3500},
+    ok:{t:"Fix it with one change",x:()=>`${S.cfg.springs!=="single"?OPT.springs[S.cfg.springs].name+" fitted. ":""}The valves now follow the cam to about ${ffFloat(quick,S.cfg)} rpm: past the ${S.cfg.redline.toLocaleString()} redline.`,tgt:"springs",auto:2600}},
   cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:3000},run:Object.assign({},FF_RUN,{t:"Certify it"}),
-    done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified — marginal, but it holds. ":"Certified. "}That's the game — build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>ff.to==="career"?"Open my shop":"Open the test cell",last:1},
-    still:{t:"Still breaking",x:()=>"Something else let go — the red bars in the stress report say what. Fix it and pull again, or finish here.",tgt:"verdict",n:"Finish"}}};
+    done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified: marginal, but it holds. ":"Certified. "}That's the game: build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>ff.to==="career"?"Open my shop":"Open the test cell",last:1},
+    still:{t:"Still breaking",x:()=>"Something else let go: the red bars in the stress report say what. Fix it and pull again, or finish here.",tgt:"verdict",n:"Finish"}}};
 const ffCur=()=>FF[FF_STEPS[ff.step]][ff.phase];
 function ffSet(ph){ff.phase=ph;ff.t0=performance.now();const P=ffCur();
   $("ffStep").textContent=P.last?"First Fire · done":`First Fire · ${ff.step+1} of ${FF_STEPS.length}`;$("ffTitle").textContent=P.t;$("ffText").textContent=P.x();

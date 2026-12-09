@@ -1,4 +1,4 @@
-/*pew-simlate 1.76.166.0*/
+/*pew-simlate 1.76.167.0*/
 
 
 
@@ -337,55 +337,55 @@
       if (st.broke || st.risk && (st.risk.turbo > 0 || st.risk.manifold > 0) || st.lineHeat > 0.8) {
         const held = st.armedT, how = `Held the ${retardOn ? "two-step" : twoStep ? "two-step" : transBrake ? "trans-brake" : "anti-lag"} for ${held.toFixed(1)} s${retardOn ? " at " + Math.round(retard) + "°" : ""}${transBrake && twoStep ? " on the trans-brake" : ""}`;
         const eL = Math.round(Math.max(st.egtLine, 0) / 5) * 5, peak = `turbine inlet hit ${C0(eL)} °C`;
-        if (st.broke === "manifold") reasons.push(`${how} — ${MH && isTurbo ? peak : "the exhaust hit " + C0(eL) + " °C"}; the ${MH ? MH.n + " cracked " + MH.where : "manifold cracked"}. About a second on the limiter is plenty — every one after that is heat the ${MH ? MH.n : "manifold"} has to swallow.`);
-        else if (st.broke === "turbo") reasons.push(`${how} — ${peak}, past the ${(OPT.turbineMat[res.turbineMat] || OPT.turbineMat.cast_iron).name}'s ${C0(egtLimit)} °C limit. The turbine wheel let go the moment it saw full load. Less retard, a shorter hold, or an Inconel hot side.`);
-        else if (st.risk && (st.risk.turbo > 0.02 || st.risk.manifold > 0.02)) reasons.push(`${how} — ${isTurbo ? peak : "exhaust hit " + C0(eL) + " °C"}. It lived — but the odds of ${st.risk.turbo >= st.risk.manifold ? "cooking the turbine" : "cracking the " + (MH ? MH.n : "manifold")} were ${Math.round(100 * Math.max(st.risk.turbo, st.risk.manifold))}%, and the heat is wear either way.`);
-        else if (st.lineHeat > 0.8) reasons.push(`${how} — the exhaust ran up to ${C0(eL)} °C on the line. Inside the limits, but that heat is wear.`);
+        if (st.broke === "manifold") reasons.push(`${how}: ${MH && isTurbo ? peak : "the exhaust hit " + C0(eL) + " °C"}; the ${MH ? MH.n + " cracked " + MH.where : "manifold cracked"}. About a second on the limiter is plenty: every one after that is heat the ${MH ? MH.n : "manifold"} has to swallow.`);
+        else if (st.broke === "turbo") reasons.push(`${how}: ${peak}, past the ${(OPT.turbineMat[res.turbineMat] || OPT.turbineMat.cast_iron).name}'s ${C0(egtLimit)} °C limit. The turbine wheel let go the moment it saw full load. Less retard, a shorter hold, or an Inconel hot side.`);
+        else if (st.risk && (st.risk.turbo > 0.02 || st.risk.manifold > 0.02)) reasons.push(`${how}: ${isTurbo ? peak : "exhaust hit " + C0(eL) + " °C"}. It lived: but the odds of ${st.risk.turbo >= st.risk.manifold ? "cooking the turbine" : "cracking the " + (MH ? MH.n : "manifold")} were ${Math.round(100 * Math.max(st.risk.turbo, st.risk.manifold))}%, and the heat is wear either way.`);
+        else if (st.lineHeat > 0.8) reasons.push(`${how}: the exhaust ran up to ${C0(eL)} °C on the line. Inside the limits, but that heat is wear.`);
       }
       if (isTurbo && q && !st.broke) {
         const lb = st.launchBoost, t90 = st.boost0T;
         const unit = res.turboUnits === 2 && !res.compound ? (mm >= 88 ? "pair of " + mm + " mm frames" : "twin turbos") : res.compound ? "compound pair" : (mm >= 88 ? mm + " mm frame" : (res.turboSize || "") + " turbo");
         if (lb < 0.35 * bT && (t90 == null || t90 > 0.6)) {
           const tail = t90 != null ? ` and took ${t90.toFixed(1)} s to come on` : " and never came fully on";
-          if (!twoStep && !transBrake) reasons.push(`Left the line on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar — the ${unit} was asleep${tail}. A two-step with launch retard, or a trans-brake, builds boost before the green.`);
-          else if (twoStep && !retardOn && !transBrake) reasons.push(`Left on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar. A plain two-step holds the rpm but makes very little heat — launch retard is what lights a turbo on the line.`);
-          else reasons.push(`Held ${st.armedT.toFixed(1)} s and still left on only ${lb.toFixed(1)} of ${bT.toFixed(1)} bar — the ${unit} is a lot of wheel to spin up at ${C0(holdRpm)} rpm. More retard, a higher hold rpm, or a smaller frame.`);
+          if (!twoStep && !transBrake) reasons.push(`Left the line on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar: the ${unit} was asleep${tail}. A two-step with launch retard, or a trans-brake, builds boost before the green.`);
+          else if (twoStep && !retardOn && !transBrake) reasons.push(`Left on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar. A plain two-step holds the rpm but makes very little heat: launch retard is what lights a turbo on the line.`);
+          else reasons.push(`Held ${st.armedT.toFixed(1)} s and still left on only ${lb.toFixed(1)} of ${bT.toFixed(1)} bar: the ${unit} is a lot of wheel to spin up at ${C0(holdRpm)} rpm. More retard, a higher hold rpm, or a smaller frame.`);
         }
         const dips = st.shifts.filter(x => x.boost > 0.3 && x.min != null).map(x => x.boost - x.min);
-        if (ALS && st.shifts.length) reasons.push(`${ALS.name} kept ${alsShiftMin() != null ? alsShiftMin().toFixed(1) : "—"} of ${bT.toFixed(1)} bar through the shifts and fired for ${st.alsT.toFixed(1)} s — the turbine paid for it with ${st.alsDose.toFixed(1)} pass${st.alsDose >= 1.05 ? "es" : ""} of extra wear.`);
-        if (dips.length && dips.reduce((a, b) => a + b, 0) / dips.length > 0.3 * bT) reasons.push(`Each shift dumped about ${(dips.reduce((a, b) => a + b, 0) / dips.length).toFixed(1)} bar and the ${unit} had to build it again — that lag between gears is the price of a big frame.`);
+        if (ALS && st.shifts.length) reasons.push(`${ALS.name} kept ${alsShiftMin() != null ? alsShiftMin().toFixed(1) : "—"} of ${bT.toFixed(1)} bar through the shifts and fired for ${st.alsT.toFixed(1)} s: the turbine paid for it with ${st.alsDose.toFixed(1)} pass${st.alsDose >= 1.05 ? "es" : ""} of extra wear.`);
+        if (dips.length && dips.reduce((a, b) => a + b, 0) / dips.length > 0.3 * bT) reasons.push(`Each shift dumped about ${(dips.reduce((a, b) => a + b, 0) / dips.length).toFixed(1)} bar and the ${unit} had to build it again: that lag between gears is the price of a big frame.`);
       }
       if (v.burnout && (v.tyre === "radial" || v.tyre === "slick")) {
-        if (st.tyreTemp < 0.25 && st.burnT < 0.5) reasons.push(`No burnout — cold ${TY.n.toLowerCase()}s give away about ${Math.round(TY.heat * 100)}% of their grip. Hold the button in the water box for two or three seconds.`);
-        else if (st.overcook > 0.01) reasons.push(`Burned out for ${st.burnT.toFixed(1)} s — past about four seconds the rubber goes greasy and loses what the heat gave it.`);
-        else if (!lineLock && st.burnT > 1) reasons.push(`Without a line lock the burnout only half-worked — the car crept out of the box and the fronts took some of it.`);
+        if (st.tyreTemp < 0.25 && st.burnT < 0.5) reasons.push(`No burnout: cold ${TY.n.toLowerCase()}s give away about ${Math.round(TY.heat * 100)}% of their grip. Hold the button in the water box for two or three seconds.`);
+        else if (st.overcook > 0.01) reasons.push(`Burned out for ${st.burnT.toFixed(1)} s: past about four seconds the rubber goes greasy and loses what the heat gave it.`);
+        else if (!lineLock && st.burnT > 1) reasons.push(`Without a line lock the burnout only half-worked: the car crept out of the box and the fronts took some of it.`);
       }
-      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s — ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. Softer tyre, taller first gear, more rear weight, or a lower launch rpm.`);
-      if ((st.shakeT || 0) > 0.1) reasons.push(`Tyre shake for ${st.shakeT.toFixed(1)} s — ${v.tyrePsi} psi is too soft for ${TY.n.toLowerCase()}s (they're set up around ${psiNom}); the sidewall winds up and lets go. A pound or two more.`);
-      if (st.bog) reasons.push(`Bogged off the line — rpm fell to ${Math.round(st.minRpm)}. Launch higher or shorten first gear.`);
-      if (st.wheelieT > 0.15) reasons.push(`The front wheels were off the ground for ${st.wheelieT.toFixed(1)} s — ${v.body === "gasser" ? "a gasser has no wheelie bars" : "a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`);
+      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. Softer tyre, taller first gear, more rear weight, or a lower launch rpm.`);
+      if ((st.shakeT || 0) > 0.1) reasons.push(`Tyre shake for ${st.shakeT.toFixed(1)} s: ${v.tyrePsi} psi is too soft for ${TY.n.toLowerCase()}s (they're set up around ${psiNom}); the sidewall winds up and lets go. A pound or two more.`);
+      if (st.bog) reasons.push(`Bogged off the line: rpm fell to ${Math.round(st.minRpm)}. Launch higher or shorten first gear.`);
+      if (st.wheelieT > 0.15) reasons.push(`The front wheels were off the ground for ${st.wheelieT.toFixed(1)} s: ${v.body === "gasser" ? "a gasser has no wheelie bars" : "a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`);
       if (st.limiterTime > 0.3) reasons.push(`${st.limiterTime.toFixed(1)} s on the rev limiter. Shift sooner or lengthen the gearing.`);
       if (st.overrev > 1.06) reasons.push(`Over-revved to ${Math.round(st.overrev * v.redline).toLocaleString()} rpm on a shift.`);
       const late = st.shifts.filter(x => x.rpm < res.peakHpRpm * 0.92);
-      if (late.length) reasons.push(`${late.length} shift${late.length > 1 ? "s" : ""} well below peak power (${res.peakHpRpm.toLocaleString()} rpm) — hold the gears longer.`);
-      if (q && (st.trapGear || st.gear) < v.gears && !late.length) reasons.push(`Crossed the line in ${st.trapGear || st.gear}${(st.trapGear||st.gear) === 1 ? "st" : (st.trapGear||st.gear) === 2 ? "nd" : (st.trapGear||st.gear) === 3 ? "rd" : "th"} of ${v.gears} — top gear never used; a shorter final drive would work the engine harder.`);
-      if (q && st.trapRpm && st.trapRpm < res.peakHpRpm * 0.85 && st.trapGear === v.gears) reasons.push(`Ran out of gear — only ${Math.round(st.trapRpm).toLocaleString()} rpm at the stripe. Lower (numerically higher) final drive.`);
+      if (late.length) reasons.push(`${late.length} shift${late.length > 1 ? "s" : ""} well below peak power (${res.peakHpRpm.toLocaleString()} rpm): hold the gears longer.`);
+      if (q && (st.trapGear || st.gear) < v.gears && !late.length) reasons.push(`Crossed the line in ${st.trapGear || st.gear}${(st.trapGear||st.gear) === 1 ? "st" : (st.trapGear||st.gear) === 2 ? "nd" : (st.trapGear||st.gear) === 3 ? "rd" : "th"} of ${v.gears}: top gear never used; a shorter final drive would work the engine harder.`);
+      if (q && st.trapRpm && st.trapRpm < res.peakHpRpm * 0.85 && st.trapGear === v.gears) reasons.push(`Ran out of gear: only ${Math.round(st.trapRpm).toLocaleString()} rpm at the stripe. Lower (numerically higher) final drive.`);
       if (!q && !st.broke) reasons.push("Did not reach the 1/4-mile mark.");
-      if (st.broke === "driveline" && st.dtMsg) reasons.unshift(`${st.dtMsg} at ${Math.round(st.x)} m — the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the engine put ${Math.round(st.dtO * v.dtCap)} through it. The engine is fine. Fit a stronger drivetrain, or use less torque off the line.`);
-      else if (st.broke === "driveline") reasons.unshift(`The driveline let go at ${Math.round(st.x)} m — it is rated for ${Math.round(v.dlCap)} N·m and the engine put more than that through it. The engine is fine. A stronger gearbox and axle (Build → Swap), or less torque.`);
+      if (st.broke === "driveline" && st.dtMsg) reasons.unshift(`${st.dtMsg} at ${Math.round(st.x)} m: the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the engine put ${Math.round(st.dtO * v.dtCap)} through it. The engine is fine. Fit a stronger drivetrain, or use less torque off the line.`);
+      else if (st.broke === "driveline") reasons.unshift(`The driveline let go at ${Math.round(st.x)} m: it is rated for ${Math.round(v.dlCap)} N·m and the engine put more than that through it. The engine is fine. A stronger gearbox and axle (Build → Swap), or less torque.`);
       if (q && q.mph > 150 && !v.chute) reasons.push(`Trapped ${Math.round(q.mph)} mph with no parachute. Anything over 150 gets black-flagged at tech, and it took ${Math.round(st.shutFt)} ft of brakes alone to pull up.`);
-      else if (st.shutFt > 1800) reasons.push(`Used ${Math.round(st.shutFt)} ft of shutdown — more road than most strips give you.`);
-      if (q && v.body === "street" && q.mph > 160) reasons.push("A full street body is its own parachute at this speed — a slicker shell is worth several mph of trap.");
+      else if (st.shutFt > 1800) reasons.push(`Used ${Math.round(st.shutFt)} ft of shutdown: more road than most strips give you.`);
+      if (q && v.body === "street" && q.mph > 160) reasons.push("A full street body is its own parachute at this speed: a slicker shell is worth several mph of trap.");
       if (NZ) {
         const z = st.n2oS, shot = NZ.shotHp, C1 = n => Math.round(n).toLocaleString("en-CA");
-        if (st.broke === "lean") reasons.unshift(`The ${shot} shot came in lean${nzPsi > 980 ? ` — the bottle was at ${C1(nzPsi)} psi, more nitrous than the fuel table was written for` : ""}. ${NZ.dry ? "A dry kit is only as rich as the injectors and the pump behind it: " : ""}a cylinder went lean on the bottle and melted the crown.`);
+        if (st.broke === "lean") reasons.unshift(`The ${shot} shot came in lean${nzPsi > 980 ? `: the bottle was at ${C1(nzPsi)} psi, more nitrous than the fuel table was written for` : ""}. ${NZ.dry ? "A dry kit is only as rich as the injectors and the pump behind it: " : ""}a cylinder went lean on the bottle and melted the crown.`);
         else if (st.broke === "backfire") reasons.unshift(`Intake backfire: the ${NZ.plate ? "plate" : "nozzle"} had the intake full of fuel and nitrous, and a misfire lit it. It split the intake. Plates hate long runners, lean mixtures and a line full of gas.`);
-        else if (z.cut) reasons.push(`Intake backfire on the hit — the burst panel blew and the controller killed the shot. The pass was finished on the motor alone.`);
-        if (!z.on && !st.broke) reasons.push(nzAct === "window" ? `The nitrous never came on — the window switch arms at ${C1(NZ.winRpm)} rpm.` : `The nitrous never came on — it was set for ${nzAct === "shift2" ? "after the 1-2 shift" : nzAct === "mph40" ? "40 mph" : "60 mph"}.`);
+        else if (z.cut) reasons.push(`Intake backfire on the hit: the burst panel blew and the controller killed the shot. The pass was finished on the motor alone.`);
+        if (!z.on && !st.broke) reasons.push(nzAct === "window" ? `The nitrous never came on: the window switch arms at ${C1(NZ.winRpm)} rpm.` : `The nitrous never came on: it was set for ${nzAct === "shift2" ? "after the 1-2 shift" : nzAct === "mph40" ? "40 mph" : "60 mph"}.`);
         else if (z.on && z.lineAtOn < 0.5 && !st.broke) reasons.push(`The line was not purged: the first of the shot was gas, not liquid, so the hit came in soft. Hold PURGE on the line until it spits white.`);
-        if (nzPsi < 880 && z.on) reasons.push(`Bottle at ${C1(nzPsi)} psi — a cool bottle flows ${Math.round((1 - nzPsiK) * 100)}% less shot, and a different amount every pass. A heater blanket holds it near 950.`);
+        if (nzPsi < 880 && z.on) reasons.push(`Bottle at ${C1(nzPsi)} psi: a cool bottle flows ${Math.round((1 - nzPsiK) * 100)}% less shot, and a different amount every pass. A heater blanket holds it near 950.`);
         if (z.on && nzAct !== "window" && st.spinTime < 0.1 && z.onGear <= 1 && z.onMph < 45) reasons.push(`The shot came on at ${Math.round(z.onMph)} mph and the tyres held it.`);
-        if (z.on && st.spinTime > 0.25 && z.onGear === 1 && nzAct === "window") reasons.push(`The shot came on in first gear and spun the tyres — set it to come on after the 1-2 shift, or at 40 mph.`);
+        if (z.on && st.spinTime > 0.25 && z.onGear === 1 && nzAct === "window") reasons.push(`The shot came on in first gear and spun the tyres: set it to come on after the 1-2 shift, or at 40 mph.`);
       }
       const thousand = st.marks.find(m => m.n === "1000 ft"), three = st.marks.find(m => m.n === "330 ft");
       return { et: q ? q.t : null, mph: q ? q.mph : null, eighth: e || null, sixty: s || null, ft330: three || null, ft1000: thousand || null, marks: st.marks, trace: st.trace, shifts: st.shifts, spinTime: +st.spinTime.toFixed(2), limiterTime: +st.limiterTime.toFixed(2), overrev: +st.overrev.toFixed(3), bog: st.bog, shutFt: Math.round(st.shutFt), chute: !!v.chute, body: v.body, reasons: reasons, veh: v, ratios: ratios.map(r => +r.toFixed(2)),
@@ -705,22 +705,22 @@
     function result() {
       const ft = Math.round(st.x * 3.28084 * 10) / 10, reasons = [];
       const sw = st.sweet, tn = TY.n.toLowerCase();
-      if (st.broke) reasons.push(st.broke === "runaway" ? `It ran away on its own oil ${Math.round(st.raX * 3.28084)} ft out and nobody pulled the kill switch: ${st.raWin.toFixed(1)} s later it went past ${Math.round(st.rpm).toLocaleString()} rpm and came apart. Disqualified.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C — past what the hot side takes for that long. It let go under the sled.` : st.broke === "piston" ? `Exhaust held ${Math.round(st.egtPeak)} °C for seconds on end — a diesel crown can't shed that. A piston melted. Less fuel, more air (bigger turbo, intercooler), or shorter bursts.` : st.broke === "driveline" ? `${st.dtMsg} ${Math.round(ft)} ft down the track — the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the sled asked for ${Math.round(st.dtO * v.dtCap)}. The engine is fine. Fit a stronger drivetrain, or feather the pedal.` : st.broke === "worn" ? `Something tired let go ${Math.round(ft)} ft down the track — the build was past its pass budget. Freshen it before the next hook.` : `The engine let go under load ${Math.round(ft)} ft down the track — the dyno sheet already said it was past a limit.`);
-      if (st.full) reasons.push("Full pull — the box was still moving at 300 ft.");
-      if (st.killed && st.raOn) reasons.push(`Ran away ${Math.round(st.raX * 3.28084)} ft out — killed it ${st.raT.toFixed(1)} s later at ${st.killRpm.toLocaleString()} rpm. Good kill: the engine lives. Scored where it stopped.`);
-      else if (st.killed) reasons.push(`Killed it at ${Math.round(st.killX * 3.28084)} ft — scored where it stopped.`);
+      if (st.broke) reasons.push(st.broke === "runaway" ? `It ran away on its own oil ${Math.round(st.raX * 3.28084)} ft out and nobody pulled the kill switch: ${st.raWin.toFixed(1)} s later it went past ${Math.round(st.rpm).toLocaleString()} rpm and came apart. Disqualified.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C: past what the hot side takes for that long. It let go under the sled.` : st.broke === "piston" ? `Exhaust held ${Math.round(st.egtPeak)} °C for seconds on end: a diesel crown can't shed that. A piston melted. Less fuel, more air (bigger turbo, intercooler), or shorter bursts.` : st.broke === "driveline" ? `${st.dtMsg} ${Math.round(ft)} ft down the track: the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the sled asked for ${Math.round(st.dtO * v.dtCap)}. The engine is fine. Fit a stronger drivetrain, or feather the pedal.` : st.broke === "worn" ? `Something tired let go ${Math.round(ft)} ft down the track: the build was past its pass budget. Freshen it before the next hook.` : `The engine let go under load ${Math.round(ft)} ft down the track: the dyno sheet already said it was past a limit.`);
+      if (st.full) reasons.push("Full pull: the box was still moving at 300 ft.");
+      if (st.killed && st.raOn) reasons.push(`Ran away ${Math.round(st.raX * 3.28084)} ft out: killed it ${st.raT.toFixed(1)} s later at ${st.killRpm.toLocaleString()} rpm. Good kill: the engine lives. Scored where it stopped.`);
+      else if (st.killed) reasons.push(`Killed it at ${Math.round(st.killX * 3.28084)} ft: scored where it stopped.`);
       if (v.track) reasons.push(`Track: ${pullTrackName(v.track)} (moisture ${Math.round(v.track.moist * 100)}%, cut ${Math.round((v.track.cut || 0) * 100)}%).`);
-      if (st.spinT > 1.5) reasons.push(`Spun the tyres for ${st.spinT.toFixed(1)} s past ${Math.round(100 * (sw[1] + 0.12))}% slip — ${tn}s dig instead of bite. Feather the pedal to hold ${Math.round(sw[0] * 100)}–${Math.round(sw[1] * 100)}% slip, or a taller gear.`);
-      if (st.dig > 0.5) reasons.push("Dug in — the hole under the tyres cost grip for the rest of the pull.");
-      if (st.hopT > 1) reasons.push(`Hopped for ${st.hopT.toFixed(1)} s — the ${v.hitch}" hitch lifts the front faster than ${Math.round(v.ballast)} kg of ${v.ballPos > 0.5 ? "ballast set back" : "front weight"} holds it. Lower the hitch${v.ballPos > 0.2 ? ", move the weight forward" : " or hang more weight on the bracket"}${soft > 0.15 ? `, or air the tyres up from ${psi} psi: a soft sidewall winds up and bounces` : ""}.`);
-      else if (st.frontUpT > 0.8) reasons.push(`Front wheels off the dirt for ${st.frontUpT.toFixed(1)} s — the chain is lifting the nose. More front ballast.`);
-      if (!st.full && !st.broke && st.stopWhy === "bogged") reasons.push(`Bogged to a stop at ${Math.round(st.rpm).toLocaleString()} rpm with the pedal down — the sled outweighed the engine. ${st.slip < 0.1 ? "The tyres still had grip: more torque, a lower gear, or a converter for the multiplication." : ""}`);
-      if (!st.full && st.stopWhy === "spun") reasons.push("Stopped with the tyres still turning — out of traction. More weight on the driven tyres, a hitch that plants them harder, or a bitier tyre.");
-      if (!st.full && st.stopWhy === "lifted") reasons.push("Lifted with the truck nearly stopped — the sled won. Keep some pedal in to the end.");
-      if (st.sweetT > 4 && !st.full) reasons.push(`${st.sweetT.toFixed(1)} s in the slip sweet spot — the tyres were working.`);
-      if (isTurbo && trans && st.maxV > 0) { const lag = st.trace.findIndex(p => p.t > 0); if (lag >= 0 && st.boost < 0.6 * bT && !st.broke) reasons.push(`Only ${st.boost.toFixed(1)} of ${bT.toFixed(1)} bar at the stop — the turbo was falling off with the rpm.`); }
-      if (thrMax < 1 && st.bogT > 1.5 && !st.full && !st.broke) reasons.push(`The throttle stop held it to ${Math.round(thrMax * 100)}% while it bogged — open the stop up if the tyres had grip to spare.`);
-      if (st.smokeMax > 0.7) reasons.push("Black smoke all the way — more fuel than air. It looks the part; it is also heat in the pistons.");
+      if (st.spinT > 1.5) reasons.push(`Spun the tyres for ${st.spinT.toFixed(1)} s past ${Math.round(100 * (sw[1] + 0.12))}% slip: ${tn}s dig instead of bite. Feather the pedal to hold ${Math.round(sw[0] * 100)}–${Math.round(sw[1] * 100)}% slip, or a taller gear.`);
+      if (st.dig > 0.5) reasons.push("Dug in: the hole under the tyres cost grip for the rest of the pull.");
+      if (st.hopT > 1) reasons.push(`Hopped for ${st.hopT.toFixed(1)} s: the ${v.hitch}" hitch lifts the front faster than ${Math.round(v.ballast)} kg of ${v.ballPos > 0.5 ? "ballast set back" : "front weight"} holds it. Lower the hitch${v.ballPos > 0.2 ? ", move the weight forward" : " or hang more weight on the bracket"}${soft > 0.15 ? `, or air the tyres up from ${psi} psi: a soft sidewall winds up and bounces` : ""}.`);
+      else if (st.frontUpT > 0.8) reasons.push(`Front wheels off the dirt for ${st.frontUpT.toFixed(1)} s: the chain is lifting the nose. More front ballast.`);
+      if (!st.full && !st.broke && st.stopWhy === "bogged") reasons.push(`Bogged to a stop at ${Math.round(st.rpm).toLocaleString()} rpm with the pedal down: the sled outweighed the engine. ${st.slip < 0.1 ? "The tyres still had grip: more torque, a lower gear, or a converter for the multiplication." : ""}`);
+      if (!st.full && st.stopWhy === "spun") reasons.push("Stopped with the tyres still turning: out of traction. More weight on the driven tyres, a hitch that plants them harder, or a bitier tyre.");
+      if (!st.full && st.stopWhy === "lifted") reasons.push("Lifted with the truck nearly stopped: the sled won. Keep some pedal in to the end.");
+      if (st.sweetT > 4 && !st.full) reasons.push(`${st.sweetT.toFixed(1)} s in the slip sweet spot: the tyres were working.`);
+      if (isTurbo && trans && st.maxV > 0) { const lag = st.trace.findIndex(p => p.t > 0); if (lag >= 0 && st.boost < 0.6 * bT && !st.broke) reasons.push(`Only ${st.boost.toFixed(1)} of ${bT.toFixed(1)} bar at the stop: the turbo was falling off with the rpm.`); }
+      if (thrMax < 1 && st.bogT > 1.5 && !st.full && !st.broke) reasons.push(`The throttle stop held it to ${Math.round(thrMax * 100)}% while it bogged: open the stop up if the tyres had grip to spare.`);
+      if (st.smokeMax > 0.7) reasons.push("Black smoke all the way: more fuel than air. It looks the part; it is also heat in the pistons.");
       return { distM: +st.x.toFixed(2), distFt: ft, full: st.full, maxMph: +(st.maxV * 2.23694).toFixed(1), peakSlip: +st.peakSlip.toFixed(3), peakEgt: Math.round(st.egtPeak), broke: st.broke, failKind: st.broke ? st.failKind : null,
         trace: st.trace, smokeMax: +st.smokeMax.toFixed(2), time: +st.t.toFixed(1), stopWhy: st.stopWhy, spinT: +st.spinT.toFixed(1), sweetT: +st.sweetT.toFixed(1), hopT: +st.hopT.toFixed(1), frontUpT: +st.frontUpT.toFixed(1), dig: +st.dig.toFixed(2),
         boxFrac: +st.boxFrac.toFixed(3), psi: psi, thrMax: thrMax, endRpm: Math.round(st.rpm), ratio: +G.toFixed(1), mphGear: mph, sweet: sw, reasons: reasons, cls: v.cls, dtMsg: st.dtMsg || undefined, veh: v, tyre: TY.n, sledK: sk,
@@ -959,19 +959,19 @@
     function result() {
       const reasons = [], tn = TY.n.toLowerCase(), pitT = st.cleared ? +(st.tOut - st.tPit).toFixed(2) : null;
       const dM = +clamp(st.x, 0, L).toFixed(2);
-      if (st.broke) reasons.push(st.broke === "head_lift" ? `The water hit ${Math.round(st.coolPeak)} °C with the radiator ${Math.round(st.radPack * 100)}% packed with mud — it lifted the head. A bigger radiator margin, or less time spinning in the deep end.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C, lugging in the mud — the hot side let go.` : st.broke === "piston" || st.broke === "crown_temp" ? `Exhaust held ${Math.round(st.egtPeak)} °C, loaded down in the mud below its band — a piston crown gave up.` : st.broke === "worn" ? `Something tired let go ${Math.round(dM)} m into the pit — the build was past its pass budget.` : `The engine let go under load ${Math.round(dM)} m into the pit — the dyno sheet already said it was past a limit.`);
-      if (st.cleared) reasons.push(`Through the pit in ${pitT.toFixed(2)} s — ${L} m of ${N0.name} mud.`);
-      if (st.stopWhy === "bogged") reasons.push(`Bogged down at ${Math.round(st.rpm).toLocaleString()} rpm — under the ${st.bogBand[1].toLocaleString()} rpm band the engine can't hold its torque. A shorter gear keeps it up on the cam; more wheel speed in the deep end.`);
-      if (st.stopWhy === "stalled") reasons.push(`Stalled — the clutch truck dragged the engine under ${Math.round(stallR)} rpm. Keep the wheels turning: let it spin rather than lug.`);
-      if (st.stopWhy === "highcentre") reasons.push(`High-centred — the frame sat down on the mud with ${Math.round(CV.clear * 100)} cm of clearance and the tyres lost their load. Carry speed over the ridges and through the ruts.`);
-      if (st.stopWhy === "dug") reasons.push(`Dug in — ${st.spinT.toFixed(1)} s spinning past ${Math.round(digS * 100)}% slip. The ${tn}s dug a hole instead of driving; feather it to keep them on top.`);
-      if (st.stopWhy === "packed") reasons.push(`The ${tn}s packed solid with mud — too slow to throw it out. Some wheel speed cleans the lugs.`);
-      if (st.stopWhy === "lifted") reasons.push("Lifted in the pit — the mud stopped it dead. In a bog you stay in it.");
-      if (st.stopWhy === "stuck" && !st.broke) reasons.push(`Ran out of momentum ${dM.toFixed(1)} m in — the mud's drag beat what the tyres could put down.`);
-      if (st.entryV != null) reasons.push(`Hit the mud at ${(st.entryV * 2.23694).toFixed(0)} mph after a ${CV.runup} m run-up${st.entryV < 6 ? " — not much momentum to carry" : ""}.`);
-      if (st.packT > 1.5 && st.stopWhy !== "packed") reasons.push(`Lugs packed for ${st.packT.toFixed(1)} s — ${cons > 0.6 ? "sticky clay grabs a slow tyre" : "slow wheels fill up"}.`);
+      if (st.broke) reasons.push(st.broke === "head_lift" ? `The water hit ${Math.round(st.coolPeak)} °C with the radiator ${Math.round(st.radPack * 100)}% packed with mud: it lifted the head. A bigger radiator margin, or less time spinning in the deep end.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C, lugging in the mud: the hot side let go.` : st.broke === "piston" || st.broke === "crown_temp" ? `Exhaust held ${Math.round(st.egtPeak)} °C, loaded down in the mud below its band: a piston crown gave up.` : st.broke === "worn" ? `Something tired let go ${Math.round(dM)} m into the pit: the build was past its pass budget.` : `The engine let go under load ${Math.round(dM)} m into the pit: the dyno sheet already said it was past a limit.`);
+      if (st.cleared) reasons.push(`Through the pit in ${pitT.toFixed(2)} s: ${L} m of ${N0.name} mud.`);
+      if (st.stopWhy === "bogged") reasons.push(`Bogged down at ${Math.round(st.rpm).toLocaleString()} rpm: under the ${st.bogBand[1].toLocaleString()} rpm band the engine can't hold its torque. A shorter gear keeps it up on the cam; more wheel speed in the deep end.`);
+      if (st.stopWhy === "stalled") reasons.push(`Stalled: the clutch truck dragged the engine under ${Math.round(stallR)} rpm. Keep the wheels turning: let it spin rather than lug.`);
+      if (st.stopWhy === "highcentre") reasons.push(`High-centred: the frame sat down on the mud with ${Math.round(CV.clear * 100)} cm of clearance and the tyres lost their load. Carry speed over the ridges and through the ruts.`);
+      if (st.stopWhy === "dug") reasons.push(`Dug in: ${st.spinT.toFixed(1)} s spinning past ${Math.round(digS * 100)}% slip. The ${tn}s dug a hole instead of driving; feather it to keep them on top.`);
+      if (st.stopWhy === "packed") reasons.push(`The ${tn}s packed solid with mud: too slow to throw it out. Some wheel speed cleans the lugs.`);
+      if (st.stopWhy === "lifted") reasons.push("Lifted in the pit: the mud stopped it dead. In a bog you stay in it.");
+      if (st.stopWhy === "stuck" && !st.broke) reasons.push(`Ran out of momentum ${dM.toFixed(1)} m in: the mud's drag beat what the tyres could put down.`);
+      if (st.entryV != null) reasons.push(`Hit the mud at ${(st.entryV * 2.23694).toFixed(0)} mph after a ${CV.runup} m run-up${st.entryV < 6 ? ": not much momentum to carry" : ""}.`);
+      if (st.packT > 1.5 && st.stopWhy !== "packed") reasons.push(`Lugs packed for ${st.packT.toFixed(1)} s: ${cons > 0.6 ? "sticky clay grabs a slow tyre" : "slow wheels fill up"}.`);
       if (st.radPack > 0.6 && st.broke !== "head_lift") reasons.push(`Radiator ${Math.round(st.radPack * 100)}% packed by the end · water ${Math.round(st.coolPeak)} °C peak.`);
-      if (st.airT > 0.3) reasons.push(`Airborne ${st.airT.toFixed(1)} s off the ridges${st.limT > 0.3 ? " — on the limiter while the wheels were in the air" : ""}.`);
+      if (st.airT > 0.3) reasons.push(`Airborne ${st.airT.toFixed(1)} s off the ridges${st.limT > 0.3 ? ": on the limiter while the wheels were in the air" : ""}.`);
       if (st.sweetT > 2 && !st.cleared) reasons.push(`${st.sweetT.toFixed(1)} s with the slip in the ${Math.round(sw[0] * 100)}–${Math.round(sw[1] * 100)}% band.`);
       return { cleared: st.cleared, pitT: pitT, distM: dM, distFt: +(dM * 3.28084).toFixed(1), len: L, mud: N0.name, cons: cons, night: { len: L, cons: cons, name: N0.name, d0: N0.d0, seed: N0.seed, hz: N0.hz },
         entryMph: st.entryV != null ? +(st.entryV * 2.23694).toFixed(1) : 0, maxMph: +(st.maxV * 2.23694).toFixed(1), avgMph: st.cleared ? +(L / pitT * 2.23694).toFixed(1) : null,
@@ -1409,7 +1409,7 @@
     const skyAt = hh => ((hh - E24_START + 24) % 24) * 3600;
     R.timed.push({ t: skyAt(21.4), k: "sky", s: "sunset" }, { t: skyAt(22.3), k: "sky", s: "night" }, { t: skyAt(4.8), k: "sky", s: "dawn" }, { t: skyAt(5.45), k: "sky", s: "sunrise" });
     R.timed.sort((a, b) => a.t - b.t);
-    e24Feed(R, 0, "start", `Green flag — ${R.cars.length} cars, ${me.no} starts P${me.grid} (${E24_CLASSES[myCls].n} P${R.cars.filter(c => c.cls === myCls && c.grid < me.grid).length + 1})`, true, true);
+    e24Feed(R, 0, "start", `Green flag: ${R.cars.length} cars, ${me.no} starts P${me.grid} (${E24_CLASSES[myCls].n} P${R.cars.filter(c => c.cls === myCls && c.grid < me.grid).length + 1})`, true, true);
     me.stints.push({ drv: me.drv[0], c: me.tyre.c, t0: 0, laps: 0, fuel: 0, modeT: { push: 0, race: 0, save: 0 } });
     R.prevPos = e24Pos(R, me);
     if (R.plan.auto) { e24Chief(R, me, 0); me.tyre.c = R.plan.tyre; me.stints[0].c = me.tyre.c; }
@@ -1448,7 +1448,7 @@
     const sky = e24Sky(t), rt = e24Rates(P, sky.amb, c.mode), hrs = dt / 3600;
     for (let i = 0; i < rt.r.length; i++) c.dmg[i] += rt.r[i] * hrs * scK;
     c.drvT += dt; c.stintLaps++; if (me) { const st = c.stints[c.stints.length - 1]; st.laps++; st.fuel += burn; st.modeT[c.mode] += dt; c.lapLog.push([Math.round(t), +dt.toFixed(2), wasPit ? 1 : wasSc || R.sc ? 2 : 0]); }
-    if (t >= R.dur) { c.fin = true; c.tNext = Infinity; if (me) e24Feed(R, t, "flag", `Chequered flag — ${c.laps} laps`, true, true); e24Check(R, c); return; }
+    if (t >= R.dur) { c.fin = true; c.tNext = Infinity; if (me) e24Feed(R, t, "flag", `Chequered flag: ${c.laps} laps`, true, true); e24Check(R, c); return; }
 
     let fail = null;
     for (let i = 0; i < c.dmg.length; i++) if (c.dmg[i] >= 1) { fail = i; break; }
@@ -1456,9 +1456,9 @@
     if (fail != null) {
       const tst = P.tests[fail], fx = E24_FIX[tst.id], fixP = fx ? fx[0] * clamp(1 - c.dmg[fail], 0, 1) : 0.04;
       if (R.r() < fixP) { const mins = fx ? fx[1] : 12; c.pend = { why: "fix", id: tst.id, mins: mins * (0.8 + 0.4 * R.r()), what: fx ? fx[2] : "it was found and fixed" }; c.dmg[fail] = 0; c.slow = true;
-        e24Feed(R, t, me ? "fail" : "ai", me ? `${tst.name} — limping to the pits (${c.pend.what})` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) crawls to the pits — ${tst.name.toLowerCase()}`, me, me || c.cls === R.myCls); }
+        e24Feed(R, t, me ? "fail" : "ai", me ? `${tst.name}: limping to the pits (${c.pend.what})` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) crawls to the pits: ${tst.name.toLowerCase()}`, me, me || c.cls === R.myCls); }
       else { c.out = true; c.tNext = Infinity; c.dnf = { t: t, id: tst.id, name: tst.name, sub: tst.sub, h: t / 3600 };
-        e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED — ${tst.name.toLowerCase()} let go after ${c.laps} laps` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) is out — ${tst.name.toLowerCase()}`, me, true);
+        e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED: ${tst.name.toLowerCase()} let go after ${c.laps} laps` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) is out: ${tst.name.toLowerCase()}`, me, true);
         if (!me && R.scOn && !R.sc && R.r() < 0.25) e24ScGo(R, t, "oil down at " + (R.r() < 0.5 ? "the hairpin" : "turn " + (2 + Math.floor(R.r() * 6))));
         e24Check(R, c); return; }
     }
@@ -1466,10 +1466,10 @@
     if (!c.pend) {
       const night = sky.n, err = E24_MODES[c.mode].err, w = c.tyre.km / (E24_TYRES[c.tyre.c].km / E24_MODES[c.mode].tyre);
       const pP = 1 - Math.exp(-(0.022 * (w > 1 ? 4 : 1)) * hrs), pO = 1 - Math.exp(-0.02 * err * (1 + night) * hrs), pK = 1 - Math.exp(-0.007 * err * (1 + 0.5 * night) * hrs), x = R.r();
-      if (x < pP) { c.pend = { why: "punct", mins: 0 }; c.slow = true; e24Feed(R, t, me ? "inc" : "ai", me ? "Puncture — three-wheeling back to the pits" : `${e24Name(c)} — puncture`, me, me); }
-      else if (x < pP + pO) { const lost = 8 + R.r() * 30; c.offT = lost; e24Feed(R, t, me ? "inc" : "ai", me ? `${c.drv[c.drvI % 3]} runs wide${night > 0.5 ? " in the dark" : ""} — ${Math.round(lost)} s in the gravel` : `${e24Name(c)} off at ${R.r() < 0.5 ? "the hairpin" : "the sweeper"}`, me, false);
+      if (x < pP) { c.pend = { why: "punct", mins: 0 }; c.slow = true; e24Feed(R, t, me ? "inc" : "ai", me ? "Puncture: three-wheeling back to the pits" : `${e24Name(c)}: puncture`, me, me); }
+      else if (x < pP + pO) { const lost = 8 + R.r() * 30; c.offT = lost; e24Feed(R, t, me ? "inc" : "ai", me ? `${c.drv[c.drvI % 3]} runs wide${night > 0.5 ? " in the dark" : ""}: ${Math.round(lost)} s in the gravel` : `${e24Name(c)} off at ${R.r() < 0.5 ? "the hairpin" : "the sweeper"}`, me, false);
         if (R.scOn && !R.sc && lost > 30 && R.r() < 0.35) e24ScGo(R, t, "a car beached in the gravel"); }
-      else if (x < pP + pO + pK) { c.pend = { why: "fix", mins: 3 + R.r() * 7, what: "bodywork after contact" }; e24Feed(R, t, me ? "inc" : "ai", me ? "Contact in traffic — the nose is hanging off" : `${e24Name(c)} — contact, pitting for a nose`, me, me); }
+      else if (x < pP + pO + pK) { c.pend = { why: "fix", mins: 3 + R.r() * 7, what: "bodywork after contact" }; e24Feed(R, t, me ? "inc" : "ai", me ? "Contact in traffic: the nose is hanging off" : `${e24Name(c)}: contact, pitting for a nose`, me, me); }
     }
     if (me && R.plan.auto) e24Chief(R, c, t);
 
@@ -1477,7 +1477,7 @@
     const lf = P.modes[c.mode].fuel, left = R.dur - t, lapNow = P.modes[c.mode].lap * c.pace;
     const canFinish = c.fuel >= (left / lapNow + 1) * lf;
     if (lf > E24_TANK) { c.out = true; c.tNext = Infinity; c.dnf = { t: t, id: null, name: "Out of fuel", sub: "a lap burns more than a full tank", h: t / 3600 };
-      e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED — it burns more than a ${E24_TANK} L tank in one lap` : `${e24Name(c)} is out — dry tank`, me, true);
+      e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED: it burns more than a ${E24_TANK} L tank in one lap` : `${e24Name(c)} is out: dry tank`, me, true);
       e24Check(R, c); return; }
     if (c.fuel < lf * 1.25) box = true;
     if (me) { const pl = R.plan;
@@ -1552,25 +1552,25 @@
     if (me) { pl.box = false; pl.swap = false;
       c.stints[c.stints.length - 1].t1 = t;
       c.stints.push({ drv: c.drv[c.drvI % 3], c: c.tyre.c, t0: t + total, laps: 0, fuel: 0, modeT: { push: 0, race: 0, save: 0 } });
-      e24Feed(R, t, "pit", `Pit stop ${c.pits} — ${parts.join(", ")} · ${Math.round(stat)} s stationary`, true, true); }
+      e24Feed(R, t, "pit", `Pit stop ${c.pits}: ${parts.join(", ")} · ${Math.round(stat)} s stationary`, true, true); }
     c.stintT0 = t + total; c.stintLaps = 0;
     return total;
   }
   function e24ScGo(R, t, why) { if (R.sc || t > R.dur - 1200) return; const lead = e24Order(R)[0];
     R.sc = { t0: t, until: t + (360 + R.r() * 540), lapT: (lead ? lead.P.modes.race.lap : 110) * 1.45 }; R.scN++;
-    e24Feed(R, t, "sc", `SAFETY CAR — ${why}`, false, true); }
+    e24Feed(R, t, "sc", `SAFETY CAR: ${why}`, false, true); }
   
   function e24Check(R, c) { if (!c.me) return; const p = e24Pos(R, c), q = R.prevPos;
     if (q && !c.out && p.cls !== q.cls) { const up = p.cls < q.cls, who = up ? p.behind : p.ahead;
-      if (!c.wasPit && !(who && (who.pitIn || who.wasPit))) e24Feed(R, c.tLast, "pass", up ? `Up to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? " — past " + e24Name(who) : ""}` : `Down to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? " — " + e24Name(who) + " gets by" : ""}`, true, false); }
+      if (!c.wasPit && !(who && (who.pitIn || who.wasPit))) e24Feed(R, c.tLast, "pass", up ? `Up to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? ": past " + e24Name(who) : ""}` : `Down to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? ": " + e24Name(who) + " gets by" : ""}`, true, false); }
     c.posLog.push([Math.round(c.tLast), p.all, p.cls]); R.prevPos = p; }
   function e24Timed(R, ev) {
     const t = ev.t;
     if (ev.k === "sc") { if (R.scOn) e24ScGo(R, t, ["debris on the back straight", "a stranded car at the hairpin", "oil at the esses", "a crash in the sweeper", "a deer on the track"][Math.floor(R.r() * 5)]); }
-    else if (ev.k === "scEnd") { if (R.sc) { R.sc = null; e24Feed(R, t, "sc", "Green flag — safety car in", false, true); } }
+    else if (ev.k === "scEnd") { if (R.sc) { R.sc = null; e24Feed(R, t, "sc", "Green flag: safety car in", false, true); } }
     else if (ev.k === "hour") { const me = R.cars[0], p = e24Pos(R, me);
-      e24Feed(R, t, "hour", `Hour ${ev.h} — ${me.out ? "out" : "P" + p.all + " overall, P" + p.cls + " in " + E24_CLASSES[me.cls].n + ", " + me.laps + " laps"}`, false, false); }
-    else if (ev.k === "sky") e24Feed(R, t, "sky", { sunset: "Sunset — the sky goes orange over the canola", night: "Night — headlights on, the pits lit up", dawn: "First light in the east", sunrise: "Sunrise — the track rubbers back in" }[ev.s], false, true);
+      e24Feed(R, t, "hour", `Hour ${ev.h}: ${me.out ? "out" : "P" + p.all + " overall, P" + p.cls + " in " + E24_CLASSES[me.cls].n + ", " + me.laps + " laps"}`, false, false); }
+    else if (ev.k === "sky") e24Feed(R, t, "sky", { sunset: "Sunset: the sky goes orange over the canola", night: "Night: headlights on, the pits lit up", dawn: "First light in the east", sunrise: "Sunrise: the track rubbers back in" }[ev.s], false, true);
   }
   
   function enduroStep(R, tTarget, maxN, stop) {
@@ -1772,17 +1772,17 @@
     }
     function result() {
       const reasons = [], dist = +Math.min(BOAT_FT, st.x).toFixed(1);
-      const why = { blowover: "Blew over — the bow got light, air got under it and it went over backwards. Less trim at the top end, or a headwind is the time to back off.", hooked: "Hooked — the chine walk built until the hull caught a chine and spun. Trim in when it starts to rock side to side.", stuffed: "Stuffed it — trimmed all the way in at speed, the bow caught a wave and buried. Trim out once you're on plane.", time: "Never got going — stuck on the hump." };
-      if (st.broke) reasons.push(st.broke === "valve_float" ? `${st.limT.toFixed(1)} s bouncing off the limiter — every hop let the prop unload and the valves floated. Feather the throttle over the chop.` : st.broke === "head_lift" ? `Water hit ${Math.round(st.coolPeak)} °C with the raw-water pickup choked by weed — it lifted the head.` : st.broke === "worn" ? "Something tired let go — the engine was overdue a freshen." : `The ${(res.tests || []).find(q => q.id === st.broke) ? (res.tests.find(q => q.id === st.broke).name || "").toLowerCase() || "weakest part" : "weakest part"} let go ${Math.round(dist * 3.28084)} ft down the course: a boat holds full load the whole way, with no coasting. The dyno's reliability list shows the part to strengthen, or run a safer map.`);
+      const why = { blowover: "Blew over: the bow got light, air got under it and it went over backwards. Less trim at the top end, or a headwind is the time to back off.", hooked: "Hooked: the chine walk built until the hull caught a chine and spun. Trim in when it starts to rock side to side.", stuffed: "Stuffed it: trimmed all the way in at speed, the bow caught a wave and buried. Trim out once you're on plane.", time: "Never got going: stuck on the hump." };
+      if (st.broke) reasons.push(st.broke === "valve_float" ? `${st.limT.toFixed(1)} s bouncing off the limiter: every hop let the prop unload and the valves floated. Feather the throttle over the chop.` : st.broke === "head_lift" ? `Water hit ${Math.round(st.coolPeak)} °C with the raw-water pickup choked by weed: it lifted the head.` : st.broke === "worn" ? "Something tired let go: the engine was overdue a freshen." : `The ${(res.tests || []).find(q => q.id === st.broke) ? (res.tests.find(q => q.id === st.broke).name || "").toLowerCase() || "weakest part" : "weakest part"} let go ${Math.round(dist * 3.28084)} ft down the course: a boat holds full load the whole way, with no coasting. The dyno's reliability list shows the part to strengthen, or run a safer map.`);
       if (st.dnf && why[st.dnf]) reasons.push(why[st.dnf]);
       if (st.et != null) reasons.push(`${st.et.toFixed(3)} s at ${st.mph.toFixed(1)} mph over 1,000 ft.`);
-      if (st.blowN) reasons.push(`The prop blew out ${st.blowN}× (${st.blowT.toFixed(1)} s loose)${st.blowAt[0] != null && st.blowAt[0] < 60 ? " off the line — feather it until the hull gets moving" : ""}.`);
+      if (st.blowN) reasons.push(`The prop blew out ${st.blowN}× (${st.blowT.toFixed(1)} s loose)${st.blowAt[0] != null && st.blowAt[0] < 60 ? " off the line: feather it until the hull gets moving" : ""}.`);
       if (st.humpT != null) reasons.push(`Over the hump in ${st.humpT.toFixed(2)} s${st.planeT != null ? `, on plane at ${st.planeT.toFixed(2)} s` : ""}.`);
-      if (st.porpT > 0.3) reasons.push(`Porpoised ${st.porpT.toFixed(1)} s — trimmed out past what the hull would carry.`);
+      if (st.porpT > 0.3) reasons.push(`Porpoised ${st.porpT.toFixed(1)} s: trimmed out past what the hull would carry.`);
       if (st.walkT > 0.3) reasons.push(`Chine-walked ${st.walkT.toFixed(1)} s.`);
-      if (st.LrMax > 0.75 && st.dnf !== "blowover") reasons.push(`The nose got light — ${Math.round(st.LrMax * 100)}% of the way to a blowover.`);
+      if (st.LrMax > 0.75 && st.dnf !== "blowover") reasons.push(`The nose got light: ${Math.round(st.LrMax * 100)}% of the way to a blowover.`);
       if (st.hops) reasons.push(`${st.hops} hop${st.hops === 1 ? "" : "s"} off the ${W0.name} water${st.limT > 0.2 ? ` · ${st.limT.toFixed(1)} s on the limiter` : ""}.`);
-      if (st.debris) reasons.push(st.debris.kind === "grate" ? `Picked up a stick in the intake grate at ${Math.round(st.debris.x * 3.28)} ft — the pump cavitated the rest of the way.` : `Picked up weed at ${Math.round(st.debris.x * 3.28)} ft — it fouled the prop and choked the raw-water pickup (water ${Math.round(st.coolPeak)} °C).`);
+      if (st.debris) reasons.push(st.debris.kind === "grate" ? `Picked up a stick in the intake grate at ${Math.round(st.debris.x * 3.28)} ft: the pump cavitated the rest of the way.` : `Picked up weed at ${Math.round(st.debris.x * 3.28)} ft: it fouled the prop and choked the raw-water pickup (water ${Math.round(st.coolPeak)} °C).`);
       const fin = st.marks.find(q => q.n === "1000 ft");
       return { et: st.et, mph: st.mph, rt: st.rt != null ? +st.rt.toFixed(3) : null, marks: st.marks, dist, distFt: Math.round(dist * 3.28084), dnf: st.dnf, broke: st.broke, failKind: st.broke ? st.failKind : null,
         blowN: st.blowN, blowT: +st.blowT.toFixed(2), blowAt: st.blowAt, humpT: st.humpT != null ? +st.humpT.toFixed(2) : null, planeT: st.planeT != null ? +st.planeT.toFixed(2) : null, porpT: +st.porpT.toFixed(2), walkT: +st.walkT.toFixed(2), LrMax: +st.LrMax.toFixed(2),

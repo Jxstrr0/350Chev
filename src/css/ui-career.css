@@ -14,12 +14,12 @@
 .rvrow .rvnm b{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvrow .rvnm i{font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvrow .rvp{font-family:var(--display);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
-.rvrow.you{background:linear-gradient(90deg,rgba(217,119,87,.16),rgba(217,119,87,.04));box-shadow:inset 3px 0 0 var(--orange)}
+.rvrow.you{background:linear-gradient(90deg,rgba(242,106,27,.16),rgba(242,106,27,.04));box-shadow:inset 3px 0 0 var(--orange)}
 .rvrow.you .rvn,.rvrow.you .rvp{color:var(--orange2)}
 .rvhint{font-size:13px}
 .card.rvch{border-left:3px solid var(--orange)}
 .card.rvch .rvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-:root[data-theme=light] .rvrow.you{background:linear-gradient(90deg,rgba(217,119,87,.14),rgba(217,119,87,.03))}
+:root[data-theme=light] .rvrow.you{background:linear-gradient(90deg,rgba(242,106,27,.14),rgba(242,106,27,.03))}
 @media (prefers-reduced-motion:no-preference){.card.rvch{transition:box-shadow .2s}}
 .goalsec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--edge);font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--orange2)}
 .goalsec span{font-family:var(--mono);font-size:11px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim);text-align:right}

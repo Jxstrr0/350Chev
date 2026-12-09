@@ -37,9 +37,9 @@ function supLineHtml(thanks){return(SUP_YES?`<span class="llbadge">Longlight Sup
    the bare Support Longlight link (a Supporter sees that link, data-plain); win: the results card after a run that put a win in the
    trophy room, at most once a visit (a flag, nothing stored). Fixed strings only: nothing from a save reaches them. */
 const WHY_URL="https://longlight.games/support.html",WHY={
-  title:["Longlight is one person on the prairies. ","Supporters keep the lights on",", and get 6 more games."],
-  menu:["Enjoying this? ","Supporters fund the next update",", plus a little extra in every game."],
-  win:["Nice run! If this game gave you a good break, you can ","back it here","."]};
+  title:["Built by one person out on the prairies. ","Supporters keep the shop lights on"," and get the games still on the workbench."],
+  menu:["","Supporters pay for the next update"," and get small extras in every game."],
+  win:["That one goes in the trophy room. If it made your break, you can ","chip in for the next one","."]};
 let WHY_WIN=false;
 function whyInner(where,plain){if(SUP_YES)return plain||"";const w=WHY[where];return w?`<span>${w[0]}<u>${w[1]}</u>${w[2]}</span>`:"";}   // one span, so a flex link keeps the sentence in one piece
 function whyLink(where,cls,plain){const h=whyInner(where,plain);

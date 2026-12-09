@@ -72,7 +72,7 @@ const crewFirst=p=>String(p.nm).split(" ")[0];
 function crewXP(role,xp,hk,hn){const p=crewP(role);if(!p||p.away>C().week)return;if(hk)p.h[hk]=(p.h[hk]||0)+(hn||1);
   const has=id=>p.tr.some(t=>t.id===id&&t.rv);xp*=has("quick")?1.4:has("slow")?0.7:1;const ch=crewChief();if(ch&&ch!==role)xp*=CHIEF_XP;p.xp=(p.xp||0)+xp;p.wk=(p.wk||0)+xp;crewLevel(p);}
 function crewLevel(p){let up=false;while(p.lvl<5&&p.xp>=CREW_XP[p.lvl]){p.lvl++;up=true;const st=STAFF.find(s=>s.id===p.role);const h=crewS().hist;h.lv++;h.max=Math.max(h.max||1,p.lvl);p.mor=Math.min(100,(p.mor||70)+5);
-    logEvent(`${p.nm} (${crewRole(p.role).toLowerCase()}) made level ${p.lvl} — wage now ${fmt$(crewWage(st))}/week`,"good");toast(`LEVEL UP · ${p.nm.toUpperCase()} · LV ${p.lvl}`);}
+    logEvent(`${p.nm} (${crewRole(p.role).toLowerCase()}) made level ${p.lvl}: wage now ${fmt$(crewWage(st))}/week`,"good");toast(`LEVEL UP · ${p.nm.toUpperCase()} · LV ${p.lvl}`);}
   if(up){crewReveal(p);syncShop();}}
 /* traits show themselves: the first at level 2 or 10 weeks on the job, the second at level 3 or 20 weeks */
 function crewReveal(p){const wks=C().week-(p.hired||C().week);let any=false;
@@ -90,7 +90,7 @@ function crewWork(kind,o){if(!career()||!C().staff)return;o=o||{};try{
 function crewWeek(){if(!career()||!C().staff)return;const k=crewS();let changed=false;const bounced=C().cash<0;
   for(const r of CREW_ALL){const p=crewP(r);if(!p)continue;
     if(p.crs&&p.away&&C().week>=p.away){const c=p.crs;p.crs=null;p.away=0;changed=true;p.mor=Math.min(100,(p.mor||70)+10);
-      if(c.k==="xp"){p.xp+=c.xp;p.h.crs=(p.h.crs||0)+1;logEvent(`${p.nm} is back from the ${c.n.toLowerCase()} — +${c.xp} XP`,"good");crewLevel(p);}
+      if(c.k==="xp"){p.xp+=c.xp;p.h.crs=(p.h.crs||0)+1;logEvent(`${p.nm} is back from the ${c.n.toLowerCase()}: +${c.xp} XP`,"good");crewLevel(p);}
       else{const T=crewTr(c.t);const neg=p.tr.findIndex(t=>!crewTr(t.id).pos&&t.rv);if(p.tr.length>=2&&neg>=0)p.tr.splice(neg,1);if(p.tr.length<2)p.tr.push({id:c.t,rv:true});p.h.crs=(p.h.crs||0)+1;logEvent(`${p.nm} is back from the ${c.n.toLowerCase()}: now ${T.n.toLowerCase()}`,"good");}}
     if(p.away>C().week){p.wk=0;p.pulls=0;p.evn=0;continue;}
     if(crewReveal(p))changed=true;
@@ -98,8 +98,8 @@ function crewWeek(){if(!career()||!C().staff)return;const k=crewS();let changed=
     if((p.wk||0)>30&&!has("workhorse")){d=-Math.min(5,Math.ceil(((p.wk||0)-30)/4))*fk;const ch=crewChief();if(ch&&ch!==r)d=Math.trunc(d/2);}   // a crew chief spreads the load
     if(bounced)d-=12*fk;
     p.mor=Math.max(0,Math.min(100,(p.mor||70)+d));p.wk=0;p.pulls=0;p.evn=0;
-    if(p.mor<25){if(!p.warn){p.warn=C().week;logEvent(`${p.nm} (${crewRole(r).toLowerCase()}) is fed up — ${bounced?"pay bounced":"run off their feet"}. Ease off or send them on a course, or they'll walk`,"bad");}
-      else if(C().week>p.warn&&crewRnd()<0.4){delete C().staff[r];k.hist.quit++;changed=true;logEvent(`${p.nm} quit — the ${crewRole(r).toLowerCase()} job is open again`,"bad");toast(`${p.nm.toUpperCase()} QUIT`);
+    if(p.mor<25){if(!p.warn){p.warn=C().week;logEvent(`${p.nm} (${crewRole(r).toLowerCase()}) is fed up: ${bounced?"pay bounced":"run off their feet"}. Ease off or send them on a course, or they'll walk`,"bad");}
+      else if(C().week>p.warn&&crewRnd()<0.4){delete C().staff[r];k.hist.quit++;changed=true;logEvent(`${p.nm} quit: the ${crewRole(r).toLowerCase()} job is open again`,"bad");toast(`${p.nm.toUpperCase()} QUIT`);
         if(C().cert&&(r==="tuner"||r==="machinist"))C().cert=null;}}
     else if(p.mor>=35)p.warn=0;}
   if(changed)syncShop();}
@@ -112,7 +112,7 @@ function crewTrain(role,kind,tid){const p=crewP(role);if(!p||p.away>C().week)ret
   if(kind==="xp"&&p.lvl>=5)return;if(kind==="tr"&&(!crewCanLearn(p)||!crewTrainable(p).some(t=>t.id===tid)))return;
   if(C().cash<c.cost){toast(`Need ${fmt$(c.cost-C().cash)} more`);return;}
   C().cash-=c.cost;p.away=C().week+c.wk;p.crs=Object.assign({},c,kind==="tr"?{t:tid,n:`${crewTr(tid).n} course`}:{});crewS().hist.crs++;syncShop();
-  logEvent(`Sent ${p.nm} on the ${p.crs.n.toLowerCase()} — ${fmt$(c.cost)}, back week ${p.away}`,"");achCheck({type:"crew"});save();hud();renderShop();renderBuild();recompute();toast(`${p.nm.toUpperCase()} · ON COURSE ${c.wk} WEEKS`);buzz(20);}
+  logEvent(`Sent ${p.nm} on the ${p.crs.n.toLowerCase()}: ${fmt$(c.cost)}, back week ${p.away}`,"");achCheck({type:"crew"});save();hud();renderShop();renderBuild();recompute();toast(`${p.nm.toUpperCase()} · ON COURSE ${c.wk} WEEKS`);buzz(20);}
 function crewMaxLv(){let m=0;for(const r of CREW_ALL){const p=crewP(r);if(p)m=Math.max(m,p.lvl|0);}return Math.max(m,career()?crewS().hist.max||0:0);}
 /* the Staff section: one card per role, a person or the next applicant */
 function crewRender(){const box=$("staff");if(!box||!career())return;let open=null;const chief=crewChiefRole();try{open=box.dataset.open||null;}catch(e){}
@@ -123,8 +123,8 @@ function crewRender(){const box=$("staff");if(!box||!career())return;let open=nu
     const mor=Math.round(p.mor||0),mc=mor<25?"crit":mor<45?"warn":"good";const cs=crewCourses(p);
     const train=away?`<p class="caway">On the ${esc(p.crs?p.crs.n.toLowerCase():"course")} · back week ${p.away}. The role's effect is off till then.</p>`
       :`<details class="ctrain" data-role="${st.id}"${open===st.id?" open":""}><summary>Training</summary><p class="hint">A course takes them out of the shop: no ${st.name.toLowerCase()} effect while they're away. Wages still run.</p>
-        ${L<5?`<button class="ccrs" data-crs="xp" data-role="${st.id}">${cs.xp.n} · ${cs.xp.wk} wk · ${fmt$(cs.xp.cost)}<small>+${cs.xp.xp} XP</small></button>`:`<p class="hint">Top level — nothing left to teach them.</p>`}
-        ${crewCanLearn(p)?crewTrainable(p).map(t=>`<button class="ccrs" data-crs="tr" data-t="${t.id}" data-role="${st.id}">${t.n} · ${cs.tr.wk} wk · ${fmt$(cs.tr.cost)}<small>${t.d}</small></button>`).join(""):`<p class="hint">Already two traits — a specialist course only replaces a known bad habit.</p>`}</details>`;
+        ${L<5?`<button class="ccrs" data-crs="xp" data-role="${st.id}">${cs.xp.n} · ${cs.xp.wk} wk · ${fmt$(cs.xp.cost)}<small>+${cs.xp.xp} XP</small></button>`:`<p class="hint">Top level: nothing left to teach them.</p>`}
+        ${crewCanLearn(p)?crewTrainable(p).map(t=>`<button class="ccrs" data-crs="tr" data-t="${t.id}" data-role="${st.id}">${t.n} · ${cs.tr.wk} wk · ${fmt$(cs.tr.cost)}<small>${t.d}</small></button>`).join(""):`<p class="hint">Already two traits: a specialist course only replaces a known bad habit.</p>`}</details>`;
     return `<div class="up owned crew${away?" away":""}"><div class="cwho"><i class="cav" style="--cc:${CREW_COL[st.id]}">${crewIni(p.nm)}</i><div><h3>${esc(p.nm)}${chief===st.id?` <span class="ctr chief">Crew chief</span>`:""}</h3><p class="csub">${st.name} · since week ${p.hired||1}${away?" · on course":""}</p></div><b class="clv">LV ${L}</b></div>
       <div class="cbar" title="${Math.floor(p.xp)} XP"><i style="width:${pct}%"></i></div><p class="cxp">${nx?`${Math.floor(p.xp)} / ${nx} XP to level ${L+1}`:`${Math.floor(p.xp)} XP · top level`}<span class="cmor ${mc}">morale ${mor}</span></p>
       ${chips?`<div class="ctrs">${chips}</div>`:""}
@@ -135,7 +135,7 @@ $("staff").addEventListener("click",e=>{const c=e.target.closest("[data-chief]")
 function crewSetChief(role){if(!career())return;const k=crewS(),was=crewChiefRole();
   if(!role){if(!was)return;const p=crewP(was);delete k.chief;logEvent(`${p.nm} stepped down as crew chief`,"");}
   else{const p=crewP(role);if(!p||(p.lvl|0)<CHIEF_LV||was)return;k.chief=role;k.hist.chief=(k.hist.chief|0)+1;p.mor=Math.min(100,(p.mor||70)+5);
-    logEvent(`${p.nm} is crew chief — the crew learns faster; wage now ${fmt$(crewWage(STAFF.find(s=>s.id===role)))}/week`,"good");toast(`CREW CHIEF · ${p.nm.toUpperCase()}`);achCheck({type:"crew"});}
+    logEvent(`${p.nm} is crew chief: the crew learns faster; wage now ${fmt$(crewWage(STAFF.find(s=>s.id===role)))}/week`,"good");toast(`CREW CHIEF · ${p.nm.toUpperCase()}`);achCheck({type:"crew"});}
   syncShop();save();hud();renderShop();buzz(20);}
 $("staff").addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("ctrain"))$("staff").dataset.open=d.open?d.dataset.role:"";},true);
 ACH.push(

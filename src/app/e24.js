@@ -15,11 +15,11 @@ const e24Cls=c=>(SIM.E24_CLASSES[c]||{n:c}).n;
 const e24Min=t=>t<3600?Math.round(t/60)+" min":e24HM(t)+" h";
 const e24HM=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h+":"+String(m).padStart(2,"0");};
 /* career: rep, the calendar, a certified engine, the entry */
-function e24Gate(){if(!career())return null;if(C().rep<E24_REP&&!dev())return `Opens at ${E24_REP} rep — ${(REP_TIERS.find(r=>r[0]===E24_REP)||[0,"Known builder"])[1]}`;const g=e24C();
-  if(C().week<g.next)return `Next running in week ${g.next}`;if(!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg)))return "Certify this engine on the dyno first";if(C().cash<E24_FEE&&!dev())return `Entry is ${fmt$(E24_FEE)} — not enough cash`;return null;}
+function e24Gate(){if(!career())return null;if(C().rep<E24_REP&&!dev())return `Opens at ${E24_REP} rep: ${(REP_TIERS.find(r=>r[0]===E24_REP)||[0,"Known builder"])[1]}`;const g=e24C();
+  if(C().week<g.next)return `Next running in week ${g.next}`;if(!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg)))return "Certify this engine on the dyno first";if(C().cash<E24_FEE&&!dev())return `Entry is ${fmt$(E24_FEE)}: not enough cash`;return null;}
 /* a race that was running when the page closed: the team packed up, the entry is gone */
 function e24Orphan(){if(!career()||ER)return;const g=e24C();if(!g.live)return;const L=g.live;g.live=null;g.runs=(g.runs||0)+1;const R=recs();R.e24Runs=(R.e24Runs||0)+1;
-  logEvent(`24 Hours of Prairie Sky (${e24TrkName(L.trk)}): retired — the team packed up when the shop closed mid-race`,"bad");save();}
+  logEvent(`24 Hours of Prairie Sky (${e24TrkName(L.trk)}): retired: the team packed up when the shop closed mid-race`,"bad");save();}
 /* the AI field is built from the presets once per circuit, a few cars a frame */
 const E24W={trk:null,q:[],done:{},busy:false,cb:null};
 function e24Warm(trk,cb){if(E24W.done[trk]){if(cb)cb();return;}
@@ -34,7 +34,7 @@ const e24Cache=new Map();
 function e24Prep(trk,cfg){cfg=cfg||S.cfg;const o=roadOpt(),k=cfgHash(cfg)+"|"+o.ch+"|"+o.finalK+"|"+trk+(o.car?"|"+o.rk+"|"+o.car.mass+"|"+o.car.cdA+"|"+o.dl+"|"+o.cool:"");let P=e24Cache.get(k);
   if(!P){if(e24Cache.size>10)e24Cache.clear();P=SIM.enduroPrep(cfg,null,o.car?{ch:o.ch,finalK:o.finalK,car:o.car,dl:o.dl,cool:o.cool}:{ch:o.ch,finalK:o.finalK},trk);e24Cache.set(k,P);}return P;}
 const e24Pct=h=>(100*(1-Math.exp(-h))).toFixed(h<0.001?2:1);
-function e24Hint(){return career()?`<b>24 Hours of Prairie Sky</b> · ${fmt$(E24_FEE)} entry, fuel billed by the litre after the flag. Opens at ${E24_REP} rep${C().rep<E24_REP?` (you have ${Math.round(C().rep)} — earn rep by shipping orders, placing in events and signing sponsors)`:""}; one entry every ${E24_GAP} weeks. The top five in each class are paid, every hour is wear on the build, and a failure can end it — the teardown shows what let go.`
+function e24Hint(){return career()?`<b>24 Hours of Prairie Sky</b> · ${fmt$(E24_FEE)} entry, fuel billed by the litre after the flag. Opens at ${E24_REP} rep${C().rep<E24_REP?` (you have ${Math.round(C().rep)}: earn rep by shipping orders, placing in events and signing sponsors)`:""}; one entry every ${E24_GAP} weeks. The top five in each class are paid, every hour is wear on the build, and a failure can end it: the teardown shows what let go.`
   :`<b>24 Hours of Prairie Sky</b> · your engine in the road-test car against twenty cars in three classes, a full day and night in accelerated time. Set the strategy, then watch it at 1× or time-lapse to the next event.`;}
 /* strategy seg rows: pre-race they edit S.env.e24*, live they edit the race plan (mode at once, the rest from the next stop) */
 function e24Seg(k,cur,opts,cls){return `<div class="seg ${cls||""}">${opts.map(([v,n,d])=>`<button data-e24k="${k}" data-e24v="${v}" class="${String(cur)===String(v)?"on":""}">${n}${d?`<small>${d}</small>`:""}</button>`).join("")}</div>`;}
@@ -62,8 +62,8 @@ function e24EnvHtml(){e24Orphan();const e=e24EnvFix(),trk=e.e24Trk,ready=!!E24W.
   else if(quick&&quick.rpms){try{P=e24Prep(trk);}catch(err){P=null;}
     if(P){const cls=SIM.enduroClassOf(P,trk),K=SIM.enduroClasses(trk)[cls],rt=SIM.e24Rates(P,24,e.e24Mode),rp=SIM.e24Rates(P,24,"push"),rs=SIM.e24Rates(P,24,"save"),m=P.modes[e.e24Mode],perTank=SIM.E24_TANK/m.fuel;
       const top=rt.top>=0?P.tests[rt.top]:null,crit=P.critN||[];
-      h+=`<div class="e24scr"><b>Scrutineering · ${e24Cls(cls)}</b><p>Classed <b>${e24Cls(cls)}</b> on pace: ${fmtLap(m.lap)} a lap in ${C0.n.toLowerCase().replace("gt","GT").replace("awd","AWD")} trim against a class running ${fmtLap(K.med)} (fastest ${fmtLap(K.best)}). ${m.fuel.toFixed(2)} L a lap — about ${Math.floor(perTank)} laps, ${Math.round(perTank*m.lap/60)} min, on a ${SIM.E24_TANK} L tank.</p>
-        <p>Failure risk about <b class="${rt.haz>0.03?"crit":rt.haz>0.012?"warn":"good"}">${e24Pct(rt.haz)}% an hour</b> in ${SIM.E24_MODES[e.e24Mode].n} at 24 °C — ${e24Pct(rt.haz*24)}% over the full 24 h (Push ${e24Pct(rp.haz)}%/h, Conserve ${e24Pct(rs.haz)}%/h).${top?` The worry is <b>${top.name.toLowerCase()}</b>${top.id==="oil_starvation"?` — ${P.gLat.toFixed(2)} g sustained in the corners on a ${String(S.cfg.oilSystem||"wet")} sump`:""}.`:""}</p>
+      h+=`<div class="e24scr"><b>Scrutineering · ${e24Cls(cls)}</b><p>Classed <b>${e24Cls(cls)}</b> on pace: ${fmtLap(m.lap)} a lap in ${C0.n.toLowerCase().replace("gt","GT").replace("awd","AWD")} trim against a class running ${fmtLap(K.med)} (fastest ${fmtLap(K.best)}). ${m.fuel.toFixed(2)} L a lap: about ${Math.floor(perTank)} laps, ${Math.round(perTank*m.lap/60)} min, on a ${SIM.E24_TANK} L tank.</p>
+        <p>Failure risk about <b class="${rt.haz>0.03?"crit":rt.haz>0.012?"warn":"good"}">${e24Pct(rt.haz)}% an hour</b> in ${SIM.E24_MODES[e.e24Mode].n} at 24 °C: ${e24Pct(rt.haz*24)}% over the full 24 h (Push ${e24Pct(rp.haz)}%/h, Conserve ${e24Pct(rs.haz)}%/h).${top?` The worry is <b>${top.name.toLowerCase()}</b>${top.id==="oil_starvation"?`: ${P.gLat.toFixed(2)} g sustained in the corners on a ${String(S.cfg.oilSystem||"wet")} sump`:""}.`:""}</p>
         ${crit.length?`<p class="crit">Past its limit at race pace: <b>${crit.map(n=>esc(n)).join(", ")}</b>. It will start, but expect it to let go.${crit.some(n=>/Oil pickup/.test(n))?" A baffled or dry sump fixes the oil.":""}</p>`:""}</div>`;}}
   h+=e24StratHtml(false,P);
   return h;}
@@ -91,11 +91,11 @@ function e24MapDraw(){const cv=$("e24Map");if(!cv||!ER)return;const T=ER.T,R=ER.
   const ink=B.ink;x.lineJoin="round";x.strokeStyle=ink;x.globalAlpha=.2;x.lineWidth=5;x.beginPath();for(let i=0;i<T.N;i+=2){const p=Pt(i);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);}x.closePath();x.stroke();x.globalAlpha=.7;x.lineWidth=1.4;x.stroke();x.globalAlpha=1;
   const W=SIM.enduroWhere(R,R.t),L=ER.L,col=["#e8e6df","#78a9dd","#e2b24a"];
   for(let k=W.length-1;k>=0;k--){const w=W[k],c=R.cars[k];if(w.out)continue;let p;if(w.pit||w.fin){p=Pt(Math.max(0,T.N-14));p[1]+=6;}else{const s=roadAt(L,w.f*L.time).s,i=Math.floor(((s/T.ds)%T.N+T.N)%T.N);p=Pt(i);}
-    if(c.me){x.fillStyle="#d97757";x.beginPath();x.arc(p[0],p[1],4.6,0,7);x.fill();x.strokeStyle="#141413";x.lineWidth=1.3;x.stroke();}
+    if(c.me){x.fillStyle="#f26a1b";x.beginPath();x.arc(p[0],p[1],4.6,0,7);x.fill();x.strokeStyle="#131519";x.lineWidth=1.3;x.stroke();}
     else{x.fillStyle=col[Math.max(0,SIM.E24_CLS_ORDER.indexOf(c.cls))];x.globalAlpha=c.cls===R.cars[0].cls?1:.55;x.beginPath();x.arc(p[0],p[1],2.6,0,7);x.fill();x.globalAlpha=1;}}}
 function e24Verdict(res){const r=res.e24,cls=r.dnf&&r.dnf.id?"fail":r.classified&&r.posCls<=3?"pass":"marg";
   const big=r.dnf?(r.dnf.id?`OUT AFTER ${r.dnf.h} H`:`RETIRED AFTER ${r.dnf.h} H`):r.classified?`${ordN(r.posCls).toUpperCase()} IN ${r.clsName.toUpperCase()}`:"NOT CLASSIFIED";
-  return `<div class="verdict ${cls}"><div style="flex:1"><div class="big">${big}</div><p>24 Hours of Prairie Sky · ${esc(r.trkName)} · ${esc(r.chName.toLowerCase().replace("gt","GT").replace("awd","AWD"))} in ${r.clsName} · ${ordN(r.pos)} of ${r.of} overall${r.dnf&&r.dnf.id?` — ${esc(r.dnf.name.toLowerCase())} let go`:""}${r.prize?` · prize ${fmt$(r.prize)}`:""}${r.rep?` · ${r.rep>0?"+":""}${r.rep} rep`:""}${r.pb&&r.pb.was!=null?` · <b>distance record</b> (was ${r.pb.was} km)`:""}</p>
+  return `<div class="verdict ${cls}"><div style="flex:1"><div class="big">${big}</div><p>24 Hours of Prairie Sky · ${esc(r.trkName)} · ${esc(r.chName.toLowerCase().replace("gt","GT").replace("awd","AWD"))} in ${r.clsName} · ${ordN(r.pos)} of ${r.of} overall${r.dnf&&r.dnf.id?`: ${esc(r.dnf.name.toLowerCase())} let go`:""}${r.prize?` · prize ${fmt$(r.prize)}`:""}${r.rep?` · ${r.rep>0?"+":""}${r.rep} rep`:""}${r.pb&&r.pb.was!=null?` · <b>distance record</b> (was ${r.pb.was} km)`:""}</p>
     <div class="vstats"><div><b>${r.laps}</b><span>laps</span></div><div><b>${fmtLap(r.best,2)}</b><span>fastest lap</span></div><div><b>${r.avg?fmtLap(r.avg,1):"—"}</b><span>avg green lap</span></div>
     <div><b>${r.pits}</b><span>pit stops</span></div><div><b>${r.fuel.toLocaleString("en-CA")}</b><span>litres</span></div><div><b>${r.win-r.laps>0?"−"+(r.win-r.laps):"0"}</b><span>to class win</span></div></div></div></div>`;}
 function e24Sheet(res){const r=res.e24,TY=SIM.E24_TYRES,MO=SIM.E24_MODES;
@@ -106,11 +106,11 @@ function e24Sheet(res){const r=res.e24,TY=SIM.E24_TYRES,MO=SIM.E24_MODES;
     <div><b>Pits</b>${r.pits} stops · ${e24Min(r.pitT)} lost in the lane and the box · ${r.stints.length} stints · ${r.sc} safety car${r.sc===1?"":"s"}</div>
     <div><b>Fuel</b>${r.fuel.toLocaleString("en-CA")} L · ${r.laps?(r.fuel/r.laps).toFixed(2):"—"} L a lap${r.fuelBill!=null?` · bill ${fmt$(r.fuelBill)}`:""}</div>
     ${r.chief!=null?`<div><b>Pit wall</b>${r.chief==="all"?"The crew chief called the whole race":r.chief==="end"?"You, then the crew chief to the flag":`The crew chief to ${SIM.e24Clock(r.chief)}, then you`}</div>`:""}
-    ${r.dnf?`<div><b>Out</b>${esc(r.dnf.name)} after ${r.dnf.h} h${r.dnf.id?" — open the teardown to see it":""}</div>`:""}</div>
+    ${r.dnf?`<div><b>Out</b>${esc(r.dnf.name)} after ${r.dnf.h} h${r.dnf.id?": open the teardown to see it":""}</div>`:""}</div>
     <h3 class="e24h3">Stints</h3><div class="e24tbl e24st"><div class="hd"><b>#</b><span>Driver</span><span>Tyre</span><span>Mode</span><span>Laps</span><span>Fuel</span><span>Out</span></div>${st}</div>
     <h3 class="e24h3">Classification</h3><div class="e24tbl e24cl"><div class="hd"><b>Pos</b><span>Class</span><span>Car</span><span>Laps</span><span>Best</span></div>${fieldRows}</div></div>`;}
 /* the lap-time trace across the 24 hours: green laps, pit laps (orange ticks), safety-car laps (amber), night shaded */
-function drawE24Trace(r){const INK=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(20,20,19,.45)":"rgba(237,234,225,.45)";
+function drawE24Trace(r){const INK=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const dpr=Math.min(devicePixelRatio,2),W=chart.clientWidth,H=chart.clientHeight;if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
   const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const tr=r.trace;if(!tr||tr.length<2)return;
   const padL=40,padR=12,padT=22,padB=24,cw=W-padL-padR,ch=H-padT-padB,X=t=>padL+cw*Math.min(1,t/86400);
@@ -122,10 +122,10 @@ function drawE24Trace(r){const INK=getComputedStyle(document.documentElement).ge
   const stp=hi-lo>12?5:hi-lo>5?2:1;for(let v=Math.ceil(lo);v<=hi;v+=stp){const py=Y(v);x.beginPath();x.moveTo(padL,py);x.lineTo(W-padR,py);x.stroke();x.fillStyle=soft;x.textAlign="right";x.fillText(fmtLap(v,0).replace(/\.0$/,""),padL-4,py+3);}
   x.textAlign="center";for(let h=0;h<=24;h+=W>520?3:6){x.fillStyle=soft;x.fillText(SIM.e24Clock(h*3600),X(h*3600),H-6);}
   x.fillStyle="rgba(226,178,74,.8)";tr.forEach(l=>{if(l[2]===2)x.fillRect(X(l[0])-1,padT+ch-5,2,5);});
-  x.strokeStyle="#d97757";x.lineWidth=1.6;x.beginPath();let pen=false;tr.forEach(l=>{if(l[2]){pen=false;return;}const px=X(l[0]),py=Y(l[1]);pen?x.lineTo(px,py):x.moveTo(px,py);pen=true;});x.stroke();
-  x.fillStyle="#d97757";tr.forEach(l=>{if(l[2]===1){x.fillRect(X(l[0])-0.75,padT,1.5,6);}});
+  x.strokeStyle="#f26a1b";x.lineWidth=1.6;x.beginPath();let pen=false;tr.forEach(l=>{if(l[2]){pen=false;return;}const px=X(l[0]),py=Y(l[1]);pen?x.lineTo(px,py):x.moveTo(px,py);pen=true;});x.stroke();
+  x.fillStyle="#f26a1b";tr.forEach(l=>{if(l[2]===1){x.fillRect(X(l[0])-0.75,padT,1.5,6);}});
   if(r.dnf){const px=X(r.dnf.h*3600);x.strokeStyle="#ee5a5e";x.setLineDash([4,4]);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();x.setLineDash([]);x.fillStyle="#ee5a5e";x.textAlign=px>W-80?"right":"left";x.fillText(r.dnf.id?"failure":"retired",px+(px>W-80?-4:4),padT+12);}
-  x.textAlign="left";x.font="11px "+F;x.fillStyle="#d97757";x.fillText("lap time",padL+4,13);x.fillStyle="#d97757";x.fillText("▮ pit",padL+62,13);x.fillStyle="rgba(226,178,74,.95)";x.fillText("▮ safety car",padL+98,13);x.fillStyle="rgba(120,140,220,.95)";x.fillText("▮ night",padL+176,13);
+  x.textAlign="left";x.font="11px "+F;x.fillStyle="#f26a1b";x.fillText("lap time",padL+4,13);x.fillStyle="#f26a1b";x.fillText("▮ pit",padL+62,13);x.fillStyle="rgba(226,178,74,.95)";x.fillText("▮ safety car",padL+98,13);x.fillStyle="rgba(120,140,220,.95)";x.fillText("▮ night",padL+176,13);
   if(W>520){x.fillStyle=soft;x.textAlign="right";x.fillText(`${r.trkName} · ${r.laps} laps`,W-padR,13);}}
 function e24RecHtml(){const P=recBucket("e24"),ks=Object.keys(P).filter(k=>P[k]&&P[k].km);if(!ks.length)return"";ks.sort((a,b)=>P[b].km-P[a].km);
   return `<div class="rtop e24rec"><span>24 Hours · longest distance per car and circuit</span>${ks.map(k=>{const e=P[k],c=e.sw&&SIM.VEHICLES[e.sw]||SIM.CHASSIS[e.ch],t=SIM.ROAD_TRACKS[e.trk];if(!c||!t)return"";return `<div><b>${e.trk==="gp"?"GP":e.trk==="street"?"ST":"C"}</b><span class="et">${Math.round(e.km).toLocaleString("en-CA")} km</span><span>${e.pc?ordN(e.pc)+" "+e24Cls(e.cls):"DNF"}</span><span class="nm" title="${esc(e.n)}">${esc(c.n)} · ${esc(t.n)}</span><span>${e.w!=null?"wk "+e.w:e.d?new Date(e.d).toLocaleDateString("en-CA",{month:"short",day:"numeric"}):""}</span></div>`;}).join("")}</div>`;}

@@ -55,7 +55,7 @@ function pcShowEnter(){const c=C(),p=pcS(),sh=pcShowNow(),cert=c.cert,h=cfgHash(
   c.cash+=prize-sh.fee;c.rep+=rep;
   p.show={w:sh.w,k:sh.k,name:sh.name,place:pl,of:rows.length,score:me,prize,fee:sh.fee,rep,top:rows.slice(0,3).map(x=>({n:x.n,s:x.s,me:!!x.me})),says:pcShowSays(me,sh.k,S.cfg)};
   p.shows=(p.shows||0)+1;if(pl===1)p.showWins=(p.showWins||0)+1;
-  logEvent(`${sh.name}: ${pl===1?"best in show":"P"+pl+" of "+rows.length} with ${me.tot} points — ${fmt$(prize-sh.fee)}${rep?`, +${rep} rep`:""}`,pl===1?"good":"");
+  logEvent(`${sh.name}: ${pl===1?"best in show":"P"+pl+" of "+rows.length} with ${me.tot} points: ${fmt$(prize-sh.fee)}${rep?`, +${rep} rep`:""}`,pl===1?"good":"");
   achCheck({type:"team"});  save();hud();renderShop();pcRender();toast(pl===1?`BEST IN SHOW · ${fmt$(prize)}`:`${sh.K.n.toUpperCase()} · P${pl} OF ${rows.length}`);buzz(pl===1?[30,40,30]:20);}
 function pcShowBars(s){return `<div class="pcshowb">${["fin","smo","idl","snd"].map(x=>`<div><span>${PC_SHOW_LBL[x]}</span><i style="width:${s[x]*4}%"></i><b>${s[x]}</b></div>`).join("")}</div>`;}
 function pcShowRender(){const el=$("pcShow");if(!el)return;const p=pcS(),sh=pcShowNow(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h&&cert.res),S0=p.show;

@@ -16,13 +16,13 @@
   --glass-rim:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 40%,rgba(255,255,255,.02) 70%,rgba(255,255,255,.12));
   --glass-shine:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.25);
   --glass-shadow:0 10px 30px rgba(0,0,0,.45);
-  --glass-tint:217,119,87;                   /* r,g,b: PR 3 drives this from the venue */
+  --glass-tint:242,106,27;                   /* r,g,b: PR 3 drives this from the venue */
   --glass-heat:0;                            /* 0..1: PR 3 drives this from rpm */
   --glass-glow:.16;                          /* strength of the ambient backdrop glows */
   --r-glass:18px;
   --lap:22px;                                /* how far the panel sits up over the 3D view */
 }
-:root[data-theme=light]{--glass-bg:rgba(255,255,255,.58);--glass-bg-strong:rgba(255,255,255,.78);--glass-rim:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.3) 50%,rgba(20,20,19,.08));--glass-shine:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(20,20,19,.06);--glass-shadow:0 10px 30px rgba(20,20,19,.12);--glass-glow:.12}
+:root[data-theme=light]{--glass-bg:rgba(255,255,255,.58);--glass-bg-strong:rgba(255,255,255,.78);--glass-rim:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.3) 50%,rgba(19,21,25,.08));--glass-shine:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(19,21,25,.06);--glass-shadow:0 10px 30px rgba(19,21,25,.12);--glass-glow:.12}
 html[data-gfx=lite]{--glass-blur:12px;--glass-sat:150%}
 html[data-gfx=ultra]{--glass-blur:28px}
 /* glass off: solid panels, no blur anywhere */
@@ -49,7 +49,7 @@ html.noglass #app::before{display:none}
 /* ---- the panel sits on the 3D view: pulled up by --lap, rounded top, glass, a bright top rim and a shadow up onto the scene.
    Phone layout only; the run view (html.onevent) needs its HUD band clear, so no overlap there. */
 html:not(.desk) #panel{position:relative;margin-top:calc(var(--lap) * -1);border-radius:22px 22px 0 0;background:var(--glass-bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 -10px 26px rgba(0,0,0,.34)}
-:root[data-theme=light]:not(.desk) #panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 -10px 26px rgba(20,20,19,.14)}
+:root[data-theme=light]:not(.desk) #panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 -10px 26px rgba(19,21,25,.14)}
 html:not(.desk):not([data-gfx=lite]) #panel{-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
 html[data-gfx=lite]:not(.desk) #panel{background:var(--glass-bg-strong)}
 html.onevent:not(.desk),html.troom{--lap:0px}
@@ -76,14 +76,14 @@ html:not(.desk) #tabBead{display:block;position:absolute;top:5px;bottom:5px;left
 html:not(.desk) #rail{left:10px;right:10px;bottom:calc(var(--tabh) - 2px);border-radius:18px 18px 12px 12px}
 
 /* ---- HUD buttons: clear glass pills/circles. "On" is an inner glow in the venue tint instead of an orange border. */
-.hudbtns>button{position:relative;background:rgba(20,20,19,.42);border-color:transparent;box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.3)}
+.hudbtns>button{position:relative;background:rgba(19,21,25,.42);border-color:transparent;box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.3)}
 html:not([data-gfx=lite]) .hudbtns>button{-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
-html[data-gfx=lite] .hudbtns>button{background:rgba(20,20,19,.62)}
+html[data-gfx=lite] .hudbtns>button{background:rgba(19,21,25,.62)}
 .hudbtns>button.on,#viewBtn.open{border-color:transparent;background:rgba(44,26,17,.5);box-shadow:var(--glass-shine),inset 0 0 14px rgba(var(--glass-tint),.55),0 4px 14px rgba(0,0,0,.3)}
-html.noglass .hudbtns>button{background:rgba(20,20,19,.86)}
+html.noglass .hudbtns>button{background:rgba(19,21,25,.86)}
 /* the VIEW tray: strong glass, scales and fades in from its button */
 .hudtray{background:rgba(28,27,25,.74);border:0;border-radius:18px;transform-origin:top right}   /* it sits in the view, which keeps the dark palette in both themes */
-html.noglass .hudtray{background:#1c1b19}
+html.noglass .hudtray{background:#1b1e22}
 .hudtray button{position:relative}
 @media (prefers-reduced-motion:no-preference){.hudtray:not([hidden]){animation:trayin .2s cubic-bezier(.34,1.4,.64,1)}}
 @keyframes trayin{from{opacity:0;transform:scale(.9)}}
@@ -93,14 +93,14 @@ html.noglass .hudtray{background:#1c1b19}
 
 /* ===================== PR 2: panels, controls, popups ===================== */
 :root{--glass-fill:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));--glass-fill2:rgba(255,255,255,.045);--glass-line:rgba(255,255,255,.09);--glass-pop:rgba(28,27,25,.84)}
-:root[data-theme=light]{--glass-fill:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.7));--glass-fill2:rgba(255,255,255,.7);--glass-line:rgba(20,20,19,.1);--glass-pop:rgba(255,255,255,.86)}
+:root[data-theme=light]{--glass-fill:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.7));--glass-fill2:rgba(255,255,255,.7);--glass-line:rgba(19,21,25,.1);--glass-pop:rgba(255,255,255,.86)}
 html.noglass{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:var(--panel)}
 @media (prefers-reduced-transparency:reduce){:root{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:var(--panel)}}
 
 /* ---- build rows and cards: a lighter glass fill on the panel, 18px radius, the gradient rim; coloured edges (sponsor, repeat,
    foreclosure, service job) keep their border on top */
 .acc,.card{position:relative;background:var(--glass-fill);border-color:transparent;border-radius:var(--r-glass);box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.18)}
-:root[data-theme=light] .acc,:root[data-theme=light] .card{box-shadow:var(--glass-shine),0 1px 3px rgba(20,20,19,.08),0 4px 14px rgba(20,20,19,.08)}
+:root[data-theme=light] .acc,:root[data-theme=light] .card{box-shadow:var(--glass-shine),0 1px 3px rgba(19,21,25,.08),0 4px 14px rgba(19,21,25,.08)}
 .acc{margin-bottom:10px}
 .acc::before,.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--glass-rim);pointer-events:none;z-index:0;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -141,9 +141,9 @@ html.noglass{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:v
 html:not(.desk) #rail{background:var(--glass-bg-strong);border-top:0;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));box-shadow:var(--glass-shine),var(--glass-shadow)}
 html:not(.desk) #rail::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--glass-rim);pointer-events:none;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.ecard{background:rgba(20,20,19,.5);border-color:transparent;border-radius:14px;box-shadow:var(--glass-shine),0 6px 18px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
-html[data-gfx=lite] .ecard{background:rgba(20,20,19,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
-html.noglass .ecard{background:rgba(20,20,19,.86);-webkit-backdrop-filter:none;backdrop-filter:none}
+.ecard{background:rgba(19,21,25,.5);border-color:transparent;border-radius:14px;box-shadow:var(--glass-shine),0 6px 18px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
+html[data-gfx=lite] .ecard{background:rgba(19,21,25,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.noglass .ecard{background:rgba(19,21,25,.86);-webkit-backdrop-filter:none;backdrop-filter:none}
 .ecard.inline{background:var(--soot);border-color:var(--rule);border-radius:12px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* ---- popups (parts sheet, Settings, tour, First Fire, lessons, toasts, tooltips): strong glass (they hold text), 22px radius,
@@ -159,14 +159,14 @@ html.desk #sheet,html.desk #setPane{border:0;border-radius:22px}
 @media (prefers-reduced-motion:no-preference){#tour:not([hidden]) #tourBox,#ff:not([hidden]) #ffBox,#les:not([hidden]) #lesBox{animation:glasspop .32s cubic-bezier(.34,1.3,.64,1)}}
 @keyframes glasspop{from{opacity:0;transform:translateY(12px) scale(.98)}}
 /* toasts: dark glass in both themes, springing up */
-#toast,:root[data-theme=light] #toast{background:rgba(28,27,25,.84);color:#faf9f5;border-radius:16px;padding:11px 18px;transform:translateX(-50%) translateY(12px) scale(.98);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.4)}
+#toast,:root[data-theme=light] #toast{background:rgba(28,27,25,.84);color:#f0ece2;border-radius:16px;padding:11px 18px;transform:translateX(-50%) translateY(12px) scale(.98);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(255,255,255,.1),0 10px 28px rgba(0,0,0,.4)}
 #toast.on{transform:translateX(-50%)}
 @media (prefers-reduced-motion:no-preference){#toast{transition:opacity .25s,transform .32s cubic-bezier(.34,1.4,.64,1)}}
 #achToast{background:var(--glass-pop);border-color:transparent;border-left:0;border-radius:16px;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 3px 0 0 var(--orange),var(--glass-shine),0 0 0 1px var(--glass-line),var(--glass-shadow)}
 #tip{background:rgba(11,11,10,.86);border-color:rgba(255,255,255,.16);border-radius:12px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 html.noglass #toast,html.noglass #achToast,html.noglass #tip,html.noglass #sheet,html.noglass #setPane,html.noglass #tourBox,html.noglass #ffBox,html.noglass #lesBox,html.noglass #rail{-webkit-backdrop-filter:none;backdrop-filter:none}
-html.noglass #toast{background:#1c1b19}
-@media (prefers-reduced-transparency:reduce){#toast,#achToast,#tip,#sheet,#setPane,#tourBox,#ffBox,#lesBox,#rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#toast{background:#1c1b19}}
+html.noglass #toast{background:#1b1e22}
+@media (prefers-reduced-transparency:reduce){#toast,#achToast,#tip,#sheet,#setPane,#tourBox,#ffBox,#lesBox,#rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#toast{background:#1b1e22}}
 
 /* ---- sliders: a glass track and a glossy orange thumb, drawn over the native range input (still the real control underneath) */
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
@@ -216,9 +216,9 @@ html:not(.desk) #pgrab{display:block;position:relative;flex:0 0 0;height:0;width
 html.onevent #pgrab,html.photo #pgrab,html.troom #pgrab,#app.td #pgrab,#app.pits #pgrab{display:none}
 #pgrab::before{content:"";position:absolute;left:50%;top:-22px;width:150px;height:40px;translate:-50% 0}
 #pgrab::after{content:"";position:absolute;left:50%;top:-15px;width:40px;height:5px;border-radius:3px;translate:-50% 0;background:rgba(255,255,255,.4);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:background .15s,width .15s}
-:root[data-theme=light] #pgrab::after{background:rgba(20,20,19,.3);box-shadow:none}
+:root[data-theme=light] #pgrab::after{background:rgba(19,21,25,.3);box-shadow:none}
 #pgrab.drag::after,#pgrab:active::after{width:52px;background:rgba(255,255,255,.75)}
-:root[data-theme=light] #pgrab.drag::after,:root[data-theme=light] #pgrab:active::after{background:rgba(20,20,19,.55)}
+:root[data-theme=light] #pgrab.drag::after,:root[data-theme=light] #pgrab:active::after{background:rgba(19,21,25,.55)}
 #pgrab:focus-visible{outline:0}#pgrab:focus-visible::after{outline:2px solid var(--orange2);outline-offset:3px}
 html:not(.desk) #panel{touch-action:pan-y}
 html:not(.desk) #panel .seg,html:not(.desk) #panel [data-noswipe]{touch-action:pan-x pan-y}
@@ -256,7 +256,7 @@ html.noglass #rcBox{background:var(--panel);-webkit-backdrop-filter:none;backdro
 @keyframes rcfade{from{opacity:0}}@keyframes rcin{from{opacity:0;transform:translateY(40px) scale(.96)}}
 ::view-transition-group(rcmorph){animation-duration:.38s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
 .rcx{position:absolute;top:5px;right:5px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
-:root[data-theme=light] .rcx{background:rgba(20,20,19,.06)}
+:root[data-theme=light] .rcx{background:rgba(19,21,25,.06)}
 .rckick{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rchero{display:flex;align-items:baseline;gap:8px;margin:6px 0 0;font-family:"Chakra Petch","Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;line-height:.95}
 .rchero b{font-size:clamp(64px,24vw,96px);font-weight:700;letter-spacing:-.02em;text-shadow:0 0 30px rgba(var(--glass-tint),.35)}

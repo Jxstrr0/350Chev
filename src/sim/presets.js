@@ -7,7 +7,7 @@
     /* ---- starter archetypes: every part is base-shop stock, so they certify on day one ---- */
     P({
       id: "g10", name: "One-litre triple", basedOn: "Suzuki G10", starter: true,
-      blurb: "993 cc three-cylinder, 74×77, single cam and a carburettor. Fifty-odd horsepower and it sips fuel — the city-hatchback engine.",
+      blurb: "993 cc three-cylinder, 74×77, single cam and a carburettor. Fifty-odd horsepower and it sips fuel: the city-hatchback engine.",
       soundProfile: null, realHp: 55, realRpm: 5700, realNm: 88,
       cfg: {
         layout: "I3", bore: 74, stroke: 77, rodRatio: 1.7, cr: 9.5,
@@ -41,7 +41,7 @@
     }),
     P({
       id: "22re", name: "Two-four truck four", basedOn: "Toyota 22R-E", starter: true,
-      blurb: "2.4 L, 92×89 undersquare, 9:1 and a lazy cam. Not fast, but 200 Nm at 3,300 rpm and a reputation for never dying — the van and pump engine.",
+      blurb: "2.4 L, 92×89 undersquare, 9:1 and a lazy cam. Not fast, but 200 Nm at 3,300 rpm and a reputation for never dying: the van and pump engine.",
       soundProfile: null, realHp: 116, realRpm: 4800, realNm: 190,
       cfg: {
         layout: "I4", bore: 92, stroke: 89, rodRatio: 1.6, cr: 9.0,
@@ -89,7 +89,7 @@
     }),
     P({
       id: "l36", name: "Three-eight pushrod V6", basedOn: "GM 3800 Series II", starter: true,
-      blurb: "3.8 L 60° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever — the biggest engine the starter bay can build.",
+      blurb: "3.8 L 60° pushrod six, 96.5×86.4, iron top to bottom. Lazy cam, big torque low down, and it will run forever: the biggest engine the starter bay can build.",
       soundProfile: null, realHp: 205, realRpm: 5200, realNm: 312,
       cfg: {
         layout: "V6", bore: 96.5, stroke: 86.4, rodRatio: 1.7, cr: 9.0,
@@ -372,7 +372,7 @@
     }),
     P({
       id: "m133", name: "Hand-built 2.0 hot four", basedOn: "Mercedes-AMG M133",
-      blurb: "1.8 bar through a two-litre four on 8.6:1 compression — for years the most powerful production four-cylinder made.",
+      blurb: "1.8 bar through a two-litre four on 8.6:1 compression: for years the most powerful production four-cylinder made.",
       soundProfile: "i4_turbo", realHp: 375, realRpm: 6000, realNm: 475,
       cfg: {
         layout: "I4", bore: 83, stroke: 92, rodRatio: 1.63, cr: 8.6,
@@ -614,7 +614,7 @@
     }),
     P({
       id: "godzilla73", name: "Seven-three pushrod truck V8", basedOn: "Ford 7.3 'Godzilla'", cls: "truck",
-      blurb: "107.2×101 iron-block pushrod V8 with a forged crank and 10.5:1 — a modern big-block for Super Duty work.",
+      blurb: "107.2×101 iron-block pushrod V8 with a forged crank and 10.5:1: a modern big-block for Super Duty work.",
       soundProfile: "pushrod_v8", realHp: 430, realRpm: 5500, realNm: 644,
       cfg: {
         layout: "V8", bore: 107.2, stroke: 101, rodRatio: 1.62, cr: 10.5, blockMat: "grey_iron",
@@ -926,7 +926,7 @@
     }),
     P({
       id: "valkyrie", name: "Six-five eleven-thousand V12", basedOn: "Cosworth Valkyrie V12", cls: "motorsport",
-      blurb: "92×81.8 65° V12 on titanium rods and gear-driven cams, a thousand horsepower at 11,100 in its real form — this one is capped at 9,800 and nine hundred.",
+      blurb: "92×81.8 65° V12 on titanium rods and gear-driven cams, a thousand horsepower at 11,100 in its real form: this one is capped at 9,800 and nine hundred.",
       soundProfile: "v12", realHp: 900, realRpm: 9800, realNm: 740,
       cfg: {
         layout: "V12", bore: 92, stroke: 81.8, rodRatio: 2, cr: 13, blockMat: "alu_nikasil",
@@ -996,7 +996,7 @@
     }),
     P({
       id: "compound402", name: "Compound-charged four-oh-two", basedOn: "402 ci compound-turbo small-block", cls: "outlaw",
-      blurb: "104.8×95.3 small-block on a compound pair — a 76 feeding a 98 — at 34 psi on methanol. Two turbos, one lag-free hit.",
+      blurb: "104.8×95.3 small-block on a compound pair (a 76 feeding a 98) at 34 psi on methanol. Two turbos, one lag-free hit.",
       soundProfile: "pushrod_v8", realHp: 2200, realRpm: 8000, realNm: 2200,
       cfg: {
         layout: "V8", bore: 104.8, stroke: 95.3, rodRatio: 1.7, cr: 8.5, blockMat: "billet_alu",

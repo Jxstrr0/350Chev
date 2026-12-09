@@ -138,14 +138,14 @@ const ENGINE_SIM = (function () {
   /* ---- layout (mirrors LAYOUTS, adds shop/bay gating + cost/mass) ---- */
   OPT.layout = {
     I3: { name: "Inline 3", sub: "3 cyl · bal 42 · bay S", info: "Three cylinders at 120°. Compact and cheap to build, but it rocks end to end unless a balance shaft or soft mounts sort it out.", cost: 900, massKg: 95 },
-    I4: { name: "Inline 4", sub: "4 cyl · bal 48 · bay S", info: "The world's default engine. A vertical shake nothing can cancel grows with stroke and revs — past about two litres it needs balance shafts.", cost: 1000, massKg: 135 },
+    I4: { name: "Inline 4", sub: "4 cyl · bal 48 · bay S", info: "The world's default engine. A vertical shake nothing can cancel grows with stroke and revs: past about two litres it needs balance shafts.", cost: 1000, massKg: 135 },
     I5: { name: "Inline 5", sub: "5 cyl · bal 62 · bay M", info: "The odd cylinder out gives the famous five-pot warble. Smoother than a four, short of a six, with a mild rocking motion left over.", cost: 1450, massKg: 155, req: "bay1" },
-    I6: { name: "Inline 6", sub: "6 cyl · bal 95 · bay M", info: "Perfectly balanced by its own geometry — there is nothing left to cancel. The long crank twists, so torsional vibration sets the redline.", cost: 1700, massKg: 175, req: "bay1" },
+    I6: { name: "Inline 6", sub: "6 cyl · bal 95 · bay M", info: "Perfectly balanced by its own geometry: there is nothing left to cancel. The long crank twists, so torsional vibration sets the redline.", cost: 1700, massKg: 175, req: "bay1" },
     V6: { name: "V6 60°", sub: "6 cyl · bal 66 · bay S", info: "A 60° vee that fires evenly and packages into almost any bay. A rocking couple survives and gets soaked up by the mounts.", cost: 1600, massKg: 165 },
     V8: { name: "V8 cross", sub: "8 cyl · bal 88 · bay M", info: "A 90° vee on a crossplane crank, balanced by heavy counterweights. The banks fire unevenly, which is where the burble comes from.", cost: 2300, massKg: 178, req: "bay1" },
-    V8F: { name: "V8 flat", sub: "8 cyl · bal 58 · bay M", info: "A flat-plane crank makes it behave like two inline fours bolted together. Light, free-revving and loud — and it shakes like a four.", cost: 2900, massKg: 168, req: "bay1" },
+    V8F: { name: "V8 flat", sub: "8 cyl · bal 58 · bay M", info: "A flat-plane crank makes it behave like two inline fours bolted together. Light, free-revving and loud: and it shakes like a four.", cost: 2900, massKg: 168, req: "bay1" },
     V10: { name: "V10 90°", sub: "10 cyl · bal 78 · bay L", info: "A 90° vee with offset crankpins so it still fires evenly. Huge specific output, and a crank long enough to be a problem to keep straight.", cost: 5200, massKg: 232, req: "bay2" },
-    V12: { name: "V12 60°", sub: "12 cyl · bal 97 · bay L", info: "Two perfectly balanced sixes sharing a crank — the smoothest thing you can build. Twist in that long crank is what limits the revs.", cost: 12000, massKg: 272, req: "bay2" },
+    V12: { name: "V12 60°", sub: "12 cyl · bal 97 · bay L", info: "Two perfectly balanced sixes sharing a crank: the smoothest thing you can build. Twist in that long crank is what limits the revs.", cost: 12000, massKg: 272, req: "bay2" },
     F4: { name: "Flat 4", sub: "4 cyl · bal 70 · bay S", info: "Opposed pairs cancel each other, including the shake an inline four suffers. Leaves a small rocking couple, and sits very low in the car.", cost: 1400, massKg: 130 },
     F6: { name: "Flat 6", sub: "6 cyl · bal 92 · bay M", info: "An opposed six: balanced, with a crank short enough that twist never becomes an issue. Getting air to the rear cylinders is the hard part.", cost: 3400, massKg: 185, req: "bay1" },
     R1: { name: "1-rotor Wankel", sub: "1 rotor · bal 62 · bay S", info: "One triangular rotor orbiting in a peanut-shaped housing: three combustion chambers, one bang per turn of the eccentric shaft. Tiny and light, and the only rotary that shakes.", cost: 900, massKg: 55 },
@@ -162,7 +162,7 @@ const ENGINE_SIM = (function () {
   OPT.blockMat = {
     grey_iron: {
       name: "Grey iron GG25", sub: "250MPa a11 k48 7.2g/cc",
-      info: "Ordinary flake-graphite iron. Cheap, dimensionally stable and quiet — and heavy enough that you feel it on the scales.",
+      info: "Ordinary flake-graphite iron. Cheap, dimensionally stable and quiet: and heavy enough that you feel it on the scales.",
       dens: 7200, E: 110, uts: 250, fatigue: 110, alpha: 11.0e-6, boreAlpha: 11.0e-6, k: 48,
       spacing: 1.16, spacingAdj: 1.00, stiff: 1.00, costPerL: 190, massFac: 1.00
     },
@@ -191,7 +191,7 @@ const ENGINE_SIM = (function () {
     },
     alu_nikasil: {
       name: "Nikasil alu (AlSi17)", sub: "300MPa a20 k150 2.7g",
-      info: "High-silicon aluminium with a hard nickel-carbide plating sprayed straight onto the bore — no liner, the best heat path and the least friction. Sulphur and methanol attack the plating.",
+      info: "High-silicon aluminium with a hard nickel-carbide plating sprayed straight onto the bore: no liner, the best heat path and the least friction. Sulphur and methanol attack the plating.",
       dens: 2700, E: 80, uts: 300, fatigue: 105, alpha: 20.0e-6, boreAlpha: 16.0e-6, k: 150,
       spacing: 1.15, spacingAdj: 0.99, stiff: 0.70, costPerL: 900, massFac: 0.60, req: "shop2"
     }
@@ -225,7 +225,7 @@ const ENGINE_SIM = (function () {
       nIV: 2, kv: 0.37, veBase: 1.050, floatBase: 9000, camMax: 100, cost: 2200, massFac: 1.16, vvt: 1, vvl: 0, burn: 1.08, req: "flow"
     },
     dohc4v_vvl: {
-      name: "DOHC 4v + VVL", sub: "4v VVL VE1.07 9800rpm", info: "Two cam profiles — a mild one below the crossover and a race one above it. You get both ends of the power curve instead of choosing.",
+      name: "DOHC 4v + VVL", sub: "4v VVL VE1.07 9800rpm", info: "Two cam profiles: a mild one below the crossover and a race one above it. You get both ends of the power curve instead of choosing.",
       nIV: 2, kv: 0.37, veBase: 1.065, floatBase: 9800, camMax: 100, cost: 3100, massFac: 1.18, vvt: 1, vvl: 1, burn: 1.08, req: "flow"
     },
     billet_hemi: {
@@ -251,7 +251,7 @@ const ENGINE_SIM = (function () {
     single: { name: "Single spring", sub: "rate 1.00 mass 1.00", info: "One coil per valve. Fine to around seven thousand with steel valves; the spring surges before it ever runs out of load.", rate: 1.00, massFac: 1.00, cost: 140 },
     dual: { name: "Dual spring pack", sub: "rate 1.45 mass 1.25", info: "Two springs of different natural frequency, each killing the other's surge. The heavy seat pressure costs a little friction and cam life.", rate: 1.45, massFac: 1.25, cost: 420, req: "flow" },
     beehive: { name: "Beehive spring", sub: "rate 1.25 mass 0.82", info: "A tapered spring with a small light retainer: less weight to accelerate, and a spread of frequencies that damps its own surge.", rate: 1.25, massFac: 0.82, cost: 560, req: "flow" },
-    ti_retainers: { name: "Beehive + Ti caps", sub: "rate 1.30 mass 0.70", info: "Beehive springs with titanium retainers and lash caps — the lightest valvetrain money buys. The titanium wears if the seat is not hardened.", rate: 1.30, massFac: 0.70, cost: 1100, req: "shop2" }
+    ti_retainers: { name: "Beehive + Ti caps", sub: "rate 1.30 mass 0.70", info: "Beehive springs with titanium retainers and lash caps: the lightest valvetrain money buys. The titanium wears if the seat is not hardened.", rate: 1.30, massFac: 0.70, cost: 1100, req: "shop2" }
   };
 
   /* ---- pistons (real alloys, strength quoted hot) ---- */
@@ -261,7 +261,7 @@ const ENGINE_SIM = (function () {
       alpha: 20.5e-6, k: 140, hot250: 130, dens: 2700, maxCrownC: 300, massFac: 1.00, cost: 60, brittle: 0.2
     },
     hyper: {
-      name: "Hypereutectic 390", sub: "150MPa@250 a18 k130", info: "Silicon crystals through the alloy stop it growing, so it runs tight and quiet. The same crystals make it brittle — one rattle of detonation cracks a ring land.",
+      name: "Hypereutectic 390", sub: "150MPa@250 a18 k130", info: "Silicon crystals through the alloy stop it growing, so it runs tight and quiet. The same crystals make it brittle: one rattle of detonation cracks a ring land.",
       alpha: 18.0e-6, k: 130, hot250: 150, dens: 2730, maxCrownC: 320, massFac: 1.02, cost: 120, brittle: 1.0
     },
     forged_4032: {
@@ -286,7 +286,7 @@ const ENGINE_SIM = (function () {
 
   /* ---- piston-to-wall clearance (fraction of bore) ---- */
   OPT.pistonClearance = {
-    tight: { name: "Tight 0.0019 in", sub: "0.00055 x bore", info: "Silent cold, and it seals from the first mile. Only safe with an alloy that barely grows — anything else picks up the bore.", fac: 0.00055, cost: 0 },
+    tight: { name: "Tight 0.0019 in", sub: "0.00055 x bore", info: "Silent cold, and it seals from the first mile. Only safe with an alloy that barely grows: anything else picks up the bore.", fac: 0.00055, cost: 0 },
     standard: { name: "Standard 0.0030 in", sub: "0.00090 x bore", info: "The normal figure for a street forging: a fair trade between scuff margin and cold slap.", fac: 0.00090, cost: 0 },
     loose: { name: "Loose 0.0047 in", sub: "0.00140 x bore", info: "What a race piston needs so it does not seize when the crown is glowing. Rattles cold and blows past until it is warm.", fac: 0.00140, cost: 0 }
   };
@@ -303,7 +303,7 @@ const ENGINE_SIM = (function () {
   OPT.rod = {
     cast_steel: { name: "Cast steel rod", sub: "620MPa fat250 E200", info: "The cast rod out of an economy engine. Good to about a hundred horsepower a litre, and no further.", E: 200, uts: 620, fatigue: 250, dens: 7850, massFac: 1.00, cost: 55 },
     pm_forged: { name: "PM cracked rod", sub: "900MPa fat330 E205", info: "Powder-forged, with the big end cracked in two so it locates perfectly. Light and accurate for the money; repeated over-rev works that joint loose.", E: 205, uts: 900, fatigue: 330, dens: 7830, massFac: 0.94, cost: 130 },
-    forged_4340: { name: "Forged 4340 H-beam", sub: "1080MPa fat430 E205", info: "A chrome-moly forging — the workhorse of every serious build, and the point where the rod stops being the weak link.", E: 205, uts: 1080, fatigue: 430, dens: 7850, massFac: 1.10, cost: 620, req: "shop1" },
+    forged_4340: { name: "Forged 4340 H-beam", sub: "1080MPa fat430 E205", info: "A chrome-moly forging: the workhorse of every serious build, and the point where the rod stops being the weak link.", E: 205, uts: 1080, fatigue: 430, dens: 7850, massFac: 1.10, cost: 620, req: "shop1" },
     forged_300m: { name: "Forged 300M", sub: "1930MPa fat620 E205", info: "Vacuum-melted aircraft steel, the stuff landing gear is made from. It takes detonation loads that would fold a 4340.", E: 205, uts: 1930, fatigue: 620, dens: 7850, massFac: 1.08, cost: 1600, req: "shop2" },
     alu_billet: { name: "Billet alu rod", sub: "520MPa E72 2.8g/cc", info: "A thick aluminium rod that absorbs detonation instead of passing it into the bearings, and carries a big end wide enough to spread the load. Aluminium has no fatigue limit at all, so it is a service item measured in passes.", E: 72, uts: 520, fatigue: 150, dens: 2800, massFac: 1.70, brgW: 1.21, mpsLim: 30.5, areaFac: 1.70, cost: 3800, alu: 1, req: "race" },
     heavy_4340: { name: "Heavy-beam 4340 rod", sub: "1150MPa fat470 beam x1.4", info: "A forged 4340 rod with a beam about forty percent bigger and a wider big end, the rod competition pulling diesels run. It will not fold under 400 bar of firing pressure, but it is heavy, so leave it out of anything that revs.", E: 205, uts: 1150, fatigue: 470, dens: 7850, massFac: 1.40, areaFac: 1.40, brgW: 1.12, cost: 1900, req: "shop2" },
@@ -320,7 +320,7 @@ const ENGINE_SIM = (function () {
   /* ---- crankshafts ---- */
   OPT.crank = {
     cast_nodular: { name: "Cast nodular iron", sub: "fat260 stiff1.00", info: "A ductile iron casting. Fine at stock power; the fillets are what give up once you add revs and cylinders.", fatigue: 260, stiffFac: 1.00, dens: 7100, massFac: 1.00, cost: 400 },
-    forged_4340: { name: "Forged 4340 crank", sub: "fat480 stiff1.06", info: "Forged, with rolled fillets — roughly double the fatigue strength of a casting, and stiffer in torsion with it.", fatigue: 480, stiffFac: 1.06, dens: 7850, massFac: 1.12, cost: 1600, req: "shop1" },
+    forged_4340: { name: "Forged 4340 crank", sub: "fat480 stiff1.06", info: "Forged, with rolled fillets: roughly double the fatigue strength of a casting, and stiffer in torsion with it.", fatigue: 480, stiffFac: 1.06, dens: 7850, massFac: 1.12, cost: 1600, req: "shop1" },
     forged_nitrided: { name: "Nitrided 4340", sub: "fat620 case 60HRC", info: "A forged crank gas-nitrided to a hard case. The compressed surface pushes fatigue strength up again and the journals stop wearing.", fatigue: 620, stiffFac: 1.08, dens: 7850, massFac: 1.12, cost: 2800, req: "shop2" },
     billet_300m: { name: "Billet 300M crank", sub: "fat780 stiff1.12", info: "Cut from solid aircraft-grade bar, fully counterweighted and knife-edged. The strongest thing you can put in a crankcase, priced accordingly.", fatigue: 780, stiffFac: 1.12, dens: 7850, massFac: 1.05, cost: 13000, req: "shop2" }
   };
@@ -343,7 +343,7 @@ const ENGINE_SIM = (function () {
 
   /* ---- head gasket ---- */
   OPT.gasket = {
-    composite: { name: "Composite gasket", sub: "90 bar  shear 65um", info: "Graphite and aramid over a steel core. Soft enough to forgive a rough deck and a head that grows faster than its block — until boost or an overheat stretches it past what it can take.", maxPmaxBar: 90, shearUm: 65, cost: 90 },
+    composite: { name: "Composite gasket", sub: "90 bar  shear 65um", info: "Graphite and aramid over a steel core. Soft enough to forgive a rough deck and a head that grows faster than its block: until boost or an overheat stretches it past what it can take.", maxPmaxBar: 90, shearUm: 65, cost: 90 },
     mls: { name: "MLS gasket", sub: "160 bar shear 70um", info: "Layered embossed stainless with a rubber coating. It holds serious pressure, but it wants a deck machined properly flat and will not seal a rough one.", maxPmaxBar: 160, shearUm: 70, cost: 260, req: "shop1" },
     copper_oring: { name: "Copper + O-ring", sub: "220 bar shear 55um", info: "Solid copper sealing against a wire ring set into the block. Effectively unburstable, and it will not hold water or oil without sealant.", maxPmaxBar: 220, shearUm: 55, cost: 420, req: "shop2" },
     fire_ring: { name: "Fire ring + receiver", sub: "420 bar shear 150um", info: "A stainless wire ring set in a groove around each bore of the head and pressed into a matching receiver groove in the deck; the gasket body only seals water and oil. The ring itself is the combustion seal, so it holds pulling-diesel cylinder pressure and lets the head slide across a deck that grows at a different rate. Both faces have to be machined for it.", maxPmaxBar: 420, shearUm: 150, fireRing: 1, cost: 1600, req: "race" }
@@ -354,7 +354,7 @@ const ENGINE_SIM = (function () {
     bolts_tty: { name: "TTY head bolts", sub: "1035MPa 45kN each", info: "Stretched past their yield point on assembly for an even clamp. Single use, and they relax as the alloy head heats up.", clampKn: 45, uts: 1035, pullOut: 1.0, cost: 70 },
     arp_studs: { name: "ARP head studs", sub: "1240MPa 62kN each", info: "The nut turns against a washer instead of the thread, so the block never sees any twist. Repeatable, reusable, and a real step up in clamp.", clampKn: 62, uts: 1240, pullOut: 1.0, cost: 320, req: "shop1" },
     studs_916: { name: "9/16 studs, six", sub: "112kN each  6 per bore", oring: 1.35, info: "Half again the thread area, six of them around each bore, and a wire O-ring cut into the deck so the gasket only has to seal water. This is what holds a head down at forty pounds of boost.", clampKn: 112, uts: 1500, pullOut: 1.45, bolts: 6, cost: 3400, req: "shop2" },
-    l19: { name: "ARP L19 studs", sub: "1500MPa 75kN each", info: "A vacuum-melt steel giving the highest clamp you can buy. It is prone to hydrogen embrittlement — keep it oiled and out of damp storage.", clampKn: 75, uts: 1500, pullOut: 1.25, cost: 780, req: "shop2" }
+    l19: { name: "ARP L19 studs", sub: "1500MPa 75kN each", info: "A vacuum-melt steel giving the highest clamp you can buy. It is prone to hydrogen embrittlement: keep it oiled and out of damp storage.", clampKn: 75, uts: 1500, pullOut: 1.25, cost: 780, req: "shop2" }
   };
 
   /* ---- intake ---- */
@@ -376,9 +376,9 @@ const ENGINE_SIM = (function () {
        wet = a plate or fogger meters its own fuel off the pump; direct = a nozzle per runner; diesel = oxygen into a diesel intake.
        plate: the fuel and nitrous mix in the intake tract (backfire risk). fam: "si" spark engines only, "ci" diesels only. */
     dry75: { name: "75 shot, dry", sub: "nozzle only", info: "One nitrous nozzle in the intake tube and nothing else: the extra fuel has to come out of the engine's own injectors, so the ECU raises the rail pressure and the injector table while the button is closed. Cheap and tidy, and only as safe as the injectors and the pump behind it.", shotHp: 75, prog: 0, cost: 550, req: "boost", kind: "dry", stages: 1, fam: "si" },
-    dry125: { name: "125 shot, dry", sub: "nozzle only", info: "The same single nozzle jetted bigger. A hundred and twenty-five horsepower of oxygen asks the stock fuel system for a third more fuel all at once — if the injectors are already near the end of their duty, the mixture goes lean the instant the shot comes in, and a lean nitrous mixture melts pistons.", shotHp: 125, prog: 0, cost: 750, req: "boost", kind: "dry", stages: 1, fam: "si" },
+    dry125: { name: "125 shot, dry", sub: "nozzle only", info: "The same single nozzle jetted bigger. A hundred and twenty-five horsepower of oxygen asks the stock fuel system for a third more fuel all at once: if the injectors are already near the end of their duty, the mixture goes lean the instant the shot comes in, and a lean nitrous mixture melts pistons.", shotHp: 125, prog: 0, cost: 750, req: "boost", kind: "dry", stages: 1, fam: "si" },
     wet150: { name: "150 shot, wet", sub: "one stage", info: "A single wet fogger plate under the carb or throttle body, jetted for a hundred and fifty. Simple, cheap, and it arrives all at once the moment the button closes.", shotHp: 150, prog: 0, cost: 1400, req: "boost", kind: "wet", stages: 1, plate: true },
-    wet2stage: { name: "100 + 150 plates", sub: "two-stage, wet", info: "Two plates stacked under the throttle: a hundred on the first stage, another hundred and fifty on the second once the car is hooked up. Lots of shot for the money — and a plenum full of fuel and oxygen waiting for a single misfire to light it.", shotHp: 250, prog: 0, cost: 2600, req: "shop1", kind: "wet", stages: 2, stageHp: [100, 150], plate: true },
+    wet2stage: { name: "100 + 150 plates", sub: "two-stage, wet", info: "Two plates stacked under the throttle: a hundred on the first stage, another hundred and fifty on the second once the car is hooked up. Lots of shot for the money: and a plenum full of fuel and oxygen waiting for a single misfire to light it.", shotHp: 250, prog: 0, cost: 2600, req: "shop1", kind: "wet", stages: 2, stageHp: [100, 150], plate: true },
     direct250: { name: "250 direct port", sub: "one stage", info: "A nozzle and a fuel jet in every runner, so every cylinder gets the same shot instead of whichever one is nearest the plate. Still switched on and off in one hit.", shotHp: 250, prog: 0, cost: 4200, req: "shop2", kind: "direct", stages: 1 },
     prog400: { name: "400 progressive", sub: "ramped on a timer", info: "Direct port fed through a progressive controller that ramps the solenoids in over a second or two, so the tyres get a chance and the rods survive the hit.", shotHp: 400, prog: 1, cost: 9500, req: "race", kind: "direct", stages: 1 },
     prog700: { name: "700 progressive", sub: "two stages, ramped", info: "Two stages of direct port on a progressive controller. This is a second engine's worth of power arriving through the same rods, and it is only survivable because it comes on gradually.", shotHp: 700, prog: 1, cost: 18000, req: "race", kind: "direct", stages: 2 },
@@ -403,7 +403,7 @@ const ENGINE_SIM = (function () {
     large: { name: "Large turbo", sub: "58 lb/min  spool 1.52", info: "A big wheel with the flow for serious power, behind a housing large enough that nothing happens down low on a small engine.", maxFlow: 58, spoolFac: 1.52, chokeFac: 1.15, backP: 1.50, cost: 900 },
     s66: { name: "66 mm smoker wheel", sub: "115 lb/min  spool 2.20", info: "The 2.6-inch pulling turbo: a 66 mm inducer to pass the tech card, a big exducer behind it and a ported map-width cover so it keeps flowing at 60 psi. Lazy off the line on anything but a big diesel.", maxFlow: 115, spoolFac: 2.20, chokeFac: 1.40, backP: 1.30, cost: 3800, req: "boost" },
     huge: { name: "Huge turbo", sub: "84 lb/min  spool 2.05", info: "A competition wheel: enormous top-end flow and almost no backpressure once lit. On the street it is dead weight.", maxFlow: 84, spoolFac: 2.05, chokeFac: 1.30, backP: 1.20, cost: 2600, req: "shop2" },
-    f88: { name: "88 mm frame", sub: "125 lb/min", info: "A billet 88 mm wheel in a T6 frame — the size that shows up under the bumper of every fast radial car. Nothing at all happens below four thousand.", maxFlow: 125, spoolFac: 2.75, chokeFac: 1.42, backP: 1.10, cost: 7200, req: "race" },
+    f88: { name: "88 mm frame", sub: "125 lb/min", info: "A billet 88 mm wheel in a T6 frame: the size that shows up under the bumper of every fast radial car. Nothing at all happens below four thousand.", maxFlow: 125, spoolFac: 2.75, chokeFac: 1.42, backP: 1.10, cost: 7200, req: "race" },
     f98: { name: "98 mm frame", sub: "165 lb/min", info: "A pair of these is what a three-thousand horsepower door car runs. The wheel takes a moment to come alive and then the tyres are the problem.", maxFlow: 165, spoolFac: 3.45, chokeFac: 1.55, backP: 1.02, cost: 14500, req: "race" }
   };
 
@@ -425,7 +425,7 @@ const ENGINE_SIM = (function () {
   OPT.als = {
     off: { name: "No anti-lag", sub: "turbo coasts down", info: "Lift off and the turbine loses its exhaust: the wheel slows, the blow-off dumps the charge and boost has to build again on the next throttle.", cost: 0 },
     ignition: { name: "Ignition-retard ALS", sub: "bangs  holds ~55%", info: "Off throttle the ECU leaves the throttle cracked, retards the spark 20-40° and richens the mixture, so the charge is still burning as it leaves the port and keeps the turbine spinning. Loud bangs and flames from the pipe. It keeps about half the boost through a shift, at the cost of enormous turbine heat.", cost: 900, hold: 0.55, line: 0.38, energy: 0.85, egtAdd: 130, fuel: 0.06, dose: 0.25, req: "boost" },
-    air: { name: "Secondary-air ALS", sub: "rally  holds ~75%", info: "The Group A rally system: a bypass valve feeds fresh air straight into the exhaust manifold, where it meets the rich, late-burning charge and burns ahead of the turbine. More effective than retard alone, and more violent — turbines and manifolds are a consumable at this level.", cost: 2400, hold: 0.75, line: 0.55, energy: 1.15, egtAdd: 190, fuel: 0.12, dose: 0.40, req: "race" }
+    air: { name: "Secondary-air ALS", sub: "rally  holds ~75%", info: "The Group A rally system: a bypass valve feeds fresh air straight into the exhaust manifold, where it meets the rich, late-burning charge and burns ahead of the turbine. More effective than retard alone, and more violent: turbines and manifolds are a consumable at this level.", cost: 2400, hold: 0.75, line: 0.55, energy: 1.15, egtAdd: 190, fuel: 0.12, dose: 0.40, req: "race" }
   };
 
   /* ---- intercooler ---- */
@@ -646,7 +646,7 @@ const ENGINE_SIM = (function () {
   /* ---- cooling package ---- */
   OPT.cooling = {
     std: { name: "Stock radiator", sub: "cap 1.00  ~55 kW/L", info: "The original crossflow core and a mechanical fan, sized for stock power and not much more.", cap: 1.00, cost: 0, massKg: 0 },
-    uprated: { name: "Uprated 2-row", sub: "cap 1.35  + oil cooler", info: "A bigger aluminium core, a better pump and an oil cooler — about what an extra hundred horsepower asks for.", cap: 1.35, cost: 620, massKg: 5, req: "shop1" },
+    uprated: { name: "Uprated 2-row", sub: "cap 1.35  + oil cooler", info: "A bigger aluminium core, a better pump and an oil cooler: about what an extra hundred horsepower asks for.", cap: 1.35, cost: 620, massKg: 5, req: "shop1" },
     race: { name: "Race cooling pack", sub: "cap 1.80  + ducting", info: "Full-width core, electric pump, ducted in and out, and a large oil cooler. Enough to run flat out continuously.", cap: 1.80, cost: 2600, massKg: 12, req: "shop2" },
     race_xl: { name: "Big race radiator", sub: "cap 2.40  +90 kW", info: "A double-thick core as big as the nose will take, twin high-flow fans and a remote expansion tank. It is sized for the car, not the engine, so it carries a small, very powerful engine through a long session.", cap: 2.40, addKw: 90, cost: 4800, massKg: 19, req: "race" },
     race_oc: { name: "Big rad + oil cooler", sub: "cap 2.60  +150 kW  oil -18C", info: "The big race radiator with a separate engine-oil cooler on its own fan and thermostat, so the oil sheds its heat to the air instead of into the coolant. The water runs cooler and the oil holds its viscosity under sustained load.", cap: 2.60, addKw: 150, oilCoolC: 18, cost: 7200, massKg: 27, req: "race" }
@@ -696,7 +696,7 @@ const ENGINE_SIM = (function () {
   OPT.launchCtl = {
     none: { name: "No launch control", sub: "right foot only", info: "The driver holds the revs with the throttle and drops the clutch. Every launch is a little different, and a turbo sits asleep on the line until the car is already moving.", cost: 0 },
     two_step: { name: "Two-step limiter", sub: "holds a launch rpm", info: "A second rev limiter that only works on the line: it cuts spark to hold the engine on one launch rpm, so every launch leaves from the same place. On its own it makes very little boost.", cost: 650, req: "shop1" },
-    two_step_retard: { name: "Two-step + launch retard", sub: "builds boost on the line", info: "The two-step plus a big pull of ignition timing on the limiter. The late burn keeps the exhaust hot enough to spin the turbo up before the green, so the car leaves on boost. That heat goes straight into the turbine and manifold — a second is fine, three is asking for a crack.", cost: 1600, req: "boost" }
+    two_step_retard: { name: "Two-step + launch retard", sub: "builds boost on the line", info: "The two-step plus a big pull of ignition timing on the limiter. The late burn keeps the exhaust hot enough to spin the turbo up before the green, so the car leaves on boost. That heat goes straight into the turbine and manifold: a second is fine, three is asking for a crack.", cost: 1600, req: "boost" }
   };
   /* ---- brake aids (driveline) ---- */
   OPT.transBrake = {

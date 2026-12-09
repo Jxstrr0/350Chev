@@ -25,9 +25,9 @@ function perfPoll(){
   if(fps>0&&fps<PERF.LOW)PERF.low+=el;else PERF.low=Math.max(0,PERF.low-2*el);
   if(PERF.low<PERF.NEED)return;
   PERF.low=0;const i=PERF.T.indexOf(tier);
-  if(i<1){if(!PERF.noglass&&S.glass==null){PERF.noglass=true;applyGlass();perfReset(true);toast("Glass effects off to keep things smooth — change in Settings");}return;}   // already Lite: the last thing to give is the glass (this session; a pick in Settings wins)
+  if(i<1){if(!PERF.noglass&&S.glass==null){PERF.noglass=true;applyGlass();perfReset(true);toast("Glass effects off to keep things smooth: change in Settings");}return;}   // already Lite: the last thing to give is the glass (this session; a pick in Settings wins)
   const n=PERF.T[i-1];PERF.dropped=true;S.gfx=n;applyGfx();save();perfReset(true);
-  toast(`Graphics lowered to ${n[0].toUpperCase()+n.slice(1)} to keep things smooth — change in Settings`);}
+  toast(`Graphics lowered to ${n[0].toUpperCase()+n.slice(1)} to keep things smooth: change in Settings`);}
 setInterval(perfPoll,500);
 $("gfxSeg").addEventListener("click",e=>{if(e.target.closest("[data-gfx]")){PERF.manual=true;perfReset(true);}});
 $("gfxAutoSeg").addEventListener("click",e=>{const b=e.target.closest("[data-gauto]");if(!b)return;S.gfxAuto=b.dataset.gauto==="1";PERF.dropped=PERF.manual=false;perfReset(true);perfUi();save();

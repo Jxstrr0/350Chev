@@ -7,7 +7,7 @@ function renderEnv(){
   const e=S.env,t=e.testType;let h="";
   const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${val}${unit}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div></div>`;
   if(career()&&!trackEvt(t)){const ce=simEnv(),std=isStdCell(ce);envStdShown=std;
-    h+=`<p class="hint">${climateCtl()?`<b>Climate control</b> · ${std?"standard cell — a clean pull certifies the build for teams and events.":`<b>off-standard</b> — test only. Certification is at 20 °C · 500 m · coolant 90 °C · oil 100 °C. <button class="chip" data-stdcell style="margin-top:6px">Reset to standard</button>`}`:`Cell conditions: ${ce.ambientC} °C · ${ce.altitudeM} m · coolant ${ce.coolantC} °C · oil ${ce.oilC} °C.`} ${t==="endurance"?`Endurance runs ${e.hours} h on a ${e.loadProfile} profile.`:t==="overrev"?"A missed downshift to 115% of redline for half a second.":"A full-throttle sweep to redline, then held there under load."}</p>`;
+    h+=`<p class="hint">${climateCtl()?`<b>Climate control</b> · ${std?"standard cell: a clean pull certifies the build for teams and events.":`<b>off-standard</b>: test only. Certification is at 20 °C · 500 m · coolant 90 °C · oil 100 °C. <button class="chip" data-stdcell style="margin-top:6px">Reset to standard</button>`}`:`Cell conditions: ${ce.ambientC} °C · ${ce.altitudeM} m · coolant ${ce.coolantC} °C · oil ${ce.oilC} °C.`} ${t==="endurance"?`Endurance runs ${e.hours} h on a ${e.loadProfile} profile.`:t==="overrev"?"A missed downshift to 115% of redline for half a second.":"A full-throttle sweep to redline, then held there under load."}</p>`;
     if(climateCtl())h+=`<div class="envgrid">${sl("ambientC","Ambient",-25,45,1," °C",ce.ambientC)}${sl("altitudeM","Altitude",0,3500,50," m",ce.altitudeM)}${sl("coolantC","Coolant",70,118,1," °C",ce.coolantC)}${sl("oilC","Oil temp",70,150,1," °C",ce.oilC)}</div>`;}
   else if(!trackEvt(t)){
     h+=`<div class="envgrid">${sl("ambientC","Ambient",-25,45,1," °C",e.ambientC)}${sl("altitudeM","Altitude",0,3500,50," m",e.altitudeM)}${sl("coolantC","Coolant",70,118,1," °C",e.coolantC)}${sl("oilC","Oil temp",70,150,1," °C",e.oilC)}</div>`;
@@ -16,17 +16,17 @@ function renderEnv(){
   if(t==="drag"){h+=rnFmtHtml()+swapEnvNote()+dragTuneHtml()+`<div class="envgrid">${sl("mass","Car weight",800,2200,10," kg",e.mass).replace(/<\/div>$/,`<div class="pwr" id="evPw">${quick?pwTxt(quick.peakHp):""}</div></div>`)}${sl("rearBias","Rear weight",0.4,e.body==="rail"?0.85:0.7,0.01,"",e.rearBias)}${sl("gears","Gears",1,7,1,"",e.gears)}${sl("first","1st gear",0.75,6,0.05,":1",e.first)}${sl("top","Top gear",0.3,1.5,0.05,":1",e.top)}${sl("final","Final drive",1,7,0.05,":1",e.final)}${sl("tyreDia","Tyre height",22,36,0.25,'"',e.tyreDia)}${S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?sl("twoStepRpm","Two-step rpm",2000,Math.max(2000,S.cfg.redline),100,"",Math.min(Math.max(2000,S.cfg.redline),Math.max(2000,S.cfg.twoStepRpm||4000)))+(S.cfg.launchCtl==="two_step_retard"?sl("launchRetard","Launch retard",0,35,1,"°",Math.round(S.cfg.launchRetard||0)):""):sl("launchRpm","Launch rpm",1000,Math.max(2000,S.cfg.redline),100,"",e.launchRpm)}</div>
     ${dragGearHtml(sl)}
     ${dragChassisHtml(sl)}
-    <p class="hint"><b>Launch</b> · ${launchLine(S.cfg)?launchLine(S.cfg)+(S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?" — the two-step sets the launch rpm, tuned with the sliders above":"")+". Change the parts in Build › Launch control.":"nothing fitted — a foot on the throttle at the launch rpm below. A two-step, line lock or trans-brake go on in Build › Launch control."}</p>
+    <p class="hint"><b>Launch</b> · ${launchLine(S.cfg)?launchLine(S.cfg)+(S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?": the two-step sets the launch rpm, tuned with the sliders above":"")+". Change the parts in Build › Launch control.":"nothing fitted: a foot on the throttle at the launch rpm below. A two-step, line lock or trans-brake go on in Build › Launch control."}</p>
     <div class="lbl"><span>Tyre</span></div><div class="seg">${Object.entries(SIM.TYRES).map(([k,v])=>`<button data-lp="${k}" data-ek="tyre" class="${e.tyre===k?"on":""}">${v.n}<small>μ ${v.mu}</small></button>`).join("")}</div>${drvHtml()}
     <div class="lbl"><span>Body &amp; aero</span></div><div class="seg segbody">${Object.entries(SIM.AERO).map(([k,v])=>`<button data-lp="${k}" data-ek="body" class="${e.body===k?"on":""}">${v.n}<small>${v.d}</small></button>`).join("")}</div><div class="segbodynote">${(SIM.AERO[e.body]||{}).d||""}</div>${paintHtml()}${shellHtml()}
     ${(SIM.AERO[e.body||"street"]||{}).bars?"":`<div class="lbl"><span>Wheelie bars</span></div><div class="seg">${[["no","Not fitted","the nose may come up"],["yes","Bolt-on bars",`+10 kg · rides the bars, no DQ${career()?(wbarOwned()?" · owned":" · "+fmt$(WBAR_COST)):""}`]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="wbar" class="${(e.wbar||"no")===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
     <div class="lbl"><span>Parachute</span></div><div class="seg">${[["no","Not fitted","brakes only"],["yes","Fitted","required over 150 mph"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="chute" class="${e.chute===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
     ${RN_FMT[S.env.dragFmt]?"":`<div class="lbl"><span>Other lane</span></div><div class="seg">${[["solo","Time trial","just you and the clocks"],["heads","Heads-up race","tree, reaction time, a rival"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="race" class="${e.race===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
-    <div class="lbl"><span>Shifting</span></div><div class="seg">${[["auto","Auto","shifts near redline"],["manual","Manual","tap SHIFT — miss it and over-rev"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shiftMode" class="${e.shiftMode===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
+    <div class="lbl"><span>Shifting</span></div><div class="seg">${[["auto","Auto","shifts near redline"],["manual","Manual","tap SHIFT: miss it and over-rev"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shiftMode" class="${e.shiftMode===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
     ${dragShiftHtml(sl)}
     ${dragDriveHtml()}
     ${rnTuneEnvHtml(sl)}
-    <p class="hint">Rear-drive on a prepped strip. Gears are spaced evenly between 1st and top unless you set them yourself. Wheel force is the engine's torque × gear × final ÷ tyre radius; grip is μ × rear weight, with weight transfer helping the launch. Tyres, body and launch rpm are what a ${career()?"racer":"tuner"} actually changes between rounds. Body sets aero drag and how hard the chassis can plant the tyre — bars and a four-link put the power down; a stock shell cannot.</p>`;}
+    <p class="hint">Rear-drive on a prepped strip. Gears are spaced evenly between 1st and top unless you set them yourself. Wheel force is the engine's torque × gear × final ÷ tyre radius; grip is μ × rear weight, with weight transfer helping the launch. Tyres, body and launch rpm are what a ${career()?"racer":"tuner"} actually changes between rounds. Body sets aero drag and how hard the chassis can plant the tyre: bars and a four-link put the power down; a stock shell cannot.</p>`;}
   if(t==="drag"&&n2oKit())h+=n2oEnvHtml();
   if(WX_EVT[t])h+=wxHtml(t);   // the day: air, rain, dirt (app/weather.js)
   if(t==="pull_sled")h+=pullEnvHtml(sl);
@@ -66,7 +66,7 @@ function drvId(){const id=S.env.drv;return SIM.DRIVETRAIN[id]&&drvOwned(id)?id:"
 /* the one Driver toggle every event shares: You drive | Auto in a single row, the two one-line notes behind a small (i).
    attrs(id) gives the button its event's data attributes ("you" / "auto"); cur is the chosen id. */
 function driverToggle(attrs,cur,you,auto){return `<div class="drvrow"><span class="dl">Driver</span><div class="seg n2 drvseg">${[["you","You drive"],["auto","Auto"]].map(([id,n])=>`<button ${attrs(id)} class="${cur===id?"on":""}">${n}</button>`).join("")}</div>${moreI(`<b>You drive</b> · ${you}<br><b>Auto</b> · ${auto}`,"About the driver")}</div>`;}
-function drvHtml(){const cur=drvId();return `<div class="lbl"><span>Clutch, box &amp; axle</span></div><div class="seg">${Object.entries(SIM.DRIVETRAIN).map(([k,v])=>`<button data-lp="${k}" data-ek="drv" class="${cur===k?"on":""}">${v.n}<small>${Math.round(v.shift*1000)} ms shifts · ${Math.round((1-v.eta)*100)}% loss${v.cost&&!drvOwned(k)?" · "+fmt$(v.cost):v.cost&&career()?" · owned":""}</small></button>`).join("")}</div><div class="segbodynote">${SIM.DRIVETRAIN[cur].d}${cur==="stock"?"":" — sized to the engine like Stock, so it never slips or breaks"}</div>`;}
+function drvHtml(){const cur=drvId();return `<div class="lbl"><span>Clutch, box &amp; axle</span></div><div class="seg">${Object.entries(SIM.DRIVETRAIN).map(([k,v])=>`<button data-lp="${k}" data-ek="drv" class="${cur===k?"on":""}">${v.n}<small>${Math.round(v.shift*1000)} ms shifts · ${Math.round((1-v.eta)*100)}% loss${v.cost&&!drvOwned(k)?" · "+fmt$(v.cost):v.cost&&career()?" · owned":""}</small></button>`).join("")}</div><div class="segbodynote">${SIM.DRIVETRAIN[cur].d}${cur==="stock"?"":": sized to the engine like Stock, so it never slips or breaks"}</div>`;}
 function carVeh(car){const b=BODY_SETUP[(car&&car.body)||"street"]||BODY_SETUP.street;const v=Object.assign({},b,car||{});v.chute=v.chute==="yes"||v.chute===true;v.body=(car&&car.body)||"street";return v;}
 const BODY_SETUP={street:{gears:6,first:3.3,top:0.8,final:3.75,tyreDia:27,tyre:"street",chute:"no",launchRpm:3500,rearBias:0.55,mass:1400},
   outlaw:{gears:3,first:2.1,top:1.0,final:3.25,tyreDia:30,tyre:"radial",chute:"yes",launchRpm:4500,rearBias:0.6,mass:1450},
@@ -133,10 +133,10 @@ function oppDyn(now,ox,st){const R=DR&&DR.race,F=R&&R.fx;if(!F)return null;
   return{ospin:live&&tt<F.spin,oshifting:live&&F.sh.some(s=>tt>=s&&tt<s+0.22),olift:live?F.lift*Math.min(1,tt/0.2)*Math.max(0,1-tt/1.3):0,ochute:F.chute&&ox>404};}
 $("envBox").addEventListener("click",e=>{if(e.target.closest("[data-stdcell]")){C().cell=stdCell();renderEnv();recompute();commitEnv();renderTest();toast("Cell reset to standard");}});
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-lp]");if(!b)return;const k=b.dataset.ek||"loadProfile";
-  if(k==="drv"&&SIM.DRIVETRAIN[b.dataset.lp]&&!drvOwned(b.dataset.lp)){const D=SIM.DRIVETRAIN[b.dataset.lp];if(C().cash<D.cost){toast("Not enough cash for the "+D.n+" drivetrain");return;}C().cash-=D.cost;(C().drvOwn=C().drvOwn||{})[b.dataset.lp]=1;logEvent(`Fitted a ${D.n} clutch, box & axle — ${fmt$(D.cost)}`);hud();toast(`${D.n} drivetrain fitted — ${fmt$(D.cost)}`);}
-  if(k==="wbar"&&b.dataset.lp==="yes"&&!wbarOwned()){if(C().cash<WBAR_COST){toast("Not enough cash for wheelie bars");return;}C().cash-=WBAR_COST;C().wbarOwn=1;logEvent(`Fitted bolt-on wheelie bars — ${fmt$(WBAR_COST)}`);hud();toast(`Wheelie bars fitted — ${fmt$(WBAR_COST)}`);}
+  if(k==="drv"&&SIM.DRIVETRAIN[b.dataset.lp]&&!drvOwned(b.dataset.lp)){const D=SIM.DRIVETRAIN[b.dataset.lp];if(C().cash<D.cost){toast("Not enough cash for the "+D.n+" drivetrain");return;}C().cash-=D.cost;(C().drvOwn=C().drvOwn||{})[b.dataset.lp]=1;logEvent(`Fitted a ${D.n} clutch, box & axle: ${fmt$(D.cost)}`);hud();toast(`${D.n} drivetrain fitted: ${fmt$(D.cost)}`);}
+  if(k==="wbar"&&b.dataset.lp==="yes"&&!wbarOwned()){if(C().cash<WBAR_COST){toast("Not enough cash for wheelie bars");return;}C().cash-=WBAR_COST;C().wbarOwn=1;logEvent(`Fitted bolt-on wheelie bars: ${fmt$(WBAR_COST)}`);hud();toast(`Wheelie bars fitted: ${fmt$(WBAR_COST)}`);}
   S.env[k]=b.dataset.lp;if(k==="dragFmt")S.env.dragQuick=false;if(k==="gearSet"&&b.dataset.lp==="custom")dragGearFill();
-  if(k==="body"&&BODY_SETUP[b.dataset.lp]){const bs=Object.assign({},BODY_SETUP[b.dataset.lp]);bs.launchRpm=Math.min(bs.launchRpm,S.cfg.redline);Object.assign(S.env,bs);if(S.env.gearSet==="custom")dragGearFill();toast(`${SIM.AERO[b.dataset.lp].n} — typical gearing filled in, edit anything`);}
+  if(k==="body"&&BODY_SETUP[b.dataset.lp]){const bs=Object.assign({},BODY_SETUP[b.dataset.lp]);bs.launchRpm=Math.min(bs.launchRpm,S.cfg.redline);Object.assign(S.env,bs);if(S.env.gearSet==="custom")dragGearFill();toast(`${SIM.AERO[b.dataset.lp].n}: typical gearing filled in, edit anything`);}
   renderEnv();save();});
 /* Test holds the dyno work, Events the strip, the sled, the salt, the road and the 24 Hours. Both pick S.env.testType;
    S.testPick / S.evPick remember the last of each so either tab reopens where it was left. */
@@ -187,7 +187,7 @@ function evStatus(t){const cr=career();let s="",k="";
   else if(t==="oval"){const o=ovalOpen(),b=Object.values(ovalRecs()).filter(x=>x&&x.lap),k0=S.env.ovalCls,n=SIM.OVAL_CLASSES[k0]?ovalNight(k0):null;
     if(o){s=`opens at ${o} rep`;k="lock";}else if(n&&n.stage==="feature"){s="feature next";k="live";}else if(!evCert())s="certify first";else if(cr&&n&&ovalRanWk(k0))s=`ran · next night wk ${C().week+1}`;else s=b.length?`best lap ${Math.min(...b.map(x=>x.lap)).toFixed(2)} s`:"no night yet";}
   else if(t==="race24"){const g=cr?e24Gate():null,P=recBucket("e24"),km=Object.values(P).reduce((m,x)=>Math.max(m,x&&x.km||0),0),nx=g&&/^Next running in week (\d+)/.exec(g);
-    if(ER){s="racing now";k="live";}else if(g&&/^Opens at/.test(g)){s=`opens at ${E24_REP} rep`;k="lock";}else if(nx)s=`next 24 h in wk ${nx[1]}`;else if(g)s=/Certify/.test(g)?"certify first":g.split(" — ")[0].toLowerCase();else s=km?`best ${Math.round(km).toLocaleString("en-CA")} km`:cr?"entry open":"a day and a night";}
+    if(ER){s="racing now";k="live";}else if(g&&/^Opens at/.test(g)){s=`opens at ${E24_REP} rep`;k="lock";}else if(nx)s=`next 24 h in wk ${nx[1]}`;else if(g)s=/Certify/.test(g)?"certify first":g.split(": ")[0].toLowerCase();else s=km?`best ${Math.round(km).toLocaleString("en-CA")} km`:cr?"entry open":"a day and a night";}
   }catch(err){s="";}
   return{s,k};}
 /* why the dock CTA can't run this event right now ("" when it can): a locked tile, or the 24 Hours' own gate */
@@ -267,7 +267,7 @@ $("envBox").addEventListener("click",e=>{const b=e.target.closest(".advchips [da
 $("envBox").addEventListener("click",e=>{const h=e.target.closest(".advf > .acch");if(!h)return;advSet(h.parentElement,!h.parentElement.classList.contains("open"));buzz(4);});
 $("curveChips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;curves[b.dataset.c]=!curves[b.dataset.c];b.classList.toggle("on",curves[b.dataset.c]);drawChart(lastForChart(),null);});
 function quickForChart(){return quick;}
-function drawDragTrace(r){const INK=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const soft=INK.startsWith("#1")?"rgba(20,20,19,.45)":"rgba(237,234,225,.45)";
+function drawDragTrace(r){const INK=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const dpr=Math.min(devicePixelRatio,2),W=chart.clientWidth,H=chart.clientHeight;if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
   const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const padL=34,padR=34,padT=12,padB=22,cw=W-padL-padR,ch=H-padT-padB;const tr=r.trace.filter(t=>t[1]<=1320*0.3048+1);if(!tr.length)return;
@@ -277,13 +277,13 @@ function drawDragTrace(r){const INK=getComputedStyle(document.documentElement).g
   // spin zones
   x.fillStyle="rgba(238,90,94,.18)";let s0=null;for(let i=0;i<tr.length;i++){const sp=tr[i][5];if(sp&&s0==null)s0=tr[i][1];if((!sp||i===tr.length-1)&&s0!=null){x.fillRect(X(s0),padT,Math.max(2,X(tr[i][1])-X(s0)),ch);s0=null;}}
   const line=(idx,max,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();tr.forEach((t,i)=>{const px=X(t[1]),py=padT+ch*(1-Math.min(1,t[idx]/max));i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();};
-  line(3,rpmMax,"rgba(120,169,221,.9)",1.5);line(2,mphMax,"#d97757",2.2);
+  line(3,rpmMax,"rgba(120,169,221,.9)",1.5);line(2,mphMax,"#f26a1b",2.2);
   // shifts
   x.fillStyle=INK;for(const sh of r.shifts){const px=X(sh.x);x.beginPath();x.moveTo(px,padT+2);x.lineTo(px-4,padT+10);x.lineTo(px+4,padT+10);x.closePath();x.fill();}
-  x.fillStyle="#d97757";x.textAlign="left";x.font="11px "+getComputedStyle(document.body).fontFamily;x.fillText("mph",padL+4,padT+12);x.fillStyle="rgba(120,169,221,.9)";x.fillText("rpm",padL+34,padT+12);
+  x.fillStyle="#f26a1b";x.textAlign="left";x.font="11px "+getComputedStyle(document.body).fontFamily;x.fillText("mph",padL+4,padT+12);x.fillStyle="rgba(120,169,221,.9)";x.fillText("rpm",padL+34,padT+12);
   x.fillStyle=soft;x.textAlign="right";x.fillText(mphMax+" mph",W-padR,padT+12);x.textAlign="left";x.fillText("0",padL+4,padT+ch-4);}
 function lastForChart(){return S.last&&S.last.hash===cfgHash(S.cfg)?S.last.res:null;}
-function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#e8956f";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(20,20,19,.45)":"rgba(237,234,225,.45)";
+function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const W=o.w||chart.clientWidth,H=o.h||chart.clientHeight,dpr=o.w?chart.width/o.w:Math.min(devicePixelRatio,2);   // o.w/o.h: an offscreen canvas (the garage monitor) laid out at that size, whatever its pixel count
   if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
   const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -298,11 +298,11 @@ function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=g
   for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();x.textAlign="right";x.fillStyle=OR2;x.fillText(Math.round(tmax*(1-i/4)),padL-4,y);x.textAlign="left";x.fillStyle=INK;x.fillText(Math.round(pmax*(1-i/4)),padL+cw+4,y);}
   const dc=dynoCap();if(dc.hp<pmax){x.strokeStyle="rgba(238,90,94,.5)";x.setLineDash([4,4]);x.beginPath();x.moveTo(padL,YP(dc.hp));x.lineTo(padL+cw,YP(dc.hp));x.stroke();x.setLineDash([]);x.fillStyle="#ee5a5e";x.textAlign="right";x.fillText("dyno limit",padL+cw,YP(dc.hp)-7);}
   const line=(R,arr,Y,col,w,N,dash)=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin="round";x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<N;i++){const px=X(R.rpms[i]),py=Y(arr[i]);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();x.setLineDash([]);};
-  if(base){const NB=base.rpms.length;if(curves.torque)line(base,base.torque,YT,"rgba(217,119,87,.45)",1.5,NB,[5,4]);if(curves.power)line(base,base.power,YP,INK_SOFT,1.5,NB,[5,4]);}
+  if(base){const NB=base.rpms.length;if(curves.torque)line(base,base.torque,YT,"rgba(242,106,27,.45)",1.5,NB,[5,4]);if(curves.power)line(base,base.power,YP,INK_SOFT,1.5,NB,[5,4]);}
   if(!res){x.fillStyle="#6e6a60";x.textAlign="center";x.font="12px 'Barlow',sans-serif";x.fillText("Run the test to plot this design",padL+cw/2,padT+ch/2);return;}
   const N=upto==null?res.rpms.length:Math.min(res.rpms.length,upto);
-  if(N>1&&curves.torque){x.fillStyle="rgba(217,119,87,.10)";x.beginPath();x.moveTo(X(res.rpms[0]),padT+ch);for(let i=0;i<N;i++)x.lineTo(X(res.rpms[i]),YT(res.torque[i]));x.lineTo(X(res.rpms[N-1]),padT+ch);x.closePath();x.fill();}
-  if(curves.torque)line(res,res.torque,YT,"#d97757",2.2,N);
+  if(N>1&&curves.torque){x.fillStyle="rgba(242,106,27,.10)";x.beginPath();x.moveTo(X(res.rpms[0]),padT+ch);for(let i=0;i<N;i++)x.lineTo(X(res.rpms[i]),YT(res.torque[i]));x.lineTo(X(res.rpms[N-1]),padT+ch);x.closePath();x.fill();}
+  if(curves.torque)line(res,res.torque,YT,"#f26a1b",2.2,N);
   if(curves.power)line(res,res.power,YP,INK,2.2,N);
   const aux=[["boost",res.boostCurve,3.5,"#78a9dd",pU(),v=>S.psi?bv(v):v.toFixed(2)],["ve",res.veCurve,1.3,"#5cbf8a","VE",v=>Math.round(v*100)+"%"],["egt",res.egtCurve,1200,"#e2b24a","°C",v=>Math.round(v)]];
   for(const [k,arr,mx,col,unit,f] of aux){if(!curves[k]||!arr)continue;line(res,arr.map(v=>v/mx),YN,col,1.4,N);if(N>0){x.fillStyle=col;x.textAlign="right";x.fillText(f(arr[N-1])+" "+unit,X(res.rpms[N-1])-3,YN(arr[N-1]/mx)-7);}}
@@ -316,7 +316,7 @@ function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=g
    what it shows changes (nothing per frame, on any tier). On Ultra a dyno pull also eases the camera toward it, unless the system asks
    for reduced motion. */
 const MON_TIER={lite:{w:256,h:128,ms:125},full:{w:512,h:256,ms:67},ultra:{w:512,h:256,ms:67}};   // canvas pixels and ms between live redraws (8 Hz / 15 Hz)
-const MON_LAY={w:256,h:128,head:26,bg:"#070b10",ink:"#edeae1",hot:"#e8956f",bad:"#ee5a5e"};   // drawing units (scaled to the canvas), readout band over the chart, colours
+const MON_LAY={w:256,h:128,head:26,bg:"#070b10",ink:"#edeae1",hot:"#ff8f4d",bad:"#ee5a5e"};   // drawing units (scaled to the canvas), readout band over the chart, colours
 const MON={cv:null,tier:"",key:"",t:0};
 function monTier(){const g=document.documentElement.dataset.gfx;return MON_TIER[g]?g:"lite";}
 function monCanvas(){const tr=monTier(),T=MON_TIER[tr];if(!MON.cv||MON.tier!==tr){const cv=document.createElement("canvas");cv.width=T.w;cv.height=T.h;MON.cv=cv;MON.tier=tr;MON.key="";try{ENGINE_VIS.setScreen({canvas:cv});}catch(e){}}return MON.cv;}
@@ -351,7 +351,7 @@ function renderTest(){
   const blk=testing?"":evBlock(S.env.testType);$("runTest").disabled=testing||!!blk;$("runTest").classList.toggle("pri",!blk);const cost=testCost();
   $("runTest").textContent=testing?"Test in progress":blk?blk:`${{pull:"Arm dyno · pull",endurance:"Arm cell · endurance",overrev:"Arm cell · over-rev",drag:"Stage the car · drag pass",pull_sled:"Hook to the sled · truck pull",salt:"Roll to the line · salt run",bog:"Roll to the pit · mud bog",boat:"To the line · boat drags",road:"Roll out · road test",hill:"To the line · Cloudsplitter Peak",race24:ER?"Racing":"Take the green · 24 Hours"}[S.env.testType]}${cost?" · "+fmt$(cost)+(fuelBill()>=50&&fuelBill()<cost?" (fuel "+fmt$(fuelBill())+")":fuelBill()>=50?" fuel":""):""}`;
   $("pinBase").disabled=!last;$("baseChip").style.display=S.base?"":"none";$("baseChip").textContent=S.base?`vs ${S.base.label}`:"";
-  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build — past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
+  const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build: past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
     ? `<b>${dc.n}</b> · reads to ${dc.hp.toLocaleString()} hp and ${dc.rpm.toLocaleString()} rpm. A pull with no failures, inside those limits, certifies the engine for sale.`
     : `<b>${dc.n}</b> · no limits in the test cell. Figures update as you change the build; run a test to lock a result and pin it as a baseline.`;
   evRunBtn();   // drag, pull, boat and oval: once app-late.js (app/<event>-run.js) has landed
@@ -400,21 +400,21 @@ function mapBg(mode,over,v,c,tqMax,bMax){
   if(over==="knock")return hs(Math.min(1,Math.max(0,(c.margin+1)/4))*120,.5);
   if(over==="egt")return hs(120-Math.min(1,Math.max(0,(c.egt-650)/330))*120,.5);
   if(over==="smoke")return hs(120-Math.min(1,Math.max(0,c.smoke/0.35))*120,.5);
-  if(over==="tq")return `rgba(217,119,87,${(0.06+0.62*Math.max(0,c.tq)/Math.max(1,tqMax)).toFixed(3)})`;
+  if(over==="tq")return `rgba(242,106,27,${(0.06+0.62*Math.max(0,c.tq)/Math.max(1,tqMax)).toFixed(3)})`;
   const d=isCI(S.cfg.fuel);
-  if(mode==="ign"){const t=Math.max(-1,Math.min(1,v/8));return t>=0?`rgba(217,119,87,${(0.06+0.5*t).toFixed(3)})`:`rgba(120,169,221,${(0.06-0.5*t).toFixed(3)})`;}
+  if(mode==="ign"){const t=Math.max(-1,Math.min(1,v/8));return t>=0?`rgba(242,106,27,${(0.06+0.5*t).toFixed(3)})`:`rgba(120,169,221,${(0.06-0.5*t).toFixed(3)})`;}
   if(mode==="lam"){const t=d?Math.max(-1,Math.min(1,(v-1.7)/0.5)):Math.max(-1,Math.min(1,(v-1.0)/0.14));return t<0?`rgba(120,169,221,${(0.06-0.5*t).toFixed(3)})`:`rgba(238,90,94,${(0.06+0.5*t).toFixed(3)})`;}
-  return `rgba(217,119,87,${(0.06+0.55*v/Math.max(0.1,bMax)).toFixed(3)})`;}
+  return `rgba(242,106,27,${(0.06+0.55*v/Math.max(0.1,bMax)).toFixed(3)})`;}
 function mapSub(over,c){if(over==="knock")return (c.margin>=0?"+":"−")+Math.abs(c.margin).toFixed(1);if(over==="egt")return Math.round(c.egt)+"";if(over==="smoke")return Math.round(c.smoke*100)+"%";if(over==="tq")return Math.round(c.tq)+"";return "";}
 const MAP_LEG={knock:["knock margin","−1","+3 ON","hsla(0,72%,48%,.6),hsla(60,72%,48%,.6),hsla(120,72%,48%,.6)"],egt:["EGT","650","980 °C","hsla(120,72%,48%,.6),hsla(60,72%,48%,.6),hsla(0,72%,48%,.6)"],
-  smoke:["smoke","0","35%","hsla(120,72%,48%,.6),hsla(60,72%,48%,.6),hsla(0,72%,48%,.6)"],tq:["torque","0","max","rgba(217,119,87,.06),rgba(217,119,87,.68)"]};
+  smoke:["smoke","0","35%","hsla(120,72%,48%,.6),hsla(60,72%,48%,.6),hsla(0,72%,48%,.6)"],tq:["torque","0","max","rgba(242,106,27,.06),rgba(242,106,27,.68)"]};
 function mapSelRect(){if(!MV.a)return null;const b=MV.b||MV.a;return{l0:Math.min(MV.a[0],b[0]),l1:Math.max(MV.a[0],b[0]),r0:Math.min(MV.a[1],b[1]),r1:Math.max(MV.a[1],b[1])};}
 function renderMap(){
   const sec=$("mapSec");if(!sec)return;
   const show=["pull","endurance","overrev"].includes(S.env.testType);sec.style.display=show?"":"none";if(!show)return;
   const box=$("mapBox"),d=isCI(S.cfg.fuel),boosted=S.cfg.asp!=="na";
   if(!mapHas()){$("mapCnt").textContent="sliders";
-    box.dataset.sk="";box.innerHTML=`<p class="hint" style="margin-top:-4px">The tune is one ${d?"injection timing":"ignition timing"} and one λ for the whole rev range. A map gives every rpm and load its own cell, with ${d?"smoke":"knock"}, EGT and torque read back per cell — pull timing only where it ${d?"smokes":"knocks"}, ${d?"fuel":"enrich"} only where it needs it, lean the cruise cells for economy.</p>
+    box.dataset.sk="";box.innerHTML=`<p class="hint" style="margin-top:-4px">The tune is one ${d?"injection timing":"ignition timing"} and one λ for the whole rev range. A map gives every rpm and load its own cell, with ${d?"smoke":"knock"}, EGT and torque read back per cell: pull timing only where it ${d?"smokes":"knocks"}, ${d?"fuel":"enrich"} only where it needs it, lean the cruise cells for economy.</p>
       <button class="btn sm" data-map="create" style="width:100%"${testing?" disabled":""}>Start a map from the sliders</button>`;return;}
   if(mapFitAxis())recompute();
   if(MV.mode==="boost"&&!boosted)MV.mode="ign";
@@ -434,7 +434,7 @@ function renderMap(){
       h+=`<td class="c${crCell&&!bm&&crCell[0]===li&&crCell[1]===ri?" cr":""}" data-li="${li}" data-ri="${ri}" style="background:${mapBg(MV.mode,MV.over,v,c,tqMax,bMax)}"><b>${mapFmt(MV.mode,v)}</b>${sub?`<i>${sub}</i>`:""}</td>`;}
     h+=`</tr>`;}
   h+=`</tbody></table>`;
-  const leg=MV.over==="val"?(MV.mode==="ign"?["timing vs MBT","retard","advance","rgba(120,169,221,.56),rgba(255,255,255,0),rgba(217,119,87,.56)"]:MV.mode==="lam"?["commanded λ","rich","lean","rgba(120,169,221,.56),rgba(255,255,255,0),rgba(238,90,94,.56)"]:["boost target","0","max","rgba(217,119,87,.06),rgba(217,119,87,.61)"]):MAP_LEG[MV.over];
+  const leg=MV.over==="val"?(MV.mode==="ign"?["timing vs MBT","retard","advance","rgba(120,169,221,.56),rgba(255,255,255,0),rgba(242,106,27,.56)"]:MV.mode==="lam"?["commanded λ","rich","lean","rgba(120,169,221,.56),rgba(255,255,255,0),rgba(238,90,94,.56)"]:["boost target","0","max","rgba(242,106,27,.06),rgba(242,106,27,.61)"]):MAP_LEG[MV.over];
   const lvl=tuneLevel(),cost=tuneCost(),wrapOld=$("mapWrap"),sl=wrapOld?wrapOld.scrollLeft:0,foc=document.activeElement===wrapOld;
   const modeBtns=[["ign",d?"Injection":"Ignition",d?"° timing":"° vs MBT"],["lam",d?"Fuel limiter":"Fuel λ",d?"min λ":"commanded"]].concat(boosted?[["boost","Boost","bar target"]]:[]);
   const overBtns=[["val","Values"],[d?"smoke":"knock",d?"Smoke":"Knock"],["egt","EGT"],["tq","Torque"]];
@@ -500,8 +500,8 @@ $("mapBox").addEventListener("click",e=>{
   if(b.dataset.mo){MV.over=b.dataset.mo;renderMap();return;}
   const a=b.dataset.map;if(testing&&a!=="block")return;
   if(a==="create"||a==="copy"){if(a==="copy"&&!confirm("Replace the map with the slider values? Your cell edits will be lost."))return;
-    S.cfg.map=SIM.mapFromSliders(S.cfg);S.profileId=null;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast(a==="create"?"Map started from the sliders — it runs exactly like them until you change a cell":"Map reset to the slider values");return;}
-  if(a==="reset"){if(!confirm("Delete the map and go back to the sliders?"))return;delete S.cfg.map;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast("Map removed — the sliders run the engine again");return;}
+    S.cfg.map=SIM.mapFromSliders(S.cfg);S.profileId=null;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast(a==="create"?"Map started from the sliders: it runs exactly like them until you change a cell":"Map reset to the slider values");return;}
+  if(a==="reset"){if(!confirm("Delete the map and go back to the sliders?"))return;delete S.cfg.map;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast("Map removed: the sliders run the engine again");return;}
   if(a==="block"){MV.block=!MV.block;b.classList.toggle("on",MV.block);if(MV.block&&!MV.a)toast("Tap the first corner, then the far corner");return;}
   if(a==="smooth")mapSmooth();else if(a==="interp")mapInterp();else if(a==="auto")mapAuto();});
 /* ± with hold-to-repeat */

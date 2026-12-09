@@ -23,7 +23,7 @@ function abRender(){
   document.querySelectorAll("#abPlay button").forEach(b=>b.classList.toggle("on",b.dataset.abplay===AB.playing));
   $("v-abrpm").textContent=AB.rpm.toLocaleString()+" rpm";
   $("v-abload").textContent=Math.round(AB.load*100)+"%";
-  $("abHint").textContent=AB.playing?`Playing ${AB.playing}. Tap the other one — the switch is instant.`
+  $("abHint").textContent=AB.playing?`Playing ${AB.playing}. Tap the other one: the switch is instant.`
     :(AB.A&&AB.B)?"Both loaded. Tap Play A, then Play B.":"Capture a build into A, change something, capture it into B.";}
 function abPlay(k){
   if(!AB[k]){toast("Capture a build into "+k+" first");return;}
@@ -417,7 +417,7 @@ function introPaint(){if(!S)return;const seen=!!S.seen;
   $("intro").classList.toggle("seen",seen);$("introFirst").hidden=seen;$("introCont").hidden=!seen;
   if(seen){const other=career()?"sandbox":"career";
     $("introCont").innerHTML=`<button type="button" data-go="continue" class="hcont"><b>Continue</b><small>${esc(introWhere())}</small></button>`
-      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Switch to the sandbox: everything unlocked, no money"}</small></button>`;}
+      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Every part unlocked and no bills"}</small></button>`;}
   const n=introPlaces(),dot=$("introSaves").querySelector(".hdot");dot.hidden=!seen;dot.classList.toggle("ok",n>1);
   $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
 // the tour and First Fire, started from Settings over the start screen, run in the game: the start screen steps aside first
