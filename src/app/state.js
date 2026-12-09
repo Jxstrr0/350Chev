@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.169.0";
+const VERSION="1.76.170.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -179,7 +179,8 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
-  try{careerGuard();}catch(e){}   // a team, a result or a deal the game doesn't have is dropped (below)
+  try{careerGuard();}catch(e){}
+  try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
   return true;}
 /* raidGone (1.76.156.0): the Jackpine 500 rally raid (1.76.146.0 to 1.76.155.0) was taken back out (Kelbo, 3 December
    2026). A save from those versions can still hold its leftovers: the raid set up as the event, a raid in progress, its

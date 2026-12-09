@@ -422,7 +422,23 @@ function introPaint(){if(!S)return;const seen=!!S.seen;
   $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
 // the tour and First Fire, started from Settings over the start screen, run in the game: the start screen steps aside first
 for(const id of ["replayTour","replayFF"])$(id).addEventListener("click",()=>{$("intro").style.display="none";},true);
-new MutationObserver(()=>document.documentElement.classList.toggle("pewhome",$("intro").style.display!=="none")).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+new MutationObserver(()=>{const on=$("intro").style.display!=="none";document.documentElement.classList.toggle("pewhome",on);introStage(on);}).observe($("intro"),{attributes:true,attributeFilter:["style"]});
+/* The engine on the start screen (1.76.170.0, Kelbo's pick from the itch.io review). While the start screen is up the
+   garage's engine idles behind its window, silent until the player touches it; a tap on the window (#introRev) wakes the
+   sound and blips the throttle, and the throttle's own spring (thrSpring) lets it fall back to idle. Leaving the start
+   screen keeps a revved engine running (the HUD's Start reads Stop) and quietly stops one nobody touched, so the garage
+   opens as it always has. First Fire calls introStage(false,true) itself before it starts: its first step is starting the engine, so it always opens stopped. */
+const INTRO_REV={thr:0.85,hold:220};let introIdle=false,introRevved=false;
+function introStage(on,force){
+  if(on){if(!run.idle&&!testing&&!ff){run.idle=true;introIdle=true;introRevved=false;$("idleBtn").classList.add("on");}return;}
+  if(!introIdle)return;introIdle=false;
+  if(!introRevved||force){run.idle=false;run.thr=0;$("idleBtn").classList.remove("on");}}
+$("introRev").addEventListener("click",()=>{if(testing)return;
+  ensureSound();if(!S.sound){S.sound=true;$("sndBtn").classList.add("on");ENGINE_SOUND.start();}
+  if(!run.idle){run.idle=true;introIdle=true;$("idleBtn").classList.add("on");}
+  if(!introRevved)sfx("idleStart");introRevved=true;
+  run.thr=INTRO_REV.thr;THR.held=false;THR.rel=performance.now()-(THR_HOLD-INTRO_REV.hold);   // a blip: hold the revs a moment, then the spring brings them down
+  $("introRev").classList.add("hot");buzz(12);});
 $("intro").addEventListener("click",e=>{
   const h=e.target.closest("[data-h]");
   if(h){const a=h.dataset.h;if(a==="help")S.folds={help:1};else if(a==="set")S.folds={};
