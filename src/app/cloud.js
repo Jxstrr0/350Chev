@@ -12,10 +12,15 @@
    without its time). When the page is hidden a pending copy goes with keepalive if it is small enough to.
    Restoring: the code typed on another phone fetches the copy, which then goes through the Restore sheet like a pasted
    code: every check (buRead) and the same confirm. Only then does this phone take on the cloud code and back up to it.
+   The itch.io copy (1.76.170.1): on itch every game runs from one shared address, so another itch game can read this
+   one's storage, and could plant a cloud key of its own to have the save sent to a code it knows. So there (CL_ITCH)
+   the key is never read or written, nothing is ever sent, and the card is Restore from cloud only: the code typed
+   fetches the copy for the Restore sheet and is then forgotten.
    Tests: `node check-savecode.js` (the cloud checks at its end). */
 const CL_URL="https://saves.longlight.games/v1/pew/",CL_KEY="pew2-cloud";
 const CL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ";   // no 0, 1, I, L or O to misread
 const CL_WAIT=15000,CL_RETRY=60000,CL_KEEPALIVE=60000;   // a keepalive request may carry about 64 KB at most
+const CL_ITCH=typeof ON_ITCH!=="undefined"&&ON_ITCH;   // app/state.js; not defined in the node checks
 let CL=null,clTimer=0,clBusy=false,clErr="",clDirty=false,clForce=false;
 const clNum=v=>typeof v==="number"&&isFinite(v)&&v>=0&&v<=8.64e15;
 function clClean(t){const c=String(t==null?"":t).toUpperCase().replace(/[^0-9A-Z]/g,"");
@@ -24,11 +29,11 @@ const clShow=c=>c.replace(/(.{4})(?=.)/g,"$1-");   // K7QF2MXP9WCDHT4R -> K7QF-2
 function clNew(){let out="";while(out.length<16){const b=crypto.getRandomValues(new Uint8Array(24));
   for(const x of b)if(x<248&&out.length<16)out+=CL_ABC[x%31];}return out;}   // 248 = 8 x 31: every letter equally likely
 /* this phone's cloud settings, read once; anything odd in the key reads as "off, no code" */
-function clState(){if(CL)return CL;let o=null;try{o=JSON.parse(localStorage.getItem(CL_KEY)||"null");}catch(e){}
+function clState(){if(CL)return CL;let o=null;if(!CL_ITCH)try{o=JSON.parse(localStorage.getItem(CL_KEY)||"null");}catch(e){}   // the itch copy never reads the key: off, no code
   if(!o||typeof o!=="object"||Array.isArray(o))o={};
   CL={code:clClean(o.code),on:o.on===true,last:clNum(o.last)?o.last:0,fp:typeof o.fp==="string"?o.fp.replace(/[^0-9a-f]/g,"").slice(0,32):""};
   return CL;}
-function clStore(){try{localStorage.setItem(CL_KEY,JSON.stringify(clState()));}catch(e){}}
+function clStore(){if(CL_ITCH)return;try{localStorage.setItem(CL_KEY,JSON.stringify(clState()));}catch(e){}}
 /* cyrb128 of the backup without its time: spots a change, nothing more (the server checks every copy on its own) */
 function clFp(str){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
   for(let i=0;i<str.length;i++){const k=str.charCodeAt(i);h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044179);}
@@ -39,10 +44,10 @@ const clProgress=()=>!!(S&&S.mode);
 /* true when cloud backup is on and its last copy is newer than `days` (the backup reminder stays quiet then) */
 function clFresh(days){const c=clState();return c.on&&!!c.code&&c.last>0&&Date.now()-c.last<days*864e5;}
 
-function clSoon(){const c=clState();if(!c.on||!clProgress())return;
+function clSoon(){const c=clState();if(CL_ITCH||!c.on||!clProgress())return;
   clDirty=true;if(!clTimer)clTimer=setTimeout(()=>clSend(false),CL_WAIT);}
 async function clSend(leaving){clearTimeout(clTimer);clTimer=0;const c=clState();
-  if(!c.on||!clProgress()||(!clDirty&&!clForce))return;
+  if(CL_ITCH||!c.on||!clProgress()||(!clDirty&&!clForce))return;
   if(!leaving&&(clBusy||(typeof testing!=="undefined"&&testing))){clTimer=setTimeout(()=>clSend(false),CL_WAIT);return;}   // never in the middle of a run
   let d,code;try{d=buMake();code=buCode(d);}catch(e){return;}
   const fp=clFp(JSON.stringify(Object.assign({},d,{at:0})));
@@ -65,6 +70,8 @@ function clAgo(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now"
   const h=Math.round(m/60);if(h<24)return h+(h===1?" hour ago":" hours ago");
   return new Date(t).toLocaleDateString("en-CA",{month:"short",day:"numeric"});}
 function clRender(){const box=$("clSeg");if(!box)return;const c=clState();
+  if(CL_ITCH){box.hidden=true;$("clCodeBox").hidden=true;$("clNow").hidden=true;$("clLbl").textContent="restore only";
+    $("clInfo").textContent="On itch.io every game shares one storage area, so this copy keeps no cloud code and doesn't back up by itself. Restore from cloud brings a game over from pew.longlight.games. To take this one there, use a backup code.";return;}
   box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.cl==="1")===c.on));
   $("clLbl").textContent=!c.on?"off":clErr==="offline"?"offline":clErr?"not sent":c.last?"backed up "+clAgo(c.last):"on";
   $("clCodeBox").hidden=!c.code;if(c.code)$("clCode").textContent=clShow(c.code);
@@ -76,9 +83,9 @@ function clRender(){const box=$("clSeg");if(!box)return;const c=clState();
     :clErr?"The last copy didn't go through. It tries again by itself."
     :c.code?"Keep your cloud code somewhere safe, like a note or a screenshot. It's the only way to bring this game back on a new phone."
     :"It starts with your next save.";}
-$("clSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(!b)return;const c=clState();
+$("clSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(!b||CL_ITCH)return;const c=clState();
   c.on=b.dataset.cl==="1";clErr="";clStore();if(c.on){clDirty=true;clSend(false);}clRender();});
-$("clNow").addEventListener("click",()=>{clForce=true;clDirty=true;clSend(false);$("clLbl").textContent="sending…";});
+$("clNow").addEventListener("click",()=>{if(CL_ITCH)return;clForce=true;clDirty=true;clSend(false);$("clLbl").textContent="sending…";});
 $("clCopy").addEventListener("click",async()=>{const c=clState();if(!c.code)return;
   try{await navigator.clipboard.writeText(clShow(c.code));toast("Cloud code copied");}catch(e){toast("Long-press the code to copy it");}});
 $("clRestore").addEventListener("click",clRestoreOpen);
@@ -103,6 +110,6 @@ async function clFind(text,err){const code=clClean(text);
   err.textContent="";
   /* the copy is someone else's data until it passes every check: the Restore sheet reads it like a pasted code */
   buRestoreOpen();$("codeIn").value=backup;
-  if(buRestore(backup||"\u0000",$("codeErr"))===true){const c=clState();
+  if(buRestore(backup||"\u0000",$("codeErr"))===true&&!CL_ITCH){const c=clState();   // the itch copy forgets the code: nothing to keep in shared storage
     c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp="";clErr="";clStore();clRender();}}
 clRender();
