@@ -2681,6 +2681,7 @@ html[data-gfx=lite] .holo,html.noglass .holo{transform:none}
 <div class="svh"><b>On this phone</b><span id="autoLbl">autosave on</span></div>
         <p class="hint svs">The game saves itself as you play. Slots are snapshots: save one before a risky build, load it to roll back.</p>
         <div id="slots"></div>
+        <p class="hint" id="itchSaves" hidden>This is the itch.io copy, so its saves are kept apart from the one at pew.longlight.games. To move a career across, make a backup code on one and restore it on the other.</p>
         <p class="hint" id="bkStore" hidden></p>
         <div class="svh"><b>Backup code</b></div>
         <p class="hint svs">One code holds your whole game. Keep it in your notes and paste it into Restore on any phone.</p>
@@ -21037,7 +21038,12 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.168.0";
+const VERSION="1.76.169.0";
+
+
+
+
+const ON_ITCH=/(^|\.)(itch\.zone|itch\.io|hwcdn\.net)$/.test(location.hostname);
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 
 function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
@@ -25817,14 +25823,15 @@ function supRead(){try{const v=JSON.parse(localStorage.getItem(SUP_KEY)||"null")
 let SUP_YES=supRead(),SUP_LAST=0;
 function supSet(now){try{if(now)localStorage.setItem(SUP_KEY,JSON.stringify({yes:true,at:Date.now()}));else localStorage.removeItem(SUP_KEY);}catch(e){}
   if(now===SUP_YES)return;SUP_YES=now;for(const fn of SUP_SUBS){try{fn(SUP_YES);}catch(e){}}}
-async function supCheck(){if(typeof fetch!=="function")return;SUP_LAST=Date.now();
+async function supCheck(){if(typeof fetch!=="function"||ON_ITCH)return;
+  SUP_LAST=Date.now();
   const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),SUP_WAIT):0;
   try{const r=await fetch(SUP_ME,{credentials:"include",cache:"no-store",signal:ctl?ctl.signal:undefined});if(!r.ok)return;
     const d=await r.json();if(d&&d.signedIn===true)supSet(d.supporter===true);}
   catch(e){}finally{if(timer)clearTimeout(timer);}}
 const supYes=()=>SUP_YES;
 function supOn(fn){SUP_SUBS.add(fn);return()=>SUP_SUBS.delete(fn);}
-function supLineHtml(thanks){return(SUP_YES?`<span class="llbadge">Longlight Supporter</span>`:`<a href="${SUP_SIGN}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a>`)+
+function supLineHtml(thanks){return(SUP_YES?`<span class="llbadge">Longlight Supporter</span>`:ON_ITCH?"":`<a href="${SUP_SIGN}" target="_blank" rel="noopener">Longlight Supporter? Sign in</a>`)+
   (thanks?`<span>Thanks to everyone who supports Longlight.</span>`:"");}
 
 
@@ -25836,7 +25843,7 @@ const WHY_URL="https://longlight.games/support.html",WHY={
   menu:["","Supporters pay for the next update"," and get small extras in every game."],
   win:["That one goes in the trophy room. If it made your break, you can ","chip in for the next one","."]};
 let WHY_WIN=false;
-function whyInner(where,plain){if(SUP_YES)return plain||"";const w=WHY[where];return w?`<span>${w[0]}<u>${w[1]}</u>${w[2]}</span>`:"";}
+function whyInner(where,plain){if(ON_ITCH)return"";if(SUP_YES)return plain||"";const w=WHY[where];return w?`<span>${w[0]}<u>${w[1]}</u>${w[2]}</span>`:"";}
 function whyLink(where,cls,plain){const h=whyInner(where,plain);
   return `<a class="${cls}${SUP_YES?"":" why"}" href="${WHY_URL}" target="_blank" rel="noopener" data-why="${where}" data-plain="${plain||""}"${h?"":" hidden"}>${h}</a>`;}
 function whyWinTake(){if(WHY_WIN||SUP_YES)return false;WHY_WIN=true;return true;}
@@ -26062,7 +26069,7 @@ function railDyno(){if(testing)return;pickTest(railDynoT());$("runTest").click()
     <button class="btn pri rlrun" id="rlRun">Run</button><div class="rlpk" id="rlPk"></div><span class="rlchip" id="rlChip"></span><span class="rltag" id="rlTag"></span></div>
     <div class="rlbody" id="rlBody"><button class="chip rldyno" id="rlDyno" hidden>Dyno pull instead</button>
     <div class="rlchart"><canvas id="rlChart"></canvas></div><div id="rlV"></div><div id="rlK"></div><div id="rlD"></div>
-    <a class="rlsup" href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a></div>`;
+    ${ON_ITCH?"":`<a class="rlsup" href="https://longlight.games/support.html" target="_blank" rel="noopener">Support Longlight</a>`}</div>`;
   app.insertBefore(el,$("tabs"));
   RL={open:false,raf:0,drag:null,dragRef:null,liveK:"",live:null,kKey:"",kHtml:""};
   $("rlRun").addEventListener("click",e=>{e.stopPropagation();railRun();});
@@ -28442,7 +28449,7 @@ window.addEventListener("online",()=>{if(!SIM.simLateOk&&SIMLATE.st===2)simLateL
   $("pwaReload").addEventListener("click",()=>{if(waiting)waiting.postMessage({type:"SKIP_WAITING"});else location.reload();});
   
   const host=location.hostname,web=/^https?:$/.test(location.protocol),local=/^(localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0\.0\.0\.0)$/.test(host);
-  if(!("serviceWorker" in navigator)||!web||(local&&!/[?&]sw=1(&|$)/.test(location.search)))return;
+  if(!("serviceWorker" in navigator)||!web||ON_ITCH||(local&&!/[?&]sw=1(&|$)/.test(location.search)))return;
   const sw=navigator.serviceWorker;
   sw.addEventListener("controllerchange",()=>{if(reloading||!waiting)return;reloading=true;location.reload();});
   sw.register("sw.js").then(reg=>{
@@ -29019,7 +29026,7 @@ function start(hot){
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
   bootSafe();
   if(!(hot&&hot.S))$("intro").style.display="flex";
-  supPaint();setTimeout(supCheck,2500);
+  supPaint();setTimeout(supCheck,2500);if(ON_ITCH&&$("itchSaves"))$("itchSaves").hidden=false;
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);
