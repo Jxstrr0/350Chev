@@ -36,6 +36,6 @@ function ppMake(){
 function ppSync(){try{const s=ppMake();if(!s)return;const j=JSON.stringify(s);if(j===ppLast)return;if(LonglightPassport.save(PP_KEY,s))ppLast=j;}catch(e){}}
 /* the button: open the Passport with the stamp, straight from the tap (the browser only allows a new tab from one) */
 (()=>{const b=$("ppAdd");if(!b)return;
-  if(typeof LonglightPassport==="undefined"||!LonglightPassport.supported()){const w=$("ppBlock");if(w)w.hidden=true;return;}
+  if(ON_ITCH||typeof LonglightPassport==="undefined"||!LonglightPassport.supported()){const w=$("ppBlock");if(w)w.hidden=true;return;}
   b.onclick=()=>{const s=ppMake();if(!s){toast("Pull an engine on the dyno first");return;}ppSync();
     LonglightPassport.open(s).catch(()=>toast("Couldn't open the Passport"));};})();
