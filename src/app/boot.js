@@ -295,7 +295,8 @@ function deskGfx(){if(S.layoutMode!=="desktop")return null;if(gpuTier)return gpu
     if(g.getParameter(g.MAX_TEXTURE_SIZE)>=16384&&(navigator.hardwareConcurrency||4)>=8&&(devicePixelRatio||1)<=2&&!/swiftshader|llvmpipe|softpipe|software|basic render|(hd|uhd) graphics( [0-9]{3,4})?$/i.test(rn))gpuTier="ultra";
     const lc=g.getExtension("WEBGL_lose_context");if(lc)lc.loseContext();}}catch(e){}
   return gpuTier;}
-function applyLayout(fromResize){const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);
+function applyLayout(fromResize){if(!S)return;   // a resize can arrive before the save is loaded (1.76.170.2)
+  const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);
   document.querySelectorAll("[data-lay]").forEach(b=>b.classList.toggle("on",b.dataset.lay===(S.layoutMode||"phone")));
   $("layBox").hidden=$("kbBox").hidden=!bigScreen()&&S.layoutMode!=="desktop";$("introLay").hidden=!bigScreen();
   if(S.sbw)document.documentElement.style.setProperty("--sbw-user",S.sbw+"px");else document.documentElement.style.removeProperty("--sbw-user");

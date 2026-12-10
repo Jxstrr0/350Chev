@@ -3,7 +3,7 @@
    Itch takes an HTML game as one .zip with index.html at the top (at most 1,000 files, 500 MB unpacked, 200 MB a file,
    no paths that start with "/"). This writes itch/prairie-engine-works-<version>.zip from the built files: the page,
    the files it fetches later, and the media folders. sw.js is left out (the page never registers it on itch, see ON_ITCH in
-   src/app/state.js) and so is the Passport bridge page (the itch copy's storage is its own, so the bridge would find nothing).
+   src/app/state.js) and so is the Passport bridge page (the Passport reads a game's stamp from that game's own address, and on itch every game shares one storage area: docs/ITCH.md).
      node build.js && node tools/itch-zip.js
    Then upload the zip on the game's itch.io edit page under Uploads, tick "This file will be played in the browser", and set
    the embed options listed in docs/ITCH.md. Plain node, no packages: the zip is written by hand below (deflate from zlib). */

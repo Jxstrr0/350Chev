@@ -8,7 +8,7 @@
    inside goes through cfgGuard (app/state.js) before anything uses it. The friend's engine is kept in the save as
    S.friend {n: name, c: engine}, checked again by friendGuard whenever a save loads. Codes are the players' own data:
    they are read here, on the phone, and never sent anywhere. */
-const ENG_V=1,ENG_PREFIX="PEWE"+ENG_V+":",ENG_MAX=24000;
+const ENG_V=1,ENG_PREFIX="PEWE"+ENG_V+":",ENG_MAX=24000,ENG_CFG_MAX=40000;   // ENG_CFG_MAX: the most a friend's engine may weigh as JSON (a real one with a full map is a few thousand characters)
 const ENG_MSG={
   empty:"Paste a friend's engine code into the box first.",
   damaged:"That engine code is damaged or cut off. Copy the whole code again, from PEWE1: right to the end.",
@@ -17,7 +17,7 @@ const ENG_MSG={
   notcode:"That doesn't look like an engine code. Engine codes start with \"PEWE1:\".",
   bad:"That code opened, but the engine inside doesn't look right."};
 const engFail=k=>{const e=new Error(ENG_MSG[k]);e.eng=k;return e;};
-function engName(n){return String(n==null?"":n).replace(/[\u0000-\u001F\u007F<>]/g,"").replace(/\s+/g," ").trim().slice(0,28)||"A friend's engine";}
+function engName(n){return String(n==null?"":n).replace(/[\u0000-\u001F\u007F<>]/g,"").replace(/&/g,"+").replace(/\s+/g," ").trim().slice(0,28)||"A friend's engine";}
 /* this engine as a code: only the settings that differ from stock, so the code stays short enough for a text message */
 function engCode(){const D=SIM.DEFAULT_CFG,c={};for(const k of Object.keys(S.cfg))if(S.cfg[k]!==D[k])c[k]=S.cfg[k];
   const body=buZip(new TextEncoder().encode(JSON.stringify({v:ENG_V,n:engName(engineName()),c})));return ENG_PREFIX+body+buSum(body);}
@@ -27,7 +27,7 @@ function engRead(text){
   if(!s)throw engFail("empty");
   if(/PEW\d+:/.test(s))throw engFail("backup");
   const m=/PEWE(\d+):/.exec(s);if(!m)throw engFail("notcode");
-  if(+m[1]!==ENG_V)throw engFail(+m[1]>ENG_V?"newer":"notcode");
+  if(m[1]!==String(ENG_V))throw engFail(+m[1]>ENG_V?"newer":"notcode");
   // the code up to the first space (words after it in a message are left out), or, for a code a chat app wrapped onto
   // several lines, the whole run with the breaks taken out: whichever passes the checksum
   const at=raw.indexOf(m[0]),tight=at<0?"":raw.slice(at+m[0].length).replace(/[^A-Za-z0-9_-][\s\S]*$/,""),loose=s.slice(m.index+m[0].length).replace(/[^A-Za-z0-9_-].*$/,"");
@@ -42,6 +42,9 @@ function engRead(text){
 /* the friend's engine goes through the same check as a saved engine; false if nothing usable is left */
 function friendFix(f){if(!f||typeof f!=="object"||!f.c||typeof f.c!=="object"||Array.isArray(f.c))return false;
   f.n=engName(f.n);f.c=Object.assign({},SIM.DEFAULT_CFG,f.c);cfgGuard(f.c);
+  /* cfgGuard checks the settings it knows and leaves the rest, so a code could carry millions of characters of junk beside
+     the engine; kept in the save, that fills the phone's storage and every later save fails (1.76.170.2) */
+  try{if(JSON.stringify(f.c).length>ENG_CFG_MAX)return false;}catch(e){return false;}
   try{const r=SIM.simulate(Object.assign({},f.c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"}));f.hp=Math.round(r.peakHp)||0;f.kg=Math.round(r.kg)||0;}catch(e){return false;}
   return true;}
 function friendGuard(){if(S.friend==null)return;const f=S.friend;
