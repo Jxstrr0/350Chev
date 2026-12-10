@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.170.1";
+const VERSION="1.76.170.2";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -164,7 +164,10 @@ function applyTheme(){const t=S.theme||"dark";const eff=t==="auto"?(window.match
   if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();}
 function buzz(ms){if(S.haptics===false||!navigator.vibrate)return;try{navigator.vibrate(ms);}catch(e){}}
 function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,theme:"dark",haptics:true,viewMini:false,psi:false};}
-function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
+/* a save that can't be written used to fail without a word, and the progress was gone at the next visit: say so, once a visit (1.76.170.2) */
+let saveWarned=false;
+function saveFailed(){if(saveWarned||!S||!S.mode)return;saveWarned=true;try{toast("Couldn't save. This phone's storage may be full.");}catch(e){}}
+function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){saveFailed();}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
 function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
@@ -269,8 +272,12 @@ const SLOTS=3,slotKey=i=>"pew2-slot"+i;
 function readSlot(i){try{const j=localStorage.getItem(slotKey(i));return j?cleanText(JSON.parse(j)):null;}catch(e){return null;}}
 function writeSlot(i){try{const o=snapshot();o.savedAt=Date.now();localStorage.setItem(slotKey(i),JSON.stringify(o));return true;}catch(e){return false;}}
 function clearSlot(i){try{localStorage.removeItem(slotKey(i));}catch(e){}}
-function slotSummary(o){if(!o)return"Empty";const d=o.savedAt?new Date(o.savedAt):null;const when=d?d.toLocaleDateString("en-CA",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"}):"";
-  const head=o.mode==="career"||o.mode==="pit"?(o.career?.cv===2?`Career · wk ${o.career?.week??1} · ${fmt$(o.career?.cash??0)}`:"Career (from before team seasons: loads as a new career)"):"Test cell";return`${head} · ${(o.blueprints||[]).length} bp<br>${cfgLbl(Object.assign({},SIM.DEFAULT_CFG,o.cfg))}${when?"<br>"+when:""}`;}
+/* A slot can be doctored like any save, and it is only read here, without hydrate's guards: so the row prints real numbers
+   only and labels the engine after cfgGuard has had a copy of it (1.76.170.2; it used to read "wk undefined", "NaN L"). */
+function slotSummary(o){if(!o||typeof o!=="object")return"Empty";const n=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;
+  const d=n(o.savedAt,0)>0&&o.savedAt<8e15?new Date(o.savedAt):null;let c=Object.assign({},SIM.DEFAULT_CFG,o.cfg&&typeof o.cfg==="object"?o.cfg:null);
+  try{cfgGuard(c);}catch(e){c=Object.assign({},SIM.DEFAULT_CFG);}const when=d?d.toLocaleDateString("en-CA",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"}):"";
+  const head=o.mode==="career"||o.mode==="pit"?(o.career?.cv===2?`Career · wk ${Math.max(1,Math.round(n(o.career?.week,1)))} · ${fmt$(n(o.career?.cash,0))}`:"Career (from before team seasons: loads as a new career)"):"Test cell";return`${head} · ${Array.isArray(o.blueprints)?o.blueprints.length:0} bp<br>${esc(cfgLbl(c))}${when?"<br>"+when:""}`;}
 function decodeSave(t){t=(t||"").trim();if(t.startsWith("PEW2:"))t=t.slice(5);const o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s+/g,"")))));if(!o||!o.cfg)throw new Error("bad");return o;}
 function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;i<=SLOTS;i++){const o=readSlot(i);   // an empty slot is one slim row with only Save (1.76.159.0)
   h+=o?`<div class="slot full"><div><h3>Slot ${i}</h3><p>${slotSummary(o)}</p></div><div class="acts"><button class="pri" data-save="${i}" aria-label="Save over slot ${i}">Save</button><button data-load="${i}" aria-label="Load slot ${i}">Load</button><button class="del" data-clear="${i}" aria-label="Clear slot ${i}">Clear</button></div></div>`

@@ -333,14 +333,14 @@ function rnPanel(){const N=rnCur();if(!N)return"";const br=N.fmt==="bracket";
 var pitsKey="",pitsSel=null,pitsPass={n:-1,t:0},pitsPokeK=null;   // var: renderEnv can run before this line on boot
 function pitsWanted(){const N=rnCur();return !!(N&&!N.done&&!testing&&S.env.testType==="drag"&&$("tab-events").classList.contains("on")&&!$("app").classList.contains("td"));}
 function pitsTags(){const q=s=>$("envBox").querySelector(s),T=[];
-  const rv=k=>{const b=q(`[data-rn="tune"][data-k="${k}"]`),r=b&&b.closest(".rnt");if(!r)return null;const sp=r.querySelector("span"),sm=sp.querySelector("small");return{k,lbl:sp.firstChild.textContent,sub:sm?sm.innerHTML:"",val:r.querySelector("b").textContent};};
+  const rv=k=>{const b=q(`[data-rn="tune"][data-k="${k}"]`),r=b&&b.closest(".rnt");if(!r)return null;const sp=r.querySelector("span"),sm=sp.querySelector("small");return{k,lbl:esc(sp.firstChild.textContent),sub:sm?sm.innerHTML:"",val:esc(r.querySelector("b").textContent)};};   // read back as text, so escaped again before it is written in below
   const L=rv("launch"),f=rv("first"),fd=rv("final"),p=rv("psi");
   if(L)T.push({k:"launch",t:L.lbl.replace(/ rpm$/,""),v:L.val,rows:[L]});
   if(f&&fd)T.push({k:"gear",t:"Gearing",v:f.val.replace(":1","")+" · "+fd.val.replace(":1",""),rows:[Object.assign({},f,{lbl:"1st"}),Object.assign({},fd,{lbl:"Final"})]});
   if(p)T.push({k:"psi",t:"Tyres",v:p.val,rows:[p]});
-  const sh=q('[data-rn="shock"].on');T.push({k:"shocks",t:"Shocks",v:sh?sh.firstChild.textContent:"Medium",seg:1});
+  const sh=q('[data-rn="shock"].on');T.push({k:"shocks",t:"Shocks",v:sh?esc(sh.firstChild.textContent):"Medium",seg:1});
   const wi=career()&&quick?wearInfo(quick):null;if(wi)T.push({k:"wear",t:"Wear",v:Math.round(wi.w*100)+"%",wi});
-  const dl=q(".rnt.dial");if(dl)T.push({k:"dial",t:"Dial-in",v:dl.querySelector("b").textContent,dial:1});
+  const dl=q(".rnt.dial");if(dl)T.push({k:"dial",t:"Dial-in",v:esc(dl.querySelector("b").textContent),dial:1});
   return T;}
 function pitsStepHtml(x){const fw=(s,lbl,aria)=>`<button data-fw='${s}' aria-label="${aria}">${lbl}</button>`;
   const nud=(r,full)=>`<div class="psr${full?"":" half"}">${full?"":`<i>${r.lbl}</i>`}${fw(`[data-rn="tune"][data-k="${r.k}"][data-d="-1"]`,"−","less")}<b>${full?r.val:r.val.replace(":1","")}</b>${fw(`[data-rn="tune"][data-k="${r.k}"][data-d="1"]`,"+","more")}</div>`;
@@ -348,8 +348,8 @@ function pitsStepHtml(x){const fw=(s,lbl,aria)=>`<button data-fw='${s}' aria-lab
   if(x.rows&&x.rows.length===1){sub=x.rows[0].sub;c=nud(x.rows[0],1);}
   else if(x.rows){sub="shorter = harder hit";c=x.rows.map(r=>nud(r,0)).join("");}
   else if(x.seg){const on=(($("envBox").querySelector('[data-rn="shock"].on')||{}).dataset||{}).k||"medium";c=`<div class="pseg">${[["soft","Soft"],["medium","Medium"],["firm","Firm"]].map(([k,n])=>`<button data-fw='[data-rn="shock"][data-k="${k}"]' class="${on===k?"on":""}">${n}</button>`).join("")}</div>`;sub="soft: more bite, lifts · firm: flat, may spin";}
-  else if(x.wi){const fb=$("envBox").querySelector('[data-rn="freshen"]');sub=`${x.wi.passes} of ${x.wi.budget} passes${x.wi.w>=1?" · past budget":""}`;c=fb?`<button class="psw" data-fw='[data-rn="freshen"]'>${fb.textContent}</button>`:`<span class="psn">Fresh: nothing to do</span>`;}
-  else if(x.dial){const sg=$("envBox").querySelector('[data-rn="dialsug"]');sub="under it is a breakout";c=`<div class="psr">${fw('[data-rn="dial"][data-d="-1"]',"−","quicker")}<b>${x.v}</b>${fw('[data-rn="dial"][data-d="1"]',"+","slower")}</div>${sg?`<button class="psw" data-fw='[data-rn="dialsug"]'>${sg.textContent.replace(/ \(.*\)/,"")}</button>`:""}`;}
+  else if(x.wi){const fb=$("envBox").querySelector('[data-rn="freshen"]');sub=`${x.wi.passes} of ${x.wi.budget} passes${x.wi.w>=1?" · past budget":""}`;c=fb?`<button class="psw" data-fw='[data-rn="freshen"]'>${esc(fb.textContent)}</button>`:`<span class="psn">Fresh: nothing to do</span>`;}
+  else if(x.dial){const sg=$("envBox").querySelector('[data-rn="dialsug"]');sub="under it is a breakout";c=`<div class="psr">${fw('[data-rn="dial"][data-d="-1"]',"−","quicker")}<b>${x.v}</b>${fw('[data-rn="dial"][data-d="1"]',"+","slower")}</div>${sg?`<button class="psw" data-fw='[data-rn="dialsug"]'>${esc(sg.textContent.replace(/ \(.*\)/,""))}</button>`:""}`;}
   return`<div class="pstep"><div class="psh"><b>${x.t}</b><small>${sub}</small><button class="psx" aria-label="Close">×</button></div><div class="psc">${c}</div></div>`;}
 function pitsSync(){if(!ENGINE_VIS.setPits)return;let ov=$("pitsOv");
   if(!pitsWanted()){if(ov&&!ov.hidden){ov.hidden=true;$("app").classList.remove("pits");}ENGINE_VIS.setPits({on:false});pitsKey="";return;}

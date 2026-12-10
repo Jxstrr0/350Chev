@@ -21075,7 +21075,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.170.1";
+const VERSION="1.76.170.2";
 
 
 
@@ -21104,7 +21104,10 @@ function applyTheme(){const t=S.theme||"dark";const eff=t==="auto"?(window.match
   if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();}
 function buzz(ms){if(S.haptics===false||!navigator.vibrate)return;try{navigator.vibrate(ms);}catch(e){}}
 function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,theme:"dark",haptics:true,viewMini:false,psi:false};}
-function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}
+
+let saveWarned=false;
+function saveFailed(){if(saveWarned||!S||!S.mode)return;saveWarned=true;try{toast("Couldn't save. This phone's storage may be full.");}catch(e){}}
+function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){saveFailed();}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
 function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
@@ -21209,8 +21212,12 @@ const SLOTS=3,slotKey=i=>"pew2-slot"+i;
 function readSlot(i){try{const j=localStorage.getItem(slotKey(i));return j?cleanText(JSON.parse(j)):null;}catch(e){return null;}}
 function writeSlot(i){try{const o=snapshot();o.savedAt=Date.now();localStorage.setItem(slotKey(i),JSON.stringify(o));return true;}catch(e){return false;}}
 function clearSlot(i){try{localStorage.removeItem(slotKey(i));}catch(e){}}
-function slotSummary(o){if(!o)return"Empty";const d=o.savedAt?new Date(o.savedAt):null;const when=d?d.toLocaleDateString("en-CA",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"}):"";
-  const head=o.mode==="career"||o.mode==="pit"?(o.career?.cv===2?`Career · wk ${o.career?.week??1} · ${fmt$(o.career?.cash??0)}`:"Career (from before team seasons: loads as a new career)"):"Test cell";return`${head} · ${(o.blueprints||[]).length} bp<br>${cfgLbl(Object.assign({},SIM.DEFAULT_CFG,o.cfg))}${when?"<br>"+when:""}`;}
+
+
+function slotSummary(o){if(!o||typeof o!=="object")return"Empty";const n=(v,d)=>typeof v==="number"&&isFinite(v)?v:d;
+  const d=n(o.savedAt,0)>0&&o.savedAt<8e15?new Date(o.savedAt):null;let c=Object.assign({},SIM.DEFAULT_CFG,o.cfg&&typeof o.cfg==="object"?o.cfg:null);
+  try{cfgGuard(c);}catch(e){c=Object.assign({},SIM.DEFAULT_CFG);}const when=d?d.toLocaleDateString("en-CA",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"}):"";
+  const head=o.mode==="career"||o.mode==="pit"?(o.career?.cv===2?`Career · wk ${Math.max(1,Math.round(n(o.career?.week,1)))} · ${fmt$(n(o.career?.cash,0))}`:"Career (from before team seasons: loads as a new career)"):"Test cell";return`${head} · ${Array.isArray(o.blueprints)?o.blueprints.length:0} bp<br>${esc(cfgLbl(c))}${when?"<br>"+when:""}`;}
 function decodeSave(t){t=(t||"").trim();if(t.startsWith("PEW2:"))t=t.slice(5);const o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s+/g,"")))));if(!o||!o.cfg)throw new Error("bad");return o;}
 function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;i<=SLOTS;i++){const o=readSlot(i);
   h+=o?`<div class="slot full"><div><h3>Slot ${i}</h3><p>${slotSummary(o)}</p></div><div class="acts"><button class="pri" data-save="${i}" aria-label="Save over slot ${i}">Save</button><button data-load="${i}" aria-label="Load slot ${i}">Load</button><button class="del" data-clear="${i}" aria-label="Clear slot ${i}">Clear</button></div></div>`
@@ -22782,14 +22789,14 @@ function rnPanel(){const N=rnCur();if(!N)return"";const br=N.fmt==="bracket";
 var pitsKey="",pitsSel=null,pitsPass={n:-1,t:0},pitsPokeK=null;
 function pitsWanted(){const N=rnCur();return !!(N&&!N.done&&!testing&&S.env.testType==="drag"&&$("tab-events").classList.contains("on")&&!$("app").classList.contains("td"));}
 function pitsTags(){const q=s=>$("envBox").querySelector(s),T=[];
-  const rv=k=>{const b=q(`[data-rn="tune"][data-k="${k}"]`),r=b&&b.closest(".rnt");if(!r)return null;const sp=r.querySelector("span"),sm=sp.querySelector("small");return{k,lbl:sp.firstChild.textContent,sub:sm?sm.innerHTML:"",val:r.querySelector("b").textContent};};
+  const rv=k=>{const b=q(`[data-rn="tune"][data-k="${k}"]`),r=b&&b.closest(".rnt");if(!r)return null;const sp=r.querySelector("span"),sm=sp.querySelector("small");return{k,lbl:esc(sp.firstChild.textContent),sub:sm?sm.innerHTML:"",val:esc(r.querySelector("b").textContent)};};
   const L=rv("launch"),f=rv("first"),fd=rv("final"),p=rv("psi");
   if(L)T.push({k:"launch",t:L.lbl.replace(/ rpm$/,""),v:L.val,rows:[L]});
   if(f&&fd)T.push({k:"gear",t:"Gearing",v:f.val.replace(":1","")+" · "+fd.val.replace(":1",""),rows:[Object.assign({},f,{lbl:"1st"}),Object.assign({},fd,{lbl:"Final"})]});
   if(p)T.push({k:"psi",t:"Tyres",v:p.val,rows:[p]});
-  const sh=q('[data-rn="shock"].on');T.push({k:"shocks",t:"Shocks",v:sh?sh.firstChild.textContent:"Medium",seg:1});
+  const sh=q('[data-rn="shock"].on');T.push({k:"shocks",t:"Shocks",v:sh?esc(sh.firstChild.textContent):"Medium",seg:1});
   const wi=career()&&quick?wearInfo(quick):null;if(wi)T.push({k:"wear",t:"Wear",v:Math.round(wi.w*100)+"%",wi});
-  const dl=q(".rnt.dial");if(dl)T.push({k:"dial",t:"Dial-in",v:dl.querySelector("b").textContent,dial:1});
+  const dl=q(".rnt.dial");if(dl)T.push({k:"dial",t:"Dial-in",v:esc(dl.querySelector("b").textContent),dial:1});
   return T;}
 function pitsStepHtml(x){const fw=(s,lbl,aria)=>`<button data-fw='${s}' aria-label="${aria}">${lbl}</button>`;
   const nud=(r,full)=>`<div class="psr${full?"":" half"}">${full?"":`<i>${r.lbl}</i>`}${fw(`[data-rn="tune"][data-k="${r.k}"][data-d="-1"]`,"−","less")}<b>${full?r.val:r.val.replace(":1","")}</b>${fw(`[data-rn="tune"][data-k="${r.k}"][data-d="1"]`,"+","more")}</div>`;
@@ -22797,8 +22804,8 @@ function pitsStepHtml(x){const fw=(s,lbl,aria)=>`<button data-fw='${s}' aria-lab
   if(x.rows&&x.rows.length===1){sub=x.rows[0].sub;c=nud(x.rows[0],1);}
   else if(x.rows){sub="shorter = harder hit";c=x.rows.map(r=>nud(r,0)).join("");}
   else if(x.seg){const on=(($("envBox").querySelector('[data-rn="shock"].on')||{}).dataset||{}).k||"medium";c=`<div class="pseg">${[["soft","Soft"],["medium","Medium"],["firm","Firm"]].map(([k,n])=>`<button data-fw='[data-rn="shock"][data-k="${k}"]' class="${on===k?"on":""}">${n}</button>`).join("")}</div>`;sub="soft: more bite, lifts · firm: flat, may spin";}
-  else if(x.wi){const fb=$("envBox").querySelector('[data-rn="freshen"]');sub=`${x.wi.passes} of ${x.wi.budget} passes${x.wi.w>=1?" · past budget":""}`;c=fb?`<button class="psw" data-fw='[data-rn="freshen"]'>${fb.textContent}</button>`:`<span class="psn">Fresh: nothing to do</span>`;}
-  else if(x.dial){const sg=$("envBox").querySelector('[data-rn="dialsug"]');sub="under it is a breakout";c=`<div class="psr">${fw('[data-rn="dial"][data-d="-1"]',"−","quicker")}<b>${x.v}</b>${fw('[data-rn="dial"][data-d="1"]',"+","slower")}</div>${sg?`<button class="psw" data-fw='[data-rn="dialsug"]'>${sg.textContent.replace(/ \(.*\)/,"")}</button>`:""}`;}
+  else if(x.wi){const fb=$("envBox").querySelector('[data-rn="freshen"]');sub=`${x.wi.passes} of ${x.wi.budget} passes${x.wi.w>=1?" · past budget":""}`;c=fb?`<button class="psw" data-fw='[data-rn="freshen"]'>${esc(fb.textContent)}</button>`:`<span class="psn">Fresh: nothing to do</span>`;}
+  else if(x.dial){const sg=$("envBox").querySelector('[data-rn="dialsug"]');sub="under it is a breakout";c=`<div class="psr">${fw('[data-rn="dial"][data-d="-1"]',"−","quicker")}<b>${x.v}</b>${fw('[data-rn="dial"][data-d="1"]',"+","slower")}</div>${sg?`<button class="psw" data-fw='[data-rn="dialsug"]'>${esc(sg.textContent.replace(/ \(.*\)/,""))}</button>`:""}`;}
   return`<div class="pstep"><div class="psh"><b>${x.t}</b><small>${sub}</small><button class="psx" aria-label="Close">×</button></div><div class="psc">${c}</div></div>`;}
 function pitsSync(){if(!ENGINE_VIS.setPits)return;let ov=$("pitsOv");
   if(!pitsWanted()){if(ov&&!ov.hidden){ov.hidden=true;$("app").classList.remove("pits");}ENGINE_VIS.setPits({on:false});pitsKey="";return;}
@@ -22892,7 +22899,7 @@ $("envBox").addEventListener("click",e=>{if(e.target.closest('[data-ek="tyre"],[
 
 
 
-const ENG_V=1,ENG_PREFIX="PEWE"+ENG_V+":",ENG_MAX=24000;
+const ENG_V=1,ENG_PREFIX="PEWE"+ENG_V+":",ENG_MAX=24000,ENG_CFG_MAX=40000;
 const ENG_MSG={
   empty:"Paste a friend's engine code into the box first.",
   damaged:"That engine code is damaged or cut off. Copy the whole code again, from PEWE1: right to the end.",
@@ -22901,7 +22908,7 @@ const ENG_MSG={
   notcode:"That doesn't look like an engine code. Engine codes start with \"PEWE1:\".",
   bad:"That code opened, but the engine inside doesn't look right."};
 const engFail=k=>{const e=new Error(ENG_MSG[k]);e.eng=k;return e;};
-function engName(n){return String(n==null?"":n).replace(/[\u0000-\u001F\u007F<>]/g,"").replace(/\s+/g," ").trim().slice(0,28)||"A friend's engine";}
+function engName(n){return String(n==null?"":n).replace(/[\u0000-\u001F\u007F<>]/g,"").replace(/&/g,"+").replace(/\s+/g," ").trim().slice(0,28)||"A friend's engine";}
 
 function engCode(){const D=SIM.DEFAULT_CFG,c={};for(const k of Object.keys(S.cfg))if(S.cfg[k]!==D[k])c[k]=S.cfg[k];
   const body=buZip(new TextEncoder().encode(JSON.stringify({v:ENG_V,n:engName(engineName()),c})));return ENG_PREFIX+body+buSum(body);}
@@ -22911,7 +22918,7 @@ function engRead(text){
   if(!s)throw engFail("empty");
   if(/PEW\d+:/.test(s))throw engFail("backup");
   const m=/PEWE(\d+):/.exec(s);if(!m)throw engFail("notcode");
-  if(+m[1]!==ENG_V)throw engFail(+m[1]>ENG_V?"newer":"notcode");
+  if(m[1]!==String(ENG_V))throw engFail(+m[1]>ENG_V?"newer":"notcode");
 
 
   const at=raw.indexOf(m[0]),tight=at<0?"":raw.slice(at+m[0].length).replace(/[^A-Za-z0-9_-][\s\S]*$/,""),loose=s.slice(m.index+m[0].length).replace(/[^A-Za-z0-9_-].*$/,"");
@@ -22926,6 +22933,9 @@ function engRead(text){
 
 function friendFix(f){if(!f||typeof f!=="object"||!f.c||typeof f.c!=="object"||Array.isArray(f.c))return false;
   f.n=engName(f.n);f.c=Object.assign({},SIM.DEFAULT_CFG,f.c);cfgGuard(f.c);
+
+
+  try{if(JSON.stringify(f.c).length>ENG_CFG_MAX)return false;}catch(e){return false;}
   try{const r=SIM.simulate(Object.assign({},f.c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"}));f.hp=Math.round(r.peakHp)||0;f.kg=Math.round(r.kg)||0;}catch(e){return false;}
   return true;}
 function friendGuard(){if(S.friend==null)return;const f=S.friend;
@@ -23438,7 +23448,7 @@ function drawBogTrace(r){const css=getComputedStyle(document.documentElement),IN
 function bogVerdict(res){const r=res.bog;
   if(res.bogFailed)return `<div class="verdict fail"><div><div class="big">${r.broke==="head_lift"?"COOKED IT IN THE MUD":r.broke==="turbo"?"TURBO LET GO":r.broke==="piston"||r.broke==="crown_temp"?"MELTED A PISTON":"GRENADED IN THE PIT"}</div><p>${r.distM.toFixed(1)} m into the pit before it let go · scored ${ordN(r.place)} of ${r.of} on distance${career()?": certification is void and reputation took a hit":""}.</p></div></div>`;
   const cls=r.place===1?"pass":r.place<=BOG_PURSE.length?"marg":"fail";
-  return `<div class="verdict ${cls}"><div style="flex:1"><div class="big">${r.cleared?"THROUGH · "+r.pitT.toFixed(2)+" s":r.distM.toFixed(1)+" m"} · ${ordN(r.place)}</div><p>${r.clsName} · ${ordN(r.place)} of ${r.of} · ${r.len} m of ${esc(r.mud)} mud${r.auto?" · auto driver":""}${career()&&r.purse?` · purse ${fmt$(r.purse)}`:""}${r.pb?` · class best (was ${r.pb.was})`:""}</p>
+  return `<div class="verdict ${cls}"><div style="flex:1"><div class="big">${r.cleared?"THROUGH · "+r.pitT.toFixed(2)+" s":r.distM.toFixed(1)+" m"} · ${ordN(r.place)}</div><p>${esc(r.clsName)} · ${ordN(r.place)} of ${r.of} · ${r.len} m of ${esc(r.mud)} mud${r.auto?" · auto driver":""}${career()&&r.purse?` · purse ${fmt$(r.purse)}`:""}${r.pb?` · class best (was ${r.pb.was})`:""}</p>
     <div class="vstats"><div><b>${r.cleared?r.pitT.toFixed(2):r.distM.toFixed(1)}</b><span>${r.cleared?"seconds":"metres"}</span></div><div><b>${Math.round(r.entryMph)}</b><span>mph in</span></div><div><b>${r.avgMph!=null?Math.round(r.avgMph):Math.round(r.maxMph)}</b><span>${r.avgMph!=null?"avg mph":"top mph"}</span></div><div><b>${r.sweetT.toFixed(1)}</b><span>s in the band</span></div><div><b>${r.coolPeak}</b><span>water °C</span></div><div><b>${r.peakEgt}</b><span>EGT °C</span></div></div></div></div>`;}
 function bogSheet(res){const r=res.bog;const why={cleared:"through",bogged:"bogged down",stalled:"stalled",highcentre:"high-centred",dug:"dug in",packed:"lugs packed",lifted:"lifted",stuck:"stuck",broke:"broke",time:"flagged"}[r.stopWhy]||"stopped";
   const wi=wearInfo(res);const wear=wi?`<div><b>Wear</b>${wi.passes} of ${wi.budget} pass${wi.budget===1?"":"es"} · <span style="color:${wi.w>=1?"var(--crit)":wi.w>0.6?"var(--warn)":"var(--good)"}">${Math.round(wi.w*100)}%</span>${res.wornBy?" · down "+res.wornBy+"% on power":""}${wi.w>0?` <button class="btn sm" id="freshen" style="margin-left:8px">Freshen · ${fmt$(freshenCost(res))}</button>`:""}</div>`:"";
@@ -23585,7 +23595,7 @@ function cvBox(cv){const de=document.documentElement,k=innerWidth+"x"+innerHeigh
 function roadAt(L,tt){const t=L.trace.t,N=L.N;tt=((tt%L.time)+L.time)%L.time;let a=0,b=N;while(b-a>1){const m=(a+b)>>1;if(t[m]<=tt)a=m;else b=m;}
   const f=clamp((tt-t[a])/Math.max(1e-6,t[a+1]-t[a]),0,1),j=(a+1)%N,T=L.trace;
   return{i:a,s:(a+f)*L.ds,v:T.v[a]+(T.v[j]-T.v[a])*f,g:T.g[a],rpm:T.rpm[a]+(T.rpm[j]-T.rpm[a])*f,thr:T.thr[a],brk:T.brk[a],ax:T.ax[a],ay:T.ay[a],bst:T.bst[a],lim:T.lim[a]};}
-function roadVerdict(res){const r=res.road,z=r.zero100;if(r.swapBroke)return swapRoadVerdict(r);if(r.dtBroke)return `<div class="verdict fail"><div style="flex:1"><div class="big">${r.dtBroke.msg.toUpperCase()}</div><p>${r.chName}: it let go on the exit of ${r.dtBroke.corner}, ${r.dtBroke.t.toFixed(1)} s into the lap. The ${SIM.drivetrain(drvId()).n} drivetrain is rated below what this engine makes. No lap time; the engine is fine.</p></div></div>`;
+function roadVerdict(res){const r=res.road,z=r.zero100;if(r.swapBroke)return swapRoadVerdict(r);if(r.dtBroke)return `<div class="verdict fail"><div style="flex:1"><div class="big">${esc(String(r.dtBroke.msg).toUpperCase())}</div><p>${esc(r.chName)}: it let go on the exit of ${esc(r.dtBroke.corner)}, ${r.dtBroke.t.toFixed(1)} s into the lap. The ${SIM.drivetrain(drvId()).n} drivetrain is rated below what this engine makes. No lap time; the engine is fine.</p></div></div>`;
   return `<div class="verdict pass"><div style="flex:1"><div class="big">${fmtLap(r.lapT)} · ${esc(r.trkName)}</div><p>0–100 ${z!=null?z.toFixed(1)+" s":"—"} · top ${Math.round(r.top.kmh)} km/h · ${esc(r.trkName)} ${fmtLap(r.lapT)}: ${r.chName.toLowerCase().replace("gt","GT").replace("awd","AWD")}, ${r.tyreName.toLowerCase()} tyres, ${r.m.toLocaleString("en-CA")} kg${r.pb&&r.pb.was?` · <b>lap record</b> (was ${fmtLap(r.pb.was,2)})`:""}</p>
     <div class="vstats"><div><b>${z!=null?z.toFixed(1):"—"}</b><span>0–100 km/h s</span></div><div><b>${r.zero60!=null?r.zero60.toFixed(1):"—"}</b><span>0–60 mph s</span></div><div><b>${r.quarter?r.quarter.t.toFixed(1):"—"}</b><span>1/4 mi${r.quarter?" · "+Math.round(r.quarter.kmh)+" km/h":""}</span></div>
     <div><b>${Math.round(r.top.kmh)}</b><span>top km/h · ${r.top.limit==="redline"?"rev limit":"drag"}</span></div><div><b>${r.roll!=null?r.roll.toFixed(1):"—"}</b><span>80–120 s</span></div><div><b>${r.brake100.toFixed(1)}</b><span>100–0 m</span></div></div></div></div>`;}
@@ -24358,7 +24368,7 @@ function showResult(res,env){
   else if(env.testType==="drag"&&res.dragFailed)v=`<div class="verdict fail"><div><div class="big">${res.dragFailKind==="turbo"?"COOKED THE TURBO":res.dragFailKind==="manifold"?"CRACKED THE MANIFOLD":"BROKE ON THE PASS"}</div><p>${res.dragFailKind==="turbo"||res.dragFailKind==="manifold"?"Too long on the two-step: the heat that built the boost found the weakest part of the hot side":"The engine let go on the strip"}${career()?": certification is void and reputation took a hit":""}.</p></div></div>`;
   else if(env.testType==="drag"&&res.drag&&res.drag.night)v=rnVerdict(res.drag);
   else if(env.testType==="drag"&&res.drag){const r=res.drag,R=r.race;v=`<div class="verdict ${R?(R.won?"pass":"fail"):r.et==null?"fail":r.et<10?"pass":"marg"}"><div style="flex:1"><div class="big">${R?(R.foul?"RED LIGHT":R.won?"WON by "+Math.abs(R.margin||0).toFixed(3)+" s":"LOST by "+Math.abs(R.margin||0).toFixed(3)+" s"):""}${R?"<br><span style=\"font-size:.7em;opacity:.85\">":""}${r.et!=null?r.et.toFixed(2)+" s @ "+Math.round(r.mph)+" mph":"DID NOT FINISH"}${R?"</span>":""}</div>
-    ${R?`<p>RT ${R.rt!=null?R.rt.toFixed(3):"—"} vs ${R.name} ${R.oppRt.toFixed(3)} · they ran ${R.oppEt!=null?R.oppEt.toFixed(2)+" @ "+Math.round(R.oppMph):"DNF"}${R.foul?(r.auto&&r.auto.took==null?" · the auto driver left before the green":" · you left before the green"):""}</p>`:""}${r.auto?`<p>${dragAutoWord(r.auto)}</p>`:""}
+    ${R?`<p>RT ${R.rt!=null?R.rt.toFixed(3):"—"} vs ${esc(R.name)} ${R.oppRt.toFixed(3)} · they ran ${R.oppEt!=null?R.oppEt.toFixed(2)+" @ "+Math.round(R.oppMph):"DNF"}${R.foul?(r.auto&&r.auto.took==null?" · the auto driver left before the green":" · you left before the green"):""}</p>`:""}${r.auto?`<p>${dragAutoWord(r.auto)}</p>`:""}
     <div class="vstats">${r.marks.map(m=>`<div><b>${m.t.toFixed(2)}</b><span>${m.n}${m.n==="1/8 mi"||m.n==="1/4 mi"?" · "+Math.round(m.mph)+" mph":""}</span></div>`).join("")}</div></div></div>`;}
   else if(career()&&env.testOnly)v=`<div class="verdict marg"><div style="flex:1"><div class="big">${env.testType==="endurance"?"SURVIVED":"PASSED"} · TEST ONLY</div><p>Run at ${env.ambientC} °C · ${env.altitudeM} m · coolant ${env.coolantC} °C · oil ${env.oilC} °C. ${env.testType==="endurance"?"Off-standard hours don't count toward the 100 h goal":"Contracts certify in the standard cell"}: 20 °C · 500 m · coolant 90 °C · oil 100 °C. Reset the cell and run it again${env.testType==="endurance"?"":" to certify"}.</p></div></div>`;
   else v=`<div class="verdict ${res.rel>=85?"pass":"marg"}"><div style="flex:1"><div class="big">${res.rel>=85?"CERTIFIED":"CERTIFIED · MARGINAL"}</div>
@@ -26139,6 +26149,8 @@ function railOpen(on){if(!RL)return;on=on==null?!RL.open:!!on;if(on&&$("app").cl
 const RL_TN={pull:"dyno pull",endurance:"endurance",overrev:"over-rev"};
 function rlName(t){return RL_TN[t]||(EV_NAME[t]||t).toLowerCase();}
 
+
+
 function rlVerdict(L){const v=$("verdict").querySelector(".verdict"),cur=S.last&&L===S.last&&L.env.testType===S.env.testType;
   if(v&&cur){const k=["pass","fail","marg"].find(c=>v.classList.contains(c))||"marg",b=v.querySelector(".big");const t=b?(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.nodeValue:b.textContent):"";const p=v.querySelector("p");return{k,t:t.trim()||"RESULT",s:p?p.textContent:""};}
   const r=L.res;if(r.fails&&r.fails.length)return{k:"fail",t:"FAILED",s:r.fails.join(", ")};
@@ -26149,7 +26161,7 @@ function rlTeam(){const T=typeof pcBenchTeam==="function"?pcBenchTeam():null;if(
   return `<div class="rlsec"><h3>${esc(T.team)} <button class="chip" data-gotab="market">Team</button></h3><div class="rlk"><div class="rlkh"><span>${E.n} · round ${T.round+1} of ${PC_ROUNDS}</span><small>${due?"race week now":"race week "+T.due} · ${fmt$(pcLeft(T))} left</small></div><div class="rlks">${c.ok?'<b class="good">Ready for race day</b>':'<b class="warn">Not ready</b>'}</div>`
     +c.o.map(q=>`<div class="rlq ${q.ok?"ok":"no"}"><span class="n">${esc(q.t)}</span><span class="v">${q.wn?"!":q.ok?"✓":"✗"}</span></div>`).join("")+`</div></div>`;}
 function rlDrag(){const d=RL.drag;if(!d)return"";const old=d.hash!==cfgHash(S.cfg);
-  return `<div class="rlsec"><h3>Last drag pass${old?' <em>older build</em>':""}</h3><div class="rld"><div><b>${d.et!=null?d.et.toFixed(2)+"<i>s</i>":"DNF"}</b><span>ET</span></div><div><b>${d.mph!=null?Math.round(d.mph)+"<i>mph</i>":"—"}</b><span>trap</span></div><div><b>${d.sixty?d.sixty.toFixed(3):"—"}</b><span>60 ft</span></div></div>${d.race?`<p class="rlnote">${d.race}</p>`:""}</div>`;}
+  return `<div class="rlsec"><h3>Last drag pass${old?' <em>older build</em>':""}</h3><div class="rld"><div><b>${d.et!=null?d.et.toFixed(2)+"<i>s</i>":"DNF"}</b><span>ET</span></div><div><b>${d.mph!=null?Math.round(d.mph)+"<i>mph</i>":"—"}</b><span>trap</span></div><div><b>${d.sixty?d.sixty.toFixed(3):"—"}</b><span>60 ft</span></div></div>${d.race?`<p class="rlnote">${esc(d.race)}</p>`:""}</div>`;}
 function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;
   const app=$("app"),col=railCol(),t=S.env.testType,ev=trackEvt(t),h=cfgHash(S.cfg);
   
@@ -26173,7 +26185,7 @@ function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;
   run.title=`Same run as Test: ${rlName(rt)}`;
   $("rlDyno").hidden=!ev||testing||curTab!=="events";
   const CL=typeof pcLimitLine==="function"?pcLimitLine():{bad:false};
-  $("rlV").innerHTML=`<div class="rlv ${V.k}"><b>${V.t}</b>${V.s?`<small>${V.s}</small>`:""}</div>${CL.bad?`<p class="clsline bad">${CL.html}</p>`:""}`;
+  $("rlV").innerHTML=`<div class="rlv ${V.k}"><b>${esc(V.t)}</b>${V.s?`<small>${esc(V.s)}</small>`:""}</div>${CL.bad?`<p class="clsline bad">${CL.html}</p>`:""}`;
   if(col||RL.open)$("rlK").innerHTML=rlTeam();
   $("rlD").innerHTML=rlDrag();pwUpd();
   const cv=$("rlChart");if(cv.offsetParent&&cv.clientWidth>0){try{drawChart(res,null,cv);}catch(e){}}
@@ -28998,7 +29010,8 @@ function deskGfx(){if(S.layoutMode!=="desktop")return null;if(gpuTier)return gpu
     if(g.getParameter(g.MAX_TEXTURE_SIZE)>=16384&&(navigator.hardwareConcurrency||4)>=8&&(devicePixelRatio||1)<=2&&!/swiftshader|llvmpipe|softpipe|software|basic render|(hd|uhd) graphics( [0-9]{3,4})?$/i.test(rn))gpuTier="ultra";
     const lc=g.getExtension("WEBGL_lose_context");if(lc)lc.loseContext();}}catch(e){}
   return gpuTier;}
-function applyLayout(fromResize){const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);
+function applyLayout(fromResize){if(!S)return;
+  const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);
   document.querySelectorAll("[data-lay]").forEach(b=>b.classList.toggle("on",b.dataset.lay===(S.layoutMode||"phone")));
   $("layBox").hidden=$("kbBox").hidden=!bigScreen()&&S.layoutMode!=="desktop";$("introLay").hidden=!bigScreen();
   if(S.sbw)document.documentElement.style.setProperty("--sbw-user",S.sbw+"px");else document.documentElement.style.removeProperty("--sbw-user");
