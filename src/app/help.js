@@ -40,7 +40,8 @@ function setMode(m){
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet: starting from the base four.");}
   save();boot();
 }
-document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.addEventListener("click",()=>{$("intro").style.display="none";S.seen=true;ensureSound();setMode(b.dataset.mode);save();if(career()&&!S.tourDone)setTimeout(startTour,350);else touchHint();}));
+document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.addEventListener("click",()=>{const first=!S.seen;$("intro").style.display="none";S.seen=true;ensureSound();setMode(b.dataset.mode);save();if(career()&&!S.tourDone)setTimeout(startTour,350);else touchHint();
+  if(b.closest("#intro"))anTrack("game_started",{how:b.dataset.mode,first});else anTrack("mode_switched");}));   // app/analytics.js
 /* ---- First Fire: a ninety-second scratch run for new players. Fire a V6, rev it past where its
    springs give up, fit a stiffer spring, certify it. It runs in the test cell on a borrowed engine,
    so the career books never see it; the player's own build, name, bench and tab go back after. ---- */
@@ -122,10 +123,10 @@ function ffStart(to){if(ff)return;if(testing){toast("Let the dyno finish first")
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
   S.cfg=Object.assign({},rig.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});S.profileId=rig.p.soundProfile;S.name=rig.p.name;S.last=null;curTab="build";resetBase();
   if(S.mode!=="sandbox"){S.mode="sandbox";boot();}else{afterCfgChange(true);hud();showTab("build");}
-  $("ff").hidden=false;ff.iv=setInterval(ffTick,200);ffStep(0);}
+  $("ff").hidden=false;ff.iv=setInterval(ffTick,200);ffStep(0);anTrack("first_fire_started");}
 // Skip or finish. Mid-pull it waits for the dyno to stop so the result lands on the scratch engine.
 function ffEnd(){if(!ff)return;$("ff").hidden=true;if(testing){ff.ending=true;return;}ffFinish(true);}
-function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("ff").hidden=true;const b=f.back;
+function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("ff").hidden=true;const b=f.back;anTrack(f.done?"first_fire_done":"first_fire_skipped");
   run.idle=b.idle;$("idleBtn").classList.toggle("on",run.idle);
   Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)curTab=b.tab;
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
@@ -137,7 +138,7 @@ function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 // a new player's first tap on the intro runs First Fire before the mode they picked (capture beats the handler above)
-$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);S.seen=true;ensureSound();ffStart(b.dataset.mode);},true);
+$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);const first=!S.seen;S.seen=true;ensureSound();anTrack("game_started",{how:b.dataset.mode,first});ffStart(b.dataset.mode);},true);
 // buttons that swap the whole game end First Fire first, so they act on the player's own save
 function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}

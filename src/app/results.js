@@ -389,6 +389,7 @@ function achFacts(x){
   f.nightsWon=R.nightsWon||0;
   return f;}
 function achCheck(x){
+  try{anAch(x);}catch(e){}   // anonymous play counts (app/analytics.js): before the First Fire return, so its pulls count too
   if(!S||ff||!S.mode)return;
   try{tropHook(x);}catch(e){}   // the trophy room's dated log of wins (app/trophy.js)
   try{
