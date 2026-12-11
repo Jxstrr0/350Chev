@@ -34,7 +34,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 
 | file | what is in it |
 |---|---|
-| `html/head.html` | doctype, inline critical style (+ the loading splash CSS), `<title>`, the `#boot` loading splash + its loader script (`__ld`, `__ldGo`, `__ldDone`), fonts (non-blocking), the `<style>` line |
+| `html/head.html` | doctype, the page security policy (`Content-Security-Policy` meta, right after `<meta charset>`; every outside address the page loads from must be listed in it), inline critical style (+ the loading splash CSS), `<title>`, the `#boot` loading splash + its loader script (`__ld`, `__ldGo`, `__ldDone`), fonts (non-blocking), the `<style>` line |
 | `css/style.css` | the base page CSS: theme vars, layout, desktop `html.desk`, HUDs, timing slip, race-night ladder |
 | `css/ui-head.css`, `ui-help.css`, `ui-build.css`, `photo.css`, `ui-shop.css`, `ui-career.css`, `ui-pwa.css`, `ui-perf.css`, `ui-evtabs.css`, `ui-market.css`, `ui-folds.css`, `ui-analysis.css` | one CSS lane per feature, in manifest order after `oval.css`; each starts with a comment saying what it styles (header icon buttons, the ⓘ help folds, the Build tab, photo mode, the sandbox Shop, career cards, the update bar, the live Events tile, the Events chip picker, the Market tab, Settings folds, the Analysis tab) |
 | `css/oval.css` | the dirt oval's track map, night ladder and run strip / buttons wired like the hillclimb's |
