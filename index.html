@@ -21081,7 +21081,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.171.0";
+const VERSION="1.76.171.1";
 
 
 
@@ -28681,9 +28681,13 @@ window.addEventListener("online",()=>{if(!SIM.simLateOk&&SIMLATE.st===2)simLateL
   if(!("serviceWorker" in navigator)||!web||ON_ITCH||(local&&!/[?&]sw=1(&|$)/.test(location.search)))return;
   const sw=navigator.serviceWorker;
   sw.addEventListener("controllerchange",()=>{if(reloading||!waiting)return;reloading=true;location.reload();});
+
+
+
+  const fresh=w=>!!sw.controller&&sw.controller!==w;
   sw.register("sw.js").then(reg=>{
-    const watch=w=>w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&sw.controller)offer(w);});
-    if(reg.waiting&&sw.controller)offer(reg.waiting);
+    const watch=w=>w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&fresh(w))offer(w);});
+    if(reg.waiting&&fresh(reg.waiting))offer(reg.waiting);
     watch(reg.installing);reg.addEventListener("updatefound",()=>watch(reg.installing));
     
     const chk=()=>{try{reg.update().catch(()=>{});}catch(_){}};
