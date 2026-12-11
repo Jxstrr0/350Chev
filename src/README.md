@@ -120,6 +120,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/results.js` | datalog `dl*`, `showResult`, achievements, teardown panel, `renderAnalysis`, `renderRecords` |
 | `app/career.js` | `advanceWeek` (Close week), overhead, sponsors, the Team tab's strip and sections, `renderShop`, upgrades, goals |
 | `app/savecode.js` | save codes: **Back up** / **Restore** in Shop → Saves (`buCode`, `buRead`, `buWrite`, the two sheets), backup files, the storage line and the backup reminder. See "Save codes" below |
+| `app/analytics.js` | anonymous play counts sent to PostHog in its cookieless mode (`anTrack`, `anAch` off `achCheck`, `anTab` off `showTab`, the Settings switch `anSet`); off on itch and off the live address. See CLAUDE.md, Current status |
 | `app/help.js` | onboarding tour, First Fire, help folds (the ⓘ on long hints) |
 | `app/passport-stamp.js` | the Longlight Passport kit, copied unchanged from Kelbo.Website `passport/kit/` (sets `LonglightPassport`) |
 | `app/passport.js` | builds the Passport stamp from the save (`ppMake`), keeps it under `pew2-passport` on every save (`ppSync`), the "Add to Longlight Passport" button |

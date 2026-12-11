@@ -9,7 +9,8 @@ itch plays an uploaded web game from `https://html-classic.itch.zone`, inside a 
 - skips the Longlight Supporter check, the sign-in link and the why-support and Support Longlight links (no sign-in cookie reaches a frame on another site, and itch has its own Support button), and ignores a Supporter answer already in storage (1.76.170.1: the check never runs there, so only something else could have put it there);
 - never registers the service worker (itch replaces the files on every upload);
 - says on the Saves page that its saves are kept apart from pew.longlight.games, and a backup code moves one across;
-- keeps no cloud code (1.76.170.1, below).
+- keeps no cloud code (1.76.170.1, below);
+- sends no play counts (1.76.171.0, `src/app/analytics.js`): the studio's privacy page and the Play counts switch belong to pew.longlight.games, so on itch nothing is sent and the switch is hidden.
 
 ## Shared storage, and why the itch copy keeps no cloud code
 

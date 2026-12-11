@@ -97,6 +97,7 @@ vis/photo.js
 vis/teardown.js
 html/ld-vis.html
 app/state.js
+app/analytics.js
 app/build.js
 app/test.js
 app/weather.js

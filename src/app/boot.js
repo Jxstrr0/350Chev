@@ -137,7 +137,7 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
 let tabTok=0;
 function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||t==="market")renderShop();}
 function showTab(t,defer){if(t==="market"&&!career())t="build";   /* the test cell has no Team tab (tabsForMode) */
-  setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
+  anTab(t);setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
   if(!defer){fin();return;}
   const pn=$("panel");if(pn.scrollTop||tabScroll[t])pn.scrollTop=tabScroll[t]||0;   // (a page both at the top needs no scroll, so no forced layout here)
@@ -452,8 +452,9 @@ $("intro").addEventListener("click",e=>{
     if(!setOn())$("setOpen").click();if(a==="saves")setTimeout(()=>mSavesView(true,"phone"),30);return;}
   const g=e.target.closest("[data-go]");if(!g)return;
   if(g.dataset.go!=="continue"&&testing){toast("Let the run finish first");return;}
-  $("intro").style.display="none";ensureSound();
-  if(g.dataset.go!=="continue"){setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}});
+  const first=!S.seen;$("intro").style.display="none";ensureSound();
+  if(g.dataset.go!=="continue"){setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}
+  anTrack("game_started",{how:g.dataset.go,first});});   // app/analytics.js: past the start screen, and whether this was the very first pick
 function boot(){
   if(!S.mode)S.mode="sandbox";
   /* 1.76.33: an old career or a Pit Crew game loaded as a fresh team-season career (state.js hydrate): Legacy perks, once, and say so */
@@ -489,6 +490,7 @@ function start(hot){
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);   // perf: the salt class records for this build, while idle. Not on Lite: each blocks a phone for a few hundred ms just as the garage opens, and Analysis and the salt look them up when they need them
   ENGINE_VIS.resize();   // the observer on #view fired before boot, while there was no renderer to size
   if(window.__ldDone)__ldDone();
+  anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});   // app/analytics.js: the garage is up, and how long the load took
   simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first
   lateSoon();   // the glossary and lessons (app-late.js, app/late.js): smaller than the scenes, so asked for before them
   scenesFetch();

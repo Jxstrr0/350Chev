@@ -44,3 +44,5 @@ html.desk #setPane .mrow:hover{background:var(--panel2)}
 #setPane .mfoot a{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--accent2)}
 #setPane .mfoot a.why{justify-content:center;text-align:center;font-size:13px;padding:4px 8px}
 #setPane .mfoot .hint{margin:2px 0 0}
+/* the Play counts switch (app/analytics.js): its Privacy link, in the Settings link colour with room for a thumb */
+#anBlock .hint a{color:var(--accent2);display:inline-block;padding:12px 6px;margin:-12px -2px}
