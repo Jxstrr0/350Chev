@@ -10,6 +10,7 @@ window.__ldDone=function(){if(fin)return;fin=1;f.style.transitionDuration=".2s";
 
 document.addEventListener("click",function(e){var t=q&&e.target.closest&&e.target.closest("#intro button");if(t){e.stopImmediatePropagation();e.preventDefault();q.push(t);}},true);
 function fail(s){if(bad)return;bad=1;b.classList.add("err");m.textContent=s;rl.hidden=false;}
+window.__ldFail=fail;   
 
 rl.onclick=function(){var go=function(){location.reload();},sw=navigator.serviceWorker;if(!sw||!sw.getRegistration)return go();
  sw.getRegistration().then(function(r){if(!r||!r.waiting)return go();sw.addEventListener("controllerchange",go);r.waiting.postMessage({type:"SKIP_WAITING"});setTimeout(go,3000);},go);};
@@ -21075,7 +21076,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.170.3";
+const VERSION="1.76.170.4";
 
 
 
@@ -29116,10 +29117,16 @@ let visReady=false;
 
 
 
+
+
+
+
+const NO_GL={};
 function bootSafe(){
-  try{boot();}
-  catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
-    boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);}}
+  try{boot();return true;}
+  catch(e){if(e===NO_GL)return false;
+    S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
+    boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
 
 
 
@@ -29169,7 +29176,11 @@ function boot(){
   if(S.careerNew){const k=S.careerNew;delete S.careerNew;lgApply();benchUnlock();save();if(S.seen)setTimeout(()=>toast(k==="pit"?"Pit Crew is part of the career now: a fresh career, with your titles in the log":"The career is team seasons now: a fresh shop. Sign a team in the Team tab"),600);}
   if(S.layoutMode==null)S.layoutMode=detectLayout();applyLayout(true);
   for(const k in tabScroll)delete tabScroll[k];$("panel").scrollTop=0;
-  if(!visReady){ENGINE_VIS.init($("gl"));visReady=true;requestAnimationFrame(tick);}
+  if(!visReady){try{ENGINE_VIS.init($("gl"));}
+    catch(e){if(!/WebGL context/i.test(e&&e.message||""))throw e;
+      if(window.__ldFail)__ldFail("This browser couldn't start 3D graphics. Turn on hardware acceleration in its settings, or try Chrome or Safari, then reload.");
+      throw NO_GL;}
+    visReady=true;requestAnimationFrame(tick);}
   ENGINE_VIS.buildGarage(garageOwned());ENGINE_VIS.buildEngine(S.cfg,LAYOUTS[S.cfg.layout]);
   applyFps();
   
@@ -29186,7 +29197,7 @@ function boot(){
 function start(hot){
   load();
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
-  bootSafe();
+  if(!bootSafe())return;
   if(!(hot&&hot.S))$("intro").style.display="flex";
   supPaint();setTimeout(supCheck,2500);if(ON_ITCH&&$("itchSaves"))$("itchSaves").hidden=false;
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));

@@ -401,10 +401,16 @@ let visReady=false;
 /* bootSafe (1.76.142.2): the last line of defence behind cfgGuard (state.js). If starting the game with the loaded engine
    throws, start once more with the stock engine and the default test settings, so the loading screen can't stay stuck on
    a save. The stored save is left alone; it is only written over when the player next changes something. */
+/* No 3D (1.76.170.4): a browser that can't start WebGL (hardware acceleration off, a blocked or worn-out graphics driver) made
+   ENGINE_VIS.init throw. bootSafe then tried again on the stock engine, which threw the same way, and the loading screen
+   stopped at "Something went wrong while loading" with no reason, however often the player reloaded. Now the loading screen
+   says what is wrong, like the other Longlight games do, and the save is left as it was. Returns false when the game can't start. */
+const NO_GL={};
 function bootSafe(){
-  try{boot();}
-  catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
-    boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);}}
+  try{boot();return true;}
+  catch(e){if(e===NO_GL)return false;
+    S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
+    boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
 /* ---- the start screen (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each keeping its own
    look; it opens every launch, not only the first). A first visit picks Career (the big button) or Test cell (app/help.js runs
    them). After that: one big Continue with where you are, the other mode as this game's extra, then Saves · Settings · Help in
@@ -454,7 +460,11 @@ function boot(){
   if(S.careerNew){const k=S.careerNew;delete S.careerNew;lgApply();benchUnlock();save();if(S.seen)setTimeout(()=>toast(k==="pit"?"Pit Crew is part of the career now: a fresh career, with your titles in the log":"The career is team seasons now: a fresh shop. Sign a team in the Team tab"),600);}
   if(S.layoutMode==null)S.layoutMode=detectLayout();applyLayout(true);
   for(const k in tabScroll)delete tabScroll[k];$("panel").scrollTop=0; // new shop, new pages: every tab starts at the top
-  if(!visReady){ENGINE_VIS.init($("gl"));visReady=true;requestAnimationFrame(tick);}
+  if(!visReady){try{ENGINE_VIS.init($("gl"));}
+    catch(e){if(!/WebGL context/i.test(e&&e.message||""))throw e;   // three.js r128: "Error creating WebGL context."
+      if(window.__ldFail)__ldFail("This browser couldn't start 3D graphics. Turn on hardware acceleration in its settings, or try Chrome or Safari, then reload.");
+      throw NO_GL;}
+    visReady=true;requestAnimationFrame(tick);}
   ENGINE_VIS.buildGarage(garageOwned());ENGINE_VIS.buildEngine(S.cfg,LAYOUTS[S.cfg.layout]);
   applyFps();
   /* Test / Events picks: an older save only has S.env.testType, so it seeds whichever tab owns it */
@@ -471,7 +481,7 @@ function boot(){
 function start(hot){
   load();
   if(hot&&hot.S){Object.assign(S,hot.S);curTab=hot.tab||"build";}
-  bootSafe();
+  if(!bootSafe())return;   // no 3D: the loading screen says so and stays up
   if(!(hot&&hot.S))$("intro").style.display="flex";   // the start screen opens every launch (1.76.163.0, Kelbo); not on a hot reload
   supPaint();setTimeout(supCheck,2500);if(ON_ITCH&&$("itchSaves"))$("itchSaves").hidden=false;   // Longlight Supporter perks (app/supporter.js): this phone's answer now, a fresh one once the garage is up (asked sooner, a slow phone's busy start could run out its 6 s wait)
   window.claude?.hot?.snapshot?.(()=>({S:Object.assign({},S,{last:null,base:S.base}),tab:curTab}));
