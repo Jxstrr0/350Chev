@@ -283,7 +283,32 @@ function drawDragTrace(r){const INK=getComputedStyle(document.documentElement).g
   x.fillStyle="#f26a1b";x.textAlign="left";x.font="11px "+getComputedStyle(document.body).fontFamily;x.fillText("mph",padL+4,padT+12);x.fillStyle="rgba(120,169,221,.9)";x.fillText("rpm",padL+34,padT+12);
   x.fillStyle=soft;x.textAlign="right";x.fillText(mphMax+" mph",W-padR,padT+12);x.textAlign="left";x.fillText("0",padL+4,padT+ch-4);}
 function lastForChart(){return S.last&&S.last.hash===cfgHash(S.cfg)?S.last.res:null;}
-function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
+/* ---- reading the dyno curve by hand (1.76.172.0) ----
+   Touch or drag along the plain dyno curve (the dyno pull, the endurance and over-rev cells, and the live curve that follows the build)
+   to park a cursor on one rpm: a line, a dot on each curve and the figures there (hp, Nm, any boost / VE / EGT trace that is switched on,
+   and the gap to the pinned baseline). While the finger or the mouse button is down the engine holds that rpm at full throttle (tick in
+   boot.js), so the note, the boost and the 3D engine follow the cursor and the curve can be read by ear. The cursor is kept as an rpm,
+   not an index, so it stays where it was parked while the build changes under it or a new pull lands. A tap on the parked cursor clears
+   it. Never during a run and never over an event trace (the truck pull has its own scrub, results.js).
+   DS.res / DS.map: what drawChart last drew on the main chart and how it laid the rpm axis out (null when the chart shows anything else). */
+const DS={rpm:null,res:null,map:null,hold:false,tap:null};
+function dsOk(){return !!DS.res&&!testing&&!trackEvt(S.env.testType);}
+function dsNear(R,rpm){let b=0;for(let i=1;i<R.length;i++)if(Math.abs(R[i]-rpm)<Math.abs(R[b]-rpm))b=i;return b;}
+function dsCursor(x,res,base,g){if(DS.rpm==null||testing||trackEvt(S.env.testType)||res.rpms.length<2)return;
+  const R=res.rpms,i=dsNear(R,DS.rpm),px=g.X(R[i]),hp=res.power[i],tq=res.torque[i],light=g.INK.startsWith("#1");
+  x.save();x.setLineDash([]);x.lineWidth=1;x.strokeStyle=g.INK;x.globalAlpha=.6;x.beginPath();x.moveTo(px,g.padT);x.lineTo(px,g.padT+g.ch);x.stroke();x.globalAlpha=1;
+  const dot=(y,c)=>{x.fillStyle=c;x.beginPath();x.arc(px,y,3.6,0,7);x.fill();};
+  const rows=[R[i].toLocaleString()+" rpm",Math.round(hp)+" hp · "+Math.round(tq)+" Nm"],ax=[];
+  for(const [k,arr,mx,col,unit,f] of g.aux){if(!curves[k]||!arr||arr[i]==null)continue;dot(g.YN(arr[i]/mx),col);ax.push(f(arr[i])+" "+unit);}
+  if(curves.torque)dot(g.YT(tq),"#f26a1b");if(curves.power)dot(g.YP(hp),g.INK);
+  if(ax.length)rows.push(ax.join(" · "));
+  if(base&&base.rpms.length>1){const j=dsNear(base.rpms,R[i]);if(Math.abs(base.rpms[j]-R[i])<=Math.abs(R[1]-R[0])){const sg=v=>(v>0?"+":v<0?"−":"±")+Math.abs(Math.round(v));rows.push(sg(hp-base.power[j])+" hp · "+sg(tq-base.torque[j])+" Nm vs baseline");}}
+  x.font="11px 'IBM Plex Mono',monospace";x.textBaseline="middle";let w=0;for(const t of rows)w=Math.max(w,x.measureText(t).width);
+  const lh=14,bw=w+12,bh=rows.length*lh+8,rt=px+10+bw<=g.padL+g.cw,bx=rt?px+8:Math.max(g.padL,px-8-bw),by=g.padT+16;
+  x.fillStyle=light?"rgba(255,255,255,.86)":"rgba(9,12,17,.82)";x.fillRect(bx,by,bw,bh);x.strokeStyle=light?"rgba(19,21,25,.25)":"rgba(237,234,225,.22)";x.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+  x.textAlign="left";rows.forEach((t,k)=>{x.fillStyle=k===1?g.OR2:g.INK;x.globalAlpha=k?1:.95;x.fillText(t,bx+6,by+4+lh*k+lh/2);});
+  x.restore();}
+function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;}const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const W=o.w||chart.clientWidth,H=o.h||chart.clientHeight,dpr=o.w?chart.width/o.w:Math.min(devicePixelRatio,2);   // o.w/o.h: an offscreen canvas (the garage monitor) laid out at that size, whatever its pixel count
   if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
   const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -308,6 +333,7 @@ function drawChart(res,upto,cv,o){o=o||{};const chart=cv||$("chart");const OR2=g
   for(const [k,arr,mx,col,unit,f] of aux){if(!curves[k]||!arr)continue;line(res,arr.map(v=>v/mx),YN,col,1.4,N);if(N>0){x.fillStyle=col;x.textAlign="right";x.fillText(f(arr[N-1])+" "+unit,X(res.rpms[N-1])-3,YN(arr[N-1]/mx)-7);}}
   if(N>0&&N<res.rpms.length){x.fillStyle=INK;x.beginPath();x.arc(X(res.rpms[N-1]),YP(res.power[N-1]),3,0,7);x.fill();}
   x.fillStyle=OR2;x.textAlign="left";x.fillText("Nm",padL+2,padT+6);x.fillStyle=INK;x.textAlign="right";x.fillText("hp",padL+cw-2,padT+6);x.lineWidth=1;
+  if(!cv&&upto==null){DS.res=res;DS.map={rmin,rmax,padL,cw};dsCursor(x,res,base,{X,YT,YP,YN,padT,ch,padL,cw,INK,OR2,aux});}   // the main chart with a whole curve on it: it can be read by hand
 }
 /* ---- the workshop monitor in the garage ----
    vis/garage.js puts a screen beside the engine stand; the app draws its picture here on an offscreen canvas and hands it over with
@@ -354,6 +380,7 @@ function renderTest(){
   const dc=dynoCap();$("dynoHint").innerHTML=S.env.testType==="hill"?hillHint():S.env.testType==="race24"?e24Hint():S.env.testType==="road"?roadHint():S.env.testType==="salt"?saltHint():S.env.testType==="bog"?bogHint():S.env.testType==="boat"?boatHint():S.env.testType==="pull_sled"?pullHint():S.env.testType==="drag"?(career()?`<b>Strip night</b> · $250 entry. Needs a certified engine and the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade. Purse by ET (sub-10 pays $1,500, sub-7 $25,000) plus reputation. Every pass is wear on the build: past its pass budget, parts start letting go.`:`<b>Strip</b> · hold the button in the water box to burn out, tap to stage. With a two-step or trans-brake, hold on the ambers and let go on the green; otherwise tap to launch. Tap SHIFT in manual mode.`):career()
     ? `<b>${dc.n}</b> · reads to ${dc.hp.toLocaleString()} hp and ${dc.rpm.toLocaleString()} rpm. A pull with no failures, inside those limits, certifies the engine for sale.`
     : `<b>${dc.n}</b> · no limits in the test cell. Figures update as you change the build; run a test to lock a result and pin it as a baseline.`;
+  if(!trackEvt(S.env.testType))$("dynoHint").insertAdjacentHTML("beforeend"," Drag a finger along the curve to read it at any rpm. With the sound on, the engine holds the revs under your finger.");
   evRunBtn();   // drag, pull, boat and oval: once app-late.js (app/<event>-run.js) has landed
   if(last)showResult(last.res,last.env);else{$("peaks").innerHTML="";$("verdict").innerHTML="";$("testExtra").innerHTML="";$("stressSec").style.display="none";}
   const rf=curTab==="events"&&!!last&&last.env.testType===S.env.testType;$("testCore").classList.toggle("resfirst",rf);$("setupJump").hidden=!rf;
