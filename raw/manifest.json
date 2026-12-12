@@ -1,0 +1,330 @@
+{
+ "fetched": "2026-12-12T05:18:09.455Z",
+ "manifest": [
+  {
+   "key": "fs_106553",
+   "file": "fs_106553.mp3",
+   "bytes": 578592,
+   "for": "I4 mid/high: Rover 216 GSi revving to 7000",
+   "source": "https://freesound.org/people/Tomlija/sounds/106553/",
+   "title": "Freesound - car engine revving up to 7000 rpm (Rover 216 GSi).aif by Tomlija",
+   "author": "Tomlija",
+   "license": "http://creativecommons.org/licenses/by/3.0/",
+   "via": "https://cdn.freesound.org/previews/106/106553_1163166-hq.mp3"
+  },
+  {
+   "key": "fs_487553",
+   "file": "fs_487553.mp3",
+   "bytes": 334040,
+   "for": "I4: 2012 Honda Civic start and rev",
+   "source": "https://freesound.org/people/thepodcastdoctor/sounds/487553/",
+   "title": "Freesound - Honda Engine Start and Rev.wav by thepodcastdoctor",
+   "author": "thepodcastdoctor",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/487/487553_9945386-hq.mp3"
+  },
+  {
+   "key": "fs_692112",
+   "file": "fs_692112.mp3",
+   "bytes": 5006784,
+   "for": "I4: Honda Civic engine sounds",
+   "source": "https://freesound.org/people/MPooman/sounds/692112/",
+   "title": "Freesound - [ MPooman ] Honda Civic Engine Sounds (SE542) (High Quality) by MPooman",
+   "author": "MPooman",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/692/692112_14220990-hq.mp3"
+  },
+  {
+   "key": "fs_509627",
+   "file": "fs_509627.mp3",
+   "bytes": 108426,
+   "for": "I4 high-rev: Toyota 4A-GE loop",
+   "source": "https://freesound.org/people/qopsinonstudios/sounds/509627/",
+   "title": "Freesound - 4A-GE Engine Loop 2 by qopsinonstudios",
+   "author": "qopsinonstudios",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/509/509627_3957509-hq.mp3"
+  },
+  {
+   "key": "fs_211668",
+   "file": "fs_211668.mp3",
+   "bytes": 393552,
+   "for": "I4 bike: Kawasaki ZX6R",
+   "source": "https://freesound.org/people/Sclolex/sounds/211668/",
+   "title": "Freesound - KawasakiZX6RStart.wav by Sclolex",
+   "author": "Sclolex",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/211/211668_985466-hq.mp3"
+  },
+  {
+   "key": "fs_584586",
+   "file": "fs_584586.mp3",
+   "bytes": 477996,
+   "for": "I3: Triumph Rocket 3 exhaust",
+   "source": "https://freesound.org/people/rsn267/sounds/584586/",
+   "title": "Freesound - Triumph Rocket 3 exhaust.wav by rsn267",
+   "author": "rsn267",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/584/584586_2251150-hq.mp3"
+  },
+  {
+   "key": "fs_510230",
+   "file": "fs_510230.mp3",
+   "bytes": 332736,
+   "for": "I1: Yamaha Tenere 250 exhaust",
+   "source": "https://freesound.org/people/Singular_Estudio/sounds/510230/",
+   "title": "Freesound - Exhaust of a Motorcycle_Yamaha_Tenere_250CC.wav by Singular_Estudio",
+   "author": "Singular_Estudio",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/510/510230_2053141-hq.mp3"
+  },
+  {
+   "key": "fs_450034",
+   "file": "fs_450034.mp3",
+   "bytes": 6331440,
+   "for": "I1: dirt bike start/idle/rev",
+   "source": "https://freesound.org/people/kyles/sounds/450034/",
+   "title": "Freesound - motorcycle dirt bike motocross start idle, rev, stop, kick start, false start, drive off pull away pull up stop.wav by kyles",
+   "author": "kyles",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/450/450034_612689-hq.mp3"
+  },
+  {
+   "key": "fs_584115",
+   "file": "fs_584115.mp3",
+   "bytes": 559489,
+   "for": "V4: Ducati Panigale V4",
+   "source": "https://freesound.org/people/rsn267/sounds/584115/",
+   "title": "Freesound - Ducati Panigale V4.wav by rsn267",
+   "author": "rsn267",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/584/584115_2251150-hq.mp3"
+  },
+  {
+   "key": "fs_584116",
+   "file": "fs_584116.mp3",
+   "bytes": 516036,
+   "for": "V4: Ducati Panigale V4 sample 2",
+   "source": "https://freesound.org/people/rsn267/sounds/584116/",
+   "title": "Freesound - Ducati Panigale V4 sample 2.wav by rsn267",
+   "author": "rsn267",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "via": "https://cdn.freesound.org/previews/584/584116_2251150-hq.mp3"
+  },
+  {
+   "key": "cm_330i",
+   "file": "cm_330i.opus",
+   "bytes": 1313029,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_330i_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_lO7T95MOiVI).opus",
+   "title": "BMW 330i with Fi Exhaust - engine and exhaust sound (YouTube lO7T95MOiVI).opus",
+   "author": "FiExhaust (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/2/2e/BMW_330i_with_Fi_Exhaust_-_engine_and_exhaust_sound_%28YouTube_lO7T95MOiVI%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_s2000",
+   "file": "cm_s2000.opus",
+   "bytes": 1629233,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus",
+   "title": "Honda S2000 - engine and exhaust sound (YouTube aTd8viYxxnU).opus",
+   "author": "Y Racing (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Honda_S2000_-_engine_and_exhaust_sound_%28YouTube_aTd8viYxxnU%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_civic_1",
+   "file": "cm_civic_1.opus",
+   "bytes": 113224,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Honda_Civic_Type_R_(FL5)_-_engine_and_exhaust_sound_(YouTube_EVKAlCyqUkU).opus",
+   "title": "Honda Civic Type R (FL5) - engine and exhaust sound (YouTube EVKAlCyqUkU).opus",
+   "author": "JAHSIN TIME (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Honda_Civic_Type_R_%28FL5%29_-_engine_and_exhaust_sound_%28YouTube_EVKAlCyqUkU%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_civic_2",
+   "file": "cm_civic_2.opus",
+   "bytes": 2540337,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Honda_Civic_Type_R_-_engine_and_exhaust_sound_(YouTube_qxhgUfPQ4Cc).opus",
+   "title": "Honda Civic Type R - engine and exhaust sound (YouTube qxhgUfPQ4Cc).opus",
+   "author": "Vigor (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/9/97/Honda_Civic_Type_R_-_engine_and_exhaust_sound_%28YouTube_qxhgUfPQ4Cc%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_civic_3",
+   "file": "cm_civic_3.opus",
+   "bytes": 8489550,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Honda_Civic_Type_R_FL5_with_Tomei_exhaust_-_engine_and_exhaust_sound_(YouTube_c_Hkf8Z6LYM).opus",
+   "title": "Honda Civic Type R FL5 with Tomei exhaust - engine and exhaust sound (YouTube c Hkf8Z6LYM).opus",
+   "author": "Wishlist Project (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Honda_Civic_Type_R_FL5_with_Tomei_exhaust_-_engine_and_exhaust_sound_%28YouTube_c_Hkf8Z6LYM%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_mx5",
+   "file": "cm_mx5.opus",
+   "bytes": 6456502,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Mazda_MX-5_Miata_-_engine_and_exhaust_sound_(YouTube_wKeTXxwpkS0).opus",
+   "title": "Mazda MX-5 Miata - engine and exhaust sound (YouTube wKeTXxwpkS0).opus",
+   "author": "Ride in Japan (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Mazda_MX-5_Miata_-_engine_and_exhaust_sound_%28YouTube_wKeTXxwpkS0%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_lotus_1",
+   "file": "cm_lotus_1.opus",
+   "bytes": 744487,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Lotus_Elise_-_engine_and_exhaust_sound_(YouTube_uHTdmWRS1nM).opus",
+   "title": "Lotus Elise - engine and exhaust sound (YouTube uHTdmWRS1nM).opus",
+   "author": "A Common Thread (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/4/42/Lotus_Elise_-_engine_and_exhaust_sound_%28YouTube_uHTdmWRS1nM%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_lotus_2",
+   "file": "cm_lotus_2.ogg",
+   "bytes": 212217,
+   "for": "I4 mid/high",
+   "source": "https://commons.wikimedia.org/wiki/File:Lotus_Evora.ogg",
+   "title": "Lotus Evora.ogg",
+   "author": "Edvvc",
+   "license": "CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/0/04/Lotus_Evora.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_supra",
+   "file": "cm_supra.opus",
+   "bytes": 543421,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Toyota_Supra_(A80)_-_engine_and_exhaust_sound_(YouTube_YlRjnMnHRO4).opus",
+   "title": "Toyota Supra (A80) - engine and exhaust sound (YouTube YlRjnMnHRO4).opus",
+   "author": "Fabio Rojas Pichardo (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Toyota_Supra_%28A80%29_-_engine_and_exhaust_sound_%28YouTube_YlRjnMnHRO4%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_skyline_1",
+   "file": "cm_skyline_1.opus",
+   "bytes": 840331,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_-_engine_and_exhaust_sound_(YouTube_96H5NNx74rQ).opus",
+   "title": "Nissan Skyline - engine and exhaust sound (YouTube 96H5NNx74rQ).opus",
+   "author": "D9 x (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Nissan_Skyline_-_engine_and_exhaust_sound_%28YouTube_96H5NNx74rQ%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_skyline_2",
+   "file": "cm_skyline_2.opus",
+   "bytes": 6991536,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_-_engine_and_exhaust_sound_(YouTube_NpqxDM7pejs).opus",
+   "title": "Nissan Skyline GT-R - engine and exhaust sound (YouTube NpqxDM7pejs).opus",
+   "author": "LowFps (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Nissan_Skyline_GT-R_-_engine_and_exhaust_sound_%28YouTube_NpqxDM7pejs%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_skyline_3",
+   "file": "cm_skyline_3.opus",
+   "bytes": 4013337,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_R34_-_engine_and_exhaust_sound_(YouTube_GWgYGT9IM4E).opus",
+   "title": "Nissan Skyline GT-R R34 - engine and exhaust sound (YouTube GWgYGT9IM4E).opus",
+   "author": "Matteo Torrisi Officina Del Pilota (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/2/26/Nissan_Skyline_GT-R_R34_-_engine_and_exhaust_sound_%28YouTube_GWgYGT9IM4E%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_skyline_4",
+   "file": "cm_skyline_4.opus",
+   "bytes": 337070,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_with_HKS_exhaust_-_engine_and_exhaust_sound_(YouTube_3mz7fase9pk).opus",
+   "title": "Nissan Skyline GT-R with HKS exhaust - engine and exhaust sound (YouTube 3mz7fase9pk).opus",
+   "author": "GALAXY GOLD FILMS (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/2/24/Nissan_Skyline_GT-R_with_HKS_exhaust_-_engine_and_exhaust_sound_%28YouTube_3mz7fase9pk%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_skyline_5",
+   "file": "cm_skyline_5.opus",
+   "bytes": 6959974,
+   "for": "I6 high rev",
+   "source": "https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_-_engine_and_exhaust_sound_(YouTube_2L4tuUZNQ_Q).opus",
+   "title": "Nissan Skyline R34 - engine and exhaust sound (YouTube 2L4tuUZNQ Q).opus",
+   "author": "ApelSINKA (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Nissan_Skyline_R34_-_engine_and_exhaust_sound_%28YouTube_2L4tuUZNQ_Q%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_m3_1",
+   "file": "cm_m3_1.opus",
+   "bytes": 1212573,
+   "for": "I6 high rev (check the engine per file)",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus",
+   "title": "BMW M3 (G80) Competition with Fi Exhaust - engine and exhaust sound (YouTube qv a5bJeFPg).opus",
+   "author": "FiExhaust (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/4/4c/BMW_M3_%28G80%29_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_%28YouTube_qv_a5bJeFPg%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_m3_2",
+   "file": "cm_m3_2.opus",
+   "bytes": 1025662,
+   "for": "I6 high rev (check the engine per file)",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_kUIorGHpeVg).opus",
+   "title": "BMW M3 Competition with Fi Exhaust - engine and exhaust sound (YouTube kUIorGHpeVg).opus",
+   "author": "FiExhaust (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/1/1d/BMW_M3_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_%28YouTube_kUIorGHpeVg%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_m3_3",
+   "file": "cm_m3_3.opus",
+   "bytes": 10105400,
+   "for": "I6 high rev (check the engine per file)",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_GTR_-_engine_and_exhaust_sound_(YouTube_r4qL2wTGcFM).opus",
+   "title": "BMW M3 GTR - engine and exhaust sound (YouTube r4qL2wTGcFM).opus",
+   "author": "Binar Yustanto (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/9/96/BMW_M3_GTR_-_engine_and_exhaust_sound_%28YouTube_r4qL2wTGcFM%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_m3_4",
+   "file": "cm_m3_4.opus",
+   "bytes": 2142356,
+   "for": "I6 high rev (check the engine per file)",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_GTS_-_engine_and_exhaust_sound_(YouTube_5H5IY9_12uM).opus",
+   "title": "BMW M3 GTS - engine and exhaust sound (YouTube 5H5IY9 12uM).opus",
+   "author": "Alyssa Vica (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/3/3b/BMW_M3_GTS_-_engine_and_exhaust_sound_%28YouTube_5H5IY9_12uM%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  {
+   "key": "cm_m3_5",
+   "file": "cm_m3_5.opus",
+   "bytes": 8816651,
+   "for": "I6 high rev (check the engine per file)",
+   "source": "https://commons.wikimedia.org/wiki/File:BMW_M3_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_ORJ68Rs1OSI).opus",
+   "title": "BMW M3 with Fi Exhaust - engine and exhaust sound (YouTube ORJ68Rs1OSI).opus",
+   "author": "FiExhaust (YouTube)",
+   "license": "CC BY 3.0 https://creativecommons.org/licenses/by/3.0",
+   "via": "https://upload.wikimedia.org/wikipedia/commons/5/59/BMW_M3_with_Fi_Exhaust_-_engine_and_exhaust_sound_%28YouTube_ORJ68Rs1OSI%29.opus?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  }
+ ],
+ "failed": [
+  {
+   "key": "cm_integra",
+   "error": "no match for ^File:Honda Integra"
+  }
+ ]
+}
