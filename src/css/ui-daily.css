@@ -1,0 +1,16 @@
+/* Daily brief (app/daily.js): the card on top of Events > Drag while the day's brief is in play,
+   its rows (.dyl), the status line (.dyst) and the foot with the last seven days (.dywk), the streak and Share. */
+.rn.dy{border-color:var(--orange);border-left-width:4px}
+.dyl p{display:flex;gap:10px;margin:0;padding:6px 0;border-top:1px solid var(--rule);font-size:13px;line-height:1.35;color:var(--chalk)}
+.dyl p:first-child{border-top:0}
+.dyl b{flex:0 0 74px;font-family:var(--mono,monospace);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.dyst{margin:10px 0 0;padding:8px 10px;border-radius:6px;background:rgba(242,106,27,.12);font-size:13px;line-height:1.35;color:var(--chalk)}
+.dyst.done{background:rgba(79,193,176,.12)}
+.dyft{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.dyft .btn{margin-left:auto;min-height:44px}
+.dywk{display:inline-flex;gap:4px}
+.dywk i{width:14px;height:14px;border-radius:3px;border:1px solid var(--rule);background:transparent}
+.dywk i.w{background:var(--good);border-color:var(--good)}
+.dywk i.l{background:var(--crit);border-color:var(--crit)}
+.rn.dy .rnhd .btn{min-height:44px}
+.clsline.dyrc{margin:8px 0 0;font-size:13px;color:var(--chalk)}.clsline.dyrc b{color:var(--orange2)}

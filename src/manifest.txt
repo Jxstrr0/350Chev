@@ -20,6 +20,7 @@ css/ui-analysis.css
 css/ui-team.css
 css/ui-evhub.css
 css/ui-glass.css
+css/ui-daily.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
@@ -149,6 +150,7 @@ app/team-watch.js
 app/crate.js
 app/evhub.js
 app/help.js
+app/daily.js
 app/passport-stamp.js
 app/passport.js
 app-late.js: app/glossary.js

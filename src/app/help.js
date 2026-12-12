@@ -118,7 +118,7 @@ function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r
   if(!bad&&hp>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const b=el.querySelector("b"),t0=performance.now();
     const step=now=>{const k=Math.min(1,(now-t0)/900);b.textContent=Math.round(hp*(1-Math.pow(1-k,3)))+" hp";if(k<1)el._raf=requestAnimationFrame(step);};el._raf=requestAnimationFrame(step);}
   el._t=setTimeout(()=>{el.className="";},3100);}
-function ffStart(to){if(ff)return;if(testing){toast("Let the dyno finish first");return;}
+function ffStart(to){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true))return;if(testing){toast("Let the dyno finish first");return;}
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
   S.cfg=Object.assign({},rig.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});S.profileId=rig.p.soundProfile;S.name=rig.p.name;S.last=null;curTab="build";resetBase();

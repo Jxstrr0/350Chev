@@ -421,13 +421,14 @@ function bootSafe(){
    Settings and Saves open over it (html.pewhome). ---- */
 function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&!clErr)n++;
   if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
-function introWhere(){if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
+function introWhere(){if(typeof dy!=="undefined"&&dy)return`Daily brief #${dy.B.n} · ${dy.B.name}`;if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
   const L=LAYOUTS[S.cfg&&S.cfg.layout];return `Test cell · ${S.name||(L?L.name:"the engine on the stand")}`;}
 function introPaint(){if(!S)return;const seen=!!S.seen;
   $("intro").classList.toggle("seen",seen);$("introFirst").hidden=seen;$("introCont").hidden=!seen;
   if(seen){const other=career()?"sandbox":"career";
     $("introCont").innerHTML=`<button type="button" data-go="continue" class="hcont"><b>Continue</b><small>${esc(introWhere())}</small></button>`
-      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Every part unlocked and no bills"}</small></button>`;}
+      +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Every part unlocked and no bills"}</small></button>`
+      +dyIntroBtn();}   // the daily brief (app/daily.js): this game's other extra
   const n=introPlaces(),dot=$("introSaves").querySelector(".hdot");dot.hidden=!seen;dot.classList.toggle("ok",n>1);
   $("introSaves").setAttribute("aria-label",!seen?"Saves":n>1?`Saves, safe in ${n} places`:"Saves, only on this phone");}
 // the tour and First Fire, started from Settings over the start screen, run in the game: the start screen steps aside first
@@ -456,7 +457,8 @@ $("intro").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(!g)return;
   if(g.dataset.go!=="continue"&&testing){toast("Let the run finish first");return;}
   const first=!S.seen;$("intro").style.display="none";ensureSound();
-  if(g.dataset.go!=="continue"){setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}
+  if(g.dataset.go==="daily")dyStart();   // the daily brief (app/daily.js) borrows the test cell and puts the player's game back on Leave
+  else if(g.dataset.go!=="continue"){if(dy)dyLeave(true);setMode(g.dataset.go);save();if(career()&&!S.tourDone)setTimeout(startTour,350);}
   anTrack("game_started",{how:g.dataset.go,first});});   // app/analytics.js: past the start screen, and whether this was the very first pick
 function boot(){
   if(!S.mode)S.mode="sandbox";

@@ -445,6 +445,12 @@ check("a backup code never carries this phone's Longlight Supporter answer", () 
   const code = ctx.buCode(), back = ctx.buRead(code);
   assert(!JSON.stringify(back).includes("pew2-supporter"));
 });
+check("a backup code never carries this phone's daily brief streak", () => {
+  const ctx = load(); ctx.live = game(); ctx.S = ctx.live;
+  ctx.localStorage.setItem("pew2-daily", JSON.stringify({ v: 1, days: { "2026-12-12": { n: 1, et: 14.5, won: true } } }));
+  const code = ctx.buCode(), back = ctx.buRead(code);
+  assert(!JSON.stringify(back).includes("pew2-daily") && !JSON.stringify(back).includes("2026-12-12"));
+});
 
 let bad = 0;
 for (const [name, fn] of checks) {
