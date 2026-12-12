@@ -18,6 +18,8 @@
  * the four files a browser downloads (since 1.76.145.0: about a fifth less to fetch on a first visit). It keeps every newline, so
  * line N of a shipped file is line N of the plain build. Files are slices of one page, so a .js file may open or close mid-IIFE and the first/last file of
  * each <script> block carries the <script>/</script> line. File map and workflow: src/README.md.
+ * Last of all the build writes the page policy's script fingerprints into the shipped page's Content-Security-Policy tag (policyStamp,
+ * since 1.76.171.3): one per inline <script> block and one for app-late.js. They are never written in src/.
  *
  * Merge conflict in index.html: resolve the conflict in src/ (never hand-merge index.html), then rebuild. Once src/ has no
  * conflicts, `git checkout --theirs index.html && node build.js` is fine: the build overwrites it either way.
@@ -424,7 +426,42 @@ function ship(out, chunk, late, sl) {
     const src = b.toString("latin1");
     try { new vm.Script(wrap ? '"use strict";(function(){' + src + "\n})" : src, { filename: name }); } catch (e) { bad(name, e); }
   }
+  sh.out = policyStamp(sh.out, sh.late, [sh.chunk, sh.late]);
   return sh;
+}
+/* The page's security policy (the Content-Security-Policy tag in src/html/head.html) runs only the scripts the build made (since
+   1.76.171.3). src/ has no 'unsafe-inline' in script-src; this writes a fingerprint ('sha256-...') into the shipped page for every
+   inline <script> block, and one for app-late.js, which the page runs as an inline script (app/late.js). A browser hashes the exact
+   text between the tags, so the fingerprints are taken last, from the shrunk files, and the tag itself is the only thing that changes
+   (line 1, no newline added: line N still is line N). scenes.js and sim-late.js are run as text inside the page's closures, which 'unsafe-eval' still allows.
+   What a fingerprint can't cover is refused here instead of failing quietly in the browser:
+     - an onclick="", onerror="" or other handler attribute, in the page or in markup a script writes (use addEventListener);
+     - a script block holding "<!--", a carriage return, a NUL or text that isn't UTF-8 (the browser would hash other bytes). */
+const POLICY_EVT = /[\s"'`>]on(?:abort|animation[a-z]+|blur|change|click|contextmenu|dblclick|drag[a-z]*|drop|ended|error|focus[a-z]*|input|key(?:down|up|press)|load[a-z]*|mouse[a-z]+|pause|play|pointer[a-z]+|reset|resize|scroll|submit|toggle|touch[a-z]+|transition[a-z]+|wheel)\s*=\s*\\?["'`]/;
+function policyStamp(out, late, others) {
+  const crypto = require("crypto"), sha = b => "'sha256-" + crypto.createHash("sha256").update(b).digest("base64") + "'";
+  const utf8 = b => Buffer.from(b.toString("utf8"), "utf8").equals(b);
+  const txt = out.toString("latin1");
+  const tag = /<meta http-equiv=Content-Security-Policy content="([^"]*)">/g, tags = [...txt.matchAll(tag)];
+  if (tags.length !== 1) die("the page needs exactly one Content-Security-Policy tag (src/html/head.html); found " + tags.length);
+  const pol = tags[0][1], ss = pol.split(";").map(x => x.trim()).filter(x => /^script-src\s/.test(x));
+  if (ss.length !== 1 || !/^script-src 'self' /.test(ss[0])) die("the page policy's script-src must start with: script-src 'self' (src/html/head.html)");
+  if (/'unsafe-inline'|'sha(256|384|512)-|'nonce-/.test(ss[0])) die("src/html/head.html: leave 'unsafe-inline', 'sha256-...' and 'nonce-...' out of script-src; the build writes the fingerprints itself (see policyStamp in build.js)");
+  const list = [], re = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g; let m, k = 0;
+  while ((m = re.exec(txt))) {
+    k++; const b = Buffer.from(m[1], "latin1");
+    if (b.includes("<!--") || b.includes(13) || b.includes(0) || !utf8(b)) die("index.html script block " + k + " holds \"<!--\", a carriage return, a NUL or bytes that are not UTF-8: a browser would fingerprint other text than the build does, and the page policy would stop the block");
+    const h = sha(b); if (!list.includes(h)) list.push(h);
+  }
+  if (!k) die("no inline script blocks found in the page");
+  if (late[0] === 0xEF || late.includes(13) || late.includes(0) || !utf8(late)) die("app-late.js starts with a byte-order mark or holds a carriage return, a NUL or bytes that are not UTF-8: the page runs it as an inline script, and the page policy would stop it");
+  list.push(sha(late));
+  for (const [name, b] of [["index.html", out]].concat(others.map((b, i) => [["scenes.js", "app-late.js"][i], b]))) {
+    const t = b.toString("latin1"), e = POLICY_EVT.exec(t);
+    if (e) die(name + " line " + lineAt(b, e.index) + ": " + e[0].trim() + "... is an inline handler attribute, and the page policy runs none (the tag would do nothing). Use addEventListener, or a data- attribute and one listener, as data-miss does (src/app/team.js)");
+  }
+  const at = tags[0].index + tags[0][0].indexOf("script-src 'self' ") + "script-src 'self'".length;
+  return Buffer.concat([out.subarray(0, at), Buffer.from(" " + list.join(" "), "latin1"), out.subarray(at)]);
 }
 function cmdBuild() {
   const ps = parts(), plain = build(ps);

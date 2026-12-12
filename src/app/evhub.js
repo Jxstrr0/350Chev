@@ -41,7 +41,7 @@ function evhMoney(t){if(!career())return["Measures",EVH_MEASURE[t]||"Time"];
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
 function evhCard(t,i){const st=evStatus(t),H=EVH[t],lock=st.k==="lock",img=EV_BANNER[t],m=evhMoney(t);let cls="";try{cls=H.cls();}catch(e){}
   return `<button class="evc${lock?" lock":""}${st.k==="live"?" live":""}" data-t="${t}" style="--h:${H.h}"${lock?` aria-disabled="true"`:""}>`
-    +`<span class="evb">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:""}<svg class="evi" viewBox="0 0 24 24" aria-hidden="true"><path d="${EV_IC[t]}"/></svg><i class="evno">No. ${String(i+1).padStart(2,"0")}</i>${st.k==="live"?`<em class="evon">On now</em>`:""}</span>`
+    +`<span class="evb">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" data-miss="self">`:""}<svg class="evi" viewBox="0 0 24 24" aria-hidden="true"><path d="${EV_IC[t]}"/></svg><i class="evno">No. ${String(i+1).padStart(2,"0")}</i>${st.k==="live"?`<em class="evon">On now</em>`:""}</span>`
     +`<span class="evx"><b class="evn">${EV_NAME[t]}</b><span class="evv">${H.v}</span><span class="evd">${H.d}</span>`
     +`<span class="evs"><span><i>Classes</i><b>${cls}</b></span><span><i>${m[0]}</i><b>${m[1]}</b></span><span><i>Status</i><b>${esc(evhCap(st.s))||"Open"}</b></span></span></span>`
     +(lock?`<span class="evlk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>${esc(evhCap(st.s))}</b></span>`:"")+`</button>`;}
