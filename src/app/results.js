@@ -83,6 +83,14 @@ function pullCursor(x,r,tr,X,padT,ch,mx,rm,em,INK){const i=PL.cur,p=tr[i];if(i==
 function pullScrub(e){if(S.env.testType!=="pull_sled"||testing||(e.type==="pointermove"&&e.pointerType!=="mouse"&&!(e.buttons&1)))return;const l=lastForChart(),r=l&&l.pull,tr=r&&r.trace;if(!tr||!tr.length)return;
   const rc=chart.getBoundingClientRect(),d=Math.max(0,Math.min(1,(e.clientX-rc.left-34)/(rc.width-68)))*SIM.PULL_FULL;let b=0;for(let i=1;i<tr.length;i++)if(Math.abs(tr[i].x-d)<Math.abs(tr[b].x-d))b=i;PL.cur=b;pullRedraw();}
 chart.style.touchAction="pan-y";chart.addEventListener("pointerdown",e=>{try{chart.setPointerCapture(e.pointerId);}catch(_){}pullScrub(e);});chart.addEventListener("pointermove",pullScrub);
+/* reading the plain dyno curve by hand (DS, dsCursor in test.js): the pointer parks the cursor and, while it is down, holds the engine there */
+function dsRpmAt(e){const m=DS.map,R=DS.res.rpms,rc=chart.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-rc.left-m.padL)/Math.max(1,m.cw)));return R[dsNear(R,m.rmin+f*(m.rmax-m.rmin))];}
+function dsDown(e){if(!dsOk()||!DS.map||(e.pointerType==="mouse"&&e.button!==0))return;const res=DS.res,was=DS.rpm,rpm=dsRpmAt(e);
+  DS.tap={x:e.clientX,t:performance.now(),clear:was!=null&&res.rpms[dsNear(res.rpms,was)]===rpm};DS.rpm=rpm;DS.hold=true;
+  if(S.sound&&!soundReady)ensureSound();drawChart(res,null);}
+function dsMove(e){if(!DS.hold)return;if(!dsOk()||!DS.map){DS.hold=false;return;}const res=DS.res,rpm=dsRpmAt(e);if(DS.tap&&Math.abs(e.clientX-DS.tap.x)>6)DS.tap.clear=false;if(rpm===DS.rpm)return;DS.rpm=rpm;drawChart(res,null);}
+function dsUp(){if(!DS.hold)return;DS.hold=false;const t=DS.tap;DS.tap=null;if(t&&t.clear&&performance.now()-t.t<350&&dsOk()){const res=DS.res;DS.rpm=null;drawChart(res,null);}}
+chart.addEventListener("pointerdown",dsDown);chart.addEventListener("pointermove",dsMove);["pointerup","pointercancel","lostpointercapture"].forEach(k=>chart.addEventListener(k,dsUp));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-plch]");if(!b)return;const k=b.dataset.plch;PL[k]=PL[k]?0:1;b.classList.toggle("on",!!PL[k]);pullRedraw();});
 
 function showResult(res,env){

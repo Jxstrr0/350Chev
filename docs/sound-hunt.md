@@ -66,3 +66,28 @@ Paid packs (Magic Sound Effects, etc.) and the free "Car SFX" itch.io pack (CC B
 `sounds/v12_rev.mp3` comes from [Aston-Martin-V12-Vantage.ogg](https://commons.wikimedia.org/wiki/File:Aston-Martin-V12-Vantage.ogg) (Edvvc).
 Its page says CC BY-SA 3.0, but the embedded metadata names "Ed Pond" and CC BY-NC-SA 2.0 UK. Probably the same person
 relicensing his own recording on Commons, but it's the same mismatch as the Quattro S1 clip.
+
+## Second round: mid and high revs (12 December 2026)
+
+Aim: fill the rev gaps, where a build runs past 2.5 times its highest recording and the game falls back to the synth.
+The widest gap is the plain four-cylinder: nothing between `i4b_rev` (2,529 rpm) and `i4hi_hi` (7,317 rpm).
+Thirty openly licensed recordings were fetched to the scratch branch `claude/sound-raw-revs` (never merged) and measured.
+Nobody listened to them, so the bar was a steady stretch with a rev figure that can be pinned down. **None passed, and nothing was added.**
+
+| Recording | Licence (read at download) | Why it was not used |
+|---|---|---|
+| Honda Civic Type R, Commons video `qxhgUfPQ4Cc` (Vigor) | CC BY 3.0 | The best steady stretches (about 4,900 rpm coasting, about 6,700 rpm pulling), revs pinned down from the idle at the end. Recorded inside the car on the road: nearly all the energy is one booming tone at the firing frequency, with almost nothing above 500 Hz. Duller than every loop in the game. |
+| Honda Civic engine sounds, Freesound 692112 (MPooman) | CC0 | Also from inside a moving car, one pure tone, revs cannot be pinned down. |
+| Honda Civic Type R FL5 with Tomei exhaust, Commons (Wishlist Project) | CC BY 3.0 | The steady holds in the first minute are a cold fast idle near 1,500 rpm, not a rev. Ten minutes long, the rest not measured. |
+| Rover 216 GSi revving to 7,000 rpm, Freesound 106553 (Tomlija) | CC BY 3.0 | Half-second blips with the throttle shut on the way down. No held rev. |
+| 2012 Honda Civic start and rev, Freesound 487553 (thepodcastdoctor) | CC0 | Fast idle and one short blip to about 3,700 rpm. |
+| 4A-GE Engine Loop 2, Freesound 509627 (qopsinonstudios) | CC0 | Steady, but with no idle in the file the revs could be about 8,100 or half that. The high-rev four is already covered. |
+| Ducati Panigale V4, Freesound 584115 and 584116 (rsn267) | CC0 | The steady part is the idle already in the game (`v4_idle`). The revs are blips. |
+| Triumph Rocket 3, Freesound 584586 (rsn267) | CC0 | Idle, a hold near 1,260 rpm, then blips. |
+| Yamaha Ténéré 250, Freesound 510230 (Singular_Estudio) | CC0 | Idle all the way through. |
+| Dirt bike, Freesound 450034 (kyles) | CC0 | Long steady idle, revs cannot be pinned down. |
+| Toyota Supra A80 and Nissan GT-R (HKS), Commons | CC BY 3.0 | Steady holds near 2,000 to 2,500 rpm, which the six-cylinder loops already cover. |
+| BMW 330i, Honda S2000, Mazda MX-5, Lotus Elise, other Skyline and M3 clips, Kawasaki ZX-6R, Commons and Freesound | CC BY 3.0 or CC0 | No stretch held within 4% for a second, or road and wind noise on top. Three long M3 clips and two Skyline clips were not measured. |
+| Lotus Evora.ogg, Commons (Edvvc) | CC BY-SA 3.0 | Same uploader as the licence mismatch flagged below. Left alone. |
+
+What to look for next time: a recording made outside the car, standing still or on a dyno, holding 4,000 to 6,000 rpm for two seconds or more, with an idle in the same file so the revs can be pinned down. Then a listen before it goes in.
