@@ -523,7 +523,10 @@ function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);
 /* the series banner across the top of an offer or a team's card (banners/<PC_EVENTS key>.webp, credits in banners/CREDITS.md) */
-function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>`:"";}
+function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/${T.ev}.webp" alt="" loading="lazy" decoding="async" data-miss="up"></div>`:"";}
+/* a picture that can't be loaded takes itself out (data-miss="self": the event cards' banners, app/evhub.js) or its frame (data-miss="up": pcBan).
+   One listener for the page, on the way down (an error doesn't bubble), since the page's security policy runs no onerror attributes */
+document.addEventListener("error",e=>{const t=e.target,w=t&&t.tagName==="IMG"&&t.dataset?t.dataset.miss:"";if(w==="self")t.remove();else if(w==="up"&&t.parentNode)t.parentNode.remove();},true);
 function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null);
   return`<div class="card pcr">${pcBan(T)}<h3>${esc(T.team)}<span>${fmt$(T.pay)} fee</span></h3><div class="client">${esc(T.name)} · ${E.n} · ${pcWhere(T)}${T.back?" · asking you back":""}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
