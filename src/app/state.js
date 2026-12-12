@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.172.0";
+const VERSION="1.76.173.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -167,9 +167,10 @@ function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({}
 /* a save that can't be written used to fail without a word, and the progress was gone at the next visit: say so, once a visit (1.76.170.2) */
 let saveWarned=false;
 function saveFailed(){if(saveWarned||!S||!S.mode)return;saveWarned=true;try{toast("Couldn't save. This phone's storage may be full.");}catch(e){}}
-function save(){try{if(typeof lgSync==="function")lgSync();const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){saveFailed();}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
+function save(){try{if(typeof lgSync==="function")lgSync();let o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});if(typeof dySaveFix==="function")o=dySaveFix(o);   // the daily brief's engine is borrowed: the player's own game is what goes in storage (app/daily.js)
+  localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){saveFailed();}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
-function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return o;}
+function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return typeof dySaveFix==="function"?dySaveFix(o):o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
   /* 1.76.33: the career became team seasons. A career from before (no cv:2) starts over, and a Pit Crew game becomes a career;
      boot() applies the Legacy perks and tells the player once (S.careerNew) */
@@ -479,6 +480,7 @@ function recompute(){
   fuelHdr();
   if(typeof swapRender==="function"&&$("swapAcc"))swapRender();   // the swap fit follows the engine
   if(typeof rnBuildWarn==="function")rnBuildWarn();   // the race-night warning on Build follows it (app/drag.js)
+  if(typeof dyCls==="function")dyCls();   // so does the daily brief's rule line (app/daily.js)
   if(typeof railSched==="function")railSched();   // the results rail follows it too (app/rail.js)
   if(typeof monIdle==="function")monIdle();   // so does the garage monitor (app/test.js), only when its picture changed
   if(rcAfter.size){const a=[...rcAfter.values()];rcAfter.clear();a.forEach(f=>f());}   // what recomputeSoon callers queued
@@ -487,7 +489,8 @@ function hud(){
   if(typeof tabBadges==="function")tabBadges();
   if(career()){$("cashLbl").textContent=fmt$(C().cash);$("cashLbl").style.color=C().cash<0?"var(--crit)":"";$("repLbl").textContent=`Rep ${C().rep} · ${repTier()[1]}`;pcHud();}
   // the first-fire lesson borrows the test cell: say so, or a player who picked Career thinks the tap did not take
-  else{const lesson=typeof ff!=="undefined"&&ff;$("cashLbl").textContent=lesson?"First fire":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):"physics bench";$("weekLbl").textContent=lesson?"LESSON":"SANDBOX";for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}
+  else{const lesson=typeof ff!=="undefined"&&ff,day=!lesson&&typeof dy!=="undefined"&&dy;$("cashLbl").textContent=lesson?"First fire":day?"Daily brief":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):day?dyHud():"physics bench";$("weekLbl").textContent=lesson?"LESSON":day?"DAILY #"+day.B.n:"SANDBOX";
+    if(day)dyCls();else for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}   // the daily brief (app/daily.js) puts its rule line where a career's class limit goes
   if(typeof lgHud==="function")lgHud();
 }
 

@@ -122,6 +122,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/savecode.js` | save codes: **Back up** / **Restore** in Shop → Saves (`buCode`, `buRead`, `buWrite`, the two sheets), backup files, the storage line and the backup reminder. See "Save codes" below |
 | `app/analytics.js` | anonymous play counts sent to PostHog in its cookieless mode (`anTrack`, `anAch` off `achCheck`, `anTab` off `showTab`, the Settings switch `anSet`); off on itch and off the live address. See CLAUDE.md, Current status |
 | `app/help.js` | onboarding tour, First Fire, help folds (the ⓘ on long hints) |
+| `app/daily.js` | the daily brief (1.76.173.0): one drag brief a day from the date (`dyBrief`: a stock engine, a class rule, the car, the strip and the air), the other lane (`dyRival`), the card on Events › Drag (`dyCard`), the rule gate (`dyGate`), the day log and streak under `pew2-daily` (`dyAfterPass`), Share, and `dySaveFix`, which keeps the player's own game in the save while a brief is in play |
 | `app/passport-stamp.js` | the Longlight Passport kit, copied unchanged from Kelbo.Website `passport/kit/` (sets `LonglightPassport`) |
 | `app/passport.js` | builds the Passport stamp from the save (`ppMake`), keeps it under `pew2-passport` on every save (`ppSync`), the "Add to Longlight Passport" button |
 | `app/glossary.js` | (`app-late.js`, not in the page) glossary, tap-to-explain and the 17 guided lessons |
@@ -161,6 +162,7 @@ Files added after the map above was written (their place in the order is in `man
 | `app/crate.js` | Crate engines (career, since 1.76.85.0): list the certified engine and a few buyers order one each week (`crateWeek` from Close week); demand and margin from power for the shop's tier (`CRATE_HP`), reliability and rep, pitched at 10-20% of a top open series' season pay; the card `#crateSec` at the foot of the Team tab |
 | `css/ui-evhub.css` | the Events landing cards and the event page's header bar |
 | `css/ui-team.css` | the team offer, season and result cards, budget bar, standings |
+| `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
 | `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |
