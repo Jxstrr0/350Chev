@@ -798,6 +798,8 @@ html.desk #achToast{left:calc((100% - var(--sbw))/2);bottom:auto;top:var(--atop,
 #intro h1 em{font-style:normal;color:var(--orange)}
 #intro p{color:var(--chalk);font-size:16px;line-height:1.5;max-width:36ch}
 #intro .credit{font-size:12px;letter-spacing:.06em;text-transform:none;color:var(--dim);margin-top:14px}
+/* The studio foot's maple leaf (made in Canada), in the line's own colour */
+#intro .ll-leaf{width:1.05em;height:1.05em;fill:currentColor;vertical-align:-.16em;margin-left:.3em}
 #intro .modebox button{padding:14px}
 /* the start screen's shared layout (1.76.163.0): one column, the big button first (Career on a first visit, Continue after),
    then this game's extra, then Saves · Settings · Help (the same order and icons in every Longlight game, icon over label, 56 px) */
