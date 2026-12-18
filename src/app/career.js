@@ -183,6 +183,7 @@ function renderShop(){
   $("prestige").innerHTML=shopOrder(PRESTIGE,pp=>!C().prestige[pp.id]&&C().cash>=pp.price).map(pp=>{const own=!!C().prestige[pp.id];return `<div class="up ${own?"owned":""}"><div><h3>${pp.name}</h3><p>${pp.desc}</p></div>${own?`<div class="price">Owned</div>`:`<button class="btn sm ${C().cash>=pp.price?"pri":""}" data-prestige="${pp.id}">${fmt$(pp.price)}</button>`}</div>`;}).join("");
   upRender();
   $("prCnt").textContent=`${Object.keys(C().prestige||{}).length} / ${PRESTIGE.length}`;
+  if(typeof evhubRender==="function")evhubRender();   // the race board's event cards carry sponsor and rival chips: a signing or a Close week redraws them
 }
 /* Settings live in their own pane (a button in the Shop), not in the Shop's scroll */
 function setOn(){return $("setPane").classList.contains("on");}

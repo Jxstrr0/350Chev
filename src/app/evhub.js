@@ -42,11 +42,18 @@ function evhMoney(t){if(!career())return["Measures",EVH_MEASURE[t]||"Time"];
   if(t==="race24")return["Class win",evhRange(Object.values(SIM.E24_CLASSES).map(c=>c.prize[0]))];
   return["Entry",fmt$(ROAD_FEE)];}
 const evhCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
+/* career chips on a card (1.76.174.1): a rival's accepted challenge at this event, and each signed sponsor's goal counted
+   here (race nights at the strip, pulls, salt runs), with how far along it is. Names come from our own tables, never a save. */
+const EVH_SPK={nights:["drag","bracket"],pulls:["pull_sled"],salt:["salt"]},EVH_SPW={nights:"race nights",pulls:"pulls",salt:"salt runs"};
+function evhTags(t){const o=[];if(!career())return o;try{
+  const ch=typeof rivS==="function"&&rivS().ch;if(ch&&ch.st==="on"&&RIV_EV[ch.ev]===t){const v=RIVALS.find(r=>r.id===ch.rv);if(v)o.push(["riv",`Challenge: ${v.name}`]);}
+  for(const a of spS().active)for(const q of a.obl||[])if(hasOwn(EVH_SPK,q.k)&&EVH_SPK[q.k].includes(t)){const have=Math.min(q.have||0,q.n);o.push([have>=q.n?"spok":"sp",`${spBrand(a.b).name}: ${have} of ${q.n} ${EVH_SPW[q.k]}`]);}
+  }catch(e){}return o;}
 function evhCard(t,i){const st=evStatus(t),H=EVH[t],lock=st.k==="lock",img=EV_BANNER[t],m=evhMoney(t);let cls="";try{cls=H.cls();}catch(e){}
   return `<button class="evc${lock?" lock":""}${st.k==="live"?" live":""}" data-t="${t}" style="--h:${H.h}"${lock?` aria-disabled="true"`:""}>`
     +`<span class="evb">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" data-miss="self">`:""}<svg class="evi" viewBox="0 0 24 24" aria-hidden="true"><path d="${EV_IC[t]}"/></svg><i class="evno">No. ${String(i+1).padStart(2,"0")}</i>${st.k==="live"?`<em class="evon">On now</em>`:""}</span>`
     +`<span class="evx"><b class="evn">${EV_NAME[t]}</b><span class="evv">${H.v}</span><span class="evd">${H.d}</span>`
-    +`<span class="evs"><span><i>Classes</i><b>${cls}</b></span><span><i>${m[0]}</i><b>${m[1]}</b></span><span><i>Status</i><b>${esc(evhCap(st.s))||"Open"}</b></span></span></span>`
+    +`<span class="evs"><span><i>Classes</i><b>${cls}</b></span><span><i>${m[0]}</i><b>${m[1]}</b></span><span><i>Status</i><b>${esc(evhCap(st.s))||"Open"}</b></span></span>${(T=>T.length?`<span class="evtags">${T.map(x=>`<em class="${x[0]}">${esc(x[1])}</em>`).join("")}</span>`:"")(evhTags(t))}</span>`
     +(lock?`<span class="evlk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>${esc(evhCap(st.s))}</b></span>`:"")+`</button>`;}
 /* paint the grid and the event header, and keep html.evin and EH.t in step with what is really set up */
 function evhubRender(){if(!EH)return;try{

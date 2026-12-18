@@ -49,5 +49,9 @@ html.desk[data-tab=events]:not(.evin) #tabs{z-index:12}
 .evlk svg{flex:0 0 auto;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .evlk b{font-family:var(--display);font-weight:600;letter-spacing:.03em}
 .evc.live{border-color:var(--orange)}
+/* career chips under the programme lines: a rival's challenge here, a sponsor's goal counted here (evhTags) */
+.evtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.evtags em{font-style:normal;font-size:12.5px;line-height:1.2;padding:4px 9px;border-radius:99px;border:1px solid currentColor;color:var(--muted)}
+.evtags em.riv{color:var(--crit)}.evtags em.sp{color:var(--orange2)}.evtags em.spok{color:var(--good)}
 @media (max-width:380px){.evs{grid-template-columns:1fr 1fr}.evs>span:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.evc{transition:none}}
