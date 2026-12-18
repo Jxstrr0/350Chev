@@ -8,8 +8,9 @@
      multisampled target (WebGL2), so the composed scenes get the antialiasing
      the plain canvas has but an EffectComposer drops (the SSAO pass's own
      picture when it draws the scene, else the composer's buffers).
-   - ultraShadow / ultraSpots: 4096 sun shadow maps, every night floodlight
-     casts a shadow.
+   - ultraShadow / ultraSpots: 3072 sun shadow maps (half again Full's 2048;
+     4096 until 1.76.176.0), and one more night floodlight casts a shadow than
+     on Full (every floodlight did until then).
    - ultraBeam: night floodlight cones drawn as soft volumetric-ish beams
      (bright at the lamp, fading to the ground, soft edges, a drift of dust).
    - ultraAO: an SSAO composer for the small scenes that redraw on demand (race
@@ -42,16 +43,21 @@ function ultraComposerKeep(C){
   return null;
 }
 function ultraComposerMark(C){ if(C) C.ultraMS=ultraKey(); return C; }
-/* sun shadow map: twice Full's size on Ultra (full = Full's size); resets when the size changes */
+/* sun shadow map: half again Full's size on Ultra (full = Full's size, so 2048 becomes 3072); resets when the size changes.
+   It was twice (4096) until 1.76.176.0: a 4096 map is 16.8 million texels to clear and fill every frame (and about 128 MB with
+   its depth buffer), 3072 is 9.4 million (about 72 MB), and the soft shadow filter hides the step: edges still sharper than Full's. */
 function ultraShadow(light, full){
   if(!light||!light.shadow) return;
-  var ms=ULT()?full*2:full; if(light.shadow.mapSize.x===ms) return;
+  var ms=ULT()?full*1.5:full; if(light.shadow.mapSize.x===ms) return;
   light.shadow.mapSize.set(ms,ms); if(light.shadow.map){ light.shadow.map.dispose(); light.shadow.map=null; }
 }
-/* night floodlights: on Ultra each one casts a soft shadow */
-function ultraSpots(list){
+/* night floodlights: on Ultra the first n of them cast a soft shadow (n=2: one more than Full's one). Each shadowed floodlight
+   draws the whole scene once more every frame, so until 1.76.176.0, when all three did, they were Ultra's biggest night cost;
+   the third (furthest from the action) lights the same ground with its shadow off. */
+function ultraSpots(list, n){
   if(!ULT()||!list) return;
-  list.forEach(function(sp){ if(sp.castShadow) return; sp.castShadow=true; sp.shadow.mapSize.set(1024,1024); sp.shadow.bias=-0.002; sp.shadow.normalBias=0.05; sp.shadow.camera.near=2; sp.shadow.camera.far=140; });
+  n=n||2;
+  list.forEach(function(sp, i){ if(i>=n || sp.castShadow) return; sp.castShadow=true; sp.shadow.mapSize.set(1024,1024); sp.shadow.bias=-0.002; sp.shadow.normalBias=0.05; sp.shadow.camera.near=2; sp.shadow.camera.far=140; });
 }
 /* --- volumetric-ish beams: the StripBatch "beam" cones (open cylinders, uv.y 1 at the lamp, 0 at the ground) --- */
 function ultraBeamMat(){
