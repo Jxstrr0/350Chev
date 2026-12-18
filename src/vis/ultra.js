@@ -4,9 +4,10 @@
    scene files is a ULT() check or a call that is a no-op off Ultra).
    - ultraPR: a supersampled drawing buffer (1.5× on a 1× desktop screen, if the
      view is not huge), so edges and fine texture stop crawling.
-   - ultraRT / ultraComposerKeep: the event composers (bloom etc.) render into a
-     4× multisampled target (WebGL2), so the composed scenes get the antialiasing
-     the plain canvas has but an EffectComposer drops.
+   - ultraRT / ultraComposerKeep: the event scenes are drawn into a 4×
+     multisampled target (WebGL2), so the composed scenes get the antialiasing
+     the plain canvas has but an EffectComposer drops (the SSAO pass's own
+     picture when it draws the scene, else the composer's buffers).
    - ultraShadow / ultraSpots: 4096 sun shadow maps, every night floodlight
      casts a shadow.
    - ultraBeam: night floodlight cones drawn as soft volumetric-ish beams
@@ -21,9 +22,13 @@ function ultraPR(p){
   return (p<1.5 && a>0 && a<=1700000) ? 1.5 : p;   /* 1× screens: 1.5× supersampling (a 1440×900 view is 1.3 MP) */
 }
 function ultraMSOk(){ return ULT() && !!renderer && renderer.capabilities.isWebGL2 && !!THREE.WebGLMultisampleRenderTarget; }
-/* the render target an Ultra composer is built on (undefined = the composer's own, as on Full) */
-function ultraRT(){
+/* the render target an Ultra composer is built on (undefined = the composer's own, as on Full). rp = the composer's first pass:
+   when that is the SSAO pass with its own multisampled picture (ultraRenderPass), the composer's buffers only ever get full-screen
+   passes (the shading mix, heat haze, bloom), which have no edges to smooth, so they stay plain. A multisampled buffer there cost
+   four times the memory and a resolve of colour and depth after every one of those passes, for the same picture. */
+function ultraRT(rp){
   if(!ultraMSOk()) return undefined;
+  if(rp && rp.ultraAO && rp.beautyRenderTarget && rp.beautyRenderTarget.isWebGLMultisampleRenderTarget) return undefined;
   var ds=renderer.getDrawingBufferSize(new THREE.Vector2());
   var rt=new THREE.WebGLMultisampleRenderTarget(Math.max(1,ds.x), Math.max(1,ds.y), {minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat});
   rt.samples=4; return rt;
@@ -83,30 +88,56 @@ function ultraBeam(mesh, base){
    One SSAOPass recipe for every Ultra scene: a 24-bit depth buffer (the stock 16-bit one bands badly at range), an AO strength
    and a distance fade (far pixels have no useful AO, only noise), no see-through bits in the normal/depth pass (smoke, glass,
    sky), no second run of the shadow maps for that pass, and optionally a 4x multisampled beauty target. o: r = sample radius
-   (world units), min / max = depth gap window (world units), k = strength, f0 / f1 = fade-out distance, ms = multisampled. */
+   (world units), min / max = depth gap window (world units), k = strength, f0 / f1 = fade-out distance, ms = multisampled.
+   Cheaper than the stock pass for the same picture (1.76.175.0, Kelbo asked for more frames on Ultra, phone first):
+   - the shading is worked out at half the resolution (the normal/depth copy, the 32-sample shading and its blur: a quarter of
+     the pixels). It is a soft darkening that the blur already spreads over five pixels, so it reads the same, at a quarter of the cost.
+   - a pixel past the fade-out distance (the sky, the far end of the track) skips the 32 samples: its shading was multiplied by 0 anyway.
+   - the picture and the shading are put together in one pass (the stock pass copied the picture, then blended the shading on top).
+   - one walk over the scene a frame to hide what the normal/depth copy leaves out (the stock pass walked it twice more for lines and points). */
+var ULTRA_AO_DIV=2;   /* the shading's resolution: 1 / this of the picture's, each way */
 function ultraSSAO(S, cam, w, h, o){
-  var ao=new THREE.SSAOPass(S, cam, w, h), span=Math.max(1, cam.far-cam.near);
+  var ao=new THREE.SSAOPass(S, cam, w, h), span=Math.max(1, cam.far-cam.near), D=ULTRA_AO_DIV;
   ao.kernelRadius=o.r; ao.minDistance=o.min/span; ao.maxDistance=o.max/span; ao.output=THREE.SSAOPass.OUTPUT.Default;
-  var dt=new THREE.DepthTexture(w, h); dt.type=THREE.UnsignedIntType; var nrt=ao.normalRenderTarget;
+  var dt=new THREE.DepthTexture(Math.max(1,Math.round(w/D)), Math.max(1,Math.round(h/D))); dt.type=THREE.UnsignedIntType; var nrt=ao.normalRenderTarget;
   nrt.depthTexture.dispose(); nrt.depthTexture=dt; ao.ssaoMaterial.uniforms.tDepth.value=dt; ao.depthRenderMaterial.uniforms.tDepth.value=dt;
   var sm=ao.ssaoMaterial, U=sm.uniforms; U.uK={value:o.k||1}; U.uFade={value:new THREE.Vector2(o.f0||1e9, o.f1||2e9)};
   sm.fragmentShader=sm.fragmentShader.replace("uniform float kernelRadius;", "uniform float kernelRadius; uniform float uK; uniform vec2 uFade;")
+    .replace("float viewZ = getViewZ( depth );", "float viewZ = getViewZ( depth ); if( -viewZ >= uFade.y ){ gl_FragColor = vec4( 1.0 ); return; }")
     .replace("gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );", "occlusion *= uK*(1.0-smoothstep(uFade.x, uFade.y, -viewZ)); gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );");
   if(o.ms && ultraMSOk()){
     var m=new THREE.WebGLMultisampleRenderTarget(Math.max(1,w), Math.max(1,h), {minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat}); m.samples=4;
     ao.beautyRenderTarget.dispose(); ao.beautyRenderTarget=m; U.tDiffuse.value=m.texture; }
-  var hidden=[], orig=ao.renderOverride, r0=ao.render, rp0=ao.renderPass;
+  /* the picture times the blurred shading, in one pass (what the stock Default output did with a copy and a multiply blend) */
+  ao.mixMaterial=new THREE.ShaderMaterial({ uniforms:{tDiffuse:{value:null}, tAO:{value:null}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
+    vertexShader:"varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader:"uniform sampler2D tDiffuse; uniform sampler2D tAO; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); gl_FragColor=vec4(c.rgb*texture2D(tAO,vUv).r, c.a); }" });
+  var ss0=ao.setSize;
+  ao.setSize=function(w, h){   /* the picture at full size, the normal/depth copy, the shading and its blur at 1/D */
+    ss0.call(this, w, h); var hw=Math.max(1,Math.round(w/D)), hh=Math.max(1,Math.round(h/D));
+    this.normalRenderTarget.setSize(hw, hh); this.ssaoRenderTarget.setSize(hw, hh); this.blurRenderTarget.setSize(hw, hh);
+    this.ssaoMaterial.uniforms.resolution.value.set(hw, hh); this.blurMaterial.uniforms.resolution.value.set(hw, hh); };
+  ao.setSize(w, h);
+  var hidden=[], orig=ao.renderOverride, rp0=ao.renderPass;
   /* ao.reuse (the garage's frame saver sets it for one draw): keep last draw's contact shading, so no normal/depth, SSAO or blur pass */
   ao.renderPass=function(rn, m){ if(this.reuse && (m===this.ssaoMaterial || m===this.blurMaterial)) return; rp0.apply(this, arguments); };
-  ao.render=function(){   /* the stock pass reads the lens once; an event camera's fov and lens shift change every frame */
+  ao.render=function(rn, writeBuffer){
+    /* the stock pass reads the lens once; an event camera's fov and lens shift change every frame */
     var u=this.ssaoMaterial.uniforms, c=this.camera; u.cameraProjectionMatrix.value.copy(c.projectionMatrix); u.cameraInverseProjectionMatrix.value.copy(c.projectionMatrixInverse);
-    u.cameraNear.value=c.near; u.cameraFar.value=c.far; r0.apply(this, arguments); };
-  ao.renderOverride=function(){   /* the normal/depth pass: no smoke, glass or other see-through bits, and the shadow maps stay as the beauty pass drew them */
+    u.cameraNear.value=c.near; u.cameraFar.value=c.far; u.kernelRadius.value=this.kernelRadius; u.minDistance.value=this.minDistance; u.maxDistance.value=this.maxDistance;
+    rn.setRenderTarget(this.beautyRenderTarget); rn.clear(); rn.render(this.scene, c);
+    this.renderOverride(rn, this.normalMaterial, this.normalRenderTarget, 0x7777ff, 1.0);
+    this.renderPass(rn, this.ssaoMaterial, this.ssaoRenderTarget);
+    this.renderPass(rn, this.blurMaterial, this.blurRenderTarget);
+    var mx=this.mixMaterial.uniforms; mx.tDiffuse.value=this.beautyRenderTarget.texture; mx.tAO.value=this.blurRenderTarget.texture;
+    this.renderPass(rn, this.mixMaterial, this.renderToScreen ? null : writeBuffer); };
+  ao.renderOverride=function(){   /* the normal/depth pass: no smoke, glass, lines or other see-through bits, and the shadow maps stay as the beauty pass drew them */
     if(this.reuse) return;
-    hidden.length=0; this.scene.traverseVisible(function(q){ var m=q.material; if((q.isMesh||q.isPoints||q.isSprite) && m && (m.transparent || m.depthWrite===false || q.isPoints)){ hidden.push(q); } });
+    hidden.length=0; this.scene.traverseVisible(function(q){ var m=q.material; if(q.isLine || q.isPoints || ((q.isMesh||q.isSprite) && m && (m.transparent || m.depthWrite===false))) hidden.push(q); });
     hidden.forEach(function(q){ q.visible=false; }); var au=renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate=false;
     orig.apply(this, arguments);
     renderer.shadowMap.autoUpdate=au; hidden.forEach(function(q){ q.visible=true; }); };
+  var dp0=ao.dispose; ao.dispose=function(){ dp0.call(this); this.mixMaterial.dispose(); };
   return ao;
 }
 /* the small on-demand scenes (race night pits, trophy room) draw through their own composer: SSAO and a gamma pass */
