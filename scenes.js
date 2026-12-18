@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.174.1*/
+/*pew-scenes 1.76.175.0*/
 
 
 
@@ -3357,7 +3357,7 @@ function stripBlur(P, dt){
 function stripComposer(){
   if(STRIP.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(STRIP.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(STRIP.scene, STRIP.cam, "strip"));
+  if(!C){ try{ var rp0=ultraRenderPass(STRIP.scene, STRIP.cam, "strip"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
       var hp=new THREE.ShaderPass(STRIP_HEAT_SHADER); hp.enabled=false; C.addPass(hp); STRIP.heatPass=hp;
       var mb=new THREE.ShaderPass(STRIP_BLUR_SHADER); mb.enabled=false; C.addPass(mb); STRIP.blurPass=mb;
       var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); STRIP.bloom=bp;
@@ -4606,7 +4606,7 @@ function pullDirect(o, dt, V){
 function pullComposer(){
   if(PULL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(PULL.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(PULL.scene, PULL.cam, "pull"));
+  if(!C){ try{ var rp0=ultraRenderPass(PULL.scene, PULL.cam, "pull"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
       var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); PULL.bloom=bp;
       if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
       PULL.composer=C; PULL.cSize=""; }catch(e){ PULL.composer=false; return null; } }
@@ -4968,7 +4968,7 @@ function bogDirect(o, dt, V){
 function bogComposer(){
   if(BOG.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOG.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(BOG.scene, BOG.cam, "bog"));
+  if(!C){ try{ var rp0=ultraRenderPass(BOG.scene, BOG.cam, "bog"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
       var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); BOG.bloom=bp;
       if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
       BOG.composer=C; BOG.cSize=""; }catch(e){ BOG.composer=false; return null; } }
@@ -6391,7 +6391,7 @@ function boatDirect(o, dt){
 }
 function boatComposer(){
   if(BOAT.composer===false) return null; var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOAT.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(BOAT.scene, BOAT.cam, "boat")); var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
+  if(!C){ try{ var rp0=ultraRenderPass(BOAT.scene, BOAT.cam, "boat"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0); var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
       if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); BOAT.composer=C; BOAT.cSize=""; }catch(e){ BOAT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOAT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOAT.cSize=key; } return C;
 }
@@ -6801,7 +6801,7 @@ function roadDirect(o, dt, W, car){
 function roadComposer(){
   if(ROAD.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(ROAD.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.rp=ultraRenderPass(ROAD.W.scene, ROAD.cam, "road"); C.addPass(C.rp);
+  if(!C){ try{ var rp0=ultraRenderPass(ROAD.W.scene, ROAD.cam, "road"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.rp=rp0; C.addPass(rp0);
       var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.25, 0.4, 0.92); C.addPass(bp); ROAD.bloom=bp;
       if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
       ROAD.composer=C; ROAD.cSize=""; }catch(e){ ROAD.composer=false; return null; } }
@@ -9155,7 +9155,7 @@ function ovalDirect(o, dt, me, V){
 function ovalComposer(){
   if(OVAL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(OVAL.composer);
-  if(!C){ try{ C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT())); C.addPass(ultraRenderPass(OVAL.scene, OVAL.cam, "oval"));
+  if(!C){ try{ var rp0=ultraRenderPass(OVAL.scene, OVAL.cam, "oval"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
       var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); OVAL.bloom=bp;
       if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
       OVAL.composer=C; OVAL.cSize=""; }catch(e){ OVAL.composer=false; return null; } }
