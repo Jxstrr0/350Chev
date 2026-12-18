@@ -1,4 +1,4 @@
-/* ===================== OFFERS BUILT AROUND YOUR ENGINE (Team tab, since 1.76.69) =====================
+/* ===================== OFFERS BUILT AROUND YOUR ENGINE (the race board, since 1.76.69) =====================
    Build any engine you like: once it holds a clean, certified pull, a team in a series it suits makes an offer for it, so
    an odd build still has a season to race. A series suits the engine when it passes the class rules, its reliability is
    at least what that kind of racing wants (PC_FIT_REL), it would run mid-pack or better on power (pcRead's words), and its

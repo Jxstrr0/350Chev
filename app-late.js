@@ -1,4 +1,4 @@
-/*pew-late 1.76.173.1*/
+/*pew-late 1.76.174.0*/
 
 
 
@@ -1925,7 +1925,7 @@ const GLOSSARY=[
 ];
 
 
-const GL={on:true,re:null,ci:new Map(),cs:new Map(),cache:new Map(),mo:null,pop:null,pin:false,timer:0,roots:["tab-analysis","tab-market","testExtra","verdict","stressList","sheetBody","dynoHint"]};
+const GL={on:true,re:null,ci:new Map(),cs:new Map(),cache:new Map(),mo:null,pop:null,pin:false,timer:0,roots:["tab-analysis","marketBox","raceMore","testExtra","verdict","stressList","sheetBody","dynoHint"]};
 const GL_BLK="p,li,.combo,.opt,.req,.stx,.verdict,.card,.buyer,.goal,.rec,.peak,.log > div,#tele > div,#notes > div,.lbl";
 const GL_ESC=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&");
 function glBuild(){const alts=new Set();GL.ci.clear();GL.cs.clear();

@@ -1,6 +1,6 @@
 /* ===================== RIVAL SHOPS (career) =====================
    Three made-up shops share the reputation board with you. Their rep grows week by week (a little noisy, and pulled toward
-   yours so the table stays a race), the Team tab shows the standings, and now and then one of them throws down a
+   yours so the table stays a race), the race board shows the standings, and now and then one of them throws down a
    head-to-head: a real result in a real event (the strip, the truck pull, Cloudsplitter Peak, the mud bog, the boat drags, the 24 Hours,
    the oval). The track day, the salt and Cloudsplitter Peak are run against the clock, so there the rival posts a number a little past
    your own best and your next lap (that car, that circuit) or run (that class) has to beat it; on the mountain their car runs

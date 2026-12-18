@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.173.1";
+const VERSION="1.76.174.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -176,7 +176,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
      boot() applies the Legacy perks and tells the player once (S.careerNew) */
   const old=o.career&&typeof o.career==="object"?o.career:null,pit=o.mode==="pit",was=!!old&&old.cv!==2&&(o.mode==="career"||(+old.week||1)>1);
   S.career=old&&old.cv===2?Object.assign(freshCareer(),old):freshCareer();
-  if(pit){S.mode="career";const P=o.pit&&typeof o.pit==="object"?o.pit:{};S.career.log=[{w:1,t:`Pit Crew record: ${Math.max(0,(+P.season||1)-1)} season${(+P.season||1)===2?"":"s"}, ${+P.titles||0} title${+P.titles===1?"":"s"}, ${+P.wins||0} round win${+P.wins===1?"":"s"}. Team seasons now run in the career, from the Team tab.`,k:"good"}];}
+  if(pit){S.mode="career";const P=o.pit&&typeof o.pit==="object"?o.pit:{};S.career.log=[{w:1,t:`Pit Crew record: ${Math.max(0,(+P.season||1)-1)} season${(+P.season||1)===2?"":"s"}, ${+P.titles||0} title${+P.titles===1?"":"s"}, ${+P.wins||0} round win${+P.wins===1?"":"s"}. Team seasons now run in the career, from the Race tab.`,k:"good"}];}
   if(pit||was)S.careerNew=pit?"pit":"reset";
   try{fuelMigrate();}catch(e){}
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
@@ -487,7 +487,8 @@ function recompute(){
 }
 function hud(){
   if(typeof tabBadges==="function")tabBadges();
-  if(career()){$("cashLbl").textContent=fmt$(C().cash);$("cashLbl").style.color=C().cash<0?"var(--crit)":"";$("repLbl").textContent=`Rep ${C().rep} · ${repTier()[1]}`;pcHud();}
+  if(career()){const hk=$("evHubKick");if(hk)hk.textContent=`Week ${C().week} · ${fmt$(C().cash)} · Rep ${C().rep}`;   /* the race board's top line (app/evhub.js): the header with the cash is under it */
+    $("cashLbl").textContent=fmt$(C().cash);$("cashLbl").style.color=C().cash<0?"var(--crit)":"";$("repLbl").textContent=`Rep ${C().rep} · ${repTier()[1]}`;pcHud();}
   // the first-fire lesson borrows the test cell: say so, or a player who picked Career thinks the tap did not take
   else{const lesson=typeof ff!=="undefined"&&ff,day=!lesson&&typeof dy!=="undefined"&&dy;$("cashLbl").textContent=lesson?"First fire":day?"Daily brief":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):day?dyHud():"physics bench";$("weekLbl").textContent=lesson?"LESSON":day?"DAILY #"+day.B.n:"SANDBOX";
     if(day)dyCls();else for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}   // the daily brief (app/daily.js) puts its rule line where a career's class limit goes

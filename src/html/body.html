@@ -138,31 +138,6 @@
       <details class="sfold" id="achFold"><summary>Achievements <span class="cnt" id="achCnt"></span></summary><div class="sfb" id="achBox"></div></details>
     </section>
 
-    <!-- TEAM (the career's race team, sponsors and rivals, the week) -->
-    <section class="tabpage" id="tab-market">
-      <div id="marketBox">
-        <div class="card fore" id="foreclose" style="display:none"><h3>Receivership</h3><p class="hint" style="margin:6px 0 10px">The account is past the bank's limit. Win at the events or finish the team's season to climb out, or hand back the keys.</p><button class="btn danger" data-restart>Hand back the keys</button></div>
-        <div class="mkstrip" id="mkStrip"><div class="mks"><b id="mkEng"></b><span class="mkc" id="mkCert"></span><span class="mkb" id="mkBoard"></span></div><button class="mkoh" id="mkOh" aria-expanded="false" aria-controls="overheadHint" aria-label="Weekly overhead and race weeks">i</button><button class="btn ghost" id="oneWeek" hidden>1 wk</button><button class="btn pri" id="nextWeek">Close week</button></div>
-        <p class="mkwhy" id="mkWhy" hidden></p>
-        <p class="hint mkhint" id="overheadHint" hidden></p>
-        <div class="evtabs seg n3 mktabs" id="mkTabs" role="tablist" aria-label="Team sections"><button role="tab" data-mk="team">Team<i class="evdot" aria-hidden="true"></i></button><button role="tab" data-mk="spons">Sponsors &amp; Rivals<i class="evdot" aria-hidden="true"></i></button><button role="tab" data-mk="log">Log<i class="evdot" aria-hidden="true"></i></button></div>
-        <div class="mkpane" id="mkTeam">
-          <p class="mkline" id="pcStats"></p>
-          <div id="pcLast"></div>
-          <div id="pcJob"></div>
-          <div id="pcShow"></div>
-          <div class="sec" id="pcOfSec"><h2>Teams calling <span class="cnt" id="pcCnt"></span></h2><p class="hint" id="pcNext"></p><div id="pcRoster"></div></div>
-          <div class="sec" id="pcFitSec"><h2>Built around your engine</h2><p class="hint" id="pcFitTxt"></p><div id="pcFit"></div></div>
-        </div>
-        <div class="mkpane" id="mkSpons"><div class="sec" id="sponSec"><h2>Sponsors <span class="cnt" id="sponCnt"></span></h2><p class="hint" id="sponHint"></p><div id="spons"></div></div></div>
-        <div class="mkpane" id="mkLog">
-          <details class="sfold" open><summary>Ledger</summary><div class="sfb"><div class="log ledger" id="ledger"></div></div></details>
-          <details class="sfold"><summary>Shop goals <span class="cnt" id="goalCnt"></span></summary><div class="sfb"><div id="goals"></div></div></details>
-        </div>
-      </div>
-      <div id="marketSandbox"><p class="hint">Race teams, sponsors and goals are a career thing. Switch to Career in Settings to supply a team for a season.</p></div>
-    </section>
-
     <!-- SHOP -->
     <section class="tabpage" id="tab-shop">
       <div id="careerBox">
@@ -174,6 +149,8 @@
         <details class="sfold"><summary>Prestige <span class="cnt" id="prCnt"></span></summary><div class="sfb"><div id="prestige"></div></div></details>
         <div id="legacyBox" style="display:none"></div>
         <details class="sfold"><summary>Bank</summary><div class="sfb"><div class="row"><button class="btn sm info" id="borrow" style="flex:1">Draw</button><button class="btn sm info" id="repay" style="flex:1">Repay</button></div><p class="hint" id="bankHint"></p></div></details>
+        <details class="sfold"><summary>Ledger</summary><div class="sfb"><div class="log ledger" id="ledger"></div></div></details>
+        <details class="sfold"><summary>Shop goals <span class="cnt" id="goalCnt"></span></summary><div class="sfb"><div id="goals"></div></div></details>
       </div>
       <div id="sandboxBox">
         <div class="hint sbhead">Test cell: every part and dyno is open, and nothing costs money.<details class="more"><summary aria-label="More info">ⓘ</summary><div>Career progress is kept separately, so switching back loses nothing.</div></details></div>
@@ -194,16 +171,34 @@
   <nav id="tabs"><div id="testProg"></div><i id="tabBead" aria-hidden="true"></i>
     <button data-tab="build" class="on"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L9 22l-3-3L16.7 8.3a4 4 0 0 0-2-2z"/><path d="M3 3l5 5"/></svg>Build</button>
     <button data-tab="test"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1"/></svg>Test</button>
-    <button data-tab="events"><span class="dot" id="evDot"></span><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4.5L18 13H5"/><path d="M9.5 4v9M14 4v4.5H5M9.5 8.5H18"/></svg>Events</button>
+    <button data-tab="events"><span class="dot" id="mktDot"></span><span class="dot" id="evDot"></span><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4.5L18 13H5"/><path d="M9.5 4v9M14 4v4.5H5M9.5 8.5H18"/></svg>Events</button>
     <button data-tab="analysis"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Analysis</button>
-    <button data-tab="market"><span class="dot" id="mktDot"></span><svg viewBox="0 0 24 24"><path d="M3 7h18l-1.5 4H4.5z"/><path d="M5 11v9h14v-9"/><path d="M9 20v-5h6v5"/><path d="M12 3v4"/></svg>Team</button>
     <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v10H3z"/><path d="M7 21v-8h10v8"/><path d="M7 16h10"/></svg>Shop</button>
   </nav>
 
-  <!-- EVENTS landing (app/evhub.js): one card per event; covers the app while the Events tab has no event entered -->
+  <!-- EVENTS landing (app/evhub.js): one card per event; covers the app while the Events tab (Race, in a career) has no event entered -->
   <div id="evHub" role="region" aria-label="Events"><div class="evh-in">
-    <header class="evh-hd" id="evHubHd"><small>Prairie Engine Works</small><h2>Events</h2><p id="evHubMode"></p></header>
+    <header class="evh-hd" id="evHubHd"><small id="evHubKick">Prairie Engine Works</small><h2 id="evHubTtl">Events</h2><p id="evHubMode"></p></header>
+    <!-- RACE BOARD (career, 1.76.174.0: the old Team tab folded into Events, which a career calls Race): the week strip
+         with Close week, the team cards, the last race day, the car show and the teams calling (app/career.js, app/team.js) -->
+    <div id="marketBox">
+      <div class="card fore" id="foreclose" style="display:none"><h3>Receivership</h3><p class="hint" style="margin:6px 0 10px">The account is past the bank's limit. Win at the events or finish the team's season to climb out, or hand back the keys.</p><button class="btn danger" data-restart>Hand back the keys</button></div>
+      <div class="mkstrip" id="mkStrip"><div class="mks"><b id="mkEng"></b><span class="mkc" id="mkCert"></span><span class="mkb" id="mkBoard"></span></div><button class="mkoh" id="mkOh" aria-expanded="false" aria-controls="overheadHint" aria-label="Weekly overhead and race weeks">i</button><button class="btn ghost" id="oneWeek" hidden>1 wk</button><button class="btn pri" id="nextWeek">Close week</button></div>
+      <p class="mkwhy" id="mkWhy" hidden></p>
+      <p class="hint mkhint" id="overheadHint" hidden></p>
+      <div id="mkTeam">
+        <p class="mkline" id="pcStats"></p>
+        <div id="pcLast"></div>
+        <div id="pcJob"></div>
+        <div id="pcShow"></div>
+        <div class="sec" id="pcOfSec"><h2>Teams calling <span class="cnt" id="pcCnt"></span></h2><p class="hint" id="pcNext"></p><div id="pcRoster"></div></div>
+        <div class="sec" id="pcFitSec"><h2>Built around your engine</h2><p class="hint" id="pcFitTxt"></p><div id="pcFit"></div></div>
+      </div>
+    </div>
+    <h2 class="evh-sub" id="evOwnHd">Your own racing</h2>
     <div class="evgrid" id="evGrid"></div>
+    <!-- under the cards (career): sponsors, and the rival shops (app/rivals.js adds #rivSec to #mkSpons) -->
+    <div id="raceMore"><details class="sfold" id="sponFold"><summary>Sponsors &amp; rivals <span class="cnt" id="sponFoldCnt"></span></summary><div class="sfb" id="mkSpons"><div class="sec" id="sponSec"><h2>Sponsors <span class="cnt" id="sponCnt"></span></h2><p class="hint" id="sponHint"></p><div id="spons"></div></div></div></details></div>
   </div></div>
 
   <div id="tour" hidden><div id="tourSpot"></div><div id="tourBox"><div class="step" id="tourStep"></div><h3 id="tourTitle"></h3><p id="tourText"></p><div class="row"><button class="btn sm ghost" id="tourSkip">Skip</button><button class="btn sm pri" id="tourNext" style="flex:1">Next</button></div></div></div>

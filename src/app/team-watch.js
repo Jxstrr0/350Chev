@@ -1,5 +1,5 @@
 /* ===================== TEAM: WATCH IT (since 1.76.54) =====================
-   The Team tab's race-day result card (p.last, app/team.js) has a "Watch it" button that replays the team's race in the
+   The race board's race-day result card (the Race tab, once the Team tab) (p.last, app/team.js) has a "Watch it" button that replays the team's race in the
    event's own 3D scene: the drag series' last pass of the night on the strip (ENGINE_VIS.setStrip and the strip HUD), the
    oval series' last laps of the feature on the oval (ENGINE_VIS.setOval and the run view's HUD band).
    Race day keeps only a few numbers for it, in p.last.watch (out.watch from each kind's race day, copied by pcSettle):

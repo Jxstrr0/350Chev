@@ -138,8 +138,8 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
 /* A tap on the tab bar swaps the page and lets it paint first; the renders (bench, events, analysis, shop) run right after
    that frame. Anything else that calls showTab (tour, links, loading a build) still renders at once. */
 let tabTok=0;
-function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||t==="market")renderShop();}
-function showTab(t,defer){if(t==="market"&&!career())t="build";   /* the test cell has no Team tab (tabsForMode) */
+function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||(t==="events"&&career()))renderShop();}   /* a career's Race tab opens on the race board, which renderShop paints */
+function showTab(t,defer){if(t==="market"){t=career()?"events":"build";if(career()&&!testing&&typeof evhubLeave==="function")evhubLeave();}   /* the old Team tab (a lesson, a link, an old build) is the race board now: Race, out of any event (1.76.174.0) */
   anTab(t);setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
   if(!defer){fin();return;}
@@ -156,16 +156,19 @@ function revealVerdict(){const pn=$("panel"),v=$("verdict").firstElementChild;if
    The first placement doesn't animate (.ready turns the spring on afterwards). */
 function tabBead(){const d=$("tabBead"),b=document.querySelector("#tabs button.on");if(!d||!b)return;d.style.setProperty("--bx",b.offsetLeft+"px");d.style.setProperty("--bw",b.offsetWidth+"px");if(!d.classList.contains("ready")&&b.offsetWidth)requestAnimationFrame(()=>d.classList.add("ready"));}
 /* Test cell vs Career tab bars (1.76.160.0, Kelbo, 8 Dec 2026: "a tool is a tool and not a game in the sandbox").
-   Career keeps all six tabs. The test cell is a physics bench, so html.tcell hides what is game there (css/style.css):
-   no Team tab (race teams, sponsors and goals are career only), no trophy room or achievements in Analysis, and the
-   Shop tab is called Bench, because in the test cell it is the bench of blueprints and the parts catalogue (app/shopsb.js). */
+   Both have five tabs. The test cell is a physics bench, so html.tcell hides what is game there (css/style.css):
+   no race board (race teams, sponsors and the week are career only), no trophy room or achievements in Analysis, and the
+   Shop tab is called Bench, because in the test cell it is the bench of blueprints and the parts catalogue (app/shopsb.js).
+   A career calls the Events tab Race (1.76.174.0, Kelbo, 18 Dec 2026: Team and Events were one place too many): its landing
+   is the race board, the team's season over the event cards (app/evhub.js). */
 const TAB_SHOP={career:["Shop",'<path d="M3 11l9-7 9 7v10H3z"/><path d="M7 21v-8h10v8"/><path d="M7 16h10"/>'],
   tcell:["Bench",'<path d="M2 10h20"/><path d="M4 10v10M20 10v10"/><path d="M4 15h16"/><path d="M8 10V5h4v5"/><path d="M12 7h3"/>']};
-function tabsForMode(){const tc=!career(),b=document.querySelector('#tabs [data-tab="shop"]');document.documentElement.classList.toggle("tcell",tc);
+function tabsForMode(){const tc=!career(),b=document.querySelector('#tabs [data-tab="shop"]'),e=document.querySelector('#tabs [data-tab="events"]');document.documentElement.classList.toggle("tcell",tc);
   if(b){const L=TAB_SHOP[tc?"tcell":"career"],sv=b.querySelector("svg");if(sv&&sv.dataset.m!==L[0]){sv.innerHTML=L[1];sv.dataset.m=L[0];}if(b.lastChild&&b.lastChild.nodeType===3)b.lastChild.nodeValue=L[0];}
-  if(tc&&curTab==="market")curTab="build";}
+  if(e&&e.lastChild&&e.lastChild.nodeType===3)e.lastChild.nodeValue=tc?"Events":"Race";
+  if(curTab==="market")curTab=tc?"build":"events";}
 window.addEventListener("resize",tabBead);if(document.fonts)document.fonts.ready.then(tabBead);
-document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{const again=b.dataset.tab===curTab;showTab(b.dataset.tab,!again);if(again)$("panel").scrollTo({top:0,behavior:calmScroll()});}));
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{const again=b.dataset.tab===curTab;showTab(b.dataset.tab,!again);if(again){$("panel").scrollTo({top:0,behavior:calmScroll()});if(b.dataset.tab==="events")$("evHub").scrollTo({top:0,behavior:calmScroll()});}}));
 /* engine view size: manual only. Nothing resizes it while you scroll — it stays where you put it,
    on every tab, across sessions. */
 let miniView=false;
@@ -334,8 +337,8 @@ setInterval(()=>{if(tipOn&&tipOn.id==="gl"&&ENGINE_VIS.eventScene&&ENGINE_VIS.ev
 function glShort(){const p=$("panel");return !document.documentElement.classList.contains("desk")&&!!p&&p.getBoundingClientRect().top<300;}
 const COARSE=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);   // a touch screen: say drag and pinch, not wheel and right-drag
 function touchHint(){if(!COARSE||S.touchHint)return;S.touchHint=1;save();toastAfter("Drag the engine to orbit · pinch to zoom");}
-const TAB_KEYS=["build","test","events","analysis","market","shop"];
-const tabKeys=()=>TAB_KEYS.filter(t=>career()||t!=="market");   // the number keys follow the tabs on show: the test cell has no Team tab
+const TAB_KEYS=["build","test","events","analysis","shop"];
+const tabKeys=()=>TAB_KEYS;   // the number keys follow the tabs on show: five in both modes since 1.76.174.0
 const KEY_TIP={sndBtn:"Engine sound on / off <kbd>S</kbd>",idleBtn:"Start or stop the idle <kbd>I</kbd>",viewBtn:"Size, X-ray, heat map <kbd>V</kbd>",setOpen:"Settings · sound, display, help, saves",runTest:"Run the test <kbd>R</kbd>",
   dragBtn:"Hold the button or <kbd>Space</kbd>",pullBtn:"Hold the button or <kbd>Space</kbd> for throttle",gl:COARSE?"Drag to orbit · pinch to zoom":"Drag to orbit · right-drag to pan · wheel to zoom · double-click to reframe",kbHelpBtn:"Or press <kbd>?</kbd>"};
 function tipText(el){if(el.id==="gl"&&(evScene()||ENGINE_VIS.eventScene&&ENGINE_VIS.eventScene()))return "";
@@ -371,7 +374,7 @@ document.addEventListener("wheel",e=>{const r=e.target;if(!wheelArm||r!==wheelAr
 function kbHelp(){if($("sheet").classList.contains("on")&&$("sheetBody").querySelector(".kbd")){closeSheet();return;}
   const K=(k,t)=>`<kbd>${k}</kbd><span>${t}</span>`;$("sheetTitle").textContent="Keyboard & mouse";
   $("sheetBody").innerHTML=`<div class="kbd"><h3>Driving</h3>${K("Space","hold: burnout, stage, two-step, launch on green, shift · truck pull throttle")}${K("P","hold: nitrous purge on the line · elsewhere a puff from the purge nozzle")}${K("K","truck pull: the kill switch when a diesel runs away")}
-    <h3>Engine</h3>${K("I / E","start or stop the idle")}${K("S","engine sound on / off")}${K("R","run the test or the event (Test and Events tabs)")}${K("V","view options")}
+    <h3>Engine</h3>${K("I / E","start or stop the idle")}${K("S","engine sound on / off")}${K("R","run the test or the event (Test and Events or Race tabs)")}${K("V","view options")}
     <h3>Panel</h3>${K("1 – 6","Build · Test · Events · Analysis · Team · Shop")}${K("← →","nudge the slider you last touched")}${K("Esc","close this, a sheet or the view tray")}${K("G","the glossary")}${K("?","this list")}
     ${COARSE?`<h3>Touch</h3>${K("Drag","orbit the engine")}${K("Pinch","zoom")}${K("Tap a slider","then use the − + buttons to nudge it")}`:`<h3>Mouse</h3>${K("Drag","orbit the engine")}${K("Right-drag","pan (or Shift + drag)")}${K("Wheel","zoom · on a slider you clicked, nudge it")}${K("Double-click","reframe the engine")}${K("Sidebar edge","drag to resize, double-click to reset")}`}</div>`;
   $("sheet").classList.add("on");$("scrim").classList.add("on");$("sheetClose").focus({preventScroll:true});}
@@ -463,7 +466,7 @@ $("intro").addEventListener("click",e=>{
 function boot(){
   if(!S.mode)S.mode="sandbox";
   /* 1.76.33: an old career or a Pit Crew game loaded as a fresh team-season career (state.js hydrate): Legacy perks, once, and say so */
-  if(S.careerNew){const k=S.careerNew;delete S.careerNew;lgApply();benchUnlock();save();if(S.seen)setTimeout(()=>toast(k==="pit"?"Pit Crew is part of the career now: a fresh career, with your titles in the log":"The career is team seasons now: a fresh shop. Sign a team in the Team tab"),600);}
+  if(S.careerNew){const k=S.careerNew;delete S.careerNew;lgApply();benchUnlock();save();if(S.seen)setTimeout(()=>toast(k==="pit"?"Pit Crew is part of the career now: a fresh career, with your titles in the log":"The career is team seasons now: a fresh shop. Sign a team on the Race tab"),600);}
   if(S.layoutMode==null)S.layoutMode=detectLayout();applyLayout(true);
   for(const k in tabScroll)delete tabScroll[k];$("panel").scrollTop=0; // new shop, new pages: every tab starts at the top
   if(!visReady){try{ENGINE_VIS.init($("gl"));}

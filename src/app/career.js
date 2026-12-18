@@ -113,22 +113,17 @@ let spLogoMemo={};
 const spLogoUrl=b=>spLogoMemo[b.id]||(spLogoMemo[b.id]=ENGINE_VIS.logoCanvas(b,512,192).toDataURL());
 /* the emblems arrive after the first draw (src/vis/strip-cars.js): forget the old pictures and redraw the sponsor cards */
 window.spLogosChanged=()=>{spLogoMemo={};try{if(career())spRender();}catch(e){}};
-/* Team tab sections: Team | Sponsors & Rivals | Log. S.mkTab remembers the open one; an old save (jobs, shop) opens Team. */
-const MK_TABS=["team","spons","log"];
-function mkTabNow(){const t=S.mkTab;return MK_TABS.includes(t)?t:"team";}
-function mkTabSet(tab,scroll){if(!MK_TABS.includes(tab))return;if(S.mkTab!==tab){S.mkTab=tab;save();}mkLayout();
-  if(scroll){const pn=$("panel"),tb=$("mkTabs");if(pn&&tb){const d=tb.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}}}
-function mkLayout(){const box=$("marketBox"),tabs=$("mkTabs");if(!box||!tabs)return;const t=mkTabNow();box.dataset.mk=t;
-  tabs.querySelectorAll("[data-mk]").forEach(b=>{const on=b.dataset.mk===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
-  if(!career())return;
-  /* a dot on a tab that has something waiting: teams calling or a round due (Team), a sponsor offer or rival challenge */
-  const so=spS().offers.filter(o=>o.exp>=C().week).length,rc=(typeof rivS==="function"&&rivS().ch)?1:0,tm=pcWaiting();
-  const has={team:!!tm,spons:so+rc>0,log:false},why={team:tm,spons:`${so} sponsor offer${so===1?"":"s"}${rc?" · a rival challenge":""}`,log:""};
-  tabs.querySelectorAll("[data-mk]").forEach(b=>{const k=b.dataset.mk;b.classList.toggle("has",has[k]);b.title=has[k]?why[k]:"";});}
-$("mkTabs").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(!b)return;mkTabSet(b.dataset.mk,true);buzz(4);});
-/* a lesson, tour or tip pointing at something in a hidden Team section opens that section first */
-function mkReveal(el){const p=el&&el.closest&&el.closest("#mkTeam,#mkSpons,#mkLog");if(!p)return;const t={mkTeam:"team",mkSpons:"spons",mkLog:"log"}[p.id];if(t&&mkTabNow()!==t)mkTabSet(t);}
-/* the Team tab's badge: sponsor offers waiting, or a team round due this week */
+/* The race board (1.76.174.0: the old Team tab, now the landing of a career's Race tab, #evHub): the team on top, the event
+   cards, then a Sponsors & rivals fold. The fold's count turns orange when a sponsor offer or a rival challenge waits. */
+function mkLayout(){if(!career())return;const c=$("sponFoldCnt");if(!c)return;
+  const so=spS().offers.filter(o=>o.exp>=C().week).length,rc=(typeof rivS==="function"&&rivS().ch)?1:0,n=so+rc;
+  c.textContent=n?`${so?`${so} offer${so===1?"":"s"}`:""}${so&&rc?" · ":""}${rc?"a challenge":""}`:`${spS().active.length} signed`;c.classList.toggle("has",n>0);}
+/* a lesson, tour or tip pointing at something on the race board: show the board (out of any event), open the fold it sits in, bring it into sight */
+function mkReveal(el){if(!el||!el.closest||!el.closest("#evHub"))return;
+  if(typeof EH!=="undefined"&&EH.t&&!testing&&typeof evhubLeave==="function")evhubLeave();
+  const f=el.closest("details");if(f&&!f.open)f.open=true;
+  requestAnimationFrame(()=>{try{el.scrollIntoView({block:"center"});}catch(e){}});}
+/* the Race tab's badge (career): sponsor offers waiting, or a team round due this week */
 function tabBadges(){const mk=$("mktDot");if(!mk)return;const on=career()&&!ff;
   const so=on?spS().offers.filter(o=>o.exp>=C().week).length:0,due=on&&pcDue()?1:0,n=so+due;
   if(n>0){mk.classList.add("n","on");mk.textContent=n;mk.title=[due?"A team round is due this week":"",so?`${so} sponsor offer${so===1?"":"s"} waiting`:""].filter(Boolean).join(" · ");}
@@ -148,9 +143,9 @@ function spCard(o,mode){const b=spBrand(o.b),s=spS(),prim=mode==="active"&&spPri
     <p class="spfine">Break it: ${fmt$(o.pen)} and ${o.penRep} rep${live?` · earned ${fmt$(o.earned)} so far`:""}</p><div class="spbtns">${btns}</div></div>`;}
 function spRender(){const box=$("spons");if(!box||!career())return;const s=spS(),slots=spSlots(),next=SP_SLOT_REP.find(r=>r>C().rep);
   $("sponCnt").textContent=`${s.active.length} / ${slots}`;
-  $("sponHint").textContent=`${slots} slot${slots>1?"s":""}${next?` · another opens at ${next} rep`:""}`;$("sponHint").title="Brands notice shops that race and win: race nights, pulls, the salt (all on the Events tab) and your team's results. The primary sponsor goes on the hood, the rest on the sides.";
+  $("sponHint").textContent=`${slots} slot${slots>1?"s":""}${next?` · another opens at ${next} rep`:""}`;$("sponHint").title="Brands notice shops that race and win: race nights, pulls, the salt (the event cards on the Race tab) and your team's results. The primary sponsor goes on the hood, the rest on the sides.";
   box.innerHTML=(s.active.length?`<div class="cgroup g-now"><h3>Signed<span>${s.active.length}</span></h3>${s.active.map(a=>spCard(a,"active")).join("")}</div>`:"")
-    +`<div class="cgroup g-far"><h3>Offers<span>${s.offers.length}</span></h3>${s.offers.length?s.offers.map(o=>spCard(o,"offer")).join(""):`<p class="hint">No one is calling yet. Put the shop's name out there: enter a race night, a pull or a speed trial. <button class="chip" data-gotab="events">Open Events</button></p>`}</div>`;}
+    +`<div class="cgroup g-far"><h3>Offers<span>${s.offers.length}</span></h3>${s.offers.length?s.offers.map(o=>spCard(o,"offer")).join(""):`<p class="hint">No one is calling yet. Put the shop's name out there: enter a race night, a pull or a speed trial. <button class="chip" data-evtop>See the events</button></p>`}</div>`;}
 function spSlipHtml(){if(!career())return"";const s=spS();if(!s.active.length)return"";const p=spPrimary(),L=[p].concat(s.active.map(a=>a.b).filter(b=>b!==p));
   return `<div class="spslip"><span>Sponsored by</span>${L.map(id=>{const b=spBrand(id);return `<img src="${spLogoUrl(b)}" alt="${b.name}" width="512" height="192">`;}).join("")}</div>`;}
 function spSlipDraw(x,W,H){if(!career())return;const s=spS();if(!s.active.length)return;const p=spPrimary(),L=[p].concat(s.active.map(a=>a.b).filter(b=>b!==p));
@@ -161,10 +156,10 @@ $("spons").addEventListener("click",e=>{if(!career())return;const s=spS();
   const pr=e.target.closest("[data-spprim]");if(pr){s.primary=pr.dataset.spprim;spLivery();save();renderShop();toast(`${spBrand(s.primary).name.toUpperCase()} · ON THE HOOD`);return;}
   const dr=e.target.closest("[data-spdrop]");if(dr){const a=s.active.find(x=>x.b===dr.dataset.spdrop);if(!a)return;if(!confirm(`Walk away from ${spBrand(a.b).name}? It costs ${fmt$(a.pen)} and ${a.penRep} rep.`))return;
     spBreak(a,"you walked away");spLivery();save();hud();renderShop();}});
-/* the Shop and Team tabs. Team: the strip (engine, team status, Close week), then Team | Sponsors & Rivals | Log */
+/* the Shop tab and the race board (the Race tab's landing: the strip with the engine, team status and Close week, the team, the sponsors) */
 function renderShop(){
   document.querySelectorAll("#modeBox button").forEach(b=>b.classList.toggle("on",b.dataset.mode===S.mode));
-  $("careerBox").style.display=career()?"":"none";$("sandboxBox").style.display=career()?"none":"";renderDev();$("marketBox").style.display=career()?"":"none";$("marketSandbox").style.display=career()?"none":"";
+  $("careerBox").style.display=career()?"":"none";$("sandboxBox").style.display=career()?"none":"";renderDev();$("marketBox").style.display=career()?"":"none";
   $("volLbl").textContent=S.vol+"%";$("vol").value=S.vol;if(typeof ambUi==="function")ambUi();renderSaves();
   spLivery();if(typeof renderLegacy==="function")renderLegacy();if(!career()){renderSbShop();return;}
   pcRender();crateRender();spRender();rivalsRender();
@@ -177,7 +172,7 @@ function renderShop(){
   $("ledger").innerHTML=C().log.length?C().log.map(e=>`<div class="${esc(e.k)}"><b>wk ${esc(e.w)}</b>${esc(e.t)}</div>`).join(""):`<div>Nothing yet. Sign a team, or race an event.</div>`;
   const done=GOALS.filter(g=>C().goals[g.id]).length;$("goalCnt").textContent=`${done} / ${GOALS.length}`;
   $("goals").innerHTML=goalsHtml();
-  $("overheadHint").textContent=`Weekly overhead: ${fmt$(overhead())} (${fmt$(500)} base + ${fmt$(overhead()-500-wages())} for the plant you own, 2% of what upgrades cost${wages()?`, + ${fmt$(wages())} wages`:""}). A team round runs every other week: race it from the Team section, or Close week races it with the season engine as it stands. After a round, To race week closes the off week and the race week in one tap; 1 wk closes just one.`;
+  $("overheadHint").textContent=`Weekly overhead: ${fmt$(overhead())} (${fmt$(500)} base + ${fmt$(overhead()-500-wages())} for the plant you own, 2% of what upgrades cost${wages()?`, + ${fmt$(wages())} wages`:""}). A team round runs every other week: race it from its card here, or Close week races it with the season engine as it stands. After a round, To race week closes the off week and the race week in one tap; 1 wk closes just one.`;
   mkLayout();
   $("staffCnt").textContent=wages()?`${fmt$(wages())}/wk`:"";
   crewRender();   // people, levels, traits, training: app/crew.js

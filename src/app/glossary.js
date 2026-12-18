@@ -114,7 +114,7 @@ const GLOSSARY=[
 ];
 /* Known terms in the text of a few containers get a dotted underline (first use per block). Tap (or hover on desktop) for a small card.
    Never inside inputs or buttons (the stress report's open explanations excepted), and S.gloss===false turns the whole pass off. */
-const GL={on:true,re:null,ci:new Map(),cs:new Map(),cache:new Map(),mo:null,pop:null,pin:false,timer:0,roots:["tab-analysis","tab-market","testExtra","verdict","stressList","sheetBody","dynoHint"]};
+const GL={on:true,re:null,ci:new Map(),cs:new Map(),cache:new Map(),mo:null,pop:null,pin:false,timer:0,roots:["tab-analysis","marketBox","raceMore","testExtra","verdict","stressList","sheetBody","dynoHint"]};
 const GL_BLK="p,li,.combo,.opt,.req,.stx,.verdict,.card,.buyer,.goal,.rec,.peak,.log > div,#tele > div,#notes > div,.lbl";
 const GL_ESC=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&");
 function glBuild(){const alts=new Set();GL.ci.clear();GL.cs.clear();

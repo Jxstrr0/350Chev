@@ -1,4 +1,4 @@
-/* Team seasons (app/team.js): the team offers, the season card, standings and the race-day result in the Team tab */
+/* Team seasons (app/team.js): the team offers, the season card, standings and the race-day result on the race board (the Race tab's landing, once the Team tab) */
 #mkTeam .pcst{font-size:14px;line-height:1.45;margin:0 0 6px}
 #mkTeam .pcr .row{gap:8px;margin-top:8px}
 #mkTeam .pcr.job{border-color:var(--orange)}

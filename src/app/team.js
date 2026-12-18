@@ -6,7 +6,7 @@
    the engine: the first build, then every engine change (a teardown charge plus any parts that cost more), freshen-up and
    rebuild after a breakage. The fee is the shop's: a retainer for each round raced, a bonus for a podium, a bigger one for
    the championship. Each round has its own weather (pcWx: the calendar, then the day; the drags visit a different strip),
-   and after round 4 a mid-season beat sets up round 5 (pcMidPick). A round runs every other week (T.due): race it from the Team tab once it is due, or Close week races
+   and after round 4 a mid-season beat sets up round 5 (pcMidPick). A round runs every other week (T.due): race it from the race board (the Race tab) once it is due, or Close week races
    it with the season engine as it stands (a broken or missing engine sits it out). Race day is auto-simulated: SIM.dragPass
    in the team's car against the series' seven rival teams on a heads-up ladder, or SIM.ovalPass in a 25-lap feature
    against the eleven oval regulars. Every car scores points; the field finds a little more every round. After round 8 the
@@ -17,7 +17,7 @@
    a freshen-up is the same engine): the one past that starts the round from the back.
    Each kind of series (drag, oval, and the ones added since) plugs in through PC_KIND: its offer fields, its rivals, its
    venue and conditions, its rules, its race day and its points. A new kind is one entry there plus its PC_EVENTS rows.
-   State: C().pc (pcS() fills it). Markup: #mkTeam in the Team tab (html/body.html); styles in css/ui-team.css. */
+   State: C().pc (pcS() fills it). Markup: #mkTeam on the race board, the Race tab's landing (#evHub in html/body.html); styles in css/ui-team.css. */
 /* the series. rep: opens at this career rep. budget: the engine-size range (raised 15% and x1.5 for a season's upkeep);
    the drag field's power is budget/hpPer (12 unless set: the entry series is gentler). pay: the season fee range (the shop's money). tier: rep and pay scale */
 const PC_EVENTS={
@@ -496,7 +496,7 @@ function pcRace(sat,T,b){T=T||pcTeam();if(!T||testing)return;if(C().week<T.due){
 function pcDue(){return pcDueNow().map(pcDue1).join("\n\n");}
 function pcDue1(T){const ok=T.hash!=null&&!T.broken,n=T.round+1,wait=pcWaiting1(T);
   /* a new build, change or rebuild that is ready on the bench only goes in through Race round: Close week never spends the budget for you */
-  const pend=wait?` The ${wait} on the bench is ready, but only Race round ${n} on the Team tab puts it in: Cancel, then tap Race round ${n}.`:"";
+  const pend=wait?` The ${wait} on the bench is ready, but only Race round ${n} on the Race tab puts it in: Cancel, then tap Race round ${n}.`:"";
   return ok?`Round ${n} for ${T.team} is this week.${pend} Close the week and race it with the season engine as it stands${T.wear>0?` (worn ${Math.round(T.wear)}%)`:""}?`
     :`Round ${n} for ${T.team} is this week and ${T.hash==null?"there's no engine built for it":"the season engine is broken"}.${pend} Close the week and sit it out?`;}
 /* what is waiting on the bench for this team and ready to race ("new build", "engine change", "rebuild"), or "" */
@@ -510,9 +510,9 @@ function pcWeek(){const o=[],two=pcTeams().length>1;
 /* the weeks Close week can skip to race week: two or more until the round, none due now (career.js closeWeeks) */
 function pcSkip(){const T=pcTeam();if(!T)return 0;const n=T.due-C().week;return n>=2?n:0;}
 function pcWeekAfter(){if(!career())return;pcRefill();}
-/* the Team tab's dot: a round due this week, or teams calling */
+/* the Race tab's dot: a round due this week, or teams calling */
 function pcWaiting(){if(!career())return "";const p=pcS(),d=pcDueNow();if(d.length)return d.map(T=>`Round ${T.round+1}${pcTeams().length>1?" for "+T.team:""} is due this week`).join(" · ");if(pcFull())return "";return p.offers.length?`${p.offers.length} team${p.offers.length===1?"":"s"} calling`:"";}
-/* the strip at the top of the Team tab: the engine's state for the team, and when the next round is */
+/* the strip at the top of the race board: the engine's state for the team, and when the next round is */
 function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h);
   if(!T)return{cls:certOk?"ok":"none",txt:certOk?"CERTIFIED":"NO CERT",tip:certOk?"Certified on the dyno: it can race the events and go to a team.":"Run a dyno pull in Test to certify this build.",when:"No team",whenTip:"Sign a team below"};
   const c=pcChecks(T),N=pcTeam(),due=C().week>=N.due,wk=N.due-C().week,two=pcTeams().length>1;
