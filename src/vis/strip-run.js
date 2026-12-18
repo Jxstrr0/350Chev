@@ -251,7 +251,11 @@ function stripSetNight(on){
   STRIP.spots.forEach(function(sp){ S2.remove(sp); S2.remove(sp.target); if(sp.shadow&&sp.shadow.map) sp.shadow.map.dispose(); }); STRIP.spots=[];
   if(on){ for(var i=0;i<3;i++){ var sp=new THREE.SpotLight(0xfff0d8, 1.25, 110, 0.72, 0.65, 1.6); sp.castShadow=!lite; if(!lite){ sp.shadow.mapSize.set(512,512); sp.shadow.bias=-0.0025; sp.shadow.normalBias=0.06; sp.shadow.camera.near=2; sp.shadow.camera.far=130; }
     S2.add(sp); S2.add(sp.target); STRIP.spots.push(sp); }
-    STRIP.spots[1].castShadow=false; ultraSpots(STRIP.spots); }   /* v2: spots 0/1 are the cars' keys (stripKeySpots); only the player's casts a shadow (Ultra: all) */
+    STRIP.spots[1].castShadow=false;
+    if(GFX==="ultra"){ STRIP.spots[2].castShadow=false; ultraSpots(STRIP.spots, 2); } }
+  /* v2: spots 0/1 are the cars' keys (stripKeySpots). Full: the player's key and the far pole light (2) cast shadows. Ultra (1.76.176.0):
+     both cars' keys do, so the other lane's car has its own shadow too, and the pole light goes without (all three did before, three
+     extra scene draws a frame at night) */
   if(!lite) ultraShadow(STRIP.sun, 2048);
   STRIP.duskK=null;   /* v2: re-apply the dusk blend (and the stands' lights, the mirage) on top */
 }
