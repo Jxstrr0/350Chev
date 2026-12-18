@@ -2,13 +2,13 @@
    Since 1.76.114.0 the old descriptive steps (Events, Analysis, Sponsors, Shop) are one line in the last step, which ends on the
    button that moves the season on (To race week / Close week, or Race round N once it is due). text may be a function. ---- */
 const TOUR=[
-  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"Teams call with an offer: one series, eight rounds. The team's parts budget pays for the engine; the season fee is yours, paid as you race. Tap Sign with… on the one you like."},
+  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"This is the Race tab: your team on top, your own racing below. Teams call with an offer: one series, eight rounds. The team's parts budget pays for the engine; the season fee is yours, paid as you race. Tap Sign with… on the one you like."},
   {tab:"build",sel:'#presets [data-id="l36"]',pre:tourPresetPrep,pre2:tourPresetRow,title:"Build the team's engine",text:"The {n} green-tagged Starter engines use only parts your bay already has. Tap one that passes the team's class rules (listed on its card) and keep the build cost under its budget. For a gas series the Three-eight V6 is the strongest first try: the small fours are well off the pace there."},
   {tab:"test",sel:"#rlRun",title:"Certify it on the dyno",text:()=>`A team only races a certified engine. Tap Run for a dyno pull${career()?` (${fmt$(testCost())}, the price is on the button)`:""}. No failures and under the dyno's cap means it's certified.`},
   {tab:"market",sel:"#pcJob [data-pcgo],#pcJob [data-pcweek]",title:"Now go racing",text:tourRaceText}
 ];
 /* the last step: what's next for the team, in the words on its buttons, and where the rest of the game lives */
-function tourRaceText(){const T=typeof pcTeam==="function"&&pcTeam(),later=" Events, Analysis, Sponsors & Rivals and the Shop are there when you want more: race your own engine, read the data, grow the shop.";
+function tourRaceText(){const T=typeof pcTeam==="function"&&pcTeam(),later=" Your own racing is under the team on this tab, sponsors and rivals at the bottom, and Analysis and the Shop are there when you want more: read the data, grow the shop.";
   if(!T)return "Sign a team first: its offers are on this tab."+later;
   const rd=T.round+1,due=C().week>=T.due;
   return (due?`Round ${rd} is due. Tap Race round ${rd} on the team card.`:`Round ${rd} is race week ${T.due}. Tap ${typeof pcSkip==="function"&&pcSkip()?"To race week":"Close week"} to get there, then Race round ${rd}.`)+later;}
@@ -192,7 +192,7 @@ function hfScan(root){if(!root||root.nodeType!==1)return;
   if(root.matches&&root.matches(HF_TXT+","+HF_ONE))hfFold(root);
   root.querySelectorAll(HF_TXT+","+HF_ONE).forEach(hfFold);
   const h=root.closest&&root.closest(HF_TXT+","+HF_ONE);if(h&&h!==root)hfFold(h);}
-const HF_ROOTS=["tab-test","tab-events","tab-analysis","tab-market","tab-shop"];
+const HF_ROOTS=["tab-test","tab-events","tab-analysis","marketBox","raceMore","tab-shop"];
 const HF={q:new Set(),sch:0,mo:new MutationObserver(ms=>{for(const m of ms){if(m.target.nodeType===1)HF.q.add(m.target);m.addedNodes.forEach(a=>{if(a.nodeType===1)HF.q.add(a);});}
   if(HF.q.size&&!HF.sch){HF.sch=1;queueMicrotask(()=>{HF.sch=0;const q=[...HF.q];HF.q.clear();for(const e of q){if(e.isConnected){hfScan(e);hmRestore(e);}}});}})};
 HF_ROOTS.forEach(id=>{const r=$(id);if(r){HF.mo.observe(r,{childList:true,subtree:true});hfScan(r);}});

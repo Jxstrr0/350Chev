@@ -6,6 +6,9 @@
    EH.t is the event entered this session ("" = the landing). It is not saved: a fresh load starts on the grid, and
    switching tabs and back keeps you where you were. html.evin mirrors it for the CSS. Back is held while a run is going.
    The browser's own Back button (Android) steps out of an event too, through one history entry per visit.
+   In a career the tab is called Race and the landing is the race board (1.76.174.0): the old Team tab's strip, team cards
+   and offers (#marketBox, painted by renderShop in app/career.js) sit over the cards under "Your own racing", with a
+   Sponsors & rivals fold below them. The test cell shows only the cards.
    Banner art: a later PR drops one 3:1 image per event into EV_BANNER (a path, e.g. "banners/drag.webp"); the card then
    draws it lazily over the gradient and icon, which stay as the fallback. */
 var EH={t:""};   // var: evPickRender can run before this file has on boot
@@ -52,7 +55,8 @@ function evhubRender(){if(!EH)return;try{
   else if(EH.t&&!testing&&inEv)EH.t=evCur();                      // a lock or a mode switch moved the pick: follow it
   document.documentElement.classList.toggle("evin",!!EH.t);
   const g=$("evGrid"),h=EV_T.map(evhCard).join("");if(g.dataset.h!==h){g.dataset.h=h;g.innerHTML=h;}
-  const md=career()?"Career: entries cost money and the purses and rep pay out.":"Test cell: every event open, your engine measured. No money, no prizes.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
+  const cr=career(),md=cr?"Your team's season first, then your own racing: entries cost money, purses and rep pay out.":"Test cell: every event open, your engine measured. No money, no prizes.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
+  const ttl=cr?"Race":"Events",kk=cr?`Week ${C().week} · ${fmt$(C().cash)} · Rep ${C().rep}`:"Prairie Engine Works";if($("evHubTtl").textContent!==ttl){$("evHubTtl").textContent=ttl;$("evHub").setAttribute("aria-label",ttl);}if($("evHubKick").textContent!==kk)$("evHubKick").textContent=kk;
   if(EH.t){const st=evStatus(EH.t),nm=EV_NAME[EH.t],sb=[EVH[EH.t].v,evhCap(st.s)].filter(Boolean).join(" · ");
     if($("evHeadName").textContent!==nm)$("evHeadName").textContent=nm;if($("evHeadSub").textContent!==sb)$("evHeadSub").textContent=sb;}
   }catch(e){}}
@@ -62,7 +66,7 @@ function evhubSet(t){EH.t=t||"";evhubRender();}
 function evhubPush(){try{if(!(history.state&&history.state.pewEv))history.pushState({pewEv:1},"");}catch(e){}}
 /* go into an event: the old chip's path (evApply, then pickTest renders the page). force skips the lock check (lessons) */
 function evhubEnter(t,force){if(testing){toast("Let the run finish first");return;}
-  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}${(t==="drag"||t==="bracket")&&career()&&!has("race")?". Your own drag nights are outlaw racing; street drags come through a team on the Team tab":""}`);buzz(8);return;}
+  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}${(t==="drag"||t==="bracket")&&career()&&!has("race")?". Your own drag nights are outlaw racing; street drags come through a team at the top of this page":""}`);buzz(8);return;}
   evApply(t);EH.t=t;pickTest(S.env.testType);evhubPush();tabScroll.events=0;$("panel").scrollTop=0;}
 /* back to the grid. The Back button goes through history when this visit pushed an entry, so the entry is spent too */
 function evhubLeave(){if(!EH.t)return;EH.t="";evhubRender();}
@@ -72,4 +76,7 @@ function evhubBack(){if(testing){toast("Let the run finish first");return;}
 function evhubGrid(){evhubSet("");}   // the tour: show the landing
 $("evGrid").addEventListener("click",e=>{const b=e.target.closest(".evc");if(b)evhubEnter(b.dataset.t);});
 $("evBack").addEventListener("click",evhubBack);
+/* "See the events" in an empty sponsor list: the cards are on this page, above the fold */
+$("evHub").addEventListener("click",e=>{if(e.target.closest("[data-evtop]")){const h=$("evOwnHd");if(h)h.scrollIntoView({block:"start",behavior:calmScroll()});}});
+$("evHub").addEventListener("scroll",()=>{if(typeof tourStep!=="undefined"&&tourStep>=0)tourPlace();},{passive:true});
 window.addEventListener("popstate",()=>{if(!EH.t)return;if(testing){evhubPush();toast("Let the run finish first");return;}evhubLeave();});
