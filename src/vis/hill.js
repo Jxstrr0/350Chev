@@ -35,10 +35,13 @@ var HILL_GLSL_TERR=[
   "  rough=0.95; return vec3(n);",
   "#endif",
   "}"].join("\n");
-/* course sample → world (fractional i ok), lateral offset d (+ left), height above the road */
-function hillPt(W, i, d, y, out){ var T=W.T, N=T.N, f=clamp(i,0,N-1.001), i0=Math.floor(f), t=f-i0, a=i0, b=Math.min(N-1,i0+1);
+/* the road carries on behind the start line, straight and level, for this many course samples (60 m; a multiple of every step the ribbons
+   are drawn at): the cars stage on it. It ends at a gravel paddock */
+var HILL_LEAD=24;
+/* course sample → world (fractional i ok; below 0 is the road behind the start line), lateral offset d (+ left), height above the road */
+function hillPt(W, i, d, y, out){ var T=W.T, N=T.N, f=clamp(i,0,N-1.001), i0=Math.floor(f), t=f-i0, a=i0, b=Math.min(N-1,i0+1), bk=Math.min(0,i)*T.ds;
   var x=lerp(T.x[a],T.x[b],t), yy=lerp(T.y[a],T.y[b],t), h=T.h[a]+((T.h[b]-T.h[a]+PI*3)%TAU-PI)*t, z=lerp(T.z[a],T.z[b],t);
-  return out.set(x-Math.sin(h)*d-W.ox, z-W.z0+y, -(yy+Math.cos(h)*d-W.oy)); }
+  return out.set(x+Math.cos(h)*bk-Math.sin(h)*d-W.ox, z-W.z0+y, -(yy+Math.sin(h)*bk+Math.cos(h)*d-W.oy)); }
 function hillHd(T, i){ var N=T.N, f=clamp(i,0,N-1.001), i0=Math.floor(f), t=f-i0, a=i0, b=Math.min(N-1,i0+1); return T.h[a]+((T.h[b]-T.h[a]+PI*3)%TAU-PI)*t; }
 /* the mountain: a cone fitted to the road (altitude falls with distance from the summit), the road's own altitude
    blended in near it (inverse-distance over road samples every 50 m), the fall line amplified away from it, drops cut
@@ -54,8 +57,10 @@ function hillTerrainFn(W){
   for(i=0;i<N;i+=2){ var k=key(Math.floor(T.x[i]/CS),Math.floor(T.y[i]/CS)); if(!H.has(k)) H.set(k,[]); H.get(k).push(i); }
   var drop=new Int8Array(N); T.corners.forEach(function(cn){ if(!cn.drop) return; for(var q=Math.max(0,cn.i0-6);q<=Math.min(N-1,cn.i1+6);q++) drop[q]=cn.rail?-2*cn.side:-cn.side; });
   W.drop=drop;
+  var c0=Math.cos(T.h[0]), s0=Math.sin(T.h[0]), lead=(HILL_LEAD+10)*T.ds;   /* the road behind the line and the paddock count as sample 0 */
   var near=function(x,y,R){ var ix=Math.floor(x/CS), iy=Math.floor(y/CS), rr=Math.ceil(R/CS), best=-1, bd=R*R;
     for(var u=-rr;u<=rr;u++) for(var v=-rr;v<=rr;v++){ var L=H.get(key(ix+u,iy+v)); if(!L) continue; for(var q=0;q<L.length;q++){ var j=L[q], dx=T.x[j]-x, dy=T.y[j]-y, dd=dx*dx+dy*dy; if(dd<bd){ bd=dd; best=j; } } }
+    var lx=x-T.x[0], ly=y-T.y[0], al=clamp(-(lx*c0+ly*s0),0,lead); lx+=al*c0; ly+=al*s0; if(lx*lx+ly*ly<bd){ bd=lx*lx+ly*ly; best=0; }
     return best<0?null:{i:best, d:Math.sqrt(bd)}; };
   W.near=near;
   return function(x,y){
@@ -107,19 +112,19 @@ function buildHillWorld(T){
   /* road, centre lines, gravel verges sloping out to the terrain */
   M.asph=stripMapMat(new THREE.MeshStandardMaterial({map:hillAsphaltTex(), roughness:0.86, metalness:0, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}), ROAD_GLSL_ASPH, "hill_asph", 0.8);
   M.verge=stripMapMat(new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}), ROAD_GLSL_GRAV, "hill_verge");
-  (function(){ var step=lite?2:1, n=Math.floor((N-1)/step)+1, pos=new Float32Array(n*6), nor=new Float32Array(n*6), uv=new Float32Array(n*4), idx=[];
-    for(q=0;q<n;q++){ var ii=Math.min(N-1,q*step); hillPt(W, ii, hw, 0.04, _hA); hillPt(W, ii, -hw, 0.04, _hB);
+  (function(){ var step=lite?2:1, n=Math.floor((N-1+HILL_LEAD)/step)+1, pos=new Float32Array(n*6), nor=new Float32Array(n*6), uv=new Float32Array(n*4), idx=[];
+    for(q=0;q<n;q++){ var ii=Math.min(N-1,q*step-HILL_LEAD); hillPt(W, ii, hw, 0.04, _hA); hillPt(W, ii, -hw, 0.04, _hB);
       pos.set([_hA.x,_hA.y,_hA.z,_hB.x,_hB.y,_hB.z], q*6); nor[q*6+1]=1; nor[q*6+4]=1; var vv=ii*ds/16; uv.set([0,vv,1,vv], q*4);
       if(q<n-1){ var a=q*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } }
     var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.BufferAttribute(nor,3)); g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); g.setIndex(idx); g.computeBoundingSphere();
     var rd=new THREE.Mesh(g, M.asph); rd.receiveShadow=!lite; S5.add(rd); if(lite||ultra) hillSplit(W, S5, rd, "road"); })();
   (function(){ var step=lite?4:2, gcol=sc(0x8a7f70), cc=new THREE.Color(), pos=[], col=[], idx=[], base=0;
-    [-1,1].forEach(function(sd){ for(var ii=0;ii<N;ii+=step){ var dr=W.drop[ii], isDrop=dr&&Math.sign(dr)===sd, Lv=isDrop?(Math.abs(dr)===2?9:6):Math.min(48,Math.max(cw,ch2)*0.95);
+    [-1,1].forEach(function(sd){ for(var ii=-HILL_LEAD;ii<N;ii+=step){ var tz=T.z[Math.max(0,ii)], dr=W.drop[ii], isDrop=dr&&Math.sign(dr)===sd, Lv=isDrop?(Math.abs(dr)===2?9:6):Math.min(48,Math.max(cw,ch2)*0.95);
         var offs=lite?[hw, hw+0.9, hw+3.2, hw+Lv]:[hw, hw+0.9, hw+2.6, hw+4.4, hw+Lv], nr=offs.length;
-        for(var r=0;r<nr;r++){ hillPt(W, ii, sd*offs[r], 0, _hA); var cx=_hA.x+W.ox, cy=-_hA.z+W.oy, roadY=T.z[ii]-W.z0, y;
+        for(var r=0;r<nr;r++){ hillPt(W, ii, sd*offs[r], 0, _hA); var cx=_hA.x+W.ox, cy=-_hA.z+W.oy, roadY=tz-W.z0, y;
           if(r<2) y=roadY+0.03-r*0.06; else if(r===nr-1) y=W.gH(cx,cy)-W.z0+0.05; else y=lerp(roadY-0.2, W.gH(cx,cy)-W.z0, r===2?0.04:0.1);
           pos.push(_hA.x,y,_hA.z);
-          if(r<nr-2||(lite&&r<2)) cc.copy(gcol).multiplyScalar(0.9+0.2*rng(ii*7+r)); else hillTerrColor(T.z[ii], 0.3, rng(ii), cc);
+          if(r<nr-2||(lite&&r<2)) cc.copy(gcol).multiplyScalar(0.9+0.2*rng(ii*7+r)); else hillTerrColor(tz, 0.3, rng(ii), cc);
           col.push(cc.r,cc.g,cc.b); }
         if(ii+step<N){ var a=base, b=base+nr; for(var r2=0;r2<nr-1;r2++){ if(sd>0) idx.push(a+r2,b+r2,a+r2+1, a+r2+1,b+r2,b+r2+1); else idx.push(a+r2,a+r2+1,b+r2, a+r2+1,b+r2+1,b+r2); } }
         base+=nr; }
@@ -144,7 +149,9 @@ function buildHillWorld(T){
     [-1,1].forEach(function(sd){ hillPt(W, 2, sd*(hw+1.4), 0, _hA); B.add("metalS","box",[_hA.x,_hA.y+2.8,_hA.z],[0.3,5.6,0.3],0x2b2d30); });
     hillPt(W, 2, 0, 5.4, _hA); B.add("solidS","box",[_hA.x,_hA.y,_hA.z],[0.5,1.1,HILL_RW+3.2],0xe8e4da,[0,h0,0]);
     var st=stripLabel("START", HILL_RW+2.6, 0.9); hillPt(W, 1.85, 0, 5.4, _hA); st.position.copy(_hA); st.rotation.y=h0-PI/2; S5.add(st); W.startSign=st;
-    hillPt(W, -6, -(hw+6), 0, _hA); B.box("solidS", _hA.x,_hA.y+1.3,_hA.z, 3.2,2.6,2.4, 0xc9c1ad, h0); B.add("solidS","prism",[_hA.x,_hA.y+2.6,_hA.z],[3.6,1.0,2.8],0x5a3a2a,[0,h0,0]);
+    hillPt(W, 0, -(hw+6), 0, _hA); B.box("solid", _hA.x,_hA.y-0.95,_hA.z, 5.4,2,4.6, 0x6b675f, h0);   /* a gravel pad, so the hut stands on something */
+    B.box("solidS", _hA.x,_hA.y+1.3,_hA.z, 3.2,2.6,2.4, 0xc9c1ad, h0); B.add("solidS","prism",[_hA.x,_hA.y+2.6,_hA.z],[3.6,1.0,2.8],0x5a3a2a,[0,h0,0]);
+    hillPt(W, -HILL_LEAD-5, 0, 0, _hA); B.box("solid", _hA.x,_hA.y-1.47,_hA.z, 26,3,22, 0x6b675f, h0);   /* the paddock at the end of it, built up where the hill falls away */
     hillPt(W, 2, 0, 0, _hA); W.startAt={p:_hA.clone(), h:h0};
     var iF=N-1, hF=T.h[iF], i9=Math.max(0,N-1-Math.round(14/ds));
     [-1,1].forEach(function(sd){ hillPt(W, i9, sd*(hw+1.4), 0, _hA); B.add("metal","box",[_hA.x,_hA.y+2.8,_hA.z],[0.3,5.6,0.3],0x2b2d30); });

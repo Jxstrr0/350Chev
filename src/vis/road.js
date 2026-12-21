@@ -196,6 +196,7 @@ function buildRoadWorld(T){
     for(var j=0;j<5;j++){ roadPt(T, 0, -2.6+j*1.3, 0, _rB); B.add("lamp","box",[_rB.x-Math.cos(h)*0.4,6.2,_rB.z+Math.sin(h)*0.4],[0.1,0.42,0.42],0xff2a18,[0,h,0]); } })();
   /* grandstands outside the pit straight */
   var stands=[]; for(q=Math.max(s0+20,-Math.round(260/ds)); q<Math.min(s1-20, Math.round(160/ds)); q+=Math.round(44/ds)) stands.push(q);
+  W.standAt=stands.length?(stands[0]+stands[stands.length-1])/2:0; W.t=W.cheer=0;
   var rows=lite?7:9, seatPts=[];
   stands.forEach(function(sq, si){ var ii=(sq+N)%N, h=T.h[ii], len=40;
     for(var r=0;r<rows;r++){ roadPt(T, ii, hw+9+r*0.85, 0, _rA); B.box("solid", _rA.x, 0.45+r*0.5, _rA.z, len, 0.9+r*1.0, 0.85, r%2?0xb9b4a8:0xa9a497, h);
@@ -215,12 +216,8 @@ function buildRoadWorld(T){
   B.box("solid", far+198, 8, -far*0.4-6, 10, 16, 10, 0xb9a57a, 0.3);
   B.box("solid", -far-140, 5, far*0.5, 18, 10, 12, 0x9a2e22, 0.5); B.add("solid","prism",[-far-140,10,far*0.5],[18.4,5,12.6],0x5a5a5a,[0,0.5,0]);
   var keep=STRIP.scene; STRIP.scene=S4; B.build("solid", M.solid, !lite); B.build("metal", M.metal, !lite); W.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, false); STRIP.scene=keep;
-  /* crowd in the stands */
-  if(seatPts.length){ var n2=seatPts.length, bodyM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,0.62,0.34), new THREE.MeshStandardMaterial({roughness:0.95}), n2), headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.25,0.22), new THREE.MeshStandardMaterial({roughness:0.9}), n2);
-    var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], mm=new THREE.Matrix4(), cc=new THREE.Color();
-    for(q=0;q<n2;q++){ var p0=seatPts[q]; mm.makeTranslation(p0[0],p0[1]+0.31,p0[2]); bodyM.setMatrixAt(q,mm); mm.makeTranslation(p0[0],p0[1]+0.75,p0[2]); headM.setMatrixAt(q,mm);
-      cc.set(shirts[Math.floor(rng(q*1.3)*shirts.length)]).convertSRGBToLinear(); bodyM.setColorAt(q,cc); cc.set(skin[Math.floor(rng(q*3.7)*skin.length)]).convertSRGBToLinear(); headM.setColorAt(q,cc); }
-    instCull(bodyM, 1.5); instCull(headM, 1.5); S4.add(bodyM); S4.add(headM); }
+  /* crowd in the stands: the billboard people every other grandstand has (vis/strip-venue.js) */
+  if(seatPts.length) W.crowd=venueCrowd(S4, seatPts, rng, false);
   /* trees: shelterbelts and copses, kept well clear of the racing surface */
   (function(){ var ult=ULT(), pts=[], tries=lite?900:ult?3600:1800, R2=Math.max(T.size[0],T.size[1])*0.5+260, s;
     for(s=0;s<tries && pts.length<(lite?170:ult?760:380);s++){ var px=(rng(s*1.7)-0.5)*2*R2, pz=(rng(s*2.9+1)-0.5)*2*R2, ok=true;
@@ -390,6 +387,7 @@ function roadGhost(W, T, s){
   }
   var N=T.N, fi=((s/T.ds)%N+N)%N; g.visible=true; roadPt(T, fi, 0, 0, g.position); g.rotation.set(0, roadHd(T, fi), 0);
 }
+var ROAD_CROWD={decay:0.4};   /* how fast the stands settle, a second */
 function roadUpdate(o, dt){
   var T=o.track; if(!T) return;
   var W=ROAD.worlds[T.id]; if(!W){ W=ROAD.worlds[T.id]=buildRoadWorld(T); }
@@ -412,6 +410,9 @@ function roadUpdate(o, dt){
   /* a puff of tyre smoke and dust when it runs out of grip on exit, or locks a wheel */
   if(W.fx){ var sl=(+o.slip||0); if(sl>0.2 && v>4 && Math.random()<sl*dt*30){ roadPt(T, fi-1.2, (Math.random()-0.5)*1.6, 0.3, _rA); W.fx.emit(_rA.x,0.25,_rA.z,(Math.random()-0.5),0.35,(Math.random()-0.5),1.3,0.6,2.6,0.84,0.84,0.84,0.18,{drag:0.6,buoy:0.15}); }
     W.fx.step(dt, _rW); }
+  /* the stands sway and stir, and a time attack or race car going by gets them bouncing (the 24 Hours goes by too often for that) */
+  W.t+=dt; if(!o.field && v>5 && Math.abs((fi-W.standAt+N*1.5)%N-N/2)*T.ds<60) W.cheer=0.7;
+  crowdTick(W, dt, ROAD_CROWD);
   roadDirect(o, dt, W, car);
   var c=_rA.copy(ROAD.camPos).lerp(car.position, 0.7); c.y=0;
   W.sun.position.copy(c).addScaledVector(W.sunDir, 160); W.sun.target.position.copy(c); W.sun.target.updateMatrixWorld();

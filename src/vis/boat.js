@@ -119,28 +119,39 @@ function boatModel(cls, color){
   G.userData={cls:cls, L:L, pivot:pivot, prop:prop, spons:spons, paint:paint, hull:hull, wake:[], wakeX:-1e9, flip:0, yaw:0, bow:0, bv:0, roll:0, y:0};
   return G;
 }
-/* the wake: a foam trail behind the boat (prop wash in the middle, two arms spreading out), alpha fading with age */
+/* the wake: a foam trail behind the boat (prop wash in the middle, two arms spreading out). The ribbons only say where foam can be: how much is
+   left there (aF.x, fading with age) and how far across the ribbon (aF.y, -1 to 1). The foam itself is drawn in the shader, pinned to the
+   water: near solid at the prop, then holes open and it thins to a lace of strands, over a pale bloom of air under the surface. Far off,
+   where the holes are smaller than a pixel, it settles to their average */
 function boatWakeMesh(){
-  var N=120, g=new THREE.BufferGeometry(), pos=new Float32Array(N*6*3*3), al=new Float32Array(N*6*3);
-  g.setAttribute("position", new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute("aA", new THREE.BufferAttribute(al,1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0,0);
+  var N=120, g=new THREE.BufferGeometry(), pos=new Float32Array(N*6*3*3), al=new Float32Array(N*6*3*2);
+  g.setAttribute("position", new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute("aF", new THREE.BufferAttribute(al,2).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0,0);
   var m=new THREE.ShaderMaterial({ uniforms:{uFog:{value:new THREE.Color(0.6,0.65,0.7)}, uFogN:{value:200}, uFogF:{value:2600}, uAmb:{value:1}},
-    vertexShader:"attribute float aA; varying float vA; varying float vD; void main(){ vA=aA; vec4 mv=modelViewMatrix*vec4(position,1.0); vD=-mv.z; gl_Position=projectionMatrix*mv; }",
-    fragmentShader:"uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform float uAmb; varying float vA; varying float vD; void main(){ vec3 c=mix(vec3(0.92,0.95,0.96)*uAmb,uFog,smoothstep(uFogN,uFogF,vD)); gl_FragColor=linearToOutputTexel(vec4(c,vA*0.8)); }",
+    vertexShader:"attribute vec2 aF; varying vec2 vF; varying vec2 vP; varying float vD; void main(){ vF=aF; vP=position.xz; vec4 mv=modelViewMatrix*vec4(position,1.0); vD=-mv.z; gl_Position=projectionMatrix*mv; }",
+    fragmentShader:["uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform float uAmb; varying vec2 vF; varying vec2 vP; varying float vD;", STRIP_GLSL_NOISE,
+      "void main(){ float near=1.0-smoothstep(45.0,170.0,vD);",
+      " float big=sn(vP*0.9), mid=sn(vP*3.2+big*1.5), fin=sn(vP*9.0+mid*2.0);",
+      " float edge=(1.0-smoothstep(0.3,1.0,abs(vF.y)+(mid-0.5)*0.75*near))*(1.0-smoothstep(0.7,1.0,abs(vF.y)));",
+      " float lace=1.0-abs(2.0*mix(mid,fin,0.45)-1.0);",   /* thin bright strands where the noise crosses its middle */
+      " float left=vF.x*edge, h=mix(0.55,0.25+0.5*lace+0.35*(big-0.5),near);",
+      " float foam=smoothstep(1.0-left-0.22,1.0-left+0.22,h+0.12);",
+      " float a=max(foam*0.92,left*0.34); vec3 c=mix(vec3(0.42,0.60,0.62),vec3(0.93,0.96,0.97)*(0.86+0.14*fin),foam);",
+      " c=mix(c*uAmb,uFog,smoothstep(uFogN,uFogF,vD)); gl_FragColor=linearToOutputTexel(vec4(c,a)); }"].join("\n"),
     transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4 });
   var mesh=new THREE.Mesh(g,m); mesh.frustumCulled=false; mesh.renderOrder=3; mesh.userData.N=N; return mesh;
 }
 function boatWakeStep(V, wm, x, z, v, beam, live){
   var U=V.userData, W=U.wake, t=BOAT.t;
   if(live && v>0.5 && x-U.wakeX>Math.max(0.6, v*0.04)){ W.push({x:x, z:z, t:t, v:v}); U.wakeX=x; if(W.length>wm.userData.N) W.shift(); }
-  var P=wm.geometry.attributes.position.array, A=wm.geometry.attributes.aA.array, q=0, k=0, i;
-  var quad=function(x0,z0a,z0b,x1,z1a,z1b,a0,a1){ P[q++]=x0;P[q++]=0.03;P[q++]=z0a; P[q++]=x1;P[q++]=0.03;P[q++]=z1a; P[q++]=x1;P[q++]=0.03;P[q++]=z1b; A[k++]=a0;A[k++]=a1;A[k++]=a1;
-    P[q++]=x0;P[q++]=0.03;P[q++]=z0a; P[q++]=x1;P[q++]=0.03;P[q++]=z1b; P[q++]=x0;P[q++]=0.03;P[q++]=z0b; A[k++]=a0;A[k++]=a1;A[k++]=a0; };
+  var P=wm.geometry.attributes.position.array, A=wm.geometry.attributes.aF.array, q=0, k=0, i;
+  var put=function(x,z,f,e){ P[q++]=x; P[q++]=0.03; P[q++]=z; A[k++]=f; A[k++]=e; };
+  var quad=function(x0,z0a,z0b,x1,z1a,z1b,a0,a1){ put(x0,z0a,a0,-1); put(x1,z1a,a1,-1); put(x1,z1b,a1,1); put(x0,z0a,a0,-1); put(x1,z1b,a1,1); put(x0,z0b,a0,1); };
   for(i=W.length-1;i>0;i--){ var a=W[i], b=W[i-1], ag=t-a.t, bg=t-b.t; if(bg>9) break;
-    var fa=Math.exp(-ag/2.6)*Math.min(1,a.v/12), fb=Math.exp(-bg/2.6)*Math.min(1,b.v/12);
-    var wa=0.5+ag*0.9, wb=0.5+bg*0.9; quad(a.x,a.z-wa,a.z+wa, b.x,b.z-wb,b.z+wb, fa*0.75, fb*0.75);   /* the prop wash */
-    for(var sd=-1; sd<=1; sd+=2){ var oa=beam*0.5+ag*(1.4+a.v*0.03), ob=beam*0.5+bg*(1.4+b.v*0.03), w2=0.35+ag*0.25, w3=0.35+bg*0.25;
-      quad(a.x, a.z+sd*oa-w2, a.z+sd*oa+w2, b.x, b.z+sd*ob-w3, b.z+sd*ob+w3, fa*0.55, fb*0.55); } }
-  wm.geometry.setDrawRange(0, k); wm.geometry.attributes.position.needsUpdate=true; wm.geometry.attributes.aA.needsUpdate=true;
+    var fa=Math.exp(-ag/2.6)*Math.min(1,a.v/12)*Math.min(1,ag*8), fb=Math.exp(-bg/2.6)*Math.min(1,b.v/12)*Math.min(1,bg*8);   /* it boils up over the first eighth of a second, so the ribbon has no square front */
+    var wa=0.8+ag*1.1, wb=0.8+bg*1.1; quad(a.x,a.z-wa,a.z+wa, b.x,b.z-wb,b.z+wb, fa, fb);   /* the prop wash */
+    for(var sd=-1; sd<=1; sd+=2){ var oa=beam*0.5+ag*(1.4+a.v*0.03), ob=beam*0.5+bg*(1.4+b.v*0.03), w2=0.55+ag*0.35, w3=0.55+bg*0.35;
+      quad(a.x, a.z+sd*oa-w2, a.z+sd*oa+w2, b.x, b.z+sd*ob-w3, b.z+sd*ob+w3, fa*0.8, fb*0.8); } }
+  wm.geometry.setDrawRange(0, k/2); wm.geometry.attributes.position.needsUpdate=true; wm.geometry.attributes.aF.needsUpdate=true;
 }
 function boatBoardTex(lane){ var c=newCanvas(256,128), t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.userData={cv:c, lane:lane}; boatBoardDraw(t,null,null); return t; }
 function boatBoardDraw(t, et, mph){ var c=t.userData.cv, x=c.getContext("2d"); x.fillStyle="#0b0c0e"; x.fillRect(0,0,256,128); x.font="700 22px 'Chakra Petch','Arial Narrow',sans-serif"; x.textAlign="center"; x.fillStyle="#8a8f96"; x.fillText(t.userData.lane,128,24);

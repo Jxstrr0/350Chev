@@ -88,7 +88,7 @@ function stripCrowdMat(o){
     .replace("#include <begin_vertex>", "vec3 transformed=crowdPos;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>", ["#include <common>",
       "uniform sampler2D uCrowdTex; uniform float uCrowdLit; uniform float uCrowdMode; varying vec3 vShirt; varying vec3 vSkin; varying vec3 vHat; varying vec3 vPants; varying vec2 vCuv; varying float vHl; varying float vLy;"].join("\n"))
-    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); float csh=ctx.r+ctx.g+ctx.b; if(uCrowdMode>0.5?csh<0.17:ctx.a<0.42) discard;",
+    .replace("#include <map_fragment>", ["vec4 ctx=texture2D(uCrowdTex,vCuv); float csh=ctx.r+ctx.g+ctx.b; if(uCrowdMode>0.5?(csh<0.17||(vHl<0.5&&vLy>0.7)):ctx.a<0.42) discard;",   /* seated people fill the lower half of their tile; above that a small, far one only picks up the feet of the tile overhead (black specks in the sky) */
       "vec3 cwt=ctx.rgb*ctx.rgb; cwt*=cwt; cwt/=max(cwt.r+cwt.g+cwt.b,1e-6);",   /* the atlas is a JPG: raising each part to the 4th power before sharing out keeps its noise from speckling one colour into the next */
       "diffuseColor.rgb=(cwt.r*vShirt+cwt.g*vSkin+cwt.b*(vLy>vHl?vHat:vPants))*min(csh,1.0);"].join("\n"))
     .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uCrowdLit;");
