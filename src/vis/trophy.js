@@ -22,7 +22,7 @@ function trMat(k){
     bronze:function(){ return std(0xb06a34,0.34,1); }, chrome:function(){ return std(0xe2e6ea,0.14,1,{envMapIntensity:1.2}); },
     plinth:function(){ return std(0x16130f,0.55,0); }, wood:function(){ return std(0x6a4528,0.62,0); }, woodDk:function(){ return std(0x3b2617,0.7,0); },
     wall:function(){ return std(0x2c3b34,0.92,0); }, wallS:function(){ return std(0x34443c,0.92,0); }, steel:function(){ return std(0x50565c,0.5,0.8); },
-    red:function(){ return std(0xb3281f,0.5,0.1); }, white:function(){ return std(0xf1efe6,0.7,0); }, paper:function(){ return std(0xefe9d8,0.85,0); },
+    red:function(){ return std(0xb3281f,0.5,0.1); }, white:function(){ return std(0xf1efe6,0.7,0); },
     black:function(){ return std(0x111214,0.6,0.2); }, mud:function(){ return std(0x3a2a1a,0.95,0); }, rubber:function(){ return std(0x1a1a1c,0.85,0); },
     rock:function(){ return std(0x5d6670,0.8,0.1); }, snow:function(){ return std(0xf4f6f8,0.6,0); }, green:function(){ return std(0x3d7a3a,0.4,0.6); },
     blue:function(){ return std(0x1f4f9a,0.4,0.3); }, brass:function(){ return std(0xc59a4a,0.32,1); }, shadow:function(){ return new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.28, depthWrite:false}); }
@@ -202,7 +202,7 @@ function trLayout(items, engines){
   var cf=trGeo("certFrame", function(){ return new THREE.BoxGeometry(0.025,0.26,0.34); }), cp=trGeo("certPaper", function(){ var q=new THREE.PlaneGeometry(0.29,0.21); q.rotateY(-Math.PI/2); return q; }),
     seal=trGeo("seal", function(){ var q=new THREE.CircleGeometry(0.03,12); q.rotateY(-Math.PI/2); return q; });
   by.cert.slice(0, L.cert).forEach(function(it, k){ var g=new THREE.Group(); g.position.set(R.W/2-0.02, 1.12, -2.3+k*0.4);
-    g.add(trMesh(cf, trMat("woodDk"))); var pp=trMesh(cp, trTexMat(trCanvasTex(256,186,"#efe9d8",[["SHOP GOAL",20,700,"#8a5a1a",0.2],[it.card?it.card.title:"",30,700,"#2d2b36",0.45]],"#c9b58a")), -0.014, 0, 0); g.add(pp); g.add(trMesh(seal, trMat("red"), -0.016, -0.05, 0.09)); D.add(trTag(g, it.id)); });
+    g.add(trMesh(cf, trMat("woodDk"))); g.add(trMesh(cp, trTexMat(trCanvasTex(256,186,"#efe9d8",[["SHOP GOAL",20,700,"#8a5a1a",0.2],[it.card.title,30,700,"#2d2b36",0.45]],"#c9b58a")), -0.014, 0, 0)); g.add(trMesh(seal, trMat("red"), -0.016, -0.05, 0.09)); D.add(trTag(g, it.id)); });
   /* sponsor pennants along the top of the back wall, clear of the shop sign under them */
   var pg=trGeo("pennant", function(){ var s=new THREE.Shape(); s.moveTo(-0.32,0); s.lineTo(0.32,0); s.lineTo(0,-0.32); s.closePath(); return new THREE.ShapeGeometry(s); });
   var pn=by.pennant.slice(0, L.pennant), np=pn.length;

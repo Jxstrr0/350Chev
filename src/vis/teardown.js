@@ -55,8 +55,7 @@ var TD_TXT_ID = {
 /* a rotary breaks different parts: failed test -> what tdRotary shows, and the same [part, what, fix] lines */
 var TD_ROT = { housing_chatter:"chatter", carbon_seals:"carbon", oil_metering:"dry", coolant_seal:"oring", cooling:"oring", steam:"oring", gasket_shear:"oring", head_lift:"oring",
   eshaft:"eshaft", rod:"eshaft", rod_tension:"eshaft", rod_buckling:"eshaft", rod_bolts:"eshaft", piston_speed:"eshaft", crank:"eshaft", crank_fatigue:"eshaft", torsional:"eshaft",
-  bearing_load:"rotbrg", oil_film:"rotbrg", oil_starvation:"rotbrg", worn:"rotbrg", compressor_map:"compressor", turbine_temp:"turbine", turbo:"turbine", vgt_vanes:"turbine", als_heat:"turbine",
-  manifold:"manifold", backfire:"backfire", panel:"backfire" };   /* anything else ends at the apex seals */
+  bearing_load:"rotbrg", oil_film:"rotbrg", oil_starvation:"rotbrg", worn:"rotbrg" };   /* the bolt-ons go by TD_MAP; anything else ends at the apex seals */
 var TD_ROT_TXT = {
   apex:["Apex seal","An apex seal snapped at the rotor tip and the pieces went round with it, gouging the housing on the way out","Tougher seals, more octane so it never knocks, or less boost."],
   chatter:["Rotor housing","The apex seals skipped along the wall and hammered a washboard into the chrome","Lighter seals, a harder housing surface, or fewer revs."],
@@ -66,7 +65,9 @@ var TD_ROT_TXT = {
   eshaft:["Eccentric shaft","The shaft whipped between its bearings and cracked beside the rotor lobe","A billet shaft, a centre bearing on three or four rotors, or fewer revs."],
   rotbrg:["Rotor bearing","The oil film broke down and the rotor bearing spun: shell torn out, lobe scored and blued","Better bearings, thicker oil, a bigger oil cooler, or less load."]
 };
-function tdDmg(id, rotary){ id=String(id||""); if(rotary) return TD_ROT[id]||"apex";
+/* parts bolted to the outside, the same on any engine: the camera for each */
+var TD_BOLTON = { compressor:{th:0.15,ph:1.15,k:0.68}, turbine:{th:-0.35,ph:1.15,k:0.68}, manifold:{th:0.45,ph:1.05,k:0.85}, backfire:{th:0.6,ph:0.95,k:1.1} };
+function tdDmg(id, rotary){ id=String(id||""); if(rotary) return TD_ROT[id]||(TD_BOLTON[TD_MAP[id]]?TD_MAP[id]:"apex");
   return TD_MAP[id] || (/rod/.test(id)?"rodsnap":/crank|tors/.test(id)?"crank":/valve/.test(id)?"valvebent":/turb/.test(id)?"turbine":/oil|bear/.test(id)?"bearing":/gask|head|cool|steam/.test(id)?"gasket":"ringland"); }
 
 var _tdBox=null, _tdY=new THREE.Vector3(0,1,0);
@@ -352,23 +353,22 @@ function tdRotary(info, d, B, M, lite){
     /* the coolant O-ring, lifted off the face and burnt through beside the crack */
     var op=[], nO=lite?28:52; for(i=0;i<=nO;i++){ var q=wallPt(-PI/2+0.16+(TAU-0.32)*i/nO, wall*0.45); q.x=w/2+0.24*R+0.05*R*Math.sin(i*0.7); op.push(q); }
     tdM(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(op), nO*2, 0.022*R, 6, false), M.void, H, 0,0,0);
-    [op[0],op[nO]].forEach(function(p){ tdM(new THREE.SphereGeometry(0.04*R,8,6), M.crackHot, H, p.x,p.y,p.z); });
-    focus=H; }
-  if(d==="chatter") focus=H;
+    [op[0],op[nO]].forEach(function(p){ tdM(new THREE.SphereGeometry(0.04*R,8,6), M.crackHot, H, p.x,p.y,p.z); }); }
+  if(hot) focus=H;
   /* the rotor, pulled out toward the viewer */
   var G=new THREE.Group(); G.position.x=xR; root.add(G);
-  var Ra=R*0.985, rw=w*0.96, sealHot=(d==="apex"||d==="dry");
+  var Ra=R*0.985, rw=w*0.96, sealHot=(d==="apex"||d==="dry"), clot=new THREE.SphereGeometry(0.055*R,8,6);
   tdM(ROTOR(Ra, R*0.11, rw, R*0.37), M.iron, G, 0,0,0);
-  var gear=tdM(new THREE.TorusGeometry(R*0.41, 0.03*R, 6, lite?24:40), M.piston, G, rw/2+0.01,0,0, 0,PI/2,0);
+  tdM(new THREE.TorusGeometry(R*0.41, 0.03*R, 6, lite?24:40), M.piston, G, rw/2+0.01,0,0, 0,PI/2,0);
   for(k=0;k<3;k++){
     var aa=k*TAU/3, am=aa+TAU/6, bust=(d==="apex"&&k===0), fr=0.5*Ra+R*0.11, sm=sealHot?M.ringHot:M.ring;
-    var rec=tdM(new THREE.BoxGeometry(rw*0.55, 0.02*R, 0.42*R), M.dark, G, 0,fr*Math.cos(am),fr*Math.sin(am), am);
+    tdM(new THREE.BoxGeometry(rw*0.55, 0.02*R, 0.42*R), M.dark, G, 0,fr*Math.cos(am),fr*Math.sin(am), am);
     if(!bust) tdM(new THREE.BoxGeometry(rw*1.0, 0.07*R, 0.035*R), sm, G, 0,Ra*Math.cos(aa),Ra*Math.sin(aa), aa);
     if(!bust) tdM(new THREE.CylinderGeometry(0.045*R,0.045*R,0.03*R,10), sm, G, rw/2+0.015,(Ra-0.07*R)*Math.cos(aa),(Ra-0.07*R)*Math.sin(aa), 0,0,PI/2);
     /* the side seal, a strip along the flank between two corner seals */
     var P=function(r,a){ return new THREE.Vector3(rw/2+0.012, r*Math.cos(a), r*Math.sin(a)); }, sc3=new THREE.QuadraticBezierCurve3(P(Ra*0.9,aa+0.05), P((0.5*Ra+0.22*R)*0.86,am), P(Ra*0.9,aa+TAU/3-0.05));
     tdM(new THREE.TubeGeometry(sc3, lite?10:20, 0.014*R, 5, false), d==="carbon"?M.shellHot:M.ring, G, 0,0,0);
-    if(d==="carbon"){ var nZ=lite?6:13; for(i=0;i<nZ;i++){ var zp=sc3.getPoint((i+0.5)/nZ); var bl=tdM(new THREE.SphereGeometry(0.055*R*(0.7+0.4*Math.abs(Math.sin(i*2.7+k))),8,6), M.soot, G, zp.x, zp.y*0.96, zp.z*0.96); bl.scale.x=0.25; } }
+    if(d==="carbon"){ var nZ=lite?6:13; for(i=0;i<nZ;i++){ var zp=sc3.getPoint((i+0.5)/nZ); var bl=tdM(clot, M.soot, G, zp.x, zp.y*0.96, zp.z*0.96); bl.scale.multiplyScalar(0.7+0.4*Math.abs(Math.sin(i*2.7+k))); bl.scale.x*=0.25; } }
     if(d==="dry") tdM(new THREE.SphereGeometry(0.03*R,8,6), M.crackHot, G, rw/2,Ra*Math.cos(aa),Ra*Math.sin(aa));
   }
   if(d==="apex"){   /* the top seal in three pieces, thrown clear of its slot, and the bite it took out of the tip */
@@ -395,9 +395,8 @@ function tdRotary(info, d, B, M, lite){
   if(d==="turbine"||d==="compressor"){ focus=tdTurboG(B, d, M, lite); focus.position.set(xS-2.2*B, 0.4*R, 0.2*B); root.add(focus); }
   if(d==="manifold"){ focus=tdManifold(B, 2*w, [-0.5*w,0.5*w], 1, M, lite); focus.position.set(xH, -0.3*R, R+wall+0.75*B); root.add(focus); }
   if(d==="backfire"){ focus=tdPlenum(B, 2*w, M, lite); focus.position.set(xH, R+wall+1.1*B, 0); root.add(focus); }
-  var V={ apex:{th:0.95,ph:1.12,k:0.58}, dry:{th:0.95,ph:1.12,k:0.58}, carbon:{th:1.05,ph:1.25,k:0.58}, chatter:{th:0.75,ph:1.2,k:0.62}, oring:{th:0.75,ph:1.2,k:0.62}, eshaft:{th:0.45,ph:1.15,k:0.62}, rotbrg:{th:0.45,ph:1.05,k:0.62},
-    compressor:{th:0.15,ph:1.15,k:0.68}, turbine:{th:-0.35,ph:1.15,k:0.68}, manifold:{th:0.45,ph:1.05,k:1.0}, backfire:{th:0.6,ph:0.95,k:1.0} };
-  return {root:root, focus:focus, view:V[d], dmg:d};
+  var V={ apex:{th:0.95,ph:1.12,k:0.58}, dry:{th:0.95,ph:1.12,k:0.58}, carbon:{th:1.05,ph:1.25,k:0.58}, chatter:{th:0.75,ph:1.2,k:0.62}, oring:{th:0.75,ph:1.2,k:0.62}, eshaft:{th:0.45,ph:1.15,k:0.62}, rotbrg:{th:0.45,ph:1.05,k:0.62} };
+  return {root:root, focus:focus, view:V[d]||TD_BOLTON[d], dmg:d};
 }
 
 function tdBuild(info){
@@ -547,8 +546,8 @@ function tdBuild(info){
   var V={ ringland:{th:0.75,ph:0.92,k:0.72}, holed:{th:0.7,ph:0.80,k:0.7}, crowncrack:{th:0.7,ph:0.70,k:0.7}, scuffed:{th:0.75,ph:1.15,k:0.85}, ring:{th:0.7,ph:0.95,k:0.8},
     rodsnap:{th:0.85,ph:1.20,k:0.68}, rodbent:{th:1.42,ph:1.28,k:0.8}, rodbolt:{th:0.85,ph:1.25,k:0.68}, crank:{th:0.55,ph:1.20,k:0.75}, bearing:{th:0.5,ph:1.1,k:0.75}, starve:{th:0.55,ph:1.08,k:0.9},
     headlift:{th:0.6,ph:1.25,k:1.2}, gasket:{th:0.55,ph:0.72,k:1.05}, warp:{th:0.35,ph:1.30,k:1.15}, valvebent:{th:0.6,ph:1.38,k:0.95}, valveburn:{th:0.55,ph:1.42,k:0.95},
-    compressor:{th:0.15,ph:1.15,k:0.68}, turbine:{th:-0.35,ph:1.15,k:0.68}, boredist:{th:0.25,ph:1.02,k:1.1}, wall:{th:0.2,ph:0.85,k:1.15}, manifold:{th:0.45,ph:1.05,k:0.85}, backfire:{th:0.6,ph:0.95,k:1.1}, cold:{th:0.45,ph:1.25,k:1.1} };
-  view=V[d]||view;
+    boredist:{th:0.25,ph:1.02,k:1.1}, wall:{th:0.2,ph:0.85,k:1.15}, cold:{th:0.45,ph:1.25,k:1.1} };
+  view=V[d]||TD_BOLTON[d]||view;
   return {root:root, focus:focus||pis, view:view, dmg:d};
 }
 
@@ -611,7 +610,7 @@ ENGINE_VIS.teardown=function(info){
   if(engineRoot) engineRoot.visible=false;
   camState.autoForce=false; camState.auto=false; camState.idle=0;
   tdFrame(false);
-  var tx=(info.rotary&&TD_ROT_TXT[B.dmg])||(!info.rotary&&TD_TXT_ID[String(info.failId||"")])||TD_TXT[B.dmg]||TD_TXT.ringland;
+  var tx=(info.rotary?TD_ROT_TXT[B.dmg]:TD_TXT_ID[String(info.failId||"")])||TD_TXT[B.dmg]||TD_TXT.ringland;
   return {dmg:B.dmg, part:tx[0], what:tx[1], fix:tx[2]};
 };
 ENGINE_VIS.teardownSpin=function(on){ if(!TD.on) return false; camState.autoForce=on?true:false; if(!on) camState.auto=false; return !!on; };
