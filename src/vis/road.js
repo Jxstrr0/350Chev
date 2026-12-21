@@ -218,15 +218,14 @@ function buildRoadWorld(T){
   var keep=STRIP.scene; STRIP.scene=S4; B.build("solid", M.solid, !lite); B.build("metal", M.metal, !lite); W.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, false); STRIP.scene=keep;
   /* crowd in the stands: the billboard people every other grandstand has (vis/strip-venue.js) */
   if(seatPts.length) W.crowd=venueCrowd(S4, seatPts, rng, false);
-  /* trees: shelterbelts and copses, kept well clear of the racing surface */
-  (function(){ var ult=ULT(), pts=[], tries=lite?900:ult?3600:1800, R2=Math.max(T.size[0],T.size[1])*0.5+260, s;
-    for(s=0;s<tries && pts.length<(lite?170:ult?760:380);s++){ var px=(rng(s*1.7)-0.5)*2*R2, pz=(rng(s*2.9+1)-0.5)*2*R2, ok=true;
+  /* trees: shelterbelts and copses, kept well clear of the racing surface; two tries in three stay near the last tree, so they stand in groups (vis/trees.js) */
+  (function(){ var ult=ULT(), pts=[], tries=lite?1100:ult?3600:2000, R2=Math.max(T.size[0],T.size[1])*0.5+260, s;
+    for(s=0;s<tries && pts.length<(lite?200:ult?1000:560);s++){ var px=(rng(s*1.7)-0.5)*2*R2, pz=(rng(s*2.9+1)-0.5)*2*R2, ok=true, by=s%3&&pts.length?pts[pts.length-1]:null;
+      if(by){ var ba=rng(s*3.3+2)*TAU, bd=4+rng(s*2.1+7)*8; px=by[0]+Math.cos(ba)*bd; pz=by[1]+Math.sin(ba)*bd; }
       for(var j=0;j<N;j+=6){ var dx=T.x[j]-px, dz=-T.y[j]-pz; if(dx*dx+dz*dz<34*34){ ok=false; break; } }
       var bl=W.bld||[]; for(var bi=0;ok&&bi<bl.length;bi++){ if(Math.abs(px-bl[bi][0])<bl[bi][2]+5 && Math.abs(pz-bl[bi][1])<bl[bi][3]+5) ok=false; }
       if(ok) pts.push([px,pz,3.5+rng(s+3)*3.5]); }
-    var im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0), new THREE.MeshStandardMaterial({roughness:1}), pts.length), mm=new THREE.Matrix4(), cc=new THREE.Color();
-    pts.forEach(function(p,qq){ var h=p[2]*1.7; mm.compose(_sbP.set(p[0],h*0.8,p[1]), _sbQ.set(0,0,0,1), _sbS.set(p[2],h,p[2])); im.setMatrixAt(qq,mm); cc.setHSL(0.24+rng(qq)*0.06,0.45,0.13+rng(qq+1)*0.06).convertSRGBToLinear(); im.setColorAt(qq,cc); });
-    im.castShadow=!lite; instCull(im); S4.add(im); if(ult) ultraRoadTrees(S4, im, pts, rng); })();
+    sceneTrees(S4, pts, rng, !lite); })();
   /* coulee hills on the horizon */
   (function(){ var seg=120, R0=2400, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
     for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 16+40*Math.pow(0.5+0.5*Math.sin(a*3.0+1.1),2)+18*Math.sin(a*11.0+1.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));

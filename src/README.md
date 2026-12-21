@@ -80,6 +80,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
 | `vis/strip-venue.js` | drag strip venue: billboard crowd (GPU poses/bounce/wave), instanced pit spaces, staging-lane cars, markings atlas, per-tier thinning |
+| `vis/trees.js` | the prairie trees behind every outdoor event but the hill (cards from `tex/trees.jpg`, one draw a venue, lit by the way the leaves face) |
 | `vis/strip-cars.js` | drag cars: materials, sponsor livery, body loft, wheels, chute, body packs |
 | `vis/strip-cars-shells.js` | drag car shells per class (street Fox / G-body / Nova / F-body / hatch / diesel pickup, pro-mod Camaro / C7 / Willys, pro stock, gassers): loft rows, stance, fascia, mirrors |
 | `vis/strip-cars-classes.js` | the nitro classes: Top Fuel-scale rail, funny car with its flip-up body; header flame anchors |
