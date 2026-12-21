@@ -179,31 +179,6 @@ function ultraRenderPass(S, cam, key){
   return new THREE.RenderPass(S, cam);
 }
 /* --- road course / 24 h --- */
-/* trees: a faceted two-crown broadleaf on a trunk (Full: one icosahedron blob sunk in the ground). The trees go into
-   ground cells with real bounds (instCull), so the camera culls the ones behind it and only the cells in the sun's shadow box
-   draw into the shadow map (Full's single instanced forest culls only as a whole). */
-function ultraRoadTrees(S, im, pts, rng){
-  var g=new THREE.IcosahedronGeometry(1,1), P=g.attributes.position;
-  for(var q=0;q<P.count;q++){ var x=P.getX(q), y=P.getY(q), z=P.getZ(q), k=0.84+0.3*Math.abs(Math.sin(x*7.1+y*3.3+z*5.7)); P.setXYZ(q, x*k, y*k, z*k); }
-  g.computeVertexNormals();
-  var g2=new THREE.IcosahedronGeometry(1,0), tg=new THREE.CylinderGeometry(0.16,0.3,1,6,1,true); tg.translate(0,0.5,0);
-  var tm=new THREE.MeshStandardMaterial({color:sc(0x4a3828), roughness:1}), mm=new THREE.Matrix4(), cc=new THREE.Color(), Q=new THREE.Quaternion(), E=new THREE.Euler();
-  var x0=1e9, x1=-1e9, z0=1e9, z1=-1e9; pts.forEach(function(p){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); });
-  var NC=5, cw=(x1-x0)/NC+1e-3, cz=(z1-z0)/NC+1e-3, bins={};
-  pts.forEach(function(p, j){ var k=Math.min(NC-1,Math.floor((p[0]-x0)/cw))*NC+Math.min(NC-1,Math.floor((p[1]-z0)/cz)); (bins[k]||(bins[k]=[])).push(j); });
-  var cellGeo=function(base, sph){ var c=new THREE.BufferGeometry(); for(var k in base.attributes) c.setAttribute(k, base.attributes[k]); if(base.index) c.setIndex(base.index); c.boundingSphere=sph; return c; };
-  for(var key in bins){ var ids=bins[key], lo=new THREE.Vector3(1e9,0,1e9), hi=new THREE.Vector3(-1e9,0,-1e9);
-    ids.forEach(function(j){ var p=pts[j]; lo.x=Math.min(lo.x,p[0]-p[2]); lo.z=Math.min(lo.z,p[1]-p[2]); hi.x=Math.max(hi.x,p[0]+p[2]); hi.z=Math.max(hi.z,p[1]+p[2]); hi.y=Math.max(hi.y,p[2]*3.3+1); });
-    var ctr=lo.clone().add(hi).multiplyScalar(0.5), sph=new THREE.Sphere(ctr, ctr.distanceTo(hi));
-    var crown=new THREE.InstancedMesh(cellGeo(g,sph), im.material, ids.length), top=new THREE.InstancedMesh(cellGeo(g2,sph), im.material, ids.length), trunk=new THREE.InstancedMesh(cellGeo(tg,sph), tm, ids.length);
-    ids.forEach(function(j, n){ var p=pts[j], r=p[2], h=r*1.7, tH=r*0.55+0.6;
-      mm.compose(_sbP.set(p[0], tH+h*0.72, p[1]), Q.setFromEuler(E.set(0, rng(j*3.3)*6, 0)), _sbS.set(r, h*0.8, r)); crown.setMatrixAt(n, mm);
-      mm.compose(_sbP.set(p[0]+(rng(j+11)-0.5)*r*0.6, tH+h*1.32, p[1]+(rng(j+13)-0.5)*r*0.6), Q, _sbS.set(r*0.62, h*0.5, r*0.62)); top.setMatrixAt(n, mm);
-      mm.compose(_sbP.set(p[0], 0, p[1]), Q.set(0,0,0,1), _sbS.set(r*0.35+0.4, tH+h*0.4, r*0.35+0.4)); trunk.setMatrixAt(n, mm);
-      im.getColorAt(j, cc); crown.setColorAt(n, cc); top.setColorAt(n, cc.multiplyScalar(1.12)); });
-    crown.castShadow=true; instCull(crown, 0, g); instCull(top, 0, g2); instCull(trunk, 0, tg); S.add(crown); S.add(top); S.add(trunk); }
-  S.remove(im);
-}
 /* the 24 h field: four wheels per car (Full: body and cabin boxes on the road) */
 var _urM=new THREE.Matrix4(), _urW=new THREE.Matrix4();
 function ultraRoadWheels(W, A, n){

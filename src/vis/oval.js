@@ -163,12 +163,7 @@ function buildOvalScene(G){
   var bm=function(key,shadow){ var keep=STRIP.scene; STRIP.scene=S3; var m=B.build(key, M[key], shadow); STRIP.scene=keep; return m; };
   bm("solid",!lite); bm("metal",!lite); OVAL.lampMesh=bm("lamp",false); bm("sign",false);
   OVAL.beamMesh=bm("beam",false); if(OVAL.beamMesh){ OVAL.beamMesh.receiveShadow=false; OVAL.beamMesh.visible=false; OVAL.beamMesh.renderOrder=4; }
-  /* shelterbelt */
-  (function(){ var pts=[], s;
-    for(s=0;s<70;s++){ var a=s/70*TAU, Rr=230+rng(s)*60; pts.push([Math.cos(a)*Rr*1.5, Math.sin(a)*Rr*1.2, 4+rng(s+3)*3]); }
-    var im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0), new THREE.MeshStandardMaterial({roughness:1}), pts.length), mm=new THREE.Matrix4(), cc=new THREE.Color();
-    pts.forEach(function(p,qq){ var h=p[2]*1.6; mm.compose(_oA.set(p[0],h*0.8,p[1]), new THREE.Quaternion(), _oB.set(p[2],h,p[2])); im.setMatrixAt(qq,mm); cc.setHSL(0.24+rng(qq)*0.06,0.45,0.13+rng(qq+1)*0.06).convertSRGBToLinear(); im.setColorAt(qq,cc); });
-    instCull(im); S3.add(im); })();
+  sceneTrees(S3, treeRing(0, 0, 345, 276, 0.26, 70, rng), rng);   /* the shelterbelt (vis/trees.js) */
   /* the crowd on the stand: rows of seated people, thinner on Lite */
   (function(){ var ppl=[], occ=lite?0.4:ULT()?0.9:0.66;
     for(var r=0;r<tiers;r++){ var rz=gz+r*1.55+0.2, ry=1.1+r*0.95;

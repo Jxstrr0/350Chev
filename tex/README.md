@@ -30,10 +30,12 @@ re-run. Keep this list in step with the folder.
 | `sf-paint.jpg` | Sprayed enamel, one seamless 60 mm tile: orange peel and the odd dust nib; goes on painted parts and gloss or satin cam covers, the workshop's painted steel (the stand, the stripe), and the cars' paint | `tools/blender/ground-bake.py` | `heatPatchHi`, `roomSkins`, `skinPatch`, Full / Ultra |
 | `sf-paint-n.jpg` | The slope of that same patch | `tools/blender/ground-bake.py` | `heatPatchHi`, Full / Ultra |
 | `sh-contact.jpg` | Soft contact shadows, three cells: a box standing on the floor, a top on four legs, a drum; white = open floor | `tools/blender/contact-shadow.py` | `contactShadow` in `src/vis/core.js` (every tier): workshop furniture, the dyno bed, trophy plinths, the pits' cart and cooler |
+| `trees.jpg` | Five prairie trees side by side (an aspen, a clump of aspens, a Manitoba maple, two white spruces), 512 px tall. Top half: colour in even shade; bottom half: red = coverage, green and blue = which way the leaves face, so the game can light them | `tools/blender/trees.py` (about a minute) | `src/vis/trees.js`, Full / Ultra: every outdoor event but the hill |
+| `trees-lite.jpg` | The same at half size | the same | `src/vis/trees.js`, Lite |
 
 To re-render: `python3.11 -m pip install bpy pillow numpy`, then `python3.11 tools/blender/workshop-env.py` (about
 five minutes on four cores) or `python3.11 tools/blender/ground-bake.py` (under a minute a surface; `--only asphalt`
-does one), `contact-shadow.py`, `horizon.py` or `smoke-flipbook.py` (a few minutes; `--preview DIR` writes a normal-looking copy), then `node build.js` so the service worker's media cache name picks up the new files.
+does one), `contact-shadow.py`, `horizon.py`, `trees.py` or `smoke-flipbook.py` (a few minutes; `--preview DIR` writes a normal-looking copy), then `node build.js` so the service worker's media cache name picks up the new files.
 
 The crowd people are MakeHuman people (CC0; base mesh, skins, eyes, hair, brows and lashes from the MakeHuman
 system assets, clothes from the MakeHuman community repository listed in `tools/blender/mh-assets.json` with their

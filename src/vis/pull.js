@@ -238,13 +238,10 @@ function buildPullScene(){
   pullBuild(B,"solid", M.solid, !lite); pullBuild(B,"metal", M.metal, !lite); PULL.lampMesh=pullBuild(B,"lamp", M.lamp, false); pullBuild(B,"sign", M.sign, false); pullBuild(B,"pen", M.pen, false);
   PULL.beamMesh=pullBuild(B,"beam", M.beam, false); if(PULL.beamMesh){ PULL.beamMesh.receiveShadow=false; PULL.beamMesh.visible=false; PULL.beamMesh.renderOrder=4; }
 
-  /* shelterbelt trees round the fairground */
-  (function(){ var pts=[], s;
-    for(s=0;s<70;s++){ var a=s/70*TAU, R=150+rng(s)*30; pts.push([40+Math.cos(a)*R*1.3, Math.sin(a)*R, 4+rng(s+3)*3]); }
-    for(s=0;s<24;s++) pts.push([-60+s*9+rng(s+7)*3, -64-rng(s)*6, 4+rng(s+9)*2.5]);
-    var im=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0), new THREE.MeshStandardMaterial({roughness:1}), pts.length), mm=new THREE.Matrix4(), cc=new THREE.Color();
-    pts.forEach(function(p,q){ var h=p[2]*1.6; mm.compose(_sbP.set(p[0],h*0.8,p[1]), _sbQ.set(0,0,0,1), _sbS.set(p[2],h,p[2])); im.setMatrixAt(q,mm); cc.setHSL(0.24+rng(q)*0.06, 0.45, 0.13+rng(q+1)*0.06).convertSRGBToLinear(); im.setColorAt(q,cc); });
-    instCull(im); S3.add(im); })();
+  /* the shelterbelt round the fairground and a row behind the midway (vis/trees.js) */
+  (function(){ var pts=treeRing(40, 0, 195, 150, 0.2, 70, rng), s;
+    for(s=0;s<36;s++) pts.push([-60+s*6+rng(s+7)*3, -64-rng(s)*7, 4+rng(s+9)*2.5]);
+    sceneTrees(S3, pts, rng); })();
   /* Ferris wheel on the midway behind the stands (turns slowly, rim lights at night) */
   (function(){ var W=new THREE.Group(), R=11, hub=new THREE.Vector3(58, 14, -78), mat=new THREE.MeshStandardMaterial({color:0xd8dde2, roughness:0.4, metalness:0.6}), parts=[];
     parts.push({g:new THREE.TorusGeometry(R,0.16,6,48), m:new THREE.Matrix4()}); parts.push({g:new THREE.TorusGeometry(R*0.94,0.1,6,48), m:new THREE.Matrix4()});
