@@ -131,6 +131,7 @@ app/career.js
 app/rivals.js
 app/legacy.js
 app/savecode.js
+app/savesafe.js
 app/cloud.js
 app/supporter.js
 app/crew.js

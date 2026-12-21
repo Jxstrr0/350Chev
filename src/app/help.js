@@ -18,15 +18,18 @@ function tourPresetRow(){const c=document.querySelector('#presets [data-id="l36"
 const tourStarters=()=>PRESETS.filter(p=>p.starter&&!presetLocked(p.cfg)).length;
 function tourPlace(){const st=TOUR[tourStep];if(!st)return;let el=document.querySelector(st.sel);if(el&&!el.offsetParent)el=null;const app=$("app").getBoundingClientRect();const spot=$("tourSpot"),box=$("tourBox");
   if(el){const r=el.getBoundingClientRect();spot.style.display="";const sl=Math.max(4,r.left-app.left-6),st2=Math.max(4,r.top-app.top-6),sr=Math.min(app.width-4,r.right-app.left+6),sb=Math.min(app.height-4,r.bottom-app.top+6);spot.style.left=sl+"px";spot.style.top=st2+"px";spot.style.width=Math.max(20,sr-sl)+"px";spot.style.height=Math.max(20,sb-st2)+"px";
-    const below=r.bottom-app.top+16;const boxH=box.offsetHeight||170;if(below+boxH<app.height-70){box.style.top=below+"px";box.style.bottom="auto";}else{box.style.top="auto";box.style.bottom=(app.height-(r.top-app.top)+16)+"px";}}
+    const below=r.bottom-app.top+16;const boxH=box.offsetHeight||170;if(below+boxH<app.height-70){box.style.top=below+"px";box.style.bottom="auto";}else if(r.top-app.top-16-boxH>=8){box.style.top="auto";box.style.bottom=(app.height-(r.top-app.top)+16)+"px";}
+    else{box.style.top="auto";box.style.bottom="90px";}}   // a target taller than the screen (the team offers): the box sits low on the screen, over it
   else{spot.style.display="none";box.style.top="auto";box.style.bottom="90px";}
   deskBox(box,el&&el.getBoundingClientRect());}
 function tourShow(i){tourStep=i;const st=TOUR[i];if(!st){tourEnd();return;}$("tour").hidden=false;showTab(st.tab);if(st.pre)st.pre();
   accReveal(document.querySelector(st.sel));anaReveal(document.querySelector(st.sel));
-  const target=document.querySelector(st.sel);if(target&&$("panel").contains(target)){const go=n=>{if(tourStep!==i)return;if(st.pre2)st.pre2();const t2=document.querySelector(st.sel)||target,pr=$("panel").getBoundingClientRect(),tr=t2.getBoundingClientRect(),dy=(tr.top-pr.top)-(pr.height*0.38);$("panel").scrollTop+=dy;tourPlace();if(n>0&&Math.abs(dy)>3)setTimeout(()=>go(n-1),350);else setTimeout(tourPlace,380);};setTimeout(()=>go(16),60);}
+  const target=document.querySelector(st.sel);const sc=target&&($("evHub").contains(target)?$("evHub"):$("panel").contains(target)?$("panel"):null);   // the race board scrolls by itself
+  if(sc){const go=n=>{if(tourStep!==i)return;if(st.pre2)st.pre2();const t2=document.querySelector(st.sel)||target,pr=sc.getBoundingClientRect(),tr=t2.getBoundingClientRect(),dy=(tr.top-pr.top)-Math.max(pr.height*0.38,tr.height>pr.height*0.5?($("tourBox").offsetHeight||0)+32:0);   // a long target starts under the box, not behind it
+    const at=sc.scrollTop;sc.scrollTop+=dy;tourPlace();if(n>0&&Math.abs(dy)>3&&(n>12||sc.scrollTop!==at))setTimeout(()=>go(n-1),350);else setTimeout(tourPlace,380);};setTimeout(()=>go(16),60);}
   $("tourStep").textContent=`Step ${i+1} of ${TOUR.length}`;$("tourTitle").textContent=st.title;$("tourText").textContent=(typeof st.text==="function"?st.text():st.text).replace("{n}",tourStarters());$("tourNext").textContent=i===TOUR.length-1?"Got it":"Next";
   $("tourNext").style.display=i===0&&career()&&!pcTeam()?"none":"";   // step 1 asks for a signature: signing moves the tour on (team.js), so a Next here only skipped it
-  if(target&&!$("panel").contains(target)){setTimeout(tourPlace,380);setTimeout(tourPlace,700);}   // the results rail is not in the panel: its layout settles a beat after the tab switch
+  if(target&&!sc){setTimeout(tourPlace,380);setTimeout(tourPlace,700);}   // the results rail is not in the panel: its layout settles a beat after the tab switch
   requestAnimationFrame(()=>requestAnimationFrame(tourPlace));}
 function tourEnd(){tourStep=-1;$("tour").hidden=true;S.tourDone=true;save();touchHint();}
 function tourAdvance(fromStep){if(tourStep===fromStep)tourShow(fromStep+1);}
@@ -95,7 +98,8 @@ function ffPlace(){if(!ff||ff.ending)return;const app=$("app").getBoundingClient
     const below=(t.under?$(t.under).getBoundingClientRect():r).bottom-app.top+14,above=r.top-app.top-14-boxH;top=below+boxH<tabT-8?below:above>=8?above:null;}
   else spot.style.display="none";
   if(top!=null){box.style.top=top+"px";box.style.bottom="auto";}else{box.style.top="auto";box.style.bottom=(app.height-tabT+10)+"px";}
-  deskBox(box,r);}
+  deskBox(box,r);
+  const bt=$("ffBeat");if(bt&&bt.classList.contains("on")&&!deskOn()){const b=box.getBoundingClientRect(),h=bt.offsetHeight,y=b.top-app.top;bt.style.top=(y>=h+24?Math.min(app.height*0.2,y-h/2-14):b.bottom-app.top+h/2+14)+"px";}}   // the stamp keeps clear of the words
 function ffTick(){if(!ff)return;if(ff.ending){if(!testing)ffFinish(true);return;}
   const st=FF_STEPS[ff.step],ph=ff.phase;
   if(st==="fire"){if(ph==="go"&&run.idle){ffSet("ok");return;}}
@@ -128,7 +132,8 @@ function ffStart(to){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true)
 function ffEnd(){if(!ff)return;$("ff").hidden=true;if(testing){ff.ending=true;return;}ffFinish(true);}
 function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("ff").hidden=true;const b=f.back;anTrack(f.done?"first_fire_done":"first_fire_skipped");
   run.idle=b.idle;$("idleBtn").classList.toggle("on",run.idle);
-  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)curTab=b.tab;
+  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)
+  curTab=b.tab;rcDrop();
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
   resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
@@ -140,7 +145,7 @@ $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 // a new player's first tap on the intro runs First Fire before the mode they picked (capture beats the handler above)
 $("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);const first=!S.seen;S.seen=true;ensureSound();anTrack("game_started",{how:b.dataset.mode,first});ffStart(b.dataset.mode);},true);
 // buttons that swap the whole game end First Fire first, so they act on the player's own save
-function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clRestore");if(!b)return;
+function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clGet,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}
 $("panel").addEventListener("click",ffGuard,true);$("setPane").addEventListener("click",ffGuard,true);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ffSafeSave();});window.addEventListener("pagehide",ffSafeSave);

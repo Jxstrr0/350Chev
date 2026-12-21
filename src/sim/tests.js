@@ -630,7 +630,7 @@
       if (tm.blower) notes.push("The scavenge blower holds about " + tsBoxPk.toFixed(2) + " bar in the air box at redline, and the crank pays to drive it.");
       if (!dsl && tm.rpmP > redline * 1.10) notes.push("The ports are timed for about " + Math.round(tm.rpmP / 100) * 100 + " rpm, past the redline: duration it never gets to use.");
     }
-    const correctedHp = peakHp * j1349(air.pd, env.ambientC);
+    const correctedHp = peakHp * j1349(air.rho * R_AIR * air.T, env.ambientC);
     const exNoise = exhaustNoise(cfg);
     // the stock system's own loss at the same flow (what the manifold's backP already carries)
     const exhStockDp = (m) => { const a = exhRefFlow(cfg, g) / (EXH_RHO * EXH_V0), rho = EXH_RHO * air.p / 101325, x = (EXH_KPIPE + OPT.muffler.stock.K) * m * m / (2 * rho * a * a); return x / (1 + x / EXH_SAT); };

@@ -18,7 +18,7 @@ function advanceWeek(){const rd=pcWeek();C().week++;ENGINE_VIS.setMood(C().week)
   t+=loanWeek();
   if(wages())t+=` (wages ${fmt$(wages())})`;
   logEvent(t,"");crewWeek();rndPass();prestigePass();spWeek();crateWeek();rivalsWeek();pcWeekAfter();checkGoals();achCheck({type:"week"});
-  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Team › Sponsors & Rivals`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
+  {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Race › Sponsors & rivals`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
   if(C().cash<FORECLOSE_AT)logEvent("The bank has called the loan. The shop is in receivership.","bad");
   else if(C().cash<-5000)toast("The bank is calling. Win something.");}
 /* ===================== SPONSORS (career) =====================
@@ -246,14 +246,14 @@ $("prestige").addEventListener("click",e=>{const b=e.target.closest("[data-prest
 $("borrow").addEventListener("click",()=>{if(C().loan+LOAN_STEP>LOAN_MAX)return;C().loan+=LOAN_STEP;C().cash+=LOAN_STEP;logEvent(`Borrowed ${fmt$(LOAN_STEP)} from the bank`,"");save();hud();renderShop();toast(`${fmt$(LOAN_STEP)} in the account. The bank takes ${fmt$(loanInt()+loanPay())} a week now.`);});
 $("repay").addEventListener("click",()=>{const amt=Math.min(C().loan,Math.max(0,C().cash));if(amt<=0)return;C().loan-=amt;C().cash-=amt;logEvent(`Repaid ${fmt$(amt)} to the bank`,"good");achCheck({type:"loan"});save();hud();renderShop();toast(C().loan>0?`${fmt$(C().loan)} still owed`:"Loan cleared");});
 function benchUnlock(){if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;}}   // a fresh career can't keep a locked build on the bench
-$("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept."))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
+$("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept.")||!prevKeep("wipe",false,true))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
 $("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price,upWeek(u)))return;
   const oh0=overhead();C().cash-=u.price;C().owned[u.id]=true;C().rep+=5;{const dOh=overhead()-oh0;if(dOh>0)logEvent(`${u.name} raised weekly overhead by ${fmt$(dOh)} (plant is charged a share of its price each week)`,"");}save();hud();renderShop();renderBuild();renderPresets();recompute();ENGINE_VIS.buildGarage(garageOwned());toast(`${u.name.toUpperCase()} · INSTALLED`);buzz(30);});
-$("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept."))
+$("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept. The old shop stays under Saves as Previous game.")&&prevKeep("wipe",false,true))
   {S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("Fresh start. $20,000 and a dream.");}});
 $("slots").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.save){const i=+b.dataset.save;if(readSlot(i)&&!confirm(`Overwrite slot ${i}?`))return;toast(writeSlot(i)?`SLOT ${i} SAVED`:"Couldn't save: storage blocked on this device");renderSaves();}
-  else if(b.dataset.load){const i=+b.dataset.load;const o=readSlot(i);if(!o)return;if(!confirm(`Load slot ${i}? Your current game is replaced (it stays in autosave until you make a change).`))return;applyLoaded(o,`Loaded slot ${i}`);}
+  else if(b.dataset.load){const i=+b.dataset.load;const o=readSlot(i);if(!o)return;if(!confirm(`Load slot ${i}? Your current game is kept as Previous game, under the slots.`)||!prevKeep("slot"))return;applyLoaded(o,`Loaded slot ${i}`);}
   else if(b.dataset.clear){const i=+b.dataset.clear;if(!confirm(`Clear slot ${i}?`))return;clearSlot(i);renderSaves();toast(`SLOT ${i} CLEARED`);}});
 $("exportSave").addEventListener("click",buBackupOpen);   // Back up / Restore: save codes, app/savecode.js
 $("importSave").addEventListener("click",buRestoreOpen);

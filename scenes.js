@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.176.1*/
+/*pew-scenes 1.76.177.0*/
 
 
 
@@ -6769,6 +6769,7 @@ function roadSetSky(W, n, warm, east){
   var hd=STRIP_HOR, hn=STRIP_HOR_N, dusk=[0.86,0.5,0.3];
   U.uHor.value.set(lerp(hd[0],dusk[0],wd), lerp(hd[1],dusk[1],wd), lerp(hd[2],dusk[2],wd));
   _skyE.set(-_skyW.x, _skyW.y, -_skyW.z); _skyD.copy(STRIP_SUN_DAY).lerp(east?_skyE:_skyW, clamp(warm*1.2+n,0,1)).normalize();
+  U.uSun.value.copy(_skyD);
   var hz=U.uHor.value; W.horLin=new THREE.Color(lerp(hz.x,hn[0],n), lerp(hz.y,hn[1],n), lerp(hz.z,hn[2],n));
   W.sunDir=n>0.5?STRIP_MOON:_skyD;
   W.sun.color.setRGB(lerp(1,1,wd), lerp(0.89,0.62,wd), lerp(0.74,0.4,wd)); if(n>0.5) W.sun.color.set(0x9fb2d6);

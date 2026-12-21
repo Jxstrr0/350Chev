@@ -10,8 +10,6 @@ let mSavesView=()=>{};
   let busy=false;
   const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):"";
   const set=(id,t)=>{const el=$(id);if(el&&el.textContent!==t)el.textContent=t;};
-  function mPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&!clErr)n++;
-    if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
   function savesFill(){if(!S)return;let n=0;for(let i=1;i<=SLOTS;i++)if(readSlot(i))n++;
     const au=$("autoLbl");set("mSvPhone",`${cap(au?au.textContent:"autosave on")} · ${n} of ${SLOTS} slots`);
     const t=typeof S.bkAt==="number"&&S.bkAt>0?S.bkAt:0,d=t?Math.floor((Date.now()-t)/864e5):-1;
@@ -19,7 +17,7 @@ let mSavesView=()=>{};
     const c=typeof clState==="function"?clState():{on:false},cl=$("mSvCloud");
     if(cl){const lb=$("clLbl");const itch=typeof CL_ITCH!=="undefined"&&CL_ITCH;   // the itch copy: Restore from cloud only (app/cloud.js)
       set("mSvCloud",itch?"Restore only on itch.io":c.on?cap(lb?lb.textContent:"on"):"Off · keeps a free copy online");cl.className=itch?"":c.on&&!clErr?"ok":"warn";}
-    const k=mPlaces(),b=$("mBadge");if(b){b.textContent=k>1?`Safe in ${k} places`:"Only on this phone";b.className="mbadge "+(k>1?"ok":"warn");}}
+    const k=introPlaces(),b=$("mBadge");if(b){b.textContent=k>1?`Safe in ${k} places`:"Only on this phone";b.className="mbadge "+(k>1?"ok":"warn");}}
   function foldSums(){if(!S)return;
     set("setSumSound",`${S.sound===false?"off":"on"} · ${S.vol}%`);
     const g=document.querySelector("#gfxSeg button.on");

@@ -452,10 +452,30 @@ check("a backup code never carries this phone's daily brief streak", () => {
   assert(!JSON.stringify(back).includes("pew2-daily") && !JSON.stringify(back).includes("2026-12-12"));
 });
 
-let bad = 0;
-for (const [name, fn] of checks) {
-  try { fn(); console.log("ok   " + name); }
-  catch (e) { bad++; console.log("FAIL " + name + "\n     " + String(e && e.message || e).split("\n").join("\n     ")); }
-}
-console.log(bad ? `\n${bad} of ${checks.length} checks failed` : `\nall ${checks.length} save code checks passed`);
-process.exit(bad ? 1 : 0);
+/* two phones on one cloud code (1.76.177.0): a send looks first, and never writes over a copy another phone sent */
+checks.push(["cloud backup sends over its own copy, and stops when another phone's game is up there", async () => {
+  const bu = load(); const mk = week => { bu.live = game(); bu.live.career.week = week; return bu.buMake(); };
+  const st = fakeStorage(); st.setItem("pew2-cloud", '{"code":"K7QF-2MXP-9WCD-HT4R","on":true,"last":0,"fp":""}');
+  const c = loadCloud(st), ctx = c.ctx; let up = null, puts = 0, dead = false;
+  Object.assign(ctx, { S: { mode: "career" }, buMake: () => mk(10), buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: () => "", snapshot: () => ({}), fmt$: String,
+    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; if (dead) throw new Error("answer lost"); return { ok: true, status: 200 }; }
+      return up ? { ok: true, status: 200, json: async () => ({ savedAt: 1, code: up }) } : { ok: false, status: 404 }; } });
+  const go = async () => { c.setDirty(); await c.clSend(false); };
+  await go(); assert.strictEqual(puts, 1, "the first copy goes up");
+  ctx.buMake = () => mk(11); await go(); assert.strictEqual(puts, 2, "over its own copy: fine");
+  dead = true; ctx.buMake = () => mk(12); await go(); dead = false; assert.strictEqual(puts, 3);
+  ctx.buMake = () => mk(13); await go(); assert.strictEqual(puts, 4, "a send whose answer was lost is still its own");
+  up = bu.buCode(mk(30)); ctx.buMake = () => mk(14); await go();
+  assert.strictEqual(puts, 4, "wrote over the other phone's game"); assert.strictEqual(bu.buRead(up).data.save.career.week, 30);
+  await go(); assert.strictEqual(puts, 4, "stays paused until the player picks");
+}]);
+
+(async () => {
+  let bad = 0;
+  for (const [name, fn] of checks) {
+    try { await fn(); console.log("ok   " + name); }
+    catch (e) { bad++; console.log("FAIL " + name + "\n     " + String(e && e.message || e).split("\n").join("\n     ")); }
+  }
+  console.log(bad ? `\n${bad} of ${checks.length} checks failed` : `\nall ${checks.length} save code checks passed`);
+  process.exit(bad ? 1 : 0);
+})();

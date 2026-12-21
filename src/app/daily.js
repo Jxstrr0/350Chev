@@ -135,7 +135,7 @@ function dyStart(){if(dy){if(dy.B.key===dyToday()){showTab("events");return;}dyL
   if(S.mode!=="sandbox")S.mode="sandbox";boot();evGo("drag");}
 function dyLeave(quiet){if(!dy)return true;if(testing){toast("Let the run finish first");return false;}const f=dy,b=f.back;dy=null;
   if(b.picks){S.evPick=b.picks[0];S.testPick=b.picks[1];}
-  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to});curTab=b.tab;
+  Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to});curTab=b.tab;rcDrop();
   resetBase();save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(!quiet)toast("Your own engine is back");return true;}
 /* state.js save() and snapshot(): while a brief is in play, what is written is the player's own game */
 function dySaveFix(o){if(!dy)return o;const b=dy.back;return Object.assign(o,{mode:dy.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last?slimRes(b.last):null,base:null,evPick:b.picks[0],testPick:b.picks[1]});}

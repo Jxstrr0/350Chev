@@ -13,7 +13,7 @@
     return { p: p, pd: pd, pv: pv, T: T, rho: rho, Tc: env.ambientC };
   }
 
-  // SAE J1349 correction to 25 C / 99 kPa dry
+  // SAE J1349 correction to 25 C / 99 kPa dry. pd: the dry pressure with the same air density, which is what this model's power follows, so damp air moves the corrected figure no more than it should
   function j1349(pd, Tc) {
     const cf = 1.18 * ((99000 / pd) * Math.sqrt((Tc + 273.15) / 298.15)) - 0.18;
     return clamp(cf, 0.80, 1.70);
