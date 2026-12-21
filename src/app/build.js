@@ -45,7 +45,7 @@ $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");i
 /* live deltas: what each option would do to hp / reliability / unit cost, from a real simulate() call (cached) */
 const deltaCache=new Map();
 function probe(k,v){const key=cfgHash(S.cfg)+"|"+envHash()+"|"+k+"="+v;let r=deltaCache.get(key);if(r)return r;
-  const cfg=Object.assign({},S.cfg,{[k]:v});if(k==="fuel")fuelFamilyDefaults(cfg,isCI(S.cfg.fuel),S.cfg.fuel);clampCfgLimits(cfg);const q=SIM.simulate(cfg,simEnv({testType:"pull"}));r={hp:q.peakHp,rel:q.rel,cost:q.cost,kg:q.kg,fails:q.fails.length};
+  const cfg=Object.assign({},S.cfg);fitPart(cfg,k,v);clampCfgLimits(cfg);const q=SIM.simulate(cfg,simEnv({testType:"pull"}));r={hp:q.peakHp,rel:q.rel,cost:q.cost,kg:q.kg,fails:q.fails.length};
   if(deltaCache.size>1500)deltaCache.clear();deltaCache.set(key,r);return r;}
 const money=n=>{const a=Math.abs(n);return (n<0?"−$":"+$")+(a>=1000?(a/1000).toFixed(a>=10000?0:1)+"k":String(Math.round(a)));};
 function fmtDelta(r,base){if(!base)return"";const dh=Math.round(r.hp-base.peakHp),dr=Math.round(r.rel-base.rel),dc=Math.round(r.cost-base.cost);
@@ -181,13 +181,17 @@ function cmpShow(anchor,key,v){const h=cmpRows(key,v);if(!h)return false;if(cmpE
   document.addEventListener("contextmenu",e=>{if(cmpTimer||cmpEl||Date.now()<cmpEat)e.preventDefault();},true);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cmpEl)cmpHide();});
   document.addEventListener("click",e=>{if(Date.now()<cmpEat&&e.target.closest&&e.target.closest(SEL)){e.preventDefault();e.stopPropagation();cmpEat=0;}},true);})();
+/* put one part on engine c, with what comes along when the fuel, a rotary or the stroke count changes. applyOpt fits with it and probe()
+   reads the "+N hp" labels with it, so a label says what the tap does (1.76.177.0). Returns the words for the toast, or null */
+function fitPart(c,k,v){const wasD=isCI(c.fuel),wasF=c.fuel,wasR=isRot(c),wasT=isTs(c);c[k]=v;
+  const fam=k==="fuel"?fuelFamilyDefaults(c,wasD,wasF):k==="layout"?rotaryFamilyDefaults(c,wasR):k==="cycle"?twoStrokeFamilyDefaults(c,wasT):null;if(fam)delete c.map;
+  if(fam&&k==="fuel"&&isTs(c)&&isCI(c.fuel)){c.induct="blower";c.scav="uniflow";c.xpipe="muffled";}   // a two-stroke diesel needs a blower to breathe
+  return fam;}
 /* fit one option (shared by the Build segments and the sandbox Shop parts catalogue) */
 function applyOpt(k,v){
   if(testing){toast("Let the run finish first");return;}
   if(String(S.cfg[k])!==String(v)&&typeof foleyPart==="function")foleyPart(k);   // a spanner sound for the change (app/foley.js)
-  const wasD=isCI(S.cfg.fuel),wasF=S.cfg.fuel,wasR=isRot(S.cfg),wasT=isTs(S.cfg);S.cfg[k]=v;S.profileId=null;
-  const fam=k==="fuel"?fuelFamilyDefaults(S.cfg,wasD,wasF):k==="layout"?rotaryFamilyDefaults(S.cfg,wasR):k==="cycle"?twoStrokeFamilyDefaults(S.cfg,wasT):null;if(fam)delete S.cfg.map;
-  if(fam&&k==="fuel"&&isTs(S.cfg)&&isCI(S.cfg.fuel)){S.cfg.induct="blower";S.cfg.scav="uniflow";S.cfg.xpipe="muffled";}   // a two-stroke diesel needs a blower to breathe
+  const fam=fitPart(S.cfg,k,v);S.profileId=null;
   const moved=clampCfgLimits();
   if(fam)toast(fam);else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);
   afterCfgChange(true);}

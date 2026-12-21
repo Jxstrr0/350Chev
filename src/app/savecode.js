@@ -172,7 +172,7 @@ function buRestoreOpen(){
 function buWhat(o){const c=o.career||{};return o.mode==="career"?`Career, week ${c.week||1}, ${fmt$(c.cash||0)} cash`:"Test cell";}
 function buAsk(d){const when=buNum(d.at)?new Date(d.at).toLocaleString("en-CA",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
   const n=d.slots.filter(Boolean).length,lg=d.legacy&&d.legacy.resets?`, ${d.legacy.pts|0} Legacy point${(d.legacy.pts|0)===1?"":"s"}`:"";
-  return `Restore this backup?\n\n${when?"Made "+when+"\n":""}${buWhat(d.save)}${lg}\n${n} of ${SLOTS} save slots used\n\nIt replaces your current game, all ${SLOTS} save slots and your Legacy points on this device.`;}
+  return `Restore this backup?\n\n${when?"Made "+when+"\n":""}${buWhat(d.save)}${lg}\n${n} of ${SLOTS} save slots used\n\nIt replaces your current game, all ${SLOTS} save slots and your Legacy points on this device. What you have now is kept under Saves as Previous game.`;}
 function buRestore(text,err){
   const say=k=>{err.textContent=BU_MSG[k]||BU_MSG.damaged;err.scrollIntoView&&err.scrollIntoView({block:"nearest"});};
   err.textContent="";
@@ -180,9 +180,9 @@ function buRestore(text,err){
   let r;try{r=buRead(text);}catch(e){say(e&&e.bu||"damaged");return;}
   {const o=r.kind==="one"?r.save:r.data.save,bk=S&&buNum(S.bkAt)?S.bkAt:0;if(bk>(buNum(o.bkAt)?o.bkAt:0))o.bkAt=bk;}   // this device's last-backup time survives a restore
   if(r.kind==="one"){
-    if(!confirm("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are."))return;
+    if(!confirm("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are.")||!prevKeep("slot"))return;
     closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return true;}
-  if(!confirm(buAsk(r.data)))return;
+  if(!confirm(buAsk(r.data))||!prevKeep("restore",true,true))return;
   if(!buWrite(r.data)){say("store");return;}
   LG=null;   // the Legacy record is cached in memory (app/legacy.js): read the restored one next time
   closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();return true;}   // true: restored (the cloud restore, app/cloud.js, needs to know)
@@ -200,7 +200,10 @@ function buRestore(text,err){
    S.bkAt = when the last backup was taken (a code copied or a file saved). It rides in the save (pew2-save), so no new
    localStorage key; a restore keeps whichever time is newer. buRemind() shows a quiet bar (once per session, at a calm
    moment) when there is real progress and no backup in BU_REMIND_DAYS days. UI: Settings › Save (buttons wired in app/career.js). */
-const BU_REMIND_DAYS=14,BU_FILE_MAX=4e6;
+/* Safari on an iPhone or iPad deletes a site's storage after 7 days of Safari use without a visit (webkit.org/tracking-prevention). A Home Screen
+   app is spared, but starts with its own empty storage, so the game has to be carried over by a backup code */
+const BU_SAFARI=(()=>{try{const n=navigator,u=n.userAgent||"";return(/iPad|iPhone|iPod/.test(u)||(n.platform==="MacIntel"&&n.maxTouchPoints>1))&&/Safari\//.test(u)&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(u)&&n.standalone!==true;}catch(e){return false;}})();
+const BU_REMIND_DAYS=BU_SAFARI?6:14,BU_FILE_MAX=4e6;
 let buPersistAsked=false,buReminded=false;
 function buPersist(){if(buPersistAsked)return;buPersistAsked=true;
   try{const st=typeof navigator!=="undefined"&&navigator.storage;if(!st||!st.persist||!st.persisted)return;
@@ -208,6 +211,7 @@ function buPersist(){if(buPersistAsked)return;buPersistAsked=true;
 /* the one status line in Settings › Save: is the storage kept, and when was the last backup */
 function buStoreLine(){const el=typeof document!=="undefined"&&document.getElementById("bkStore");if(!el)return;
   const last=S&&buNum(S.bkAt)?"Last backup "+new Date(S.bkAt).toLocaleDateString("en-CA",{month:"short",day:"numeric"})+".":"No backup yet.";
+  if(BU_SAFARI){el.textContent="Safari can clear this game if you go 7 days of browsing without opening it. Keep a backup, or add the game to your Home Screen and restore the backup there. "+last;el.hidden=false;return;}
   let st=null;try{st=navigator.storage;}catch(e){}
   if(!st||!st.persisted){el.textContent=last;el.hidden=false;return;}
   st.persisted().then(p=>{el.textContent=(p?"Storage: kept on this device. ":"Storage: the browser may clear saves if the phone runs low. Keep a backup file. ")+last;el.hidden=false;},
@@ -236,13 +240,14 @@ async function buFileRead(inp){const f=inp.files&&inp.files[0];inp.value="";if(!
 /* the reminder: real progress (a career past week 3, or a few saved blueprints) and no backup in BU_REMIND_DAYS days.
    Once per session, never over an event, a run, a sheet, Settings, a tour or the intro; it tries again later if busy. */
 function buRemindDue(){if(!S||!S.mode)return false;
-  const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=4)||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
+  const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=(BU_SAFARI?2:4))||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
   if(typeof clFresh==="function"&&clFresh(BU_REMIND_DAYS))return false;   // cloud backup on and recent: no reminder (app/cloud.js)
   return prog&&(!buNum(S.bkAt)||Date.now()-S.bkAt>=BU_REMIND_DAYS*864e5);}
 function buBusy(){const h=document.documentElement.classList;
   return testing||h.contains("onevent")||h.contains("photo")||h.contains("troom")||$("sheet").classList.contains("on")||(typeof setOn==="function"&&setOn())
     ||$("intro").style.display!=="none"||(typeof tourStep!=="undefined"&&tourStep>=0)||(typeof ff!=="undefined"&&!!ff)||(typeof LS!=="undefined"&&!!LS)
     ||!!document.querySelector("#pwaBar.on,#rcard:not([hidden]),#troom:not([hidden])");}
+function buOpenSaves(){try{renderShop();}catch(e){}setOpen();setTimeout(()=>mSavesView(true,"code"),10);buStoreLine();}   // Settings, Saves, at the backup code
 function buRemind(tries){if(buReminded||!buRemindDue())return;
   if(buBusy()){if((tries|0)<20)setTimeout(()=>buRemind((tries|0)+1),30000);return;}
   buReminded=true;
@@ -251,7 +256,7 @@ function buRemind(tries){if(buReminded||!buRemindDue())return;
     bar.innerHTML='<span id="bkBarTxt"></span><button type="button" class="btn sm pri" id="bkBarGo">Saves</button><button type="button" class="pwalater" id="bkBarLater" aria-label="Dismiss the backup reminder">Later</button>';
     ($("app")||document.body).appendChild(bar);
     $("bkBarLater").addEventListener("click",buRemindHide);
-    $("bkBarGo").addEventListener("click",()=>{buRemindHide();if(buBusy())return;try{renderShop();}catch(e){}setOpen();setTimeout(()=>mSavesView(true,"code"),10);buStoreLine();});}
+    $("bkBarGo").addEventListener("click",()=>{buRemindHide();if(buBusy())return;buOpenSaves();});}
   const d=buNum(S.bkAt)?Math.floor((Date.now()-S.bkAt)/864e5):-1;
   $("bkBarTxt").textContent=d<0?"No backup yet. Keep a copy off this phone.":`Last backup ${d} days ago. Time for a fresh one.`;
   requestAnimationFrame(()=>bar.classList.add("on"));

@@ -104,7 +104,7 @@ function swapSil(r){const V=r.V,sh=SW_SHAPE[V.shape]||SW_SHAPE.sedan,tyR=V.tyre*
     <rect x="${X(ex[0])}" y="${Y(floor+eH)}" width="${(eL*100).toFixed(1)}" height="${(eH*100).toFixed(1)}" rx="3" class="sw-eng${pokes?" out":""}"/>
   </svg>`;}
 /* ---- the Build section ---- */
-let swOpenG=null;
+let swOpenG=null,swQm={k:"",t:0};   // swQm: the last quarter mile worked out, and what for
 function swapRender(){if(!SW_READY)return;const box=$("swapBody"),sum=$("swapSum");if(!box||!S)return;const v=S.env&&S.env.swapV,V=v&&SIM.VEHICLES[v],r=V&&quick?swapRep(S.cfg,quick,v):null;
   if(sum)sum.innerHTML=!V?"on the stand":`${esc(V.n)}${r?" · "+["r","a"].map(s=>{const n=r.items.filter(x=>x.st===s).length;return n?`<i class="sw-${s}">${n} ${s==="r"?"red":"amber"}</i>`:"";}).filter(Boolean).join(" ")||" · all green":""}`;
   if(!$("swapAcc").classList.contains("open"))return;   // perf: the body fills when the section is open
@@ -127,9 +127,9 @@ function swapRender(){if(!SW_READY)return;const box=$("swapBody"),sum=$("swapSum
       .map(id=>{const f=SIM.SWAP_FIX[id],lk=f.need&&!own.includes(f.need);return `<button class="chip swfx${lk?" lk":""}" data-swf="${id}"${lk?` title="needs ${esc(SIM.SWAP_FIX[f.need].n)} first"`:""}>${esc(f.n)}<small>${swapFree()?"":fmt$(f.cost)+" · "}${esc(f.d)}</small></button>`;}).join("");
     const have=own.filter(id=>it.fixes.includes(id)&&!(SIM.SWAP_FIX[id].inf&&ii>0)).map(id=>`<button class="chip swhave" data-swr="${id}" title="remove">${esc(SIM.SWAP_FIX[id].n)} ✕</button>`).join("");
     return `<div class="swit s-${st}"><i class="dot" aria-label="${SW_WORD[st]}"></i><div class="swt"><b>${it.n}</b><span>${val}</span><small>${why}</small></div>${have||fxBtns?`<div class="swfxs">${have}${fxBtns}</div>`:""}</div>`;}).join("")}</div>`;
-  // the result: the car on this engine (a standing start and top speed, judged with the road test's own sim)
-  if(r.fits){let z="—",tp="—",qm="—";try{const p=SIM.roadPrep(S.cfg,quick),a=SIM.roadRun(p,{ch:r.look,car:r.car,tyre:r.car.tyre});z=a.zero100!=null?a.zero100.toFixed(1)+" s":"—";tp=Math.round(a.top.kmh)+" km/h";qm=a.quarter?a.quarter.t.toFixed(1)+" s":"—";}catch(e){}
-    h+=`<div class="swres"><div class="vstats"><div><b>${z}</b><span>0–100 km/h</span></div><div><b>${qm}</b><span>1/4 mile</span></div><div><b>${tp}</b><span>top speed</span></div><div><b>${Math.round((quick.peakHp||0)/(r.mass/1000))}</b><span>hp / tonne</span></div></div><p class="swq">${esc(swapQuips(r).slice(0,2).join(" "))}</p></div>`;}
+  // the result: the car on this engine (a standing start and top speed from the road test's own sim; the quarter mile from the strip's, with the strip setup, so it's the number a clean pass gives)
+  if(r.fits){let z="—",tp="—",qm="—";try{const p=SIM.roadPrep(S.cfg,quick),a=SIM.roadRun(p,{ch:r.look,car:r.car,tyre:r.car.tyre});z=a.zero100!=null?a.zero100.toFixed(1)+" s":"—";tp=Math.round(a.top.kmh)+" km/h";const V=dragVeh(),k=cfgHash(S.cfg)+envHash()+JSON.stringify(V);if(swQm.k!==k)swQm={k,t:rnBaseline(V).et};qm=swQm.t.toFixed(1)+" s";}catch(e){}
+    h+=`<div class="swres"><div class="vstats"><div><b>${z}</b><span>0–100 km/h</span></div><div><b>${qm}</b><span>1/4 mile, your strip setup</span></div><div><b>${tp}</b><span>top speed</span></div><div><b>${Math.round((quick.peakHp||0)/(r.mass/1000))}</b><span>hp / tonne</span></div></div><p class="swq">${esc(swapQuips(r).slice(0,2).join(" "))}</p></div>`;}
   else h+=`<p class="hint" style="color:var(--crit)">It doesn't go in yet: fix the red bay items. Until then the events run in their own cars.</p>`;
   if(r.cost&&swapFree())h+=`<p class="hint">Fixes fitted: ${fmt$(r.cost)} worth (free in the sandbox).</p>`;
   box.innerHTML=h;}

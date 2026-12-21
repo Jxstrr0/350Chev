@@ -230,9 +230,20 @@ function lintSimLate(ps, page, sl) {
 }
 function build(ps) { ps = ps || parts(); return Buffer.concat(ps.map(x => x.b)); }
 
+/* ---- code swallowed by a comment (1.76.177.0): two lines joined into one put a statement after a //, and it never ran (First Fire's
+   way back to your tab, the 24 Hours' sun). A trailing comment that ends in an assignment or a call and a semicolon is refused:
+   put the code on its own line, or drop the semicolon if it really is a comment. ---- */
+function swallowed(ps) {
+  const inCode = /(?<![:"'\\/])\/\/\s(?!.*\/\/)(.*)$/, stmt = /[A-Za-z_$][\w$.\[\]]*(\s?=\s?[^=\s]|\([^)]*\))[^;]*;$/;
+  for (const x of ps) if (/\.js$/.test(x.p)) x.b.toString("utf8").split("\n").forEach((l, i) => {
+    if (/^\s*\/\//.test(l)) return;
+    const m = inCode.exec(l); if (m && stmt.test(m[1])) die("src/" + x.p + " line " + (i + 1) + ": code after a // comment never runs: ..." + m[1].slice(-90));
+  });
+}
 /* ---- lint the built page: every inline <script> must compile (vm.Script parses, runs nothing), and no block may declare the same
    column-0 function twice (the files are slices of one scope, so a second declaration silently replaces the first) ---- */
 function lint(ps, out) {
+  swallowed(allParts());
   const vm = require("vm"), txt = out.toString("latin1"), re = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
   let m, n = 0;
   while ((m = re.exec(txt))) {

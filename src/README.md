@@ -120,6 +120,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/results.js` | datalog `dl*`, `showResult`, achievements, teardown panel, `renderAnalysis`, `renderRecords` |
 | `app/career.js` | `advanceWeek` (Close week), overhead, sponsors, the race board's strip and Sponsors & rivals fold (`mkLayout`, `mkReveal`), `renderShop` (it paints the race board too), upgrades, goals |
 | `app/savecode.js` | save codes: **Back up** / **Restore** in Shop → Saves (`buCode`, `buRead`, `buWrite`, the two sheets), backup files, the storage line and the backup reminder. See "Save codes" below |
+| `app/savesafe.js` | the previous game (`pew2-prev`, `prevKeep`, `prevBack`), the other-tab and "not saving" bar (`svBar`) and the lost-3D-picture message (1.76.177.0) |
 | `app/analytics.js` | anonymous play counts sent to PostHog in its cookieless mode (`anTrack`, `anAch` off `achCheck`, `anTab` off `showTab`, the Settings switch `anSet`); off on itch and off the live address. See CLAUDE.md, Current status |
 | `app/help.js` | onboarding tour, First Fire, help folds (the ⓘ on long hints) |
 | `app/daily.js` | the daily brief (1.76.173.0): one drag brief a day from the date (`dyBrief`: a stock engine, a class rule, the car, the strip and the air), the other lane (`dyRival`), the card on Events › Drag (`dyCard`), the rule gate (`dyGate`), the day log and streak under `pew2-daily` (`dyAfterPass`), Share, and `dySaveFix`, which keeps the player's own game in the save while a brief is in play |

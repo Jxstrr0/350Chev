@@ -44,6 +44,8 @@ function rcSeen(last){if(testing){if(!RC.armed){RC.armed=true;RC.before=last&&la
   else{RC.cmp=RC.prev[t]||null;let h=null;try{h=RC_HERO[t]?RC_HERO[t](last.res):null;}catch(e){}if(h&&h.n!=null)RC.prev[t]={n:h.n,key:h.key};}
   if(S.rcOff)return;
   RC.res=last.res;RC.env=last.env;RC.tries=0;clearTimeout(RC.wait);RC.wait=setTimeout(rcTry,rcDyno(last.env.testType)?RC_DELAY:RC_WAIT);}
+/* First Fire and the daily brief run a borrowed engine: when they end, a card still waiting and the pulls it would compare with go */
+function rcDrop(){clearTimeout(RC.wait);RC.armed=false;RC.res=RC.ghost=RC.lastDyno=null;}
 /* something else owns the screen: a tour, First Fire, a lesson, teardown, the photo mode or trophy room, an open sheet or Settings */
 function rcBlocked(){const vis=id=>{const e=$(id);return !!(e&&!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=="none");};
   const a=$("app").classList,d=document.documentElement.classList;

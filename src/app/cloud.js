@@ -10,6 +10,11 @@
    Sending: save() (app/state.js) calls clSoon(); the copy goes up once things go quiet (CL_WAIT), at most once a minute
    or so, never during a run, and not at all when nothing changed since the last copy (fp, a fingerprint of the backup
    without its time). When the page is hidden a pending copy goes with keepalive if it is small enough to.
+   Two phones on one code (1.76.177.0): the copy holds one game, and the last phone to send used to win, so an old phone could put
+   week 10 back over week 30. Now a send looks first. When the copy up there isn't the one this phone last sent (its fingerprint
+   matches neither fp nor tryFp, a send whose answer never came), nothing goes up: clErr is "newer" and the card shows both games
+   with Get that game and Keep this one. A send as the page closes can't wait for an answer, so it only goes if a look
+   in the last five minutes was fine.
    Restoring: the code typed on another phone fetches the copy, which then goes through the Restore sheet like a pasted
    code: every check (buRead) and the same confirm. Only then does this phone take on the cloud code and back up to it.
    The itch.io copy (1.76.170.1): on itch every game runs from one shared address, so another itch game can read this
@@ -20,8 +25,10 @@
 const CL_URL="https://saves.longlight.games/v1/pew/",CL_KEY="pew2-cloud";
 const CL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ";   // no 0, 1, I, L or O to misread
 const CL_WAIT=15000,CL_RETRY=60000,CL_KEEPALIVE=60000;   // a keepalive request may carry about 64 KB at most
+const CL_LOOKED=3e5;   // how long one look at the cloud is trusted when the page closes
 const CL_ITCH=typeof ON_ITCH!=="undefined"&&ON_ITCH;   // app/state.js; not defined in the node checks
-let CL=null,clTimer=0,clBusy=false,clErr="",clDirty=false,clForce=false;
+let CL=null,clTimer=0,clBusy=false,clErr="",clDirty=false,clForce=false,clOkAt=0,clThere=null;   // clThere: the other phone's backup, while the player decides
+const clHex=v=>typeof v==="string"?v.replace(/[^0-9a-f]/g,"").slice(0,32):"";
 const clNum=v=>typeof v==="number"&&isFinite(v)&&v>=0&&v<=8.64e15;
 function clClean(t){const c=String(t==null?"":t).toUpperCase().replace(/[^0-9A-Z]/g,"");
   return c.length===16&&[...c].every(ch=>CL_ABC.includes(ch))?c:null;}
@@ -31,7 +38,8 @@ function clNew(){let out="";while(out.length<16){const b=crypto.getRandomValues(
 /* this phone's cloud settings, read once; anything odd in the key reads as "off, no code" */
 function clState(){if(CL)return CL;let o=null;if(!CL_ITCH)try{o=JSON.parse(localStorage.getItem(CL_KEY)||"null");}catch(e){}   // the itch copy never reads the key: off, no code
   if(!o||typeof o!=="object"||Array.isArray(o))o={};
-  CL={code:clClean(o.code),on:o.on===true,last:clNum(o.last)?o.last:0,fp:typeof o.fp==="string"?o.fp.replace(/[^0-9a-f]/g,"").slice(0,32):""};
+  CL={code:clClean(o.code),on:o.on===true,last:clNum(o.last)?o.last:0,fp:clHex(o.fp)};
+  if(o.tryFp)CL.tryFp=clHex(o.tryFp);
   return CL;}
 function clStore(){if(CL_ITCH)return;try{localStorage.setItem(CL_KEY,JSON.stringify(clState()));}catch(e){}}
 /* cyrb128 of the backup without its time: spots a change, nothing more (the server checks every copy on its own) */
@@ -44,21 +52,31 @@ const clProgress=()=>!!(S&&S.mode);
 /* true when cloud backup is on and its last copy is newer than `days` (the backup reminder stays quiet then) */
 function clFresh(days){const c=clState();return c.on&&!!c.code&&c.last>0&&Date.now()-c.last<days*864e5;}
 
-function clSoon(){const c=clState();if(CL_ITCH||!c.on||!clProgress())return;
+const clFpOf=d=>clFp(JSON.stringify(Object.assign({},d,{at:0})));
+/* is the copy up there still the one this phone sent? true: yes, or there is none, or it can't be read (nothing to lose) */
+async function clLook(c){const r=await fetch(CL_URL+c.code,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+  if(r.status===404){clOkAt=Date.now();return true;}
+  if(!r.ok)throw new Error("cloud "+r.status);
+  const a=await r.json();let d=null;try{const b=buRead(a&&a.code);d=b.kind==="full"?b.data:null;}catch(e){}
+  if(d){const f=clFpOf(d);if(f!==c.fp&&f!==c.tryFp){clThere=d;return false;}}
+  clOkAt=Date.now();return true;}
+function clSoon(){const c=clState();if(CL_ITCH||!c.on||!clProgress()||clErr==="newer")return;
   clDirty=true;if(!clTimer)clTimer=setTimeout(()=>clSend(false),CL_WAIT);}
 async function clSend(leaving){clearTimeout(clTimer);clTimer=0;const c=clState();
-  if(CL_ITCH||!c.on||!clProgress()||(!clDirty&&!clForce))return;
+  if(CL_ITCH||!c.on||!clProgress()||(!clDirty&&!clForce)||clErr==="newer")return;
   if(!leaving&&(clBusy||(typeof testing!=="undefined"&&testing))){clTimer=setTimeout(()=>clSend(false),CL_WAIT);return;}   // never in the middle of a run
   let d,code;try{d=buMake();code=buCode(d);}catch(e){return;}
-  const fp=clFp(JSON.stringify(Object.assign({},d,{at:0})));
+  const fp=clFpOf(d);
   if(fp===c.fp&&!clForce){clDirty=false;return;}
-  if(leaving&&code.length>CL_KEEPALIVE)return;   // too big to go as the page closes: it goes next time
+  if(leaving&&(code.length>CL_KEEPALIVE||clBusy||Date.now()-clOkAt>CL_LOOKED))return;   // too big to go as the page closes, or not sure whose copy is up there: it goes next time
   if(!c.code){c.code=clNew();clStore();}
   clDirty=false;clBusy=true;const was=clForce;clForce=false;
-  try{const r=await fetch(CL_URL+c.code,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({savedAt:Date.now(),code}),keepalive:leaving,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+  try{if(!leaving&&!await clLook(c)){clErr="newer";toast("Another phone has a different game in your cloud backup. See Settings, Saves");return;}
+    c.tryFp=fp;clStore();
+    const r=await fetch(CL_URL+c.code,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({savedAt:Date.now(),code}),keepalive:leaving,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
     if(r.status===413){clErr="big";}
     else if(!r.ok)throw new Error("cloud "+r.status);
-    else{c.last=Date.now();c.fp=fp;clErr="";clStore();}}
+    else{c.last=Date.now();c.fp=fp;delete c.tryFp;clOkAt=Date.now();clErr="";clStore();}}
   catch(e){clDirty=true;clForce=was;clErr=navigator.onLine===false?"offline":"failed";if(!leaving)clTimer=setTimeout(()=>clSend(false),CL_RETRY);}
   finally{clBusy=false;clRender();}}
 addEventListener("pagehide",()=>{if(clDirty)clSend(true);});
@@ -73,19 +91,24 @@ function clRender(){const box=$("clSeg");if(!box)return;const c=clState();
   if(CL_ITCH){box.hidden=true;$("clCodeBox").hidden=true;$("clNow").hidden=true;$("clLbl").textContent="restore only";
     $("clInfo").textContent="On itch.io every game shares one storage area, so this copy keeps no cloud code and doesn't back up by itself. Restore from cloud brings a game over from pew.longlight.games. To take this one there, use a backup code.";return;}
   box.querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.cl==="1")===c.on));
-  $("clLbl").textContent=!c.on?"off":clErr==="offline"?"offline":clErr?"not sent":c.last?"backed up "+clAgo(c.last):"on";
+  $("clLbl").textContent=!c.on?"off":clErr==="offline"?"offline":clErr==="newer"?"paused":clErr?"not sent":c.last?"backed up "+clAgo(c.last):"on";
   $("clCodeBox").hidden=!c.code;if(c.code)$("clCode").textContent=clShow(c.code);
-  $("clNow").hidden=!c.on||!clProgress();
+  const two=c.on&&clErr==="newer"&&!!clThere;$("clNow").hidden=!c.on||!clProgress()||two;$("clTwo").hidden=!two;
   $("clInfo").textContent=!c.on?(c.code?"Off. Your cloud code below still holds the last copy that went up."
       :"Keeps a copy of your backup code online, so it survives a lost phone. Only the game is sent, under a private cloud code, with nothing about you.")
     :clErr==="offline"?"Offline. It backs up once you're connected again."
+    :two?`Backup is paused, because another phone sent a different game. In the cloud: ${buWhat(clThere.save)}${clNum(clThere.at)&&clThere.at?`, sent ${clAgo(clThere.at)}`:""}. On this phone: ${buWhat(snapshot())}. Which one do you want to keep?`
     :clErr==="big"?"This game is too big for cloud backup. Use Save backup file instead."
     :clErr?"The last copy didn't go through. It tries again by itself."
     :c.code?"Keep your cloud code somewhere safe, like a note or a screenshot. It's the only way to bring this game back on a new phone."
     :"It starts with your next save.";}
 $("clSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(!b||CL_ITCH)return;const c=clState();
-  c.on=b.dataset.cl==="1";clErr="";clStore();if(c.on){clDirty=true;clSend(false);}clRender();});
+  c.on=b.dataset.cl==="1";clErr="";clThere=null;clStore();if(c.on){clDirty=true;clSend(false);}clRender();});
 $("clNow").addEventListener("click",()=>{if(CL_ITCH)return;clForce=true;clDirty=true;clSend(false);$("clLbl").textContent="sending…";});
+/* the other phone's game goes through the Restore sheet like any code (this phone's is kept as Previous game); keeping this one sends it up */
+$("clGet").addEventListener("click",()=>{const c=clState();if(!clThere||CL_ITCH)return;clRestoreOpen();$("clIn").value=clShow(c.code);clFind(c.code,$("clErr"));});
+$("clKeep").addEventListener("click",()=>{if(!clThere||CL_ITCH||!confirm("Put this phone's game in the cloud? It replaces the other phone's copy there."))return;
+  const c=clState();c.fp=clFpOf(clThere);clThere=null;clErr="";clStore();clForce=clDirty=true;clSend(false);clRender();});
 $("clCopy").addEventListener("click",async()=>{const c=clState();if(!c.code)return;
   try{await navigator.clipboard.writeText(clShow(c.code));toast("Cloud code copied");}catch(e){toast("Long-press the code to copy it");}});
 $("clRestore").addEventListener("click",clRestoreOpen);
@@ -111,5 +134,5 @@ async function clFind(text,err){const code=clClean(text);
   /* the copy is someone else's data until it passes every check: the Restore sheet reads it like a pasted code */
   buRestoreOpen();$("codeIn").value=backup;
   if(buRestore(backup||"\u0000",$("codeErr"))===true&&!CL_ITCH){const c=clState();   // the itch copy forgets the code: nothing to keep in shared storage
-    c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp="";clErr="";clStore();clRender();}}
+    c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp=clFpOf(buRead(backup).data);delete c.tryFp;clThere=null;clErr="";clStore();clRender();}}
 clRender();

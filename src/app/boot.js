@@ -416,13 +416,14 @@ function bootSafe(){
   try{boot();return true;}
   catch(e){if(e===NO_GL)return false;
     S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
-    boot();setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
+    try{boot();}catch(e2){if(e2===NO_GL)return false;loadUnread(savSeen);boot();return true;}   // not the engine then: put the save aside and start blank
+    setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
 /* ---- the start screen (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each keeping its own
    look; it opens every launch, not only the first). A first visit picks Career (the big button) or Test cell (app/help.js runs
    them). After that: one big Continue with where you are, the other mode as this game's extra, then Saves · Settings · Help in
    the shared order, with a dot on Saves for how safe the game is (the Settings Saves card's count), and the studio foot.
    Settings and Saves open over it (html.pewhome). ---- */
-function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&!clErr)n++;
+function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&c.last>0&&!clErr)n++;
   if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
 function introWhere(){if(typeof dy!=="undefined"&&dy)return`Daily brief #${dy.B.n} · ${dy.B.name}`;if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
   const L=LAYOUTS[S.cfg&&S.cfg.layout];return `Test cell · ${S.name||(L?L.name:"the engine on the stand")}`;}

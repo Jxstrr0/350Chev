@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.176.1";
+const VERSION="1.76.177.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -164,11 +164,14 @@ function applyTheme(){const t=S.theme||"dark";const eff=t==="auto"?(window.match
   if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();}
 function buzz(ms){if(S.haptics===false||!navigator.vibrate)return;try{navigator.vibrate(ms);}catch(e){}}
 function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,theme:"dark",haptics:true,viewMini:false,psi:false};}
-/* a save that can't be written used to fail without a word, and the progress was gone at the next visit: say so, once a visit (1.76.170.2) */
-let saveWarned=false;
-function saveFailed(){if(saveWarned||!S||!S.mode)return;saveWarned=true;try{toast("Couldn't save. This phone's storage may be full.");}catch(e){}}
-function save(){try{if(typeof lgSync==="function")lgSync();let o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});if(typeof dySaveFix==="function")o=dySaveFix(o);   // the daily brief's engine is borrowed: the player's own game is what goes in storage (app/daily.js)
-  localStorage.setItem("pew2-save",JSON.stringify(o));if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){saveFailed();}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
+/* what this tab last read or wrote as the save. Anything else in storage came from another tab, and is never written over (app/savesafe.js) */
+let savSeen,savStale=false;
+function savMark(){savStale=false;try{savSeen=localStorage.getItem("pew2-save");}catch(e){savSeen=undefined;}}
+function savePut(j){try{localStorage.setItem("pew2-save",j);}catch(e){const p=prevRead();if(!p||p.raw!=null)throw e;prevClear();localStorage.setItem("pew2-save",j);}savSeen=j;}   // a full phone gives up the previous game's copy before this one
+function save(){if(savStale)return;
+  try{const was=localStorage.getItem("pew2-save");if(savSeen!==undefined&&was!=null&&was!==savSeen){savOther();return;}}catch(e){}
+  try{if(typeof lgSync==="function")lgSync();let o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});if(typeof dySaveFix==="function")o=dySaveFix(o);   // the daily brief's engine is borrowed: the player's own game is what goes in storage (app/daily.js)
+  savePut(JSON.stringify(o));savFull(false);if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){savFull(true);}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
 function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return typeof dySaveFix==="function"?dySaveFix(o):o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
@@ -181,7 +184,8 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{fuelMigrate();}catch(e){}
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
-  if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints:[];
+  if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints.filter(b=>b&&typeof b==="object"&&b.cfg&&typeof b.cfg==="object"):[];
+  {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
   try{careerGuard();}catch(e){}
   try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
@@ -267,7 +271,11 @@ function fuelMigrate(){const m={},fitted=[];
   for(const fld of ["wear","dragBest"]){const w=K[fld];if(!w||typeof w!=="object")continue;
     for(const o in m)for(const [a,b] of [[o,m[o]],[hKey(o),hKey(m[o])]])if(a in w&&!(b in w)){w[b]=w[a];delete w[a];}}
   if(S.mode==="career")for(const c of fitted)for(const k of ["injectors","fuelPump"]){const o=OPT[k][c[k]];if(locked(o))(K.unlocks=K.unlocks||{})[o._id]=true;}}
-function load(){S=freshState();try{const j=localStorage.getItem("pew2-save");if(j)hydrate(JSON.parse(j));}catch(e){}}
+function load(){S=freshState();savMark();const j=savSeen;if(!j)return;
+  let ok=false;try{ok=hydrate(JSON.parse(j));}catch(e){}
+  if(!ok)loadUnread(j);}
+/* the save can't be read, or the game can't start with it: put it aside (app/savesafe.js) and start blank, instead of writing over it */
+function loadUnread(j){S=freshState();if(j)prevUnread(j);savMark();setTimeout(()=>toast("Your save couldn't be read. It's kept under Settings, Saves"),1500);}
 /* manual save slots, plus the older one-game "PEW2:" save codes (Restore still reads them; Back up codes are app/savecode.js) */
 const SLOTS=3,slotKey=i=>"pew2-slot"+i;
 function readSlot(i){try{const j=localStorage.getItem(slotKey(i));return j?cleanText(JSON.parse(j)):null;}catch(e){return null;}}
@@ -282,8 +290,10 @@ function slotSummary(o){if(!o||typeof o!=="object")return"Empty";const n=(v,d)=>
 function decodeSave(t){t=(t||"").trim();if(t.startsWith("PEW2:"))t=t.slice(5);const o=JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s+/g,"")))));if(!o||!o.cfg)throw new Error("bad");return o;}
 function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;i<=SLOTS;i++){const o=readSlot(i);   // an empty slot is one slim row with only Save (1.76.159.0)
   h+=o?`<div class="slot full"><div><h3>Slot ${i}</h3><p>${slotSummary(o)}</p></div><div class="acts"><button class="pri" data-save="${i}" aria-label="Save over slot ${i}">Save</button><button data-load="${i}" aria-label="Load slot ${i}">Load</button><button class="del" data-clear="${i}" aria-label="Clear slot ${i}">Clear</button></div></div>`
-    :`<div class="slot empty"><h3>Slot ${i}<small>empty</small></h3><div class="acts"><button class="pri" data-save="${i}" aria-label="Save to slot ${i}">Save</button></div></div>`;}box.innerHTML=h;}
-function applyLoaded(o,msg){if(testing){toast("Let the run finish first");return;}if(!hydrate(o)){toast("That save didn't read right.");return;}save();curTab="shop";bootSafe();toast(msg);}
+    :`<div class="slot empty"><h3>Slot ${i}<small>empty</small></h3><div class="acts"><button class="pri" data-save="${i}" aria-label="Save to slot ${i}">Save</button></div></div>`;}box.innerHTML=h+prevRow();}
+function applyLoaded(o,msg){if(testing){toast("Let the run finish first");return;}if(!hydrate(o)){toast("That save didn't read right.");return;}
+  dy=null;   // a daily brief puts the old engine back when it ends: not into this game (First Fire and the lessons end before a button here acts: ffGuard, LS_WALK)
+  savMark();svHide("tab");save();curTab="shop";bootSafe();toast(msg);}
 const C=()=>S.career;
 function rng(){C().seed=(C().seed*1664525+1013904223)>>>0;return C().seed/4294967296;}
 const career=()=>S.mode==="career";
