@@ -142,7 +142,7 @@ function scenePolish(G){
   var W=a.W, D=a.D, Hh=a.Hh, owned=a.owned, sandbox=a.sandbox;
   var P=new THREE.Group(); P.name="polish"; G.add(P); G.userData.polish=P;
   var S=new Builder();       /* solid floor / prop geometry (casts shadow) */
-  var Dc=new Builder();      /* flat decals (no shadow) */
+  var Dc=new Builder();      /* flat decals and what hangs from the roof (no shadow) */
   function flat(key, w, h, x, y, z, rot){ Dc.add(key, scenePlane(w,h), x, y, z, -PI/2, 0, rot||0); }
   function has(k){ return !!owned[k]; }
 
@@ -320,12 +320,12 @@ function scenePolish(G){
   if(!sandbox){
     for(var lz2=0; lz2<2; lz2++) for(var lx2=0; lx2<rows; lx2++){
       var X=(lx2-(rows-1)/2)*(W/rows*0.92), Z=-12+lz2*22;
-      S.add("lampWarm", CYL(0.15,0.15,12.2,8,false,1), X-0.5, Hh-2.88, Z, PI/2,0,0);
-      S.add("lampWarm", CYL(0.15,0.15,12.2,8,false,1), X+0.5, Hh-2.88, Z, PI/2,0,0);
-      S.add("panel", BOX(0.7,0.1,12.8,1/8), X-1.5, Hh-2.4, Z, 0,0,0.5);
-      S.add("panel", BOX(0.7,0.1,12.8,1/8), X+1.5, Hh-2.4, Z, 0,0,-0.5);
-      S.add("panel", BOX(2.9,0.5,0.4,1/8), X, Hh-2.5, Z-6.7);
-      S.add("panel", BOX(2.9,0.5,0.4,1/8), X, Hh-2.5, Z+6.7);
+      Dc.add("lampWarm", CYL(0.15,0.15,12.2,8,false,1), X-0.5, Hh-2.88, Z, PI/2,0,0);
+      Dc.add("lampWarm", CYL(0.15,0.15,12.2,8,false,1), X+0.5, Hh-2.88, Z, PI/2,0,0);
+      Dc.add("panel", BOX(0.7,0.1,12.8,1/8), X-1.5, Hh-2.4, Z, 0,0,0.5);
+      Dc.add("panel", BOX(0.7,0.1,12.8,1/8), X+1.5, Hh-2.4, Z, 0,0,-0.5);
+      Dc.add("panel", BOX(2.9,0.5,0.4,1/8), X, Hh-2.5, Z-6.7);
+      Dc.add("panel", BOX(2.9,0.5,0.4,1/8), X, Hh-2.5, Z+6.7);
     }
     /* daylight leaking in under the roll-up door */
     var doorW=Math.min(26, W*0.36), dxw=W*0.22, dzw=-D/2+1.3;

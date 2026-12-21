@@ -78,7 +78,7 @@ const ENGINE_VIS = {
     scene.environment=envMap;
 
     hemi=new THREE.HemisphereLight(0xa8b6c8, 0x1c1712, 0.34); scene.add(hemi);
-    keyLight=new THREE.DirectionalLight(0xfff0d8, 1.45);
+    keyLight=new THREE.DirectionalLight(0xfff0d8, 1.05);
     keyLight.position.set(14, 30, 16);
     keyLight.castShadow=true;
     keyLight.shadow.mapSize.set(1024,1024);
@@ -392,7 +392,7 @@ const ENGINE_VIS = {
 
   setMood: function(week){
     if(!keyLight) return;
-    var m=[[0xfff0d8,1.45,0.34],[0xfff7ea,1.65,0.40],[0xdfe6ee,1.05,0.46],[0xffc88a,1.30,0.28],[0xfff0d8,1.45,0.34],[0xf2f6ff,1.20,0.44],[0xffd9a8,1.35,0.30],[0xe8ecf0,1.10,0.40]][((week||1)-1)%8];
+    var m=[[0xfff0d8,1.05,0.34],[0xfff7ea,1.20,0.40],[0xdfe6ee,0.76,0.46],[0xffc88a,0.94,0.28],[0xfff0d8,1.05,0.34],[0xf2f6ff,0.87,0.44],[0xffd9a8,0.98,0.30],[0xe8ecf0,0.80,0.40]][((week||1)-1)%8];
     keyLight.color.setHex(m[0]); keyLight.intensity=m[1]; if(hemi) hemi.intensity=m[2];
   },
   buildGarage: function(owned){
