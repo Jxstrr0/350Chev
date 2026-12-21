@@ -76,7 +76,7 @@ const UPGRADES=[
   {id:"shop2",name:"Machine shop II",desc:"Billet cranks, titanium, 300M, coated bearings, dry sumps, exotic fuels \u2014 and the pulling parts: billet TBC pistons, drag-gap rings, 9/16 studs, compound turbos and 250 hp sticks.",price:60000,needs:"shop1"},
   {id:"dyno3",name:"Pro dyno cell",desc:"Reads to 2,000 hp / 12,500 rpm, with climate control: test hot, cold or at altitude. Certification still runs in the standard cell.",price:90000,needs:"dyno2"},
   {id:"bay2",name:"Race bay",desc:"V10, V12, four-rotor and Deltic blocks.",price:140000,needs:"bay1"},
-  {id:"race",name:"Outlaw shop",desc:"Billet blocks and heads, 88 and 98 mm turbo frames, screw blowers, nitrous and aluminium rods \u2014 and the bore, stroke and boost limits that go with them.",price:280000,needs:"shop2"},
+  {id:"race",name:"Outlaw shop",desc:"Billet blocks and heads, 88 and 98 mm turbo frames, screw blowers, nitrous and aluminium rods \u2014 and the bore, stroke and boost limits that go with them. Opens every drag class past street, with bigger purses.",price:280000,needs:"shop2"},
   {id:"tool",name:"Tooling hall",desc:"Fixtures, jigs and a second mill. A team's engine changes and rebuilds cost 25% less of its budget. Opens at 300 rep; adds a little to weekly overhead.",price:250000,needs:"race",rep:300,oh:0.4},
   {id:"qlab",name:"Quality lab",desc:"CMM bench and a bore-gauge wall. Team engines wear 30% less each round. Opens at 700 rep.",price:450000,needs:"tool",rep:700,oh:0.4},
   {id:"acad",name:"Training academy",desc:"A classroom over the shop. Staff courses run a week shorter and teach 25% more. Opens at 700 rep.",price:800000,needs:"race",rep:700,oh:0.4},
@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.177.0";
+const VERSION="1.76.178.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,

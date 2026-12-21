@@ -1,6 +1,15 @@
 /* ---- drag: the setup screen, records, wear, race-night tables and the timing slip card ----
    the pass itself and the nights as they are run are in app/drag-run.js, which goes into app-late.js (since 1.76.140.0) */
 let DR=null;
+/* the street class (1.76.178.0): in a career your own drag racing is open from week 1, but until the Outlaw shop opens the other
+   classes the car is the street body on street tyres, for small purses. dragClassFix puts it back to that before the setup is drawn
+   or a run starts; the Test cell's car comes back when you go back there (setMode). */
+const STREET_PURSE=[800,1200];   // a race night's winner: the least and the most
+function dragStreetOnly(){return career()&&!has("race");}
+let dragOwn=null;
+function dragClassFix(){const e=S.env;if(!dragStreetOnly()||((e.body||"street")==="street"&&e.tyre==="street"))return;
+  const st=Object.assign({body:"street"},BODY_SETUP.street);if(!dragOwn){dragOwn={};for(const k in st)dragOwn[k]=e[k];}
+  Object.assign(e,st);e.launchRpm=Math.min(e.launchRpm,S.cfg.redline);if(e.gearSet==="custom")dragGearFill();}
 /* bolt-on wheelie bars: only for bodies that do not already have them; ~10 kg on the tail */
 const WBAR_KG=10,WBAR_COST=1500;function wbarOwned(){if(career()&&!C().wbarOwn&&S.env&&S.env.wbar==="yes")C().wbarOwn=1;return !career()||!!C().wbarOwn;}   // career: paid once (C().wbarOwn), then re-fitted free; sandbox free; saves fitted before the price keep theirs
 function wbarOn(e){e=e||S.env;return e.wbar==="yes"&&wbarOwned()&&!(SIM.AERO[e.body||"street"]||{}).bars;}
@@ -193,6 +202,10 @@ function rnResolve(N,ri){const br=N.fmt==="bracket";for(const m of N.rounds[ri])
   const pa=rnRivalAt(N,ri+2,m.a),pb=rnRivalAt(N,ri+2,m.b),j=rnJudge(Object.assign({x:pa.broke?402*pa.at:402},pa),Object.assign({x:pb.broke?402*pb.at:402},pb),br);
   m.pa=pa;m.pb=pb;m.win=j.w===0?m.a:m.b;m.why=j.why;m.margin=j.margin;}}
 function rnPurseEt(et){return et<7?6000:et<8?4000:et<9?2000:et<10?1000:et<11?500:et<13?200:100;}
+/* the winner's purse and the entry for a race night: the street class has its own small scale (above) */
+function rnMoney(et,br){const st=dragStreetOnly(),p=rnPurseEt(et),purse=Math.round((st?Math.min(STREET_PURSE[1],Math.max(STREET_PURSE[0],4*p)):Math.max(1500,6*p))*(br?0.8:1)/50)*50;
+  return{purse,entry:Math.max(rnEntryMin(),Math.round(purse*0.08/50)*50)};}
+function rnEntryMin(){return dragStreetOnly()?50:150;}
 function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===1?n:null;}
 function rnSetN(n){if(career())C().rn=n;else S.rnSb=n;}
 function rnLive(){const n=rnCur();return n&&!n.done?n:null;}
@@ -208,12 +221,12 @@ function rnStageName(N,s){return N.fmt==="bracket"&&s<2?RN_TT[s]:RN_STAGE[s];}
 function rnOppIdx(N){if(N.stage<2)return N.qopp[N.stage];const m=N.rounds[N.stage-2].find(x=>x.a===0||x.b===0);return m?(m.a===0?m.b:m.a):1;}
 function rnSuggest(N){const p=(N.passes||[]).filter(x=>x.et!=null&&!x.dq).slice(-1)[0];const et=p?p.et:N.et0;return Math.floor((et-0.01)*100)/100;}
 function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
-  if(career()){if(!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}if(!has("race")){toast(`Needs the ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade`);return;}}
+  if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}
   const veh=rnVeh(dragVeh()),b=rnBaseline(veh),body=veh.body||"street";
   if(career()&&b.mph>150&&!veh.chute){toast("Tech won't take it: over 150 mph needs a parachute");return;}
   const qk=fmt==="bracket"&&!!S.env.dragQuick;if(career()&&qk&&C().rep<BR_REP){toast(`Bracket night opens at ${BR_REP} rep`);return;}
   const rnKey=fmt+(qk?"q":"")+":"+body;if(career()&&(C().rnDone||{})[rnKey]===C().week){toast(`One ${RN_FMT[fmt].toLowerCase()} night a week for the ${SIM.AERO[body].n} class: back next week`);return;}
-  const br=fmt==="bracket",purse=Math.round(Math.max(1500,6*rnPurseEt(b.et))*(br?0.8:1)/50)*50,entry=career()?Math.max(150,Math.round(purse*0.08/50)*50):0;
+  const br=fmt==="bracket",pay=rnMoney(b.et,br),purse=pay.purse,entry=career()?pay.entry:0;
   if(career()&&C().cash<entry){toast(`Entry is ${fmt$(entry)}: not enough cash`);return;}
   const seed=career()?rnHash([C().seed,C().week,body,fmt].join(":")):rnHash(Date.now()+":"+Math.random()),r=rnRng(rnHash(seed+":air"));
   const air=[0];for(let i=1;i<5;i++)air.push(+(air[i-1]+0.002+0.006*r()-0.002*(r()<0.25?1:0)).toFixed(4));   // the air gets better as the night cools
@@ -223,6 +236,7 @@ function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
     lock:{mass:veh.mass,rearBias:veh.rearBias,tyre:veh.tyre,tyreDia:veh.tyreDia,gears:veh.gears,top:veh.top,body,chute:veh.chute},
     t0:{first:S.env.first,final:S.env.final,launch:lt.launchCtl!=="none"?lt.twoStepRpm:S.env.launchRpm},
     field:rnField(seed,body,fmt,b.et,b.mph),stage:0,qopp:[q0,q1],q:[[],[]],rounds:[],passes:[],hist:[],dial:br?Math.floor((b.et-0.01)*100)/100:null,done:false,place:null,won:0};
+  if(dragStreetOnly())N.street=true;
   if(qk){N.quick=true;N.stage=2;N.seeds=rnSeeds(N);N.rounds=[rnPairs(N.seeds).map(([a,b])=>({a,b,win:null}))];rnResolve(N,0);const lb=(C0=>C0&&C0.dragBest&&C0.dragBest[hKey(cfgHash(S.cfg))])(career()?C():null);if(lb&&lb<b.et+0.5)N.dial=Math.floor((lb-0.01)*100)/100;}   // quick bracket: straight to round 1, dial defaults to your best ET with this engine (else the predicted one)
   if(career()){(C().rnDone=C().rnDone||{})[rnKey]=C().week;C().cash-=entry;logEvent(`Race night: entered ${RN_FMT[fmt].toLowerCase()} (${SIM.AERO[body].n}): ${fmt$(entry)} entry`);hud();}
   rnSetN(N);save();renderTest();toast(`${qk?"BRACKET NIGHT":RN_FMT[fmt].toUpperCase()} · ${SIM.AERO[body].n.toUpperCase()} · 8 CARS`);buzz([20,30,20]);}
@@ -415,8 +429,8 @@ function dragDriveHtml(night){const on=dragAuto();
     +(on?`<p class="hint">The auto driver does the burnout, stages${n2oKit()?", purges the nitrous":""}${(()=>{const lt=SIM.launchTech(S.cfg);return lt.launchCtl!=="none"||lt.transBrake==="trans_brake"||alsOf(S.cfg);})()?", arms the launch on the ambers":""} and leaves on the green with a sharp light, .02 to .045, never red. It does the burnout the right length for the tyres${S.env.shiftMode==="manual"?", and shifts where this engine's curve makes the pass quickest":""}. Launch rpm${n2oKit()?", the nitrous switch":""} and the chute stay as you set them. It drives close to as well as the car allows: beating it takes a light under .030${S.env.shiftMode==="manual"?" and shifts right on the mark":""}.${night?" It drives every pass of the night.":""} Tap ${document.documentElement.classList.contains("desk")?"the button or Space":"the button"} during a pass to take over.</p>`:"");}
 function rnFmtHtml(){const f=RN_FMT[S.env.dragFmt]?S.env.dragFmt:"test";
   let h=`<div class="lbl"><span>Race format</span></div><div class="seg n3">${[["test","Test & tune","single pass"],["elim","Eliminations","8-car ladder"],["bracket","Bracket","dial-in"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="dragFmt" class="${f===k&&!(k==="bracket"&&S.env.dragQuick)?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;
-  if(f==="bracket"&&S.env.dragQuick)h+=`<p class="hint" style="margin-top:-4px"><b>Bracket night</b> · dial in the ET you expect: run quicker than your dial and you break out and lose. Three rounds, no time trials; the slower dial leaves first, so tap on the green of your own tree. ${career()?`Entry about 8% of the winner's purse (from $150), opens at ${BR_REP} rep.`:"Free in the sandbox."}</p>`;
-  else if(f!=="test")h+=`<p class="hint" style="margin-top:-4px"><b>${RN_FMT[f]}</b> · ${f==="elim"?"two qualifying passes set your seed, then quarter-final, semi and final against seven cars of your class. First to the stripe wins: a quick light beats a quick car. Red light or crossing the centreline loses.":"dial in the ET you expect. The slower dial leaves first; first to the stripe wins unless they ran under their dial (a breakout). Both under: the smaller breakout wins. Consistency beats horsepower."} ${career()?`Entry about 8% of the winner's purse (from $150), fuel per pass. Same rules as a pass: certified engine, ${(UPGRADES.find(u=>u.id==="race")||{}).name} upgrade.`:"Free in the sandbox."} Set the car up below: body, tyre and weight lock when you enter.</p>`;
+  if(f==="bracket"&&S.env.dragQuick)h+=`<p class="hint" style="margin-top:-4px"><b>Bracket night</b> · dial in the ET you expect: run quicker than your dial and you break out and lose. Three rounds, no time trials; the slower dial leaves first, so tap on the green of your own tree. ${career()?`Entry about 8% of the winner's purse (from ${fmt$(rnEntryMin())}), opens at ${BR_REP} rep.`:"Free in the sandbox."}</p>`;
+  else if(f!=="test")h+=`<p class="hint" style="margin-top:-4px"><b>${RN_FMT[f]}</b> · ${f==="elim"?"two qualifying passes set your seed, then quarter-final, semi and final against seven cars of your class. First to the stripe wins: a quick light beats a quick car. Red light or crossing the centreline loses.":"dial in the ET you expect. The slower dial leaves first; first to the stripe wins unless they ran under their dial (a breakout). Both under: the smaller breakout wins. Consistency beats horsepower."} ${career()?`Entry about 8% of the winner's purse (from ${fmt$(rnEntryMin())}), fuel per pass, on a certified engine.`:"Free in the sandbox."} Set the car up below: body, tyre and weight lock when you enter.</p>`;
   return h;}
 function rnTuneEnvHtml(sl){const e=S.env,psi0=(SIM.TYRES[e.tyre]||SIM.TYRES.street).psi||16,sh=e.shocks||"medium";
   return`<div class="envgrid">${sl("tyrePsi","Tyre pressure",+(psi0*0.5).toFixed(1),+(psi0*1.4).toFixed(1),0.5," psi",e.tyrePsi>0?e.tyrePsi:psi0)}</div><div class="lbl"><span>Shocks</span></div><div class="seg n3">${[["soft","Soft","more bite · lifts"],["medium","Medium","as delivered"],["firm","Firm","flat · may spin"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shocks" class="${sh===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}

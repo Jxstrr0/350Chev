@@ -48,8 +48,8 @@ const SP_OBL_TXT={nights:n=>`Run at least ${n} race night${n>1?"s":""}`,pulls:n=
 const oblTxt=q=>q&&typeof q.k==="string"&&hasOwn(SP_OBL_TXT,q.k)?SP_OBL_TXT[q.k](q.n):"";
 const SP_SLOT_REP=[0,120,300];
 const SP_EVT={hill:"Cloudsplitter Peak",boat:"the boat drags",bog:"the mud bog",endurance:"the 24 Hours",night:"a race night",pull:"the pull",salt:"the salt",drag:"the strip",team:"your team's results",oval:"the oval",road:"the track day"};
-/* an obligation the shop can actually meet: a brand never asks for race nights before the Outlaw shop opens the strip, pulls before
-   a pull class is open, or salt runs before the salt is open — the same gates the rivals use (rivEvOpen). rounds/nodiesel always fit */
+/* an obligation the shop can actually meet: a brand never asks for race nights while the strip is locked, pulls before a pull
+   class is open, or salt runs before the salt is open — the same gates the rivals use (rivEvOpen). rounds/nodiesel always fit */
 function spOblOpen(k){try{if(k==="nights")return evStatus("drag").k!=="lock";if(k==="pulls")return Object.keys(SIM.PULL_CLASSES).some(c=>!pullClsLocked(c));if(k==="salt")return evStatus("salt").k!=="lock";}catch(e){return false;}return true;}
 function spS(){const c=C();const s=c.spons&&typeof c.spons==="object"?c.spons:(c.spons={});
   if(!Array.isArray(s.active))s.active=[];if(!Array.isArray(s.offers))s.offers=[];if(!s.form||typeof s.form!=="object")s.form={};
