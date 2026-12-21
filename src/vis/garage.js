@@ -12,6 +12,8 @@ function buildGarageMesh(owned){
 
   var G=new THREE.Group();
   var B=new Builder();
+  var R=B.roof=new Builder();       /* the shell and all that hangs under the roof: the key light stands above the ceiling, so these cast no shadow, or the whole
+                                       room would sit in the roof's shade and the engine under a hard-edged slab of it */
   var lights=[];
   var floorKey = sandbox ? "tile" : "concrete";
   var wallKey  = sandbox ? "blockWhite" : "blockPaint";
@@ -21,27 +23,27 @@ function buildGarageMesh(owned){
   fl.rotation.x=-PI/2; fl.receiveShadow=true; G.add(fl);
 
   /* ---- walls ---- */
-  B.add(wallKey, BOX(W, Hh, 1.2, 1/16), 0, Hh/2, -D/2);
-  B.add(wallKey, BOX(1.2, Hh, D, 1/16), -W/2, Hh/2, 0);
-  B.add(wallKey, BOX(1.2, Hh, D, 1/16),  W/2, Hh/2, 0);
+  R.add(wallKey, BOX(W, Hh, 1.2, 1/16), 0, Hh/2, -D/2);
+  R.add(wallKey, BOX(1.2, Hh, D, 1/16), -W/2, Hh/2, 0);
+  R.add(wallKey, BOX(1.2, Hh, D, 1/16),  W/2, Hh/2, 0);
   /* ceiling */
-  B.add("panel", BOX(W, 1.0, D, 1/16), 0, Hh, 0);
+  R.add("panel", BOX(W, 1.0, D, 1/16), 0, Hh, 0);
   /* dado stripe / kick rail */
   if(!sandbox){
-    B.add("paintOrange", BOX(W, 1.1, 0.3, 1/6), 0, 9.5, -D/2+0.7);
-    B.add("paintOrange", BOX(0.3, 1.1, D, 1/6), -W/2+0.7, 9.5, 0);
+    R.add("paintOrange", BOX(W, 1.1, 0.3, 1/6), 0, 9.5, -D/2+0.7);
+    R.add("paintOrange", BOX(0.3, 1.1, D, 1/6), -W/2+0.7, 9.5, 0);
   } else {
-    B.add("paintBlue", BOX(W, 0.8, 0.3, 1/6), 0, 7.0, -D/2+0.7);
+    R.add("paintBlue", BOX(W, 0.8, 0.3, 1/6), 0, 7.0, -D/2+0.7);
   }
   /* structural columns */
   var cxs=[-W/2+6, W/2-6];
   for(var c=0;c<cxs.length;c++){
-    B.add("panel", BOX(2.2, Hh, 2.2, 1/8), cxs[c], Hh/2, -D/2+3.2);
-    B.add("panel", BOX(3.2, 0.6, 3.2, 1/8), cxs[c], Hh-1.4, -D/2+3.2);
+    R.add("panel", BOX(2.2, Hh, 2.2, 1/8), cxs[c], Hh/2, -D/2+3.2);
+    R.add("panel", BOX(3.2, 0.6, 3.2, 1/8), cxs[c], Hh-1.4, -D/2+3.2);
   }
   /* roof trusses */
   for(var tr=-2; tr<=2; tr++){
-    B.add("panel", BOX(W-2, 0.7, 0.7, 1/8), 0, Hh-1.6, tr*11);
+    R.add("panel", BOX(W-2, 0.7, 0.7, 1/8), 0, Hh-1.6, tr*11);
   }
 
   if(sandbox){
@@ -60,6 +62,7 @@ function buildGarageMesh(owned){
   /* the workshop monitor beside it (the app draws on it through ENGINE_VIS.setScreen) */
   var mon=buildMonitor(B, G);
 
+  R.flush(G, roomSkins(), false);
   B.flush(G, roomSkins(), true);                /* Full / Ultra: paint and machined metal wear their baked skins */
   G.userData.liveScreen=mon; SCREEN.mesh=mon;
   for(var li=0; li<lights.length; li++) G.add(lights[li]);
@@ -133,7 +136,7 @@ var STAND={topY:5.0, tube:0.7, pad:0.32};
 function buildStand(B, sandbox, f){
   f = f || {x0:-2.6, x1:2.6, z0:-1.5, z1:1.5, y:7.05, r:0};
   var q=function(v){ return Math.round(v*10)/10; }, V=function(x,y,z){ return new THREE.Vector3(x,y,z); };
-  var pk = sandbox ? "paintGrey" : "paintOrange", t=STAND.tube, h=t/2, i, j;
+  var pk = sandbox ? "paintGrey" : "paintOrange", tk = sandbox ? "tubeGrey" : "tubeOrange", t=STAND.tube, h=t/2, i, j;
   var y0 = sandbox ? 1.2 : 0;                                  /* bedplate top / floor */
   var cx=(f.x0+f.x1)/2, cz=(f.z0+f.z1)/2, sl=f.x1-f.x0, sw=f.z1-f.z0;
   var Lx=q(clamp(sl*1.15+1.8, 7.0, 10.0)), Wz=q(clamp(sw+2.8, 5.6, 7.2));
@@ -161,10 +164,10 @@ function buildStand(B, sandbox, f){
   /* braces: an X on each long side, one diagonal on each end */
   var bR=0.12;
   for(j=0;j<2;j++){
-    standStrut(B, pk, V(px[0]+h, railTop+0.15, zs[j]), V(px[1]-h, topBot-0.15, zs[j]), bR);
-    standStrut(B, pk, V(px[1]-h, railTop+0.15, zs[j]), V(px[0]+h, topBot-0.15, zs[j]), bR);
+    standStrut(B, tk, V(px[0]+h, railTop+0.15, zs[j]), V(px[1]-h, topBot-0.15, zs[j]), bR);
+    standStrut(B, tk, V(px[1]-h, railTop+0.15, zs[j]), V(px[0]+h, topBot-0.15, zs[j]), bR);
   }
-  for(i=0;i<2;i++) standStrut(B, pk, V(px[i], railTop+0.15, zs[0]+h), V(px[i], topBot-0.15, zs[1]-h), bR);
+  for(i=0;i<2;i++) standStrut(B, tk, V(px[i], railTop+0.15, zs[0]+h), V(px[i], topBot-0.15, zs[1]-h), bR);
 
   /* cradle: two cross members clamped on the top rails, under the front and back of the seat */
   var reach=tL/2-0.55, mA=clamp(f.x0+sl*0.17, cx-reach, cx+reach), mB=clamp(f.x1-sl*0.17, cx-reach, cx+reach);
@@ -341,10 +344,10 @@ function buildShop(B, G, addLight, W, D, Hh, owned, bay){
   for(var lz=0; lz<2; lz++){
     for(var lx=0; lx<rows; lx++){
       var X=(lx-(rows-1)/2)*(W/rows*0.92), Z=-12+lz*22;
-      B.add("panel", BOX(2.6, 0.7, 13, 1/8), X, Hh-2.2, Z);
-      B.add("lamp",  BOX(2.1, 0.28, 12.4, 1/8), X, Hh-2.6, Z);
-      B.add("panel", BOX(0.2, 1.6, 0.2, 1/4), X-1.0, Hh-1.2, Z-5);
-      B.add("panel", BOX(0.2, 1.6, 0.2, 1/4), X+1.0, Hh-1.2, Z+5);
+      B.roof.add("panel", BOX(2.6, 0.7, 13, 1/8), X, Hh-2.2, Z);
+      B.roof.add("lamp",  BOX(2.1, 0.28, 12.4, 1/8), X, Hh-2.6, Z);
+      B.roof.add("panel", BOX(0.2, 1.6, 0.2, 1/4), X-1.0, Hh-1.2, Z-5);
+      B.roof.add("panel", BOX(0.2, 1.6, 0.2, 1/4), X+1.0, Hh-1.2, Z+5);
     }
   }
   var pl=new THREE.PointLight(0xffe9c8, 0.42, 70, 2.0); pl.position.set(0, Hh-5, 0); addLight(pl);
@@ -384,14 +387,14 @@ function buildTestCell(B, G, addLight, W, D, Hh){
   buildDynoBed(B); contactShadow(G, 0, 0, 0, 17.2, 27.2, 0.45);   /* the bed's soft shadow on the tile (core.js) */
 
   /* extraction hood overhead */
-  B.add("panel", CONE(1.8, 4.4, 4.0, 20, 1/8), W*0.34, Hh-6.4, -14);
-  B.add("panel", CYL(1.8,1.8,4.8,20,false,1/8), W*0.34, Hh-2.0, -14);
-  B.add("panel", CYL(1.5,1.5,12,16,false,1/8), W*0.34, Hh-4.2, -20, PI/2,0,0);
+  B.roof.add("panel", CONE(1.8, 4.4, 4.0, 20, 1/8), W*0.34, Hh-6.4, -14);
+  B.roof.add("panel", CYL(1.8,1.8,4.8,20,false,1/8), W*0.34, Hh-2.0, -14);
+  B.roof.add("panel", CYL(1.5,1.5,12,16,false,1/8), W*0.34, Hh-4.2, -20, PI/2,0,0);
 
   /* bright, even cell lighting */
   for(var lx=-1; lx<=1; lx++) for(var lz=-1; lz<=1; lz+=2){
-    B.add("panel", BOX(9.0, 0.7, 9.0, 1/8), lx*W*0.28, Hh-1.9, lz*13);
-    B.add("lampCool", BOX(8.4, 0.3, 8.4, 1/8), lx*W*0.28, Hh-2.3, lz*13);
+    B.roof.add("panel", BOX(9.0, 0.7, 9.0, 1/8), lx*W*0.28, Hh-1.9, lz*13);
+    B.roof.add("lampCool", BOX(8.4, 0.3, 8.4, 1/8), lx*W*0.28, Hh-2.3, lz*13);
   }
   var pl=new THREE.PointLight(0xdfeeff, 0.55, 80, 2.0); pl.position.set(0, Hh-6, 4); addLight(pl);
 }
@@ -445,8 +448,8 @@ function buildUpgrades(B, G, addLight, W, D, Hh, owned, sandbox){
       gl.position.set(W*0.44, 10, 6); G.add(gl);
       B.add("panel", BOX(0.9, 21, 0.9, 1/6), W*0.44, 10.5, -7);
       B.add("panel", BOX(0.9, 21, 0.9, 1/6), W*0.44, 10.5, 19);
-      B.add("panel", CYL(2.4,2.4,16,18,false,1/8), W*0.20, Hh-4.5, 20, PI/2,0,0);
-      B.add("panel", CONE(2.4, 5.2, 5.0, 18, 1/8), W*0.20, Hh-8.0, 12);
+      B.roof.add("panel", CYL(2.4,2.4,16,18,false,1/8), W*0.20, Hh-4.5, 20, PI/2,0,0);
+      B.roof.add("panel", CONE(2.4, 5.2, 5.0, 18, 1/8), W*0.20, Hh-8.0, 12);
       for(var pb=0; pb<3; pb++)
         B.add("screenBlue", BOX(2.6, 1.4, 0.2, 1/6), dx-3.2+pb*2.2, 8.9, dz-11.05);
       var dl=new THREE.PointLight(0x74c8ff, 0.5, 46, 2.0); dl.position.set(dx, 12, dz-4); addLight(dl);

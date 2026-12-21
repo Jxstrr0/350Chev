@@ -277,6 +277,9 @@ function aaPatch(mat, albedo, detail, rough, bk){
   AA_MATS.push(mat); mat.needsUpdate=true;
   return mat;
 }
+/* two numbers set how rough a painted surface looks up close: nstr, how steep the slopes baked into its normal map are (2 unless given), and ns,
+   how much of them shows. A finish whose painter changes from one texel to the next (brushed steel, machined aluminium) needs a low nstr:
+   at 2 the slopes are as steep as they go and the part sparkles black and white, whatever ns says */
 function pmat(size, fn, o){
   o=o||{};
   var pm={ size:size, fn:fn, nstr:o.nstr, hero:!!o.hero, base:null, sets:{}, cur:null, job:null, texs:[] };
@@ -756,7 +759,7 @@ function fnTileFloor0(u,v,o){        /* sandbox / test-cell white epoxy tile */
   var l=206+(n-0.5)*9 - grout*44;
   o[0]=l; o[1]=l*1.005; o[2]=l*1.01;
   o[3]=n*0.4 - grout*0.7;
-  o[4]=clamp(0.16+grout*0.34+(n-0.5)*0.06,0.06,1);
+  o[4]=clamp(0.42+grout*0.18+(n-0.5)*0.06,0.06,1);
   o[5]=0.02;
 }
 /* hi-res set (Full / Ultra, painted in the background): the detailed painter */
@@ -776,7 +779,7 @@ function fnTileFloor(u,v,o,i,j){        /* sandbox / test-cell white epoxy tile:
   l-=sc*7;
   o[0]=l; o[1]=l*1.005; o[2]=l*1.01;
   o[3]=0.70+n*0.20+(th-0.5)*0.06-grout*0.80-chip*0.30;
-  o[4]=clamp(0.16+grout*0.38+chip*0.20+sc*0.12+(nn-0.5)*0.08+(n-0.5)*0.05,0.06,1);
+  o[4]=clamp(0.56+grout*0.14+chip*0.20+sc*0.12+(nn-0.5)*0.08+(n-0.5)*0.05,0.06,1);
   o[5]=0.02;
 }
 /* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
@@ -1086,33 +1089,33 @@ function buildMaterials(){
   MATS_BUILT=true;
   var S=256, L=512;
 
-  MAT.iron        = pmat(S, fnCastIron,      {ns:0.7, env:0.9, hero:true});   /* hero: block and head castings go to 1024 on Ultra */
-  MAT.cgi         = pmat(S, fnCGI,           {ns:0.8, env:1.0, hero:true});
+  MAT.iron        = pmat(S, fnCastIron,      {ns:0.5, env:0.9, hero:true});   /* hero: block and head castings go to 1024 on Ultra */
+  MAT.cgi         = pmat(S, fnCGI,           {ns:0.55, env:1.0, hero:true});
   MAT.calu        = pmat(S, fnCastAlu,       {ns:0.45, env:1.0, hero:true});
-  MAT.malu        = pmat(S, fnMachinedAlu,   {ns:0.55,env:1.2});
+  MAT.malu        = pmat(S, fnMachinedAlu,   {nstr:0.5, ns:0.55, env:1.2});
   MAT.palu        = pmat(S, fnPolishedAlu,   {ns:0.35,env:1.5});
   MAT.tubeAlu     = pmat(S, fnTubeAlu,       {ns:0.14,env:1.4});
   MAT.scalu       = pmat(S, fnCoverAlu,      {ns:0.32,env:1.1});   /* compressor cover */
   MAT.nikasil     = pmat(128,fnNikasil,      {ns:0.3, env:1.6});
-  MAT.wrinkle     = pmat(S, fnWrinkle,       {ns:1.05,env:0.7});
-  MAT.anod        = pmat(S, fnAnodised,      {ns:0.7, env:1.1});
-  MAT.stainless   = pmat(S, fnStainless,     {ns:0.6, env:1.2, emissive:0xff4a08, emissiveIntensity:0});
-  MAT.castexh     = pmat(S, fnCastExh,       {ns:1.2, env:0.7, emissive:0xff3a06, emissiveIntensity:0});
+  MAT.wrinkle     = pmat(S, fnWrinkle,       {ns:0.8,env:0.7});
+  MAT.anod        = pmat(S, fnAnodised,      {ns:0.45, env:1.1});
+  MAT.stainless   = pmat(S, fnStainless,     {nstr:1.0, ns:0.6, env:1.2, emissive:0xff4a08, emissiveIntensity:0});
+  MAT.castexh     = pmat(S, fnCastExh,       {ns:0.8, env:0.7, emissive:0xff3a06, emissiveIntensity:0});
   MAT.turbine     = pmat(S, fnTurbine,       {ns:1.1, env:0.8, emissive:0xff3a06, emissiveIntensity:0});
   MAT.belt        = pmat(128,fnRubberBelt,   {ns:1.2, env:0.4});
   MAT.hose        = pmat(128,fnHose,         {ns:0.8, env:0.4});
-  MAT.steel       = pmat(S, fnSteel,         {ns:0.6, env:1.2});
-  MAT.dark        = pmat(S, fnDarkComposite, {ns:0.9, env:0.6});
-  MAT.paint       = pmat(S, fnPaintChipped,  {ns:0.55,env:0.85});
+  MAT.steel       = pmat(S, fnSteel,         {nstr:0.2, ns:0.6, env:1.2});
+  MAT.dark        = pmat(S, fnDarkComposite, {ns:0.45, env:0.6});
+  MAT.paint       = pmat(S, fnPaintChipped,  {ns:0.22,env:0.85});
 
   MAT.concrete    = pmat(L, fnConcrete,      {ns:0.55,env:0.35, hero:true});   /* hero: the Ultra floor goes to 2048 */
-  MAT.tile        = pmat(L, fnTileFloor,     {ns:0.6, env:0.8});
-  MAT.block       = pmat(L, fnCinderBlock,   {ns:0.85,env:0.3});
+  MAT.tile        = pmat(L, fnTileFloor,     {tint:0xc6cacd, ns:0.3, env:0.7});
+  MAT.block       = pmat(L, fnCinderBlock,   {ns:0.55,env:0.3});
   MAT.door        = pmat(S, fnCorrugated,    {ns:1.4, env:0.7});
   MAT.plate       = pmat(S, fnDiamondPlate,  {ns:1.0, env:0.6});
   MAT.peg         = pmat(S, fnPegboard,      {ns:1.2, env:0.4});
   MAT.wood        = pmat(S, fnWood,          {ns:0.8, env:0.4});
-  MAT.panel       = pmat(S, fnPaintedSteelPanel,{ns:0.6, env:0.9});
+  MAT.panel       = pmat(S, fnPaintedSteelPanel,{ns:0.25, env:0.9});
   MAT.glass       = pmat(64, fnGlassish,     {ns:0.2, env:1.6, transparent:true, opacity:0.28});
   MAT.anodRaw     = MAT.anod;     /* untinted anodised runners, merged into their own bucket */
   MAT.wireRed     = new THREE.MeshStandardMaterial({color:sc(0x431310), roughness:0.88, metalness:0.0, envMapIntensity:0.18});
@@ -1272,7 +1275,7 @@ function buildHiMaterials(){
   });
   /* painted parts get a real clear coat; bare castings stay rough */
   ["paint","paintOrange","paintBlue","paintGrey"].forEach(function(key){ MATHI[key]=hiFlag(toPhysical(MATHI[key], 0.55, 0.22)); });
-  MATHI.iron.normalScale.set(0.8,0.8); MATHI.stainless.normalScale.set(0.35,0.35); MATHI.calu.normalScale.set(0.42,0.42); MATHI.castexh.normalScale.set(1.4,1.4);
+  MATHI.iron.normalScale.set(0.55,0.55); MATHI.stainless.normalScale.set(0.35,0.35); MATHI.calu.normalScale.set(0.42,0.42); MATHI.castexh.normalScale.set(0.9,0.9);
   /* the castings wear a baked skin over their painted maps (heatPatchHi): [picture, colour strength, slope strength] */
   MATHI.iron.userData.sf=["castiron", 1.0, 0.9]; MATHI.cgi.userData.sf=["castiron", 0.9, 0.8]; MATHI.castexh.userData.sf=["castiron", 1.0, 1.0];
   MATHI.calu.userData.sf=["castalu", 1.0, 1.3];
@@ -1614,11 +1617,14 @@ function skinPatch(mat, name, tile, colK, slopeK, mode){
    engine's skins on Full / Ultra: a material map for Builder.flush, empty on Lite. The room's parts are all heat zone 0. */
 var ROOM_SKINS=null;
 function roomSkins(){
-  if(GFX==="lite") return {};
+  if(GFX==="lite") return {tubeOrange:MAT.paintOrange, tubeGrey:MAT.paintGrey};
   if(ROOM_SKINS) return ROOM_SKINS;
   var R={}, sk={paint:["paint",1.0,0.5,0.9], paintOrange:["paint",1.0,0.5,0.9], paintBlue:["paint",1.0,0.5,0.9], paintGrey:["paint",1.0,0.5,0.9],
                 malu:["machined",0.8,0.9,0], iron:["castiron",1.0,0.8]}, k;
   for(k in sk){ R[k]=MAT[k].clone(); R[k].userData={hi:true, sf:sk[k]}; }
+  /* the stand's thin tubes: all edge to the shader, so they go without the chipped edges or they come out furry */
+  R.tubeOrange=MAT.paintOrange.clone(); R.tubeOrange.userData={hi:true, sf:["paint",1.0,0.3,0]};
+  R.tubeGrey=MAT.paintGrey.clone(); R.tubeGrey.userData={hi:true, sf:["paint",1.0,0.3,0]};
   return (ROOM_SKINS=R);
 }
 function heatPatch(mat){
