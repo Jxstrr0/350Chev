@@ -140,8 +140,8 @@ function trBuildScene(){
   for(var s=0;s<3;s++){ var y=TROPHY.shelfY[s], sh=new THREE.Mesh(sg, trMat("wood")); sh.position.set(0,y-0.02,R.back+0.17); fixed.add(sh);
     for(var b=-4;b<=4;b+=2){ var br=new THREE.Mesh(bg, trMat("steel")); br.position.set(b*1.02,y-0.12,R.back+0.15); fixed.add(br); } }
   /* the shop sign over the shelves */
-  var sign=new THREE.Mesh(new THREE.PlaneGeometry(5,0.5), trTexMat(trCanvasTex(1280,128,"#1b1611",[["PRAIRIE ENGINE WORKS · TROPHY ROOM",50,700,"#e8c27a",0.53]],"#8a6a3a")));
-  sign.position.set(0,2.92,R.back+0.01); fixed.add(sign);
+  var sign=new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.44), trTexMat(trCanvasTex(1280,128,"#1b1611",[["PRAIRIE ENGINE WORKS · TROPHY ROOM",50,700,"#e8c27a",0.53]],"#8a6a3a")));
+  sign.position.set(0,2.8,R.back+0.01); fixed.add(sign);
   /* medal board on the right wall */
   var mb=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.2,2.5), trMat("woodDk")); mb.position.set(W/2-0.03,1.95,-0.6); fixed.add(mb);
   var mbl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.22), trTexMat(trCanvasTex(512,60,"#2a1d12",[["ACHIEVEMENTS",34,700,"#e8c27a",0.55]])));
@@ -198,13 +198,13 @@ function trLayout(items, engines){
     var im=new THREE.InstancedMesh(mg, trMat(t), L2.length), ri=new THREE.InstancedMesh(rg, trMat(t==="gold"?"red":t==="silver"?"blue":"green"), L2.length);
     L2.forEach(function(e, j){ var p=pos(e[1]); _trM.makeTranslation(p[0]-0.006,p[1],p[2]); im.setMatrixAt(j,_trM); _trM.makeTranslation(p[0]-0.003,p[1]+0.06,p[2]); ri.setMatrixAt(j,_trM); });
     im.userData.tids=L2.map(function(e){ return e[0].id; }); D.add(im); D.add(ri); TROPHY.pick.push(im); });
-  /* goal certificates under the medal board */
+  /* goal certificates under the medal board: one row, above the wainscot */
   var cf=trGeo("certFrame", function(){ return new THREE.BoxGeometry(0.025,0.26,0.34); }), cp=trGeo("certPaper", function(){ var q=new THREE.PlaneGeometry(0.29,0.21); q.rotateY(-Math.PI/2); return q; }),
     seal=trGeo("seal", function(){ var q=new THREE.CircleGeometry(0.03,12); q.rotateY(-Math.PI/2); return q; });
-  by.cert.slice(0, L.cert).forEach(function(it, k){ var c=k%7, r=Math.floor(k/7), g=new THREE.Group(); g.position.set(R.W/2-0.02, 1.15-r*0.32, -2.3+c*0.4+(r?0.2:0));
-    g.add(trMesh(cf, trMat("woodDk"))); g.add(trMesh(cp, trMat("paper"), -0.014, 0, 0)); g.add(trMesh(seal, trMat("red"), -0.016, -0.05, 0.09)); D.add(trTag(g, it.id)); });
-  /* sponsor pennants along the top of the back wall */
-  var pg=trGeo("pennant", function(){ var s=new THREE.Shape(); s.moveTo(-0.32,0); s.lineTo(0.32,0); s.lineTo(0,-0.42); s.closePath(); return new THREE.ShapeGeometry(s); });
+  by.cert.slice(0, L.cert).forEach(function(it, k){ var g=new THREE.Group(); g.position.set(R.W/2-0.02, 1.12, -2.3+k*0.4);
+    g.add(trMesh(cf, trMat("woodDk"))); var pp=trMesh(cp, trTexMat(trCanvasTex(256,186,"#efe9d8",[["SHOP GOAL",20,700,"#8a5a1a",0.2],[it.card?it.card.title:"",30,700,"#2d2b36",0.45]],"#c9b58a")), -0.014, 0, 0); g.add(pp); g.add(trMesh(seal, trMat("red"), -0.016, -0.05, 0.09)); D.add(trTag(g, it.id)); });
+  /* sponsor pennants along the top of the back wall, clear of the shop sign under them */
+  var pg=trGeo("pennant", function(){ var s=new THREE.Shape(); s.moveTo(-0.32,0); s.lineTo(0.32,0); s.lineTo(0,-0.32); s.closePath(); return new THREE.ShapeGeometry(s); });
   var pn=by.pennant.slice(0, L.pennant), np=pn.length;
   pn.forEach(function(it, k){ var x=(k-(np-1)/2)*0.85, g=new THREE.Group(); g.position.set(x, 3.38, R.back+0.02);
     var m=new THREE.MeshStandardMaterial({color:sc(it.col||0x8c1d18), roughness:0.8, side:THREE.DoubleSide}); m.userData.trTex=true;
@@ -220,13 +220,11 @@ function trLayout(items, engines){
     contactShadow(g, 0, 0, 0, 1.14, 0.76, 0.8, 0, 0.008);   /* baked soft shadow round the plinth (core.js) */
     D.add(trTag(g, e.id)); TROPHY.engQ.push({g:g, e:e}); });
 }
-function trStand(){   /* a display plinth: dark box, brass trim, two red cradle rails the engine sits on */
+function trStand(){   /* a display plinth: dark box and brass trim (trEngineStep adds the cradle rails) */
   var g=new THREE.Group();
   g.add(trMesh(trGeo("plinth2", function(){ return new THREE.BoxGeometry(1.08,0.5,0.7); }), trMat("woodDk"), 0, 0.25, 0));
   g.add(trMesh(trGeo("plTrim", function(){ return new THREE.BoxGeometry(1.12,0.03,0.74); }), trMat("brass"), 0, 0.505, 0));
   g.add(trMesh(trGeo("plFoot", function(){ return new THREE.BoxGeometry(1.14,0.05,0.76); }), trMat("black"), 0, 0.025, 0));
-  var rail=trGeo("plRail", function(){ return new THREE.BoxGeometry(0.07,0.06,0.56); });
-  g.add(trMesh(rail, trMat("red"), -0.26, 0.55, 0)); g.add(trMesh(rail, trMat("red"), 0.26, 0.55, 0));
   return g;
 }
 /* build one queued engine with the shop's own builder, at Lite detail, without disturbing the engine on the main stand */
@@ -241,6 +239,9 @@ function trEngineStep(){
   var bb=new THREE.Box3().setFromObject(G), sz=bb.getSize(_trV), mx=Math.max(sz.x,sz.y,sz.z)||1, k=Math.min(0.1, 0.95/mx), c=bb.getCenter(new THREE.Vector3());
   G.position.set(-c.x, -bb.min.y, -c.z);   /* sit it centred on the stand head, its sump on the cradle */
   holder.scale.setScalar(k); holder.position.set(0, 0.575, 0); holder.rotation.y=-0.5;
+  /* two red cradle rails across under this engine's own sump, turned with it */
+  var st=G.userData.seat||{x0:bb.min.x, x1:bb.max.x, z0:bb.min.z, z1:bb.max.z}, rl=trGeo("plRail", function(){ return new THREE.BoxGeometry(1,1,1); }), y0=(-0.055)/k, h=(st.y===undefined?0:st.y-bb.min.y)-y0;
+  [0.18,0.82].forEach(function(f){ var r=trMesh(rl, trMat("red"), st.x0+(st.x1-st.x0)*f-c.x, y0+h/2, (st.z0+st.z1)/2-c.z); r.scale.set(0.06/k, h, (st.z1-st.z0)*0.9); holder.add(r); });
   if(GFX==="lite") holder.traverse(function(o){ o.castShadow=false; o.receiveShadow=false; });
   q.g.add(holder); TROPHY.dirty=2; return true;
 }
@@ -282,14 +283,15 @@ function trPickAt(px, py){
     while(o && o.userData.tid==null) o=o.parent; if(o) return o.userData.tid; }
   return null;
 }
-/* where to stand to look at an item: square on to its wall, a little back */
+/* where to stand to look at an item: square on to its wall, a little back (th is + toward the right wall, so the left
+   wall is seen from + and the right wall from -) */
 function trHome(){ var a=TROPHY.cam?TROPHY.cam.aspect:1; return {t:new THREE.Vector3(0,1.3,-1.2), th:0, ph:1.4, r:a<0.8?7.6:8.6}; }
 function trFocusOf(id){
   var o=null, D=TROPHY.dyn; if(!D) return null;
-  for(var i=0;i<TROPHY.pick.length;i++){ var p=TROPHY.pick[i]; if(p.userData.tid===id){ o=p; break; } if(p.userData.tids){ var k=p.userData.tids.indexOf(id); if(k>=0){ p.getMatrixAt(k,_trM); var w=new THREE.Vector3().setFromMatrixPosition(_trM); p.localToWorld(w); return {t:w, th:1.2, r:1.1, ph:1.45}; } } }
+  for(var i=0;i<TROPHY.pick.length;i++){ var p=TROPHY.pick[i]; if(p.userData.tid===id){ o=p; break; } if(p.userData.tids){ var k=p.userData.tids.indexOf(id); if(k>=0){ p.getMatrixAt(k,_trM); var w=new THREE.Vector3().setFromMatrixPosition(_trM); p.localToWorld(w); return {t:w, th:-1.2, r:1.1, ph:1.45}; } } }
   if(!o) return null; var b=new THREE.Box3().setFromObject(o), c=b.getCenter(new THREE.Vector3()), pt=TROPHY.cam&&TROPHY.cam.aspect<0.8, k=pt?1.45:1, dy=pt?-0.16:0;
-  if(c.x<-TR_ROOM.W/2+0.3) return {t:c.setY(c.y+dy), th:-1.2, r:1.25*k, ph:1.5};
-  if(c.x>TR_ROOM.W/2-0.3) return {t:c.setY(c.y+dy), th:1.2, r:1.1*k, ph:1.45};
+  if(c.x<-TR_ROOM.W/2+0.3) return {t:c.setY(c.y+dy), th:1.2, r:1.25*k, ph:1.5};
+  if(c.x>TR_ROOM.W/2-0.3) return {t:c.setY(c.y+dy), th:-1.2, r:1.1*k, ph:1.45};
   if(c.z>0) return {t:c.setY(Math.max(0.5,c.y)+dy*2), th:0.3, r:2.6*k, ph:1.25};
   return {t:c.setY(c.y+dy), th:clamp(c.x*0.05,-0.3,0.3), r:(c.y>3?2.4:1.15)*k, ph:c.y>3?1.5:1.42};
 }

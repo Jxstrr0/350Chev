@@ -134,7 +134,7 @@ function buildRoadWorld(T){
   S4.fog=new THREE.Fog(0xffffff, 300, 3200); W.fog=S4.fog;
   var gm=stripSurfMat(ROAD_GLSL_GROUND.replace(/uR/g,"60.0").replace(/uHx/g,(T.size[0]/2+90).toFixed(1)).replace(/uHy/g,(T.size[1]/2+90).toFixed(1)));
   gm.customProgramCacheKey=function(){ return "road_ground_"+T.id; };
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), gm); ground.rotation.x=-PI/2; ground.position.y=-0.05; ground.receiveShadow=true; S4.add(ground);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 24, 24), gm); ground.rotation.x=-PI/2; ground.position.y=-0.05; ground.receiveShadow=true; S4.add(ground);  /* in pieces, so it stays under the track: see strip.js */
   /* asphalt, kerbs, gravel, start line */
   M.asph=stripMapMat(new THREE.MeshStandardMaterial({map:roadAsphaltTex(), roughness:0.88, metalness:0, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2}), ROAD_GLSL_ASPH, "road_asph", 0.8);
   M.kerb=stripMapMat(new THREE.MeshStandardMaterial({map:roadKerbTex(), roughness:0.7, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-3}), ROAD_GLSL_KERB, "road_kerb");
@@ -331,8 +331,9 @@ function roadSkyReset(W){ if(!W||W.skyKey==null) return; W.skyKey=null; W.night=
 function roadDirect(o, dt, W, car){
   var T=W.T, N=T.N, fi=(o.s||0)/T.ds, h=roadHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=ROAD.shot;
   var fx=Math.cos(h), fz=-Math.sin(h);
-  /* the 24 Hours at time-lapse speed: a tower shot down the pit straight, the field streaming at it */
-  if(mode==="tower"){ var i1=W.pit[1]-6; roadPt(T, i1, ROAD_W/2+30, 21, ROAD.camPos); roadPt(T, i1-Math.round(190/T.ds), -3, 0, ROAD.camTgt); sceneCut(ROAD, "tower"); ROAD.shotT+=dt; ROAD.fov=46; ROAD.snap=false;
+  /* the 24 Hours at time-lapse speed: a high shot from just past the line, back at the gantry, the
+     stands and the pits, the field streaming at it */
+  if(mode==="tower"){ var i1=Math.min(W.pit[1]-6, Math.round(70/T.ds)); roadPt(T, i1, ROAD_W/2-6, 10, ROAD.camPos); roadPt(T, i1-Math.round(110/T.ds), 0, 0, ROAD.camTgt); sceneCut(ROAD, "tower"); ROAD.shotT+=dt; ROAD.fov=46; ROAD.snap=false;
     var tc=ROAD.cam; tc.position.copy(ROAD.camPos); tc.lookAt(ROAD.camTgt); tc.fov=46; tc.updateProjectionMatrix(); bandLens(tc); return; }
   /* nearest trackside camera ahead of (or just past) the car */
   var best=-1, bd=1e9; for(var q=0;q<W.stations.length;q++){ var st=W.stations[q], d=((st.i-fi)%N+N)%N; if(d>N/2) d-=N; var m=d*T.ds; if(m>-45 && m<150 && Math.abs(m-30)<bd){ bd=Math.abs(m-30); best=q; } }

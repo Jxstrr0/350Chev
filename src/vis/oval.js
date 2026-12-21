@@ -103,7 +103,7 @@ function buildOvalScene(G){
   S3.fog=new THREE.Fog(0xffffff,150,2700); OVAL.fog=S3.fog;
   var U={ uR:{value:R}, uLs:{value:ls}, uW:{value:W}, uDry:{value:0}, uAsph:{value:G.surf==="asphalt"?1:0} };
   var gm=stripSurfMat(OVAL_GLSL, null, U); gm.customProgramCacheKey=function(){ return "oval_ground"; }; gm.userData.U=U; M.ground=gm;
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000), gm); ground.rotation.x=-PI/2; ground.position.y=-0.03; ground.receiveShadow=true; S3.add(ground);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 24, 24), gm); ground.rotation.x=-PI/2; ground.position.y=-0.03; ground.receiveShadow=true; S3.add(ground);  /* in pieces, so it stays under the track: see strip.js */
   /* the banked ribbon: inner edge low, outer high; one row of samples every 2.5 m, 13 across and a sloped berm out to the ground */
   (function(){ var n=Math.round(L/2.5), nd=13, ex=7, pos=[], idx=[], dd=[], j, e;
     for(j=0;j<nd;j++) dd.push(hw-W*j/(nd-1));

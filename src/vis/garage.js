@@ -195,6 +195,7 @@ function buildStand(B, sandbox, f){
 
   /* drip tray on the base cross rails: a shallow pan with a lip */
   var dL=q(Lx-0.9), dW=q(Wz-t*2-0.1), dy=yb+t*0.9+0.04;
+  STAND.tray={x:cx, y:dy+0.045, z:cz, r:(dW/2-0.1)/0.8};      /* where a blown engine's oil lands (particles.js oilPoolStart) */
   B.add("dark", BOX(dL, 0.06, dW, 1/6), cx, dy, cz);
   B.add("dark", BOX(dL, 0.26, 0.06, 1/6), cx, dy+0.13, cz-dW/2);
   B.add("dark", BOX(dL, 0.26, 0.06, 1/6), cx, dy+0.13, cz+dW/2);
