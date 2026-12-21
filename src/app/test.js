@@ -4,7 +4,8 @@ let envStdShown=null;
 function renderEnv(){
   if(simNeeds(S.env.testType)){$("envBox").innerHTML=simWaitHtml();simLateLoad(true);return;}   // this event's physics is still on its way (app/simlate.js)
   evWarmSoon();   /* warm the event's scene and shaders while the setup screen is up (warm.js) */
-  const e=S.env,t=e.testType;let h="";
+  if(S.env.testType==="drag"&&!testing)dragClassFix();
+  const e=S.env,t=e.testType,stOnly=t==="drag"&&dragStreetOnly();let h="";
   const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${val}${unit}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div></div>`;
   if(career()&&!trackEvt(t)){const ce=simEnv(),std=isStdCell(ce);envStdShown=std;
     h+=`<p class="hint">${climateCtl()?`<b>Climate control</b> · ${std?"standard cell: a clean pull certifies the build for teams and events.":`<b>off-standard</b>: test only. Certification is at 20 °C · 500 m · coolant 90 °C · oil 100 °C. <button class="chip" data-stdcell style="margin-top:6px">Reset to standard</button>`}`:`Cell conditions: ${ce.ambientC} °C · ${ce.altitudeM} m · coolant ${ce.coolantC} °C · oil ${ce.oilC} °C.`} ${t==="endurance"?`Endurance runs ${e.hours} h on a ${e.loadProfile} profile.`:t==="overrev"?"A missed downshift to 115% of redline for half a second.":"A full-throttle sweep to redline, then held there under load."}</p>`;
@@ -17,8 +18,8 @@ function renderEnv(){
     ${dragGearHtml(sl)}
     ${dragChassisHtml(sl)}
     <p class="hint"><b>Launch</b> · ${launchLine(S.cfg)?launchLine(S.cfg)+(S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?": the two-step sets the launch rpm, tuned with the sliders above":"")+". Change the parts in Build › Launch control.":"nothing fitted: a foot on the throttle at the launch rpm below. A two-step, line lock or trans-brake go on in Build › Launch control."}</p>
-    ${dyb?"":`<div class="lbl"><span>Tyre</span></div><div class="seg">${Object.entries(SIM.TYRES).map(([k,v])=>`<button data-lp="${k}" data-ek="tyre" class="${e.tyre===k?"on":""}">${v.n}<small>μ ${v.mu}</small></button>`).join("")}</div>`}${drvHtml()}
-    ${dyb?"":`<div class="lbl"><span>Body &amp; aero</span></div><div class="seg segbody">${Object.entries(SIM.AERO).map(([k,v])=>`<button data-lp="${k}" data-ek="body" class="${e.body===k?"on":""}">${v.n}<small>${v.d}</small></button>`).join("")}</div><div class="segbodynote">${(SIM.AERO[e.body]||{}).d||""}</div>`}${paintHtml()}${shellHtml()}
+    ${dyb||stOnly?"":`<div class="lbl"><span>Tyre</span></div><div class="seg">${Object.entries(SIM.TYRES).map(([k,v])=>`<button data-lp="${k}" data-ek="tyre" class="${e.tyre===k?"on":""}">${v.n}<small>μ ${v.mu}</small></button>`).join("")}</div>`}${drvHtml()}
+    ${stOnly?`<p class="hint"><b>Street class</b> · street body on street tyres until the ${UPGRADES.find(u=>u.id==="race").name} opens the other ${Object.keys(SIM.AERO).length-1} bodies, the slicks and the bigger purses.</p>`:""}${dyb||stOnly?"":`<div class="lbl"><span>Body &amp; aero</span></div><div class="seg segbody">${Object.entries(SIM.AERO).map(([k,v])=>`<button data-lp="${k}" data-ek="body" class="${e.body===k?"on":""}">${v.n}<small>${v.d}</small></button>`).join("")}</div><div class="segbodynote">${(SIM.AERO[e.body]||{}).d||""}</div>`}${paintHtml()}${shellHtml()}
     ${(SIM.AERO[e.body||"street"]||{}).bars?"":`<div class="lbl"><span>Wheelie bars</span></div><div class="seg">${[["no","Not fitted","the nose may come up"],["yes","Bolt-on bars",`+10 kg · rides the bars, no DQ${career()?(wbarOwned()?" · owned":" · "+fmt$(WBAR_COST)):""}`]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="wbar" class="${(e.wbar||"no")===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
     <div class="lbl"><span>Parachute</span></div><div class="seg">${[["no","Not fitted","brakes only"],["yes","Fitted","required over 150 mph"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="chute" class="${e.chute===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
     ${RN_FMT[S.env.dragFmt]||dyb?"":`<div class="lbl"><span>Other lane</span></div><div class="seg">${[["solo","Time trial","just you and the clocks"],["heads","Heads-up race","tree, reaction time, a rival"],["friend","A friend's engine","race their engine code"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="race" class="${e.race===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>${friendLaneHtml()}`}
@@ -171,10 +172,10 @@ const EV_IC={drag:"M12 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 
 function evCert(){return !career()||!!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg));}
 function evStatus(t){const cr=career();let s="",k="";
   try{
-  if(t==="drag"){const up=UPGRADES.find(u=>u.id==="race")||{},b=allBest(),N=rnLive();
-    if(cr&&!has("race")){s=`needs ${up.name||"the race upgrade"}`;k="lock";}else if(N){s=`${RN_FMT[N.fmt]||"race night"} · on now`;k="live";}else if(!evCert())s="certify first";else s=b<Infinity?`best ${b.toFixed(2)} s`:"no pass yet";}
+  if(t==="drag"){const b=allBest(),N=rnLive();
+    if(N){s=`${RN_FMT[N.fmt]||"race night"} · on now`;k="live";}else if(!evCert())s="certify first";else s=b<Infinity?`best ${b.toFixed(2)} s`:"no pass yet";}
   else if(t==="bracket"){const N=rnLive(),R=recs();
-    if(cr&&!has("race")){s=`needs ${(UPGRADES.find(u=>u.id==="race")||{}).name||"the race upgrade"}`;k="lock";}else if(cr&&C().rep<BR_REP){s=`opens at ${BR_REP} rep`;k="lock";}else if(N&&N.quick){s=`${rnStageName(N,N.stage).toLowerCase()} · on now`;k="live";}else if(!evCert())s="certify first";else s=R.brWon?`${R.brWon} of ${R.brRun} won`:"dial-in · 3 rounds";}
+    if(cr&&C().rep<BR_REP){s=`opens at ${BR_REP} rep`;k="lock";}else if(N&&N.quick){s=`${rnStageName(N,N.stage).toLowerCase()} · on now`;k="live";}else if(!evCert())s="certify first";else s=R.brWon?`${R.brWon} of ${R.brRun} won`:"dial-in · 3 rounds";}
   else if(t==="pull_sled"){const P=recs().pull||{},ks=Object.keys(SIM.PULL_CLASSES).filter(c=>P[c]),full=ks.find(c=>P[c].full),bf=ks.reduce((m,c)=>Math.max(m,P[c].ft||0),0),c0=S.env.pullCls;
     if(PO){s="pull-off · on now";k="live";}else if(!evCert())s="certify first";else if(cr&&SIM.PULL_CLASSES[c0]&&pullHookedWk(c0))s=`hooked · next pull wk ${C().week+1}`;else s=full?`FULL · ${SIM.PULL_CLASSES[full].n}`:bf?`best ${bf.toFixed(1)} ft`:"no pull yet";}
   else if(t==="salt"){const L=saltBook(),bm=Object.values(L.pb).reduce((m,p)=>Math.max(m,p&&p.mph||0),0);s=!evCert()?"certify first":bm?`best ${bm.toFixed(1)} mph`:"no run yet";}
@@ -192,9 +193,7 @@ function evStatus(t){const cr=career();let s="",k="";
   return{s,k};}
 /* why the dock CTA can't run this event right now ("" when it can): a locked tile, or the 24 Hours' own gate */
 function evBlock(t){if(!career()||!trackEvt(t))return"";
-  if(t==="drag"&&S.env.dragQuick&&!has("race"))return`Locked · ${(UPGRADES.find(u=>u.id==="race")||{}).name||"race upgrade"}`;
   if(t==="drag"&&S.env.dragQuick&&C().rep<BR_REP&&!rnLive())return`Locked · opens at ${BR_REP} rep`;
-  if(t==="drag"&&!has("race"))return`Locked · ${(UPGRADES.find(u=>u.id==="race")||{}).name||"race upgrade"}`;
   if(t==="race24"&&!ER){const g=e24Gate();if(!g)return"";return/^Opens at/.test(g)?`Locked · opens at ${E24_REP} rep`:/^Next running/.test(g)?g.replace("Next running","Next 24 h"):/Certify/.test(g)?"Certify this engine first":g;}
   if(t==="oval"){const o=ovalOpen();if(o)return`Locked · opens at ${o} rep`;}
   return"";}

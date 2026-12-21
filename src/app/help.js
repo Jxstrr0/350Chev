@@ -40,6 +40,7 @@ window.addEventListener("resize",()=>{if(tourStep>=0)tourPlace();});
 $("panel").addEventListener("scroll",()=>{if(tourStep>=0)tourPlace();},{passive:true});
 function setMode(m){
   if(S.mode===m)return;if(testing){toast("Let the run finish first");return;}S.mode=m;
+  if(!career()&&dragOwn){Object.assign(S.env,dragOwn);dragOwn=null;}   // the Test cell's own drag car, set aside for the street class (drag.js)
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet: starting from the base four.");}
   save();boot();
 }

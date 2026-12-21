@@ -12,12 +12,13 @@
    Banner art: a later PR drops one 3:1 image per event into EV_BANNER (a path, e.g. "banners/drag.webp"); the card then
    draws it lazily over the gradient and icon, which stay as the fallback. */
 var EH={t:""};   // var: evPickRender can run before this file has on boot
+const evhDragCls=()=>dragStreetOnly()?"Street":Object.keys(SIM.AERO).length+" body classes";
 const EV_BANNER={drag:"banners/street.webp",bracket:"banners/gasser.webp",pull_sled:"banners/photfarm.webp",salt:null,bog:"banners/bmod.webp",boat:"banners/boutboard.webp",road:null,hill:"banners/hillppo.webp",oval:"banners/olate.webp",race24:null};   /* each a team series' banner (banners/<PC_EVENTS key>.webp); salt, road and the 24 Hours have no series yet */
 /* h: the banner's hue; v: the venue (the home tracks have had names since 1.76.106.0: Section Line Dragway, Elevator Row
    Fairgrounds, Gumbo Flats, Cutbank Reach, and the two ovals, Grid Road Speedway on clay and Sundog Speedway on asphalt); d: one line on what it is; cls: what the classes cell says */
 const EVH={
-  drag:{h:16,v:"Section Line Dragway",d:"Quarter-mile passes and heads-up race nights on a prepped strip.",cls:()=>Object.keys(SIM.AERO).length+" body classes"},
-  bracket:{h:42,v:"Section Line Dragway",d:"Dial in your ET and race heads-up: run under your dial and you break out.",cls:()=>Object.keys(SIM.AERO).length+" body classes"},
+  drag:{h:16,v:"Section Line Dragway",d:"Quarter-mile passes and heads-up race nights on a prepped strip.",cls:evhDragCls},
+  bracket:{h:42,v:"Section Line Dragway",d:"Dial in your ET and race heads-up: run under your dial and you break out.",cls:evhDragCls},
   pull_sled:{h:95,v:"Elevator Row Fairgrounds",d:"A truck drags a weighted sled down 300 ft of dirt.",cls:()=>Object.keys(SIM.PULL_CLASSES).length+" classes"},
   salt:{h:200,v:"Bitterwater Salt Flats",d:"One timed mile at full speed, then the chute. Thin air costs power.",cls:()=>Object.keys(SIM.LSR_BODIES).length+" body classes"},
   bog:{h:75,v:"Gumbo Flats",d:"Hit the mud with speed and keep the wheels turning: through scores time, stuck scores distance.",cls:()=>Object.keys(SIM.BOG_CLASSES).length+" classes"},
@@ -32,7 +33,7 @@ const evhTier=(T,top,pay)=>Object.values(T).map(c=>top*(pay[c.tier]||1));
 /* the test cell has no money, so that cell says what the event measures instead (1.76.160.0: the test cell is a bench, not a game) */
 const EVH_MEASURE={drag:"ET, 60 ft, mph",bracket:"ET vs your dial-in",pull_sled:"Distance",salt:"Mile speed",bog:"Time or distance",boat:"ET, mph",road:"0-100, lap time",hill:"Time to the top",oval:"Lap time",race24:"Laps in 24 h"};
 function evhMoney(t){if(!career())return["Measures",EVH_MEASURE[t]||"Time"];
-  if(t==="drag"||t==="bracket")return["Purse","by your ET"];
+  if(t==="drag"||t==="bracket")return dragStreetOnly()?["Winner",evhRange(STREET_PURSE.map(p=>t==="bracket"?Math.round(p*0.8/50)*50:p))]:["Purse","by your ET"];
   if(t==="pull_sled")return["Winner",evhRange(evhTier(SIM.PULL_CLASSES,PULL_PURSE[0],PULL_PAY))];
   if(t==="bog")return["Winner",evhRange(evhTier(SIM.BOG_CLASSES,BOG_PURSE[0],BOG_PAY))];
   if(t==="hill")return["Winner",evhRange(evhTier(SIM.HILL_CLASSES,HILL_PURSE[0],HILL_PAY))];
@@ -73,7 +74,7 @@ function evhubSet(t){EH.t=t||"";evhubRender();}
 function evhubPush(){try{if(!(history.state&&history.state.pewEv))history.pushState({pewEv:1},"");}catch(e){}}
 /* go into an event: the old chip's path (evApply, then pickTest renders the page). force skips the lock check (lessons) */
 function evhubEnter(t,force){if(testing){toast("Let the run finish first");return;}
-  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}${(t==="drag"||t==="bracket")&&career()&&!has("race")?". Your own drag nights are outlaw racing; street drags come through a team at the top of this page":""}`);buzz(8);return;}
+  const st=evStatus(t);if(st.k==="lock"&&!force){toast(`${EV_NAME[t]}: ${st.s}`);buzz(8);return;}
   evApply(t);EH.t=t;pickTest(S.env.testType);evhubPush();tabScroll.events=0;$("panel").scrollTop=0;}
 /* back to the grid. The Back button goes through history when this visit pushed an entry, so the entry is spent too */
 function evhubLeave(){if(!EH.t)return;EH.t="";evhubRender();}
