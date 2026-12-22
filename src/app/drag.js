@@ -206,7 +206,7 @@ function rnPurseEt(et){return et<7?6000:et<8?4000:et<9?2000:et<10?1000:et<11?500
 function rnMoney(et,br){const st=dragStreetOnly(),p=rnPurseEt(et),purse=Math.round((st?Math.min(STREET_PURSE[1],Math.max(STREET_PURSE[0],4*p)):Math.max(1500,6*p))*(br?0.8:1)/50)*50;
   return{purse,entry:Math.max(rnEntryMin(),Math.round(purse*0.08/50)*50)};}
 function rnEntryMin(){return dragStreetOnly()?50:150;}
-function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===2?n:null;}
+function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===3?n:null;}
 function rnSetN(n){if(career())C().rn=n;else S.rnSb=n;}
 function rnLive(){const n=rnCur();return n&&!n.done?n:null;}
 /* pits tuning on top of the Test-tab car: pressure and shocks (always), and on a night the class-locked parts */
@@ -232,7 +232,7 @@ function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
   const air=[0];for(let i=1;i<5;i++)air.push(+(air[i-1]+0.002+0.006*r()-0.002*(r()<0.25?1:0)).toFixed(4));   // the air gets better as the night cools
   const qr=rnRng(rnHash(seed+":q")),q0=1+Math.floor(qr()*7);let q1=1+Math.floor(qr()*6);if(q1>=q0)q1++;
   const lt=SIM.launchTech(S.cfg);
-  const N={v:2,fmt,seed,body,hash:cfgHash(S.cfg),week:career()?C().week:null,entry,purse,et0:b.et,mph0:b.mph,ro0:b.ro,trace:b.trace,air,
+  const N={v:3,fmt,seed,body,hash:cfgHash(S.cfg),week:career()?C().week:null,entry,purse,et0:b.et,mph0:b.mph,ro0:b.ro,trace:b.trace,air,
     lock:{mass:veh.mass,rearBias:veh.rearBias,tyre:veh.tyre,tyreDia:veh.tyreDia,gears:veh.gears,top:veh.top,body,chute:veh.chute},
     t0:{first:S.env.first,final:S.env.final,launch:lt.launchCtl!=="none"?lt.twoStepRpm:S.env.launchRpm},
     field:rnField(seed,body,fmt,b.et,b.mph),stage:0,qopp:[q0,q1],q:[[],[]],rounds:[],passes:[],hist:[],dial:br?Math.floor((b.et-0.01)*100)/100:null,done:false,place:null,won:0};

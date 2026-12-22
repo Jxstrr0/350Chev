@@ -30,7 +30,9 @@
   const DRAG_ENG_REF = 230;
   const dragMass = (mass, engKg) => Math.max(400, Math.round(+mass + (+engKg > 0 ? +engKg - DRAG_ENG_REF : 0)));
   const dtPart = o => o >= 1.9 ? "Snapped an axle" : o >= 1.6 ? "Stripped the gearbox" : "Exploded the clutch";   // by how far over it was
-  const TYRES = { street: { mu: 1.28, n: "Street radial", heat: 0.02 }, radial: { mu: 1.85, n: "Drag radial", heat: 0.08 }, slick: { mu: 2.5, n: "Slick", heat: 0.08 } };
+  /* mu: grip on the prepped strip, times the weight on the tyre. Street tyres were 1.28 until 1.76.218.0, a figure for bare pavement:
+     stock cars on a prepped strip leave in 1.9 to 2.0 s to 60 ft, which takes about 1.45. */
+  const TYRES = { street: { mu: 1.45, n: "Street radial", heat: 0.02 }, radial: { mu: 1.85, n: "Drag radial", heat: 0.08 }, slick: { mu: 2.5, n: "Slick", heat: 0.08 } };
   /* slip (1.76.204.0): at = the slip where the tyre grips best, gone = the share of that grip left once it is spinning hard,
      fall = how much further it can slip before the grip goes. A street tyre lets go gently, a drag radial all at once, a slick
      wrinkles up and takes the most slip before it does. */
@@ -38,9 +40,11 @@
   /* what spins: engine kg·m² (a fixed part plus so much a litre), one 27" wheel and tyre (it goes with the 4th power of height), how long the car takes to squat (s), and how
      many metres of rubber the tyres can leave before the surface is as greasy as it gets (each tyre's `grease` is what that costs) */
   const DRAG_SPIN = { eng0: 0.04, engL: 0.045, wheel: 1.2, squat: 0.09, smear: 18 };
-  /* the right foot: at softRpm and under it starts at `soft` throttle and takes `roll` seconds to reach the floor; from hardAt × redline it is flat at once.
+  /* the right foot: at softRpm and under it starts at `soft` throttle, is fed in over `roll` seconds and stops at the throttle that asks for `squeeze` times
+     what the tyres can take (a shade over 1, since some of it goes into spinning the engine up); the clutch comes in over `clutch` seconds. From hardAt ×
+     redline it is flat at once and the clutch is dropped, whatever the tyres do. In between it is a mix (st.care in drag-run.js).
      Pedalling: off at `down` (throttle a second) to `hook` of what the tyres can take, and back in at `up` plus `grow` times the throttle it has. shiftBite: how far the clutch is out when a gear goes in. */
-  const DRAG_FOOT = { softRpm: 1200, hardAt: 0.65, soft: 0.35, roll: 1.4, down: 8, hook: 0.72, up: 0.25, grow: 1.1, min: 0.05, shiftBite: 0.45 };
+  const DRAG_FOOT = { softRpm: 1200, hardAt: 0.65, soft: 0.35, roll: 0.6, clutch: 0.5, squeeze: 1.15, down: 8, hook: 0.72, up: 0.25, grow: 1.1, min: 0.05, pump: 0.08, shiftBite: 0.45 };
   const DRAG_ROLL = 0.3048, DRAG_TRAP = 20.1168;   // the foot of rollout before the clocks start, and the 66 ft each speed trap averages over (m)
   TYRES.street.psi = 32; TYRES.radial.psi = 16; TYRES.slick.psi = 8;   // where each tyre is set up to run (psi); veh.tyrePsi moves off it
   const AERO = {
