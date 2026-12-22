@@ -38,8 +38,8 @@ function fxComposer(rp){
   return C;
 }
 /* three.js's bloom without its last step: the glow is left in glow(), for fxFinish to add */
-function fxBloom(w, h, strength, radius, threshold){
-  var b=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,w), Math.max(1,h)), strength, radius, threshold), rd=b.render, off={render:function(){}};
+function fxBloom(strength, radius, threshold){
+  var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), b=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,ds.x/2), Math.max(1,ds.y/2)), strength, radius, threshold), rd=b.render, off={render:function(){}};
   b.glow=function(){ return b.renderTargetsHorizontal[0].texture; };
   b.render=function(rn, wb, rb, dt, mask){
     var q=this.fsQuad, last=this.materialCopy; this.renderToScreen=false;

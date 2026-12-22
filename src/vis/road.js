@@ -227,13 +227,6 @@ function buildRoadWorld(T){
       var bl=W.bld||[]; for(var bi=0;ok&&bi<bl.length;bi++){ if(Math.abs(px-bl[bi][0])<bl[bi][2]+5 && Math.abs(pz-bl[bi][1])<bl[bi][3]+5) ok=false; }
       if(ok) pts.push([px,pz,3.5+rng(s+3)*3.5]); }
     sceneTrees(S4, pts, rng, !lite); })();
-  /* coulee hills on the horizon */
-  (function(){ var seg=120, R0=2400, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 16+40*Math.pow(0.5+0.5*Math.sin(a*3.0+1.1),2)+18*Math.sin(a*11.0+1.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));
-      pos.push(Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), Math.cos(a)*R0,hgt,Math.sin(a)*R0, Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S4.add(hm); })();
   /* trackside cameras: one per corner (above), a couple down each long straight, the gantry */
   for(q=0;q<N;q+=Math.round(330/ds)){ if(Math.abs(T.k[q])<1e-6) W.stations.push({i:q, d:(q%2?1:-1)*(hw+14), y:2.6}); }
   W.stations.sort(function(a,b){ return a.i-b.i; });
@@ -260,7 +253,7 @@ function roadSetNight(W, on){
   W.night=on; W.tier=GFX; var lite=(GFX==="lite");
   W.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; W.horLin=new THREE.Color(h[0],h[1],h[2]); W.sunDir=on?STRIP_MOON:STRIP_SUN_DAY;
-  W.sun.color.set(on?0x9fb2d6:0xffe2bc); W.sun.intensity=on?0.16:1.45; W.sun.castShadow=!lite;
+  W.sun.color.set(on?0x9fb2d6:0xffe6c6); W.sun.intensity=on?0.16:1.95; W.sun.castShadow=!lite;
   W.hemi.intensity=on?0.14:0.22; W.hemi.color.set(on?0x3a4764:0xcfdcf0);
   W.mats.lamp.color.set(on?0xffffff:0x777777); if(!lite) ultraShadow(W.sun, 2048);
   W.scene.environment=stripEnv(on); W.exposure=on?1.05:0.9;
@@ -283,7 +276,7 @@ function roadSetSky(W, n, warm, east){
   var hz=U.uHor.value; W.horLin=new THREE.Color(lerp(hz.x,hn[0],n), lerp(hz.y,hn[1],n), lerp(hz.z,hn[2],n));
   W.sunDir=n>0.5?STRIP_MOON:_skyD;
   W.sun.color.setRGB(lerp(1,1,wd), lerp(0.89,0.62,wd), lerp(0.74,0.4,wd)); if(n>0.5) W.sun.color.set(0x9fb2d6);
-  W.sun.intensity=n>0.5?0.16+0.3*(1-n):1.45*(1-0.4*wd)*(1-n)+0.16*n;
+  W.sun.intensity=n>0.5?0.16+0.3*(1-n):1.95*(1-0.4*wd)*(1-n)+0.16*n;
   W.hemi.intensity=lerp(0.22,0.14,n); W.hemi.color.set(n>0.5?0x3a4764:0xcfdcf0);
   W.exposure=lerp(0.9,1.05,n);
   W.mats.lamp.color.set(n>0.3?0xffffff:0x777777);
@@ -319,7 +312,7 @@ function roadComposer(){
   if(ROAD.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(ROAD.composer);
   if(!C){ try{ var rp0=ultraRenderPass(ROAD.W.scene, ROAD.cam, "road"); C=ultraComposerMark(fxComposer(rp0)); C.rp=rp0;
-      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.25, 0.4, 0.92); C.addPass(bp); ROAD.bloom=bp;
+      var bp=fxBloom(0.25, 0.4, 0.92); C.addPass(bp); ROAD.bloom=bp;
       fxFinish(C, bp);
       ROAD.composer=C; ROAD.cSize=""; }catch(e){ ROAD.composer=false; return null; } }
   C.rp.scene=ROAD.W.scene;

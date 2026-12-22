@@ -334,7 +334,7 @@ function saltComposer(){
       if(THREE.DepthTexture && (renderer.capabilities.isWebGL2 || renderer.extensions.has("WEBGL_depth_texture"))){
         var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; SALT.hasDepth=true; }
       var hp=new THREE.ShaderPass(SALT_SHIMMER_SHADER); C.addPass(hp); SALT.shimmer=hp;
-      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
+      var bp=fxBloom(0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
       fxFinish(C, bp);
       SALT.composer=C; SALT.cSize=""; }catch(e){ SALT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(SALT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); SALT.cSize=key; }

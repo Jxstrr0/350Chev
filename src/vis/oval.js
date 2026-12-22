@@ -184,7 +184,7 @@ function ovalSetNight(on){
   OVAL.night=on; OVAL.tier=GFX; var S3=OVAL.scene, lite=(GFX==="lite"), M=OVAL.mats;
   OVAL.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; OVAL.horLin=new THREE.Color(h[0],h[1],h[2]); OVAL.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  OVAL.sun.color.set(on?0x9fb2d6:0xffe2bc); OVAL.sun.intensity=on?0.14:1.45; OVAL.sun.castShadow=!lite;
+  OVAL.sun.color.set(on?0x9fb2d6:0xffe6c6); OVAL.sun.intensity=on?0.14:1.95; OVAL.sun.castShadow=!lite;
   OVAL.hemi.intensity=on?0.16:0.2; OVAL.hemi.color.set(on?0x3a4764:0xcfdcf0); OVAL.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   OVAL.flood.intensity=on?(lite?0.7:0.4):0; M.lamp.color.set(on?0xffffff:0x5e5e5e);
   if(OVAL.beamMesh){ OVAL.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(OVAL.beamMesh, M.beam); }
@@ -259,7 +259,7 @@ function ovalComposer(){
   if(OVAL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(OVAL.composer);
   if(!C){ try{ var rp0=ultraRenderPass(OVAL.scene, OVAL.cam, "oval"); C=ultraComposerMark(fxComposer(rp0));
-      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.3, 0.4, 0.9); C.addPass(bp); OVAL.bloom=bp;
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); OVAL.bloom=bp;
       fxFinish(C, bp);
       OVAL.composer=C; OVAL.cSize=""; }catch(e){ OVAL.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(OVAL.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); OVAL.cSize=key; }

@@ -24,7 +24,8 @@ function sceneFree(n){
 /* event warm-up (ENGINE_VIS.warm): the first frame of an event used to stall on its shader compiles, once per page load. While the event's
    setup screen is up the app hands over a still frame like the run's first; the scene and the car are built through the event's own
    setter, every material is compiled for the target the event draws into (the composer's buffer off Lite, the screen on Lite),
-   and the event is switched off again before any frame is drawn. With the error check off (init) the browser links the programs in the background, so the call itself is short. WARM.k remembers what is already warm; a tier change or a rebuilt world warms again. */
+   and the event is switched off again before any frame is drawn. With the error check off (init) the browser links the programs in the
+   background, so the call itself is short. WARM.k remembers what is already warm; a tier change or a rebuilt world warms again. */
 var WARM={k:{}, rt:null};
 function warmTarget(kind){
   if(GFX==="lite" || !(THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass)) return null;
@@ -185,10 +186,10 @@ const ENGINE_VIS = {
     }
     if(want!=="lite" && THREE.EffectComposer && THREE.UnrealBloomPass && (!composer || composer.userData_tier!==want)){
       try{
-        if(composer){ composer.passes.forEach(function(ps){ if(ps.dispose) ps.dispose(); }); composer=null; bloomPass=null; }
+        if(composer){ composer.passes.forEach(function(ps){ if(ps.dispose) ps.dispose(); }); composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer=null; bloomPass=null; }
         var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), ao=want==="ultra" && THREE.SSAOPass ? ultraSSAO(scene, camera, ds.x, ds.y, ULTRA_AOV.shop) : null;
         composer=fxComposer(ao || new THREE.RenderPass(scene, camera)); composer.userData_tier=want; if(ao) composer.aoPass=ao;
-        bloomPass=fxBloom(ds.x/2, ds.y/2, 0.55, 0.45, 0.80);
+        bloomPass=fxBloom(0.55, 0.45, 0.80);
         composer.addPass(bloomPass); fxFinish(composer, bloomPass, "shop");
       }catch(e){ composer=null; bloomPass=null; want="lite"; }
     }

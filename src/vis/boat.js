@@ -169,13 +169,6 @@ function buildBoatScene(){
   var gm=stripSurfMat(BOAT_GLSL_GROUND); gm.customProgramCacheKey=function(){ return "boat_ground"; };
   [-1,1].forEach(function(sd){ var g=new THREE.Mesh(new THREE.PlaneGeometry(4000,3000), gm); g.rotation.x=-PI/2; g.position.set(300,0.9,sd*(63+1500)); g.receiveShadow=true; S3.add(g);
     var bank=new THREE.Mesh(new THREE.PlaneGeometry(4000,8.2), gm); bank.rotation.x=-PI/2-sd*Math.atan(1.3/8); bank.position.set(300,0.25,sd*59); bank.receiveShadow=true; S3.add(bank); });
-  /* hills on the horizon */
-  (function(){ var seg=120, R0=1900, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, h=Math.max(5,12+30*Math.pow(0.5+0.5*Math.sin(a*3.0+0.4),2)+14*Math.sin(a*9.0)*Math.sin(a*4.0));
-      pos.push(300+Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), 300+Math.cos(a)*R0,h,Math.sin(a)*R0, 300+Math.cos(a)*(R0+400),h*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b,c2.r,c2.g,c2.b,c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.85}); M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.4, metalness:0.6});
   var B=new StripBatch(), STEEL=0x8d9296;
   /* timing towers at the finish (one each bank, facing the river) and the start tower */
@@ -224,7 +217,7 @@ function boatSetLight(night){
   night=!!night; var tc=BOAT.tier!==GFX; if(BOAT.night===night && !tc) return; BOAT.night=night; BOAT.tier=GFX; var lite=GFX==="lite";
   BOAT.sky.material.uniforms.uNight.value=night?1:0; if(BOAT.sky.material.uniforms.uDusk) BOAT.sky.material.uniforms.uDusk.value=0;
   var h=night?STRIP_HOR_N:STRIP_HOR; BOAT.horLin=new THREE.Color(h[0],h[1],h[2]);
-  BOAT.sunDir=night?BOAT_FLOOD:STRIP_SUN_DAY; BOAT.sun.color.set(night?0xfff0dc:0xffe2bc); BOAT.sun.intensity=night?(lite?0.8:0.62):1.5; BOAT.sun.castShadow=!lite;
+  BOAT.sunDir=night?BOAT_FLOOD:STRIP_SUN_DAY; BOAT.sun.color.set(night?0xfff0dc:0xffe6c6); BOAT.sun.intensity=night?(lite?0.8:0.62):1.95; BOAT.sun.castShadow=!lite;
   BOAT.hemi.intensity=night?0.16:0.3; BOAT.hemi.color.set(night?0x3a4764:0xcfdcf0); BOAT.hemi.groundColor.set(night?0x16130e:0x5a6a44);
   BOAT.scene.environment=stripEnv(night); BOAT.exposure=night?1.0:0.9;
   var U=BOAT.wMat.uniforms; U.uSun.value.copy(night?STRIP_MOON:STRIP_SUN_DAY); U.uHor.value.copy(BOAT.horLin); U.uZen.value.set(night?0.006:0.075, night?0.009:0.19, night?0.022:0.48);
@@ -321,7 +314,7 @@ function boatDirect(o, dt){
 }
 function boatComposer(){
   if(BOAT.composer===false) return null; var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOAT.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(BOAT.scene, BOAT.cam, "boat"); C=ultraComposerMark(fxComposer(rp0)); var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
+  if(!C){ try{ var rp0=ultraRenderPass(BOAT.scene, BOAT.cam, "boat"); C=ultraComposerMark(fxComposer(rp0)); var bp=fxBloom(0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
       fxFinish(C, bp); BOAT.composer=C; BOAT.cSize=""; }catch(e){ BOAT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOAT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOAT.cSize=key; } return C;
 }
