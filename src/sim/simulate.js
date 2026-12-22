@@ -61,8 +61,31 @@
     const Aeff = nIV * (PI / 4 * dv * dv) * cf;
     const veHead = hd.veBase + Math.min(0, ink.veBonus) + Math.min(0, exh.veBonus);   // the head and its restrictions
     const veRam = Math.max(0, ink.veBonus) + Math.max(0, exh.veBonus);                // what tuned pipes add at full gas speed
-    const rpmCam = isDiesel(cfg) ? 0.7 * (2550 + cfg.cam * 64) : 2550 + cfg.cam * 64;   // rpm the cam timing is centred on (a diesel's lives low)
-    return { dv: dv, Aeff: Aeff, veHead: veHead, veRam: veRam, rpmCam: rpmCam, liftRatio: liftRatio };
+    const rpmCam = camRpm(cfg, g);
+    return { dv: dv, Aeff: Aeff, veHead: veHead, veRam: veRam, rpmCam: rpmCam, liftRatio: liftRatio, pipes: pipeModel(cfg, cfg.cam / 100) };
+  }
+
+  /* runner and header length (cfg.runLen, cfg.hdrLen: % of the length the part comes at). A pipe's wave has to be back before the
+     valve shuts, so the rpm it helps at goes as 1 / length. What the part is worth as it comes is in the calibration already (veBonus,
+     amp), so only the change counts: what the new length gains where it is tuned, less what the old one gave there. At 100% nothing moves. */
+  const PIPE_MM = { intake: 1.94e6, exhaust: 5.0e6 };   // length x rpm: 420 mm of runner is tuned to 4,600, a 900 mm header to 5,500
+  const K_RUN = 0.8;                                    // a runner's wave against the part's amp
+  function camRpm(cfg, g) {                             // rpm the valve (or port) timing is centred on; a diesel's lives low
+    if (isRotary(cfg)) return (OPT.rotPort[cfg.rotPort] || OPT.rotPort.side).rpmC * Math.pow(0.105 / g.R, 0.5) * Math.pow(0.015 / g.e, 0.3);
+    return (isDiesel(cfg) ? 0.7 : 1) * (2550 + cfg.cam * 64);
+  }
+  const pipeRpm0 = (cfg, tbl) => camRpm(cfg, geometry(cfg)) * OPT[tbl][cfg[tbl]].cut;   // where the part's own length is tuned
+  const pipeMm = (cfg, tbl) => PIPE_MM[tbl] / pipeRpm0(cfg, tbl) * (isDiesel(cfg) && tbl === "intake" ? 0.6 : 1);   // a diesel's slow runners ride a later echo, so they are shorter
+  const bump = (rpm, tune) => Math.exp(-0.5 * sq((rpm - tune) / (0.30 * tune)));
+  /* f(rpm, ram, boost): the filling the two lengths add or take. Headers work through valve overlap (ov), so a mild cam feels them less */
+  function pipeModel(cfg, ov) {
+    const one = (tbl, len, amp) => {
+      const k = (+len || 100) / 100, t0 = k === 1 ? 0 : pipeRpm0(cfg, tbl);
+      return k === 1 ? () => 0 : rpm => amp * (bump(rpm, t0 / k) - bump(rpm, t0));
+    };
+    const run = one("intake", cfg.runLen, K_RUN * OPT.intake[cfg.intake].amp);
+    const hdr = one("exhaust", hdrTuned(cfg) ? cfg.hdrLen : 100, (OPT.exhaust[cfg.exhaust].amp || 0) * (0.6 + 0.8 * ov));
+    return (rpm, ram, bBar) => 1 + ram / (1 + 1.2 * bBar) * (run(rpm) + hdr(rpm));
   }
 
   const Z_RAM = 0.44;     // inlet Mach index at which runner and header tuning has built up in full
@@ -87,7 +110,7 @@
     const b = bBar || 0, dsl = isDiesel(cfg), ram = dsl ? 1 : Math.min(1, sq(Z / Z_RAM));
     // runner / plenum Helmholtz resonance
     const ampEff = ink.amp * ram / (1 + 1.2 * b);
-    const fRun = 1 + ampEff * Math.exp(-0.5 * sq((rpm - ink.rTune) / (0.30 * ink.rTune)));
+    const fRun = (1 + ampEff * bump(rpm, ink.rTune)) * vm.pipes(rpm, ram, b);
     // VVT/VVL widen the useful band by re-phasing (or swapping) the lobe
     let widen = 1;
     if (hd.vvl) widen = 1 + 0.11 * (1 - fCam);
@@ -299,9 +322,9 @@
   /* breathing: the port timing (rpmC, wLo) and its area against how much chamber it has to fill (Z) */
   function rotVeModel(cfg, g, ink, exh, pt) {
     const plateau = clamp(pt.ve + ink.veBonus + exh.veBonus, 0.60, 1.25);
-    const rpmC = pt.rpmC * Math.pow(0.105 / g.R, 0.5) * Math.pow(0.015 / g.e, 0.3);
+    const rpmC = camRpm(cfg, g);
     const zK = 0.0137 * (g.e / 0.015) * Math.pow(g.R / 0.105, 0.5) / pt.flow;
-    return { plateau: plateau, rpmC: rpmC, zK: zK, wLo: pt.wLo, wHi: pt.wHi || 1.16, overlap: pt.overlap,
+    return { plateau: plateau, rpmC: rpmC, zK: zK, wLo: pt.wLo, wHi: pt.wHi || 1.16, overlap: pt.overlap, pipes: pipeModel(cfg, pt.overlap),
       dyn: (rpm) => 1 - 0.115 * pt.overlap * clamp(1.6 - rpm / rpmC, 0, 1.1) };
   }
   function rotVeAt(rpm, rv, ink, chargeK, bBar) {
@@ -311,7 +334,7 @@
     const x = rpm / rv.rpmC;
     const fCam = Math.exp(-0.5 * sq((x - 1) / (x < 1 ? rv.wLo : rv.wHi)));
     const ampEff = ink.amp / (1 + 1.2 * (bBar || 0));
-    const fRun = 1 + ampEff * Math.exp(-0.5 * sq((rpm - ink.rTune) / (0.30 * ink.rTune)));
+    const fRun = (1 + ampEff * bump(rpm, ink.rTune)) * rv.pipes(rpm, 1, bBar || 0);
     // boost traps exhaust residual through the overlap; a side port barely overlaps, so a rotary keeps more of its charge
     const trap = bBar > 0.001 ? 1 / (1 + (K_TRAP0 * clamp(bBar / 0.5, 0, 1) + K_TRAP1 * bBar) * (0.30 + rv.overlap)) : 1;
     // overlap at low load-and-rpm: exhaust gas backs into the intake and dilutes the next charge

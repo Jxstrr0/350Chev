@@ -67,6 +67,7 @@ function segRow(f){
     h+=`<button data-k="${f.key}" data-v="${k}" class="${c[f.key]===k?"on":""}${lk?" lock":""}" ${lk?`data-req="${req?req.name:""}"`:""}>${o.name}<small class="d"></small></button>`;}
   return h+"</div>";
 }
+const fVal=(f,v)=>(f.fmt?f.fmt(v,S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it
 const fMin=(f,c)=>f.minIf?f.minIf(c||S.cfg):f.min;
 const fMax=(f,c)=>f.maxIf?f.maxIf(c||S.cfg):f.max;
 // pull every slider back inside the limits the fitted hardware allows
@@ -77,7 +78,7 @@ function clampCfgLimits(c){c=c||S.cfg;let moved=null;
   return moved;}
 function sliderRow(f){const v=S.cfg[f.key],lo=fMin(f),hi=fMax(f);
   const unlocked=f.maxIf&&hi>f.max&&!isRot(S.cfg)&&fMax(f,Object.assign({},S.cfg,{fuel:"r91"}))>f.max;   // "billet" only when the outlaw parts raised it, not the diesel limits
-  return `<div class="lbl"><span>${fLabel(f)}${unlocked?' <em class="unl">billet</em>':""}${mapTagFor(f.key)}</span><b id="v-${f.key}" class="tap" data-num="${f.key}" title="Tap to type">${f.fmt?f.fmt(v):v}${f.unit?" "+f.unit:""}</b></div><div class="srow"><button class="nud" data-nud="-1" data-nk="${f.key}" aria-label="Decrease">−</button><input type="range" id="r-${f.key}" data-k="${f.key}" min="${lo}" max="${hi}" step="${f.step}" value="${v}"><button class="nud" data-nud="1" data-nk="${f.key}" aria-label="Increase">+</button></div>`;}
+  return `<div class="lbl"><span>${fLabel(f)}${unlocked?' <em class="unl">billet</em>':""}${mapTagFor(f.key)}</span><b id="v-${f.key}" class="tap" data-num="${f.key}" title="Tap to type">${fVal(f,v)}</b></div><div class="srow"><button class="nud" data-nud="-1" data-nk="${f.key}" aria-label="Decrease">−</button><input type="range" id="r-${f.key}" data-k="${f.key}" min="${lo}" max="${hi}" step="${f.step}" value="${v}"><button class="nud" data-nud="1" data-nk="${f.key}" aria-label="Increase">+</button></div>`;}
 /* petrol <-> diesel: a petrol map on a diesel (or the reverse) is nonsense, so switching family drops in a tune that runs.
    Returns the toast, or null when the family didn't change. clampCfgLimits() then pulls the rest inside the new limits. */
 /* MORE FUELS: flex gets a blend to read and a gas fuel a system to meter it (the smallest one that feeds it and is unlocked) */
@@ -116,7 +117,7 @@ function twoStrokeFamilyDefaults(c,wasT){const D=SIM.DEFAULT_CFG;
   return `Four-stroke: valves and a cam again, ${c.layout}, ${c.cr.toFixed(1)}:1`;}
 function swatchRow(f){const opts=OPT[f.optTable||f.key];return `<div class="lbl"><span>${fLabel(f)}</span></div><div class="swatches">`+Object.keys(opts).map(k=>`<button data-k="${f.key}" data-v="${k}" class="${S.cfg[f.key]===k?"on":""}" style="background:${opts[k].hex}" aria-label="${opts[k].name}"></button>`).join("")+"</div>";}
 const openSec={};   // the one open accordion section (Base engines / a FORM section / Swap / Blueprints); remembered in S.bOpen (lazy: a fresh or old save starts all closed)
-function secSummary(sec){return sec.fields.filter(f=>!f.showIf||f.showIf(S.cfg)).map(f=>{const v=S.cfg[f.key];if(f.type==="slider")return (f.fmt?f.fmt(v):v)+(f.unit?" "+f.unit:"");const o=OPT[f.optTable||f.key][v];return o?o.name:v;}).join(" · ");}
+function secSummary(sec){return sec.fields.filter(f=>!f.showIf||f.showIf(S.cfg)).map(f=>{const v=S.cfg[f.key];if(f.type==="slider")return fVal(f,v);const o=OPT[f.optTable||f.key][v];return o?o.name:v;}).join(" · ");}
 /* the drawer fronts in Build (css/ui-steel.css): one line drawing per section, in the tab bar's stroke. A section without one shows a plain bolt head. */
 const SEC_ICO={"Engine layout":'<path d="M12 20 5 8M12 20l7-12"/><path d="m2.6 9.4 4.8-2.8L5.6 3.4.8 6.2zM21.4 9.4l-4.8-2.8 1.8-3.2 4.8 2.8z"/><circle cx="12" cy="20" r="2"/>',
   "Bore & stroke":'<path d="M4 3v18M20 3v18"/><path d="M7 8h10v7H7zM7 10.5h10"/><path d="M12 18v3"/>',
@@ -199,7 +200,7 @@ function cmpShow(anchor,key,v){const h=cmpRows(key,v);if(!h)return false;if(cmpE
   document.addEventListener("click",e=>{if(Date.now()<cmpEat&&e.target.closest&&e.target.closest(SEL)){e.preventDefault();e.stopPropagation();cmpEat=0;}},true);})();
 /* put one part on engine c, with what comes along when the fuel, a rotary or the stroke count changes. applyOpt fits with it and probe()
    reads the "+N hp" labels with it, so a label says what the tap does (1.76.177.0). Returns the words for the toast, or null */
-function fitPart(c,k,v){const wasD=isCI(c.fuel),wasF=c.fuel,wasR=isRot(c),wasT=isTs(c);c[k]=v;
+function fitPart(c,k,v){const wasD=isCI(c.fuel),wasF=c.fuel,wasR=isRot(c),wasT=isTs(c);if(c[k]!==v){if(k==="intake")c.runLen=100;if(k==="exhaust")c.hdrLen=100;}c[k]=v;   // new pipes come at their own length
   const fam=k==="fuel"?fuelFamilyDefaults(c,wasD,wasF):k==="layout"?rotaryFamilyDefaults(c,wasR):k==="cycle"?twoStrokeFamilyDefaults(c,wasT):null;if(fam)delete c.map;
   if(fam&&k==="fuel"&&isTs(c)&&isCI(c.fuel)){c.induct="blower";c.scav="uniflow";c.xpipe="muffled";}   // a two-stroke diesel needs a blower to breathe
   return fam;}
@@ -226,17 +227,17 @@ function releaseBase(){                   // finished adjusting: hold the readin
   if(baseTimer)clearTimeout(baseTimer);
   baseTimer=setTimeout(()=>{baseTimer=null;dragBase=null;baseField=null;dropChips(true);},HOLD_MS);}
 $("buildForm").addEventListener("pointerdown",e=>{if(e.target.type==="range")holdBase(e.target.dataset.k);},{passive:true});
-const NOTCH={bore:1,stroke:1,rodRatio:0.05,cr:0.5,cam:5,lift:5,redline:250,timing:1,lambda:0.02,boost:0.1};
+const NOTCH={bore:1,stroke:1,rodRatio:0.05,cr:0.5,cam:5,lift:5,redline:250,timing:1,lambda:0.02,boost:0.1,runLen:5,hdrLen:5};
 const lastNotch={};
 function applySlider(k,v,r){mapShiftTo(k,v);S.cfg[k]=v;if(r&&parseFloat(r.value)!==v)r.value=v;
   const nt=NOTCH[k]||1;const ni=Math.floor(v/nt+1e-6);if(lastNotch[k]!==undefined&&ni!==lastNotch[k])buzz(4);lastNotch[k]=ni;
-  const f=FORM.flatMap(s=>s.fields).find(x=>x.key===k);const lab=$("v-"+k);if(lab)lab.textContent=(f.fmt?f.fmt(v):v)+(f.unit?" "+f.unit:"");
+  const f=FORM.flatMap(s=>s.fields).find(x=>x.key===k);const lab=$("v-"+k);if(lab)lab.textContent=fVal(f,v);
   recomputeSoon("s:"+k,()=>{if(lab&&dragBase){const dh=Math.round(quick.peakHp-dragBase.hp),dr=Math.round(quick.rel-dragBase.rel);const bits=[];if(dh)bits.push(`<i class="${dh>0?"up":"dn"}">${dh>0?"+":"−"}${Math.abs(dh)} hp</i>`);if(dr)bits.push(`<i class="${dr>0?"up":"dn"}">${dr>0?"+":"−"}${Math.abs(dr)} rel</i>`);
     if(bits.length)lab.insertAdjacentHTML("beforeend",`<span class="d">${bits.join("")}</span>`);}});
   const sec=r&&r.closest(".acc");if(sec){const fs=FORM.find(x=>x.title===sec.querySelector("[data-sec]").dataset.sec);sec.querySelector(".sum").textContent=secSummary(fs);}}
 const FOCUS_OF={bore:"engine",stroke:"engine",cr:"engine",rodRatio:"engine",blockMat:"engine",deck:"engine",piston:"engine",pistonClearance:"engine",rings:"engine",rod:"engine",rodBolts:"engine",crank:"engine",bearings:"engine",oilSystem:"engine",oilGrade:"engine",oilSquirters:"engine",
   head:"top",headMat:"top",valveMat:"top",springs:"top",cam:"top",lift:"top",gasket:"top",studs:"top",cover:"top",redline:"top",
-  intake:"intake",nitrous:"intake",fuel:"intake",lambda:"intake",timing:"intake",asp:"turbo",turboSize:"turbo",turbineMat:"turbo",ic:"turbo",boost:"turbo",exhaust:"exhaust",damper:"front",cooling:"front",layout:"engine",
+  intake:"intake",nitrous:"intake",fuel:"intake",lambda:"intake",timing:"intake",asp:"turbo",turboSize:"turbo",turbineMat:"turbo",ic:"turbo",boost:"turbo",exhaust:"exhaust",runLen:"intake",hdrLen:"exhaust",damper:"front",cooling:"front",layout:"engine",
   ecc:"engine",rotHousing:"engine",sidePlate:"engine",apexSeal:"engine",eshaft:"engine",rotPort:"intake",oilMeter:"front",
   cycle:"engine",scav:"engine",ePort:"engine",tPort:"engine",pv:"exhaust",ccr:"engine",induct:"intake",tsFuel:"intake",xpipe:"exhaust",pipeRpm:"exhaust",lube:"intake",premix:"intake"};
 Object.assign(FOCUS_OF,{launchCtl:"exhaust",launchRetard:"exhaust",twoStepRpm:"exhaust"});Object.assign(NOTCH,{twoStepRpm:500,launchRetard:5});
@@ -254,7 +255,7 @@ $("buildForm").addEventListener("change",e=>{if(e.target.type==="range"){commitS
 (()=>{let hold=null;const stop=()=>{if(hold){clearTimeout(hold.t);clearInterval(hold.i);hold=null;}};
   let n=0;
   const step=(k,dir,light)=>{const f=sliderField(k);if(!f)return;const r=$("r-"+k);const nv=snapVal(f,S.cfg[k]+dir*(f.nudge||f.step||1));if(nv===S.cfg[k])return;holdBase(k);
-    if(light&&(++n%4)){mapShiftTo(k,nv);S.cfg[k]=nv;if(r)r.value=nv;const lab=$("v-"+k);if(lab)lab.textContent=(f.fmt?f.fmt(nv):nv)+(f.unit?" "+f.unit:"");}else applySlider(k,nv,r);buzz(3);};
+    if(light&&(++n%4)){mapShiftTo(k,nv);S.cfg[k]=nv;if(r)r.value=nv;const lab=$("v-"+k);if(lab)lab.textContent=fVal(f,nv);}else applySlider(k,nv,r);buzz(3);};
   $("buildForm").addEventListener("pointerdown",e=>{const b=e.target.closest(".nud");if(!b)return;e.preventDefault();const k=b.dataset.nk,dir=+b.dataset.nud;stop();step(k,dir);n=0;hold={k,t:setTimeout(()=>{hold.i=setInterval(()=>step(k,dir,true),110);},420)};});
   const end=e=>{if(!hold)return;const k=hold.k;stop();applySlider(k,S.cfg[k],$("r-"+k));commitSlider();if(typeof foleyPart==="function")foleyPart(k,true);};
   ["pointerup","pointercancel","pointerleave"].forEach(ev=>$("buildForm").addEventListener(ev,e=>{if(e.target.closest&&e.target.closest(".nud"))end(e);}));
@@ -263,8 +264,9 @@ $("buildForm").addEventListener("change",e=>{if(e.target.type==="range"){commitS
 let lastNudge=0;
 $("buildForm").addEventListener("pointerdown",e=>{if(e.target.closest(".nud"))lastNudge=performance.now();},true);
 $("buildForm").addEventListener("click",e=>{const b=e.target.closest("b[data-num]");if(!b||b.querySelector("input")||performance.now()-lastNudge<600)return;const k=b.dataset.num,f=sliderField(k);if(!f)return;
-  const cur=S.cfg[k];const inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";const pm=S.psi&&f.unit==="bar"?BAR_PSI:1;inp.min=+(fMin(f)*pm).toFixed(2);inp.max=+(fMax(f)*pm).toFixed(2);inp.step=pm===1?f.step:"any";inp.value=pm===1?cur:+(cur*pm).toFixed(1);inp.setAttribute("enterkeyhint","done");
-  const restore=()=>{const v=S.cfg[k];b.innerHTML=(f.fmt?f.fmt(v):v)+(f.unit?" "+f.unit:"");};
+  const cur=S.cfg[k];const inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";const pm=S.psi&&f.unit==="bar"?BAR_PSI:f.per?f.per(S.cfg):1;   // typed in psi, or in mm for a pipe kept as a share of its own length
+  inp.min=+(fMin(f)*pm).toFixed(2);inp.max=+(fMax(f)*pm).toFixed(2);inp.step=pm===1?f.step:"any";inp.value=pm===1?cur:+(cur*pm).toFixed(1);inp.setAttribute("enterkeyhint","done");
+  const restore=()=>{const v=S.cfg[k];b.innerHTML=fVal(f,v);};
   const init=inp.value;let done=false;const finish=(ok)=>{if(done)return;done=true;if(ok&&inp.value!==init){const v=parseFloat(inp.value.replace(",","."))/pm;if(isFinite(v)){const nv=snapVal(f,v);if(nv!==S.cfg[k]){holdBase(k);applySlider(k,nv,$("r-"+k));commitSlider();}}}restore();};
   inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();finish(true);inp.blur();}else if(ev.key==="Escape"){finish(false);inp.blur();}});
   inp.addEventListener("blur",()=>finish(true));
@@ -317,7 +319,7 @@ const SPECS={
   studs:{specs:[
     ["Clamp",o=>o.clampKn+" kN each"],["Tensile strength",o=>o.uts+" MPa"]]},
   intake:{specs:[
-    ["Airflow",o=>o.veBonus?(o.veBonus>0?"+":"")+Math.round(o.veBonus*100)+"%":"standard"],["Tuned for",o=>xN(o.rTune)+" rpm"],
+    ["Airflow",o=>o.veBonus?(o.veBonus>0?"+":"")+Math.round(o.veBonus*100)+"%":"standard"],["Runners",o=>SIM.pipeAsMade(S.cfg,"intake",o._id.split(":")[1])],
     ["Restriction",o=>fac(o.loss)],["Fuel delivery",o=>o.wet?"wet manifold":null]]},
   asp:{price:o=>o.cost,line:o=>o.compound?"two stages":({na:"atmospheric",turbo:"exhaust driven",roots:"crank driven",screw:"crank driven",centrifugal:"belt driven"})[o.kind],specs:[
     ["Drive",o=>({na:"none: atmospheric",turbo:"exhaust gas",roots:"geared to the crank",screw:"geared to the crank",centrifugal:"belt off the crank"})[o.kind]||null],

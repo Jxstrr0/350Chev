@@ -231,9 +231,10 @@
       add("good", "ITBs and a big cam",
         "With no shared plenum there is no cross-talk between cylinders during overlap, so a long-duration cam keeps a much cleaner signal and the throttle response is immediate.");
     }
-    if (cfg.intake === "plenum_long" && cfg.redline > 7500) {
+    const runTune = pipeRpm0(cfg, "intake") * 100 / (cfg.runLen || 100);
+    if (cfg.intake === "plenum_long" ? cfg.redline > 7500 : cfg.runLen > 100 && runTune < 0.6 * cfg.redline) {
       add("warn", "Long runners on a high-revving engine",
-        "A long runner tunes the Helmholtz resonance to around 3,600 rpm and then chokes. If the engine is meant to make its power at 8,000 you are leaving 10-15% of the top end on the table.");
+        "These runners are tuned to about " + (Math.round(runTune / 50) * 50).toLocaleString("en-US") + " rpm, and above that their wave comes back too late to help. With a " + cfg.redline.toLocaleString("en-US") + " rpm redline, shorter runners would give more at the top.");
     }
     if (cfg.rings === "cast" && boost > 0.5) {
       add("bad", "Cast iron top ring under boost",
