@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.199.1";
+const VERSION="1.76.200.1";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -143,7 +143,7 @@ const VERSION="1.76.199.1";
 const ON_ITCH=/(^|\.)(itch\.zone|itch\.io|hwcdn\.net)$/.test(location.hostname);
 (()=>{const set=()=>{const v=$("verLbl");if(v)v.textContent="v"+VERSION;};set();document.addEventListener("DOMContentLoaded",set);})();
 /* a new career. cv:2 = the team-season career (1.76.33); a save from before it starts over (hydrate) */
-function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null};}
+function freshCareer(){return{cv:2,cash:20000,rep:0,week:1,owned:{},seed:Math.floor(Math.random()*1e9),cert:null,loan:0,log:[],goals:{},bestHp:0,bestRel:0,enduranceOk:false,boostedCert:false,staff:{},rnd:{},rndActive:null,unlocks:{},prestige:{},pc:null,rotW:1};}   // rotW: this career began with, or was moved over to, apex seal wear (rotKeep)
 function applySoundQuality(){const q=S.soundQ||(S.layoutMode==="desktop"?"full":null)||(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?"lite":"full");ENGINE_SOUND.setQuality(q);document.querySelectorAll("#sqSeg button").forEach(b=>b.classList.toggle("on",b.dataset.sq===q));}
 /* pressure units: everything is stored and simulated in bar. PSI is a display layer — text nodes that read "N bar"
    (also "A of B bar", "A–B bar", "A / B bar") are rewritten in place and remembered, so switching back restores them. */
@@ -188,6 +188,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
   try{careerGuard();}catch(e){}
+  try{if(old&&old.cv===2&&!old.rotW)rotKeep();}catch(e){}   // a career from before rotaries wore their seals (below)
   try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
   return true;}
 /* raidGone (1.76.156.0): the Jackpine 500 rally raid (1.76.146.0 to 1.76.155.0) was taken back out (Kelbo, 3 December
@@ -255,6 +256,22 @@ function careerGuard(){const c=S.career;if(!c||typeof c!=="object")return;
   const sp=c.spons;
   if(sp&&typeof sp==="object")for(const k of["active","offers"])if(Array.isArray(sp[k]))
     sp[k]=sp[k].filter(d=>d&&typeof d==="object"&&(!d.obl||Array.isArray(d.obl)&&d.obl.every(q=>q&&own(SP_OBL_TXT,q.k))));}
+/* rotKeep (1.76.200.0): rotaries started to wear their apex seals, so most have fewer hours and a lower reliability than the
+   day they were built. A career from before is moved over once (career.rotW), so nothing in it turns into a bomb overnight:
+     - every rotary it knows keeps the wear it had as a share of its budget (40% worn stays 40% worn);
+     - a rotary already signed for a team's season keeps the reliability it was signed with, as T.rotG points on top, until
+       a different engine goes in (pcRun, pcChecks);
+     - a certified rotary's slip shows its new reliability, so an offer is weighed on the number race day will use. */
+function rotKeep(){const K=S.career,W=K.wear&&typeof K.wear==="object"?K.wear:{},done={},full=c=>Object.assign({},SIM.DEFAULT_CFG,c);let n=0;
+  const look=c=>{if(!c||typeof c!=="object"||!SIM.isRotary(full(c)))return null;   // the engine as it runs now, its wear moved over the first time it is seen
+    const h=cfgHash(full(c)),k=hKey(h);if(done[k])return done[k];
+    const r=done[k]=SIM.simulate(full(c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"}));
+    if(W[k]>0){W[k]=+(W[k]*Math.min(1,wearBudget(r)/wearBudget(Object.assign({},r,{lifeHours:r.rotary.lifeBefore})))).toFixed(2);n++;}
+    if(K.cert&&K.cert.hash===h&&K.cert.res){K.cert.res.rel=r.rel;K.cert.res.lifeHours=r.lifeHours;n++;}
+    return r;};
+  for(const c of [S.cfg,S.last&&S.last.cfg,S.base&&S.base.cfg,K.cert&&K.cert.cfg].concat(S.blueprints.map(b=>b.cfg)))look(c);
+  for(const T of K.pc?[K.pc.team,K.pc.team2]:[]){const r=T&&look(T.cfg),g=r?Math.round((r.rotary.relBefore-r.rel)*10)/10:0;if(g>0){T.rotG=g;n++;}}
+  if(n){K.log.unshift({w:K.week,t:"Rotaries now wear their apex seals. Yours keep the wear they had, and a rotary already signed for a season keeps its reliability until you change it.",k:""});K.log.length=Math.min(16,K.log.length);}}
 /* fuel system: a build saved before injectors and pumps existed gets the smallest set that feeds it (SIM.fitFuel), so a
    600 hp save doesn't suddenly lean out. Certs, strip bests and wear are keyed by the cfg hash, so they follow
    it. In career a fitted part the shop hasn't unlocked comes with the build (an R&D-style unlock), so nothing certified
@@ -369,7 +386,7 @@ const ZONE_OF={rod_tension:1,rod_buckling:1,rod_bolts:1,crank_fatigue:1,bearing_
   detonation:2,preignition_egt:2,piston_speed:2,crown_temp:2,crown_pressure:2,hot_clearance:2,slap_blowby:2,ring_gap:2,bore_distortion:2,wall_thickness:2,
   head_lift:3,gasket_shear:3,valve_float:3,valve_piston:3,cooling:3,valve_temp:4,turbine_temp:5,compressor_map:5,oil_starvation:6,torsional:7};
 ZONE_OF.fuel_delivery=2;ZONE_OF.cold_start=2;ZONE_OF.vgt_vanes=5;ZONE_OF.als_heat=5;
-Object.assign(ZONE_OF,{apex_seal:2,housing_chatter:2,carbon_seals:2,coolant_seal:3,eshaft:1,oil_metering:6});   // rotary tests
+Object.assign(ZONE_OF,{apex_seal:2,housing_chatter:2,carbon_seals:2,coolant_seal:3,eshaft:1,oil_metering:6,seal_wear:2});   // rotary tests
 Object.assign(ZONE_OF,{ts_seize:2,port_wear:2,crank_seals:1,pipe_crack:4,plug_foul:3,scav_air:5});   // two-stroke tests
 const ZONE_NAME_TS={2:"Barrels, pistons & ports",3:"Heads & spark plugs",4:"Expansion chambers",5:"Scavenge air: blower & turbo",6:"Premix & oil pump"};
 const ZONE_NAME_ROT={1:"Eccentric shaft & rotor bearings",2:"Rotors, apex seals & housings",3:"Hot lobe, plugs & coolant seals",7:"Front cover, OMP & pulley"};
