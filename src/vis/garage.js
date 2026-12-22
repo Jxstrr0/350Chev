@@ -218,7 +218,7 @@ function standStrut(B, key, a, b, r){
    four isolation mounts; its top is at 1.2, where the stand's levelling feet stand */
 function buildDynoBed(B){
   B.add("panel", RBOX(17.2, 0.72, 27.2, 0.12, 1/6), 0, 0.36, 0);               /* plinth */
-  B.add("iron", RBOX(16.0, 0.5, 26.0, 0.05, 1/4), 0, 0.95, 0);                 /* bedplate */
+  B.add("blackPlast", RBOX(16.0, 0.5, 26.0, 0.05, 1/4), 0, 0.95, 0);                 /* bedplate */
   for(var ts=0; ts<7; ts++){                                                   /* T-slots: a dark slot with bright machined lips */
     B.add("blackPlast", BOX(0.36, 0.03, 25.4, 1/4), -6.0+ts*2.0, 1.2, 0);
     B.add("malu", BOX(0.08, 0.035, 25.4, 1/4), -6.22+ts*2.0, 1.2, 0);

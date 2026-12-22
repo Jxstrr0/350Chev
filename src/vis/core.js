@@ -1764,7 +1764,7 @@ function contactShadow(parent, kind, x, z, w, d, k, ry, y){
   var q=new THREE.Mesh(g, m); q.rotation.set(-Math.PI/2, 0, ry||0); q.position.set(x, y==null?0.02:y, z); q.renderOrder=1; q.userData.ownGeo=true;
   parent.add(q); return q;
 }
-var ENV_LOG=8, ENV_PANO={ files:{workshop:"tex/env-workshop.jpg", testcell:"tex/env-testcell.jpg"}, gain:{workshop:1.0, testcell:1.0}, got:{}, want:null };
+var ENV_LOG=8, ENV_PANO={ files:{workshop:"tex/env-workshop.jpg", testcell:"tex/env-testcell.jpg"}, gain:{workshop:1.5, testcell:0.42}, got:{}, want:null };
 function envPanoBuild(tex, gain){
   var s=new THREE.Scene(), g=new THREE.SphereGeometry(50, 48, 24);
   var m=new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, uniforms:{ map:{value:tex}, gain:{value:gain} },

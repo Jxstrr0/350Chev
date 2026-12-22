@@ -321,9 +321,9 @@ function trRender(){
   cam.fov=trUpright()?58:46; cam.updateProjectionMatrix(); trCamApply();
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=1.05;
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
-  var gain=ROOM.U.gain.value; ROOM.U.gain.value=ROOM_LIGHT.trophy;   /* the garage's rooms share the material */
+  var gain=ROOM.U.gain.value.clone(); ROOM.U.gain.value.setScalar(ROOM_LIGHT.trophy);   /* the garage's rooms share the material */
   var C=ultraTrophy(cam); if(C) C.render(); else renderer.render(TROPHY.scene, cam);
-  ROOM.U.gain.value=gain;
+  ROOM.U.gain.value.copy(gain);
   TROPHY.stats={calls:inf.render.calls, tris:inf.render.triangles, items:TROPHY.pick.length, engQ:TROPHY.engQ.length}; inf.autoReset=ar;
   renderer.toneMappingExposure=ex;
 }

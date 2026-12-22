@@ -7,7 +7,7 @@
    A part of the file has a group name: "base" and "wall" always show, a machine only once it is owned (roomShow), and the drums
    and the hoist make way for the machine that takes their place.
    ==========================================================================*/
-var ROOM={ got:{}, light:{}, mats:null, floors:{}, U:{ gain:{value:1}, glow:{value:3.2}, fp:{value:new THREE.Vector3()}, fc:{value:new THREE.Color(0)}, tile:{value:null} } };
+var ROOM={ got:{}, light:{}, mats:null, floors:{}, U:{ gain:{value:new THREE.Color(1,1,1)}, glow:{value:3.2}, fp:{value:new THREE.Vector3()}, fc:{value:new THREE.Color(0)}, tile:{value:null} } };
 var ROOM_LIGHT={ shop:3.0, cell:0.9, trophy:1.75 };                    /* how bright the baked light is shown (it is stored as 0 to 6, LIGHT_MAX in rooms.py) */
 
 /* the file: gzip of a line of JSON, then each part's corners and triangles, every number the difference from the one before */
@@ -65,7 +65,7 @@ function roomMats(){
       for(var k in ROOM.U) sh.uniforms["r_"+k]=ROOM.U[k];
       sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aCol, aLit; varying vec4 vCol, vLit; varying vec3 vWp, vWn;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCol=aCol; vLit=aLit; vWp=position; vWn=normal;");
-      sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vCol, vLit; varying vec3 vWp, vWn; uniform float r_gain, r_glow; uniform vec3 r_fp, r_fc; uniform sampler2D r_tile;")
+      sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vCol, vLit; varying vec3 vWp, vWn; uniform vec3 r_gain; uniform float r_glow; uniform vec3 r_fp, r_fc; uniform sampler2D r_tile;")
         .replace("#include <map_fragment>", "diffuseColor.rgb=vCol.rgb*vCol.rgb; float lamp=step(0.501,vCol.a);\n"+
           (wall?"vec2 wuv=(abs(vWn.x)>0.5?vWp.zy:vWp.xy)/6.72; vec4 wt=texture2D(r_tile,wuv); vec2 wn=(wt.rg-0.5)*2.0; diffuseColor.rgb*=wt.b*1.35*(0.86+0.28*texture2D(r_tile,wuv*0.13+0.31).b);":""))
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(vCol.a*2.008,1.0,lamp);")
@@ -91,7 +91,7 @@ function roomFloor(base, name, W, D){
     base.onBeforeCompile.call(this, sh);
     sh.uniforms.rf_l=U.rf_l; sh.uniforms.rf_s=U.rf_s; for(var k in ROOM.U) sh.uniforms["r_"+k]=ROOM.U[k];
     sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFp=(modelMatrix*vec4(position,1.0)).xyz;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFp; uniform sampler2D rf_l; uniform vec2 rf_s; uniform float r_gain; uniform vec3 r_fp, r_fc;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFp; uniform sampler2D rf_l; uniform vec2 rf_s; uniform vec3 r_gain; uniform vec3 r_fp, r_fc;")
       .replace("#include <lights_fragment_begin>", ROOM_GLSL.lit+
         "vec3 rl=texture2D(rf_l, vec2(0.5+vFp.x/rf_s.x, 0.5-vFp.z/rf_s.y)).rgb; rl*=rl*6.0*r_gain; rl=mix(vec3(dot(rl,vec3(0.333))),rl,0.7)*1.2;\n"+
         "rl*=1.0+dot(normal-normalize(vNormal), (viewMatrix*vec4(0.35,0.5,0.35,0.0)).xyz);\n"+
@@ -113,7 +113,7 @@ function roomShow(g, owned){
 /* puts the room into the garage group G once its files are here, in place of the plain stand-in */
 function roomInto(G, name, owned, floor, base){
   var a=G.userData.sceneArgs;
-  ROOM.U.gain.value=ROOM_LIGHT[owned.sandbox?"cell":"shop"];
+  ROOM.U.gain.value.setScalar(ROOM_LIGHT[owned.sandbox?"cell":"shop"]);
   if(!ROOM.U.tile.value) ROOM.U.tile.value=roomTex("tex/rm-block.jpg", true);
   roomLoad(name, function(r){
     if(!r || !garageRoot || (G.parent!==garageRoot && G.parent)) return;                   /* replaced while it loaded */
