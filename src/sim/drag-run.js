@@ -35,7 +35,7 @@
     const rideMm = clamp(+v.rideH || 0, -60, 100);
     if (rideMm) v.cgH = clamp(v.cgH + rideMm / 1000, 0.2, 0.9);
     const peakTq = res.peakTq, clutchCap = peakTq * 1.8;
-    /* what has to be spun up as well as pushed along (1.76.203.0): the crank, flywheel and clutch (Ie, at engine speed), the driven
+    /* what has to be spun up as well as pushed along (1.76.204.0): the crank, flywheel and clutch (Ie, at engine speed), the driven
        wheels, tyres and axle (Jw) and the wheels that only roll (their weight counts about twice). In first gear a street car
        feels a quarter heavier than it is. */
     const Ie = DRAG_SPIN.eng0 + DRAG_SPIN.engL * ((res.VdEq || res.Vd) / 1000), wheelJ = DRAG_SPIN.wheel * Math.pow(v.tyreDia / 27, 4);

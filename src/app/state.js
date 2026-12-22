@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.203.0";
+const VERSION="1.76.204.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -192,7 +192,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{if(old&&old.cv===2&&!old.rotW)rotKeep();}catch(e){}   // a career from before rotaries wore their seals (below)
   try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
   return true;}
-/* the launch physics changed in 1.76.203.0 and every ET with it. All-time records stay as they were set. An engine's own best is
+/* the launch physics changed in 1.76.204.0 and every ET with it. All-time records stay as they were set. An engine's own best is
    cleared, so the next pass is measured against the same track, and a race night in progress (its rivals are paced off an old
    time) is called off with the entry given back and the night free to enter again. */
 function dragRemeasure(){S.dragV=2;const K=S.career&&typeof S.career==="object"?S.career:null;

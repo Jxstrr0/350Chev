@@ -110,6 +110,7 @@ scenes.js: vis/salt.js
 scenes.js: vis/salt-cars.js
 scenes.js: vis/salt-look.js
 scenes.js: vis/salt-event.js
+scenes.js: vis/hill-land.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
