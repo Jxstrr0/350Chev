@@ -355,7 +355,7 @@ function toastPlace(){const t=$("toast"),a=$("achToast");if(!t||!a)return;
   if(document.documentElement.classList.contains("desk")){t.style.removeProperty("--tbot");a.style.removeProperty("--abot");
     const th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):0;a.style.setProperty("--atop",Math.max(140,84+th+10)+"px");return;}
   const app=$("app"),tabs=$("tabs");if(!app||!tabs)return;const ab=app.getBoundingClientRect().bottom;
-  let top=tabs.getBoundingClientRect().top;if(typeof railTop==="function"){const r=railTop();if(r<top)top=r;}
+  let top=tabs.getBoundingClientRect().top;if(sideOn()){const r=$("rail");top=r&&r.offsetParent?r.getBoundingClientRect().top:ab;}if(typeof railTop==="function"){const r=railTop();if(r<top)top=r;}
   if(curTab==="events"){const d=$("runDock"),r=d&&d.offsetParent?d.getBoundingClientRect():null;if(r&&r.height&&r.top<top&&r.bottom>top-80)top=r.top;}   // and clear of the run button docked over it
   const tb=Math.max(0,Math.round(ab-top))+14,th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):38;
   t.style.setProperty("--tbot",tb+"px");a.style.setProperty("--abot",(tb+th+8)+"px");a.style.removeProperty("--atop");}

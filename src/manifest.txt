@@ -22,6 +22,7 @@ css/ui-evhub.css
 css/ui-glass.css
 css/ui-daily.css
 css/ui-steel.css
+css/ui-side.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
