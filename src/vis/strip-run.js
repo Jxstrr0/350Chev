@@ -240,7 +240,7 @@ function stripSetNight(on){
   STRIP.sun.color.set(on?0x9fb2d6:0xffe6c6); STRIP.sun.intensity=on?0.14:1.95;
   STRIP.hemi.intensity=on?0.10:0.18; STRIP.hemi.color.set(on?0x3a4764:0xcfdcf0); STRIP.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   STRIP.flood.intensity=on?(lite?0.6:0.36):0;   /* a soft key from above the near stands so the cars read between the spots (no shadow, no cost) */
-  M.lamp.color.set(on?0xffffff:0x5e5e5e);
+  M.lamp.color.set(on?0xffffff:0x5e5e5e); if(STRIP.kit) STRIP.kit.night(on);
   if(STRIP.beamMesh){ STRIP.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(STRIP.beamMesh, M.beam); }
   var env=stripEnv(on); S2.environment=env;
   STRIP.exposure=on?0.95:0.9;
