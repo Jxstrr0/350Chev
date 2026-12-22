@@ -64,6 +64,9 @@ vis/bank.js
 vis/exhaust.js
 vis/intake.js
 vis/accessories.js
+vis/drive.js
+vis/ignition.js
+vis/plumbing.js
 vis/engdetail.js
 vis/engparts.js
 vis/castings.js

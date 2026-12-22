@@ -290,7 +290,7 @@ function spinSmear(h, o, st){
     for(j=1;j<=n;j++){
       var g=new THREE.Group(); g.renderOrder=j;
       o.traverse(function(m){
-        if(!m.isMesh || !m.geometry) return;
+        if(!m.isMesh || !m.geometry || m.userData.round) return;   /* round: looks the same at every angle, nothing to smear */
         var src=m.userData.solidMat||m.material; if(!src || Array.isArray(src)) return;
         var c=new THREE.Mesh(m.geometry, smearMat(src, j)); c.userData.ghost=true; c.renderOrder=j; c.matrixAutoUpdate=false;
         c.matrix.multiplyMatrices(inv, m.matrixWorld); g.add(c);

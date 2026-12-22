@@ -114,6 +114,7 @@ function buildEngineMesh(cfg, layoutObj){
   var stX = L.boxer ? -(bankLen/2) - bore*0.28 : -(bankLen/2) - bore*0.11;
   var stY = L.boxer ? bore*0.78 : caseBot + caseSpan*0.24;
   var stZ = L.boxer ? -bore*1.00 : -(caseW*0.5 + bore*0.22);
+  ENGD.starter={x:stX, y:stY, z:stZ};
   if(!partAdd(B, "starter", stX, stY, stZ, 0,0,0, sdir*bore, bore, bore)){   /* modelled: field case, end caps, solenoid with its terminals */
     B.add("dark",  CYL(bore*0.25,bore*0.25,bore*0.70,16,false,2.0), stX + sdir*bore*0.37, stY, stZ, 0,0,PI/2);
     B.add("steel", CYL(bore*0.13,bore*0.13,bore*0.44,12,false,2.4), stX + sdir*bore*0.30, stY + bore*0.33, stZ, 0,0,PI/2);
@@ -308,6 +309,9 @@ function buildEngineMesh(cfg, layoutObj){
     if(ntb){
       sP = ntb.dir.y>0.5 ? V3(ntb.pt.x+bore*0.75, ntb.pt.y-bore*0.10, ntb.pt.z)
                          : ntb.pt.clone().addScaledVector(ntb.dir, -bore*0.25).add(V3(0, bore*0.45, 0));
+    } else if(DET && L.vee && ENGD.carb){   /* a carburettor on a V: both on a plate off the front of the manifold, ahead of the air cleaner */
+      sP = V3(ENGD.carb.len*0.5+bore*0.62, ENGD.carb.y, ENGD.carb.z-bore*0.42);
+      B.add("steel", BOX(bore*0.72, bore*0.03, bore*0.62), sP.x-bore*0.22, sP.y-bore*0.165, sP.z);
     } else sP = V3(-(bankLen/2)+bore*0.4, deckH + headH*0.9, -(caseW*0.5 + bore*0.1));
     B.add("anod", BOX(bore*0.22, bore*0.30, bore*0.22), sP.x, sP.y, sP.z-bore*0.16);
     if(!dry) B.add("anod", BOX(bore*0.22, bore*0.30, bore*0.22), sP.x, sP.y, sP.z+bore*0.16);   /* a dry kit has no fuel solenoid */
@@ -318,14 +322,14 @@ function buildEngineMesh(cfg, layoutObj){
     var pgM = new THREE.Object3D(); pgM.position.set(pgP.x, pgP.y+bore*0.24, pgP.z-bore*0.30); pgM.userData.n2oPurge = V3(0, 0.75, -0.66); extras.push(pgM); N2O_PURGE = pgM;
     /* feed line: up in front of the heads, or behind them when the throttle is at the back */
     var xUp = (sP.x > 0) ? Math.max(bankLen*0.5 + bore*0.45, vX + bore*0.3) : Math.min(sP.x, -bankLen*0.5) - bore*0.45;
-    extras.push(hoseMesh([ V3(vX, bY, bZ), V3(vX+bore*0.25, bY+bore*0.30, bZ), V3(xUp, bY+bore*0.50, bZ),
-                           V3(xUp, sP.y+bore*0.50, bZ*0.9), V3(sP.x+(sP.x>0?bore*0.6:-bore*0.3), sP.y+bore*0.50, sP.z), V3(sP.x, sP.y+bore*0.15, sP.z+bore*0.16) ], bore*0.035, MAT.steel));
+    extras.push(braidMesh([ V3(vX, bY, bZ), V3(vX+bore*0.25, bY+bore*0.30, bZ), V3(xUp, bY+bore*0.50, bZ),
+                           V3(xUp, sP.y+bore*0.50, bZ*0.9), V3(sP.x+(sP.x>0?bore*0.6:-bore*0.3), sP.y+bore*0.50, sP.z), V3(sP.x, sP.y+bore*0.15, sP.z+bore*0.16) ], bore*0.035));
     if(ntb && dry){
       /* dry kit (or a diesel kit): one nozzle in the intake tube ahead of the throttle, nitrous only */
       var dp = ntb.pt.clone().addScaledVector(ntb.dir, bore*0.55), dax = Math.abs(ntb.dir.x)>0.5;
       B.add("chrome", CYL(bore*0.05, bore*0.05, bore*0.20, 10), dp.x, dp.y+(dax?bore*0.30:0), dp.z+(dax?0:bore*0.30), dax?0:PI/2, 0, 0);
       B.add("anod", BOX(bore*0.09, bore*0.09, bore*0.09), dp.x, dp.y+(dax?bore*0.40:0), dp.z+(dax?0:bore*0.40));
-      extras.push(hoseMesh([ V3(sP.x, sP.y+bore*0.15, sP.z-bore*0.16), V3((sP.x+dp.x)/2, Math.max(sP.y, dp.y)+bore*0.55, (sP.z+dp.z)/2), V3(dp.x, dp.y+(dax?bore*0.42:0), dp.z+(dax?0:bore*0.42)) ], bore*0.03, MAT.steel));
+      extras.push(braidMesh([ V3(sP.x, sP.y+bore*0.15, sP.z-bore*0.16), V3((sP.x+dp.x)/2, Math.max(sP.y, dp.y)+bore*0.55, (sP.z+dp.z)/2), V3(dp.x, dp.y+(dax?bore*0.42:0), dp.z+(dax?0:bore*0.42)) ], bore*0.03));
     } else if(ntb && wet){
       /* fogger plate sandwiched under the throttle */
       var fp = ntb.pt.clone().addScaledVector(ntb.dir, -bore*0.40);
@@ -333,8 +337,8 @@ function buildEngineMesh(cfg, layoutObj){
       B.add("anod", ax ? BOX(bore*0.05, bore*0.78, bore*0.78) : BOX(bore*0.78, bore*0.05, bore*0.78), fp.x, fp.y, fp.z);
       if(nk.stages===2){ var fp2 = fp.clone().addScaledVector(ntb.dir, -bore*0.09);   /* the second stage's plate stacked under the first */
         B.add("anod", ax ? BOX(bore*0.05, bore*0.82, bore*0.82) : BOX(bore*0.82, bore*0.05, bore*0.82), fp2.x, fp2.y, fp2.z);
-        extras.push(hoseMesh([ V3(sP.x, sP.y-bore*0.10, sP.z+bore*0.16), V3((sP.x+fp2.x)/2, (sP.y+fp2.y)/2, sP.z+bore*0.40), V3(fp2.x, fp2.y, fp2.z+bore*0.40) ], bore*0.03, MAT.steel)); }
-      extras.push(hoseMesh([ V3(sP.x, sP.y-bore*0.10, sP.z-bore*0.16), V3((sP.x+fp.x)/2, (sP.y+fp.y)/2, sP.z-bore*0.40), V3(fp.x, fp.y, fp.z-bore*0.40) ], bore*0.03, MAT.steel));
+        extras.push(braidMesh([ V3(sP.x, sP.y-bore*0.10, sP.z+bore*0.16), V3((sP.x+fp2.x)/2, (sP.y+fp2.y)/2, sP.z+bore*0.40), V3(fp2.x, fp2.y, fp2.z+bore*0.40) ], bore*0.03)); }
+      extras.push(braidMesh([ V3(sP.x, sP.y-bore*0.10, sP.z-bore*0.16), V3((sP.x+fp.x)/2, (sP.y+fp.y)/2, sP.z-bore*0.40), V3(fp.x, fp.y, fp.z-bore*0.40) ], bore*0.03));
     } else {
       /* direct port: a nozzle in every runner, fed by a distribution line per bank */
       for(var nbk=0; nbk<bankInfo.length; nbk++){
@@ -454,11 +458,17 @@ function meshB(g, mat){
   CUR_B.addW(key, g); return null;
 }
 function hoseMesh(pts, rad, mat){
-  var g=TUBE(pts, rad, 16, 8), key=keyOfMat(mat||MAT.hose);
+  var key=keyOfMat(mat||MAT.hose);
+  if(DET && CUR_B && key==="hose"){ plLine(CUR_B, "hose", pts, rad); return null; }     /* round bends, clamps at both ends (plumbing.js) */
+  var g=TUBE(pts, rad, 16, 8);
   if(!CUR_B || !key){ var m=new THREE.Mesh(g, mat||MAT.hose); m.castShadow=true; m.receiveShadow=true; return m; }
-  if(DET && key==="hose"){ key="hoseWrap"; uvByLength(g, 1/1.2); hoseEnds(g, rad, "clamp"); }
-  else if(DET>=2 && key==="steel" && rad>=0.018) hoseEnds(g, rad, "nutA");
+  if(DET>=2 && key==="steel" && rad>=0.018) hoseEnds(g, rad, "nutA");
   CUR_B.addW(key, g); return null;
+}
+/* a braided stainless line (plumbing.js); Lite draws the plain tube it always had */
+function braidMesh(pts, rad, lite){
+  if(DET && CUR_B){ plLine(CUR_B, "braid", pts, rad); return null; }
+  return hoseMesh(pts, rad, lite||MAT.steel);
 }
 /* world-scaled tube uvs (texel density like the rest of the engine: TK tiles per unit) */
 function tubeUV(g, rad){
@@ -623,25 +633,17 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   G.userData.seat = {x0:-stackLen*0.46, x1:stackLen*0.46, z0:-Hw*0.80, z1:Hw*0.80, y:panTop-panH};
   B.add("steel", CYL(bore*0.075,bore*0.075,0.04,10), stackLen*0.25, panTop-panH+0.01, Hw*0.30);
 
-  /* ---------- spark plugs: leading and trailing per rotor, low on the -Z flank; coils on a rail above ---------- */
+  /* ---------- spark plugs: leading and trailing per rotor, low on the -Z flank (Full / Ultra with their coils and leads: ignition.js) ---------- */
   setZone(3);
   var plugZ=-(Hw+bore*0.02), plugY=[-Hh*0.16, -Hh*0.46];
-  var coilZ=-(Hw+bore*0.52), coilY=-Hh*0.30;
-  for(i=0;i<n;i++){
+  if(DET) ignRotary(B, {n:n, rx:rx, rw:rw, Hh:Hh, Hw:Hw, px:px, cast:cast}, bore);
+  else for(i=0;i<n;i++){
     for(k=0;k<2;k++){
       var pxx=rx(i)+(k?-1:1)*rw*0.18, pyy=plugY[k];
       if(!cast) B.add("calu", BOX(rw*0.30, bore*0.22, bore*0.10), pxx, pyy, plugZ+bore*0.02);                     /* plug boss */
       B.add("steel", CYL(bore*0.07,bore*0.07,bore*0.06,6), pxx, pyy, plugZ-bore*0.03, PI/2,0,0);        /* hex */
       B.add(k ? "dark" : "wireRed", CYL(bore*0.055,bore*0.06,bore*0.16,10), pxx, pyy, plugZ-bore*0.14, PI/2,0,0);   /* boot: leading red, trailing black */
-      if(DET) extras.push(hoseMesh([V3(pxx, pyy, plugZ-bore*0.22), V3(pxx, (pyy+coilY)/2, plugZ-bore*0.40), V3(rx(i)+(k?-1:1)*rw*0.12, coilY-bore*0.12, coilZ+bore*0.06)], bore*0.026, k ? MAT.dark : MAT.wireRed));
     }
-    if(DET){
-      for(k=0;k<2;k++) B.add("blackPlast", RBOX(rw*0.22, bore*0.30, bore*0.24, 0.02), rx(i)+(k?-1:1)*rw*0.12, coilY, coilZ);   /* coil packs */
-    }
-  }
-  if(DET){
-    B.add("steel", BOX(stackLen*0.86, bore*0.04, bore*0.16), 0, coilY-bore*0.18, coilZ+bore*0.10);    /* coil rail */
-    B.addW("loom", uvByLength(TUBE([B.pt(xF, coilY+bore*0.22, coilZ), B.pt(0, coilY+bore*0.24, coilZ), B.pt(xR+bore*0.2, coilY+bore*0.22, coilZ)], bore*0.03, 20, 6), 1/1.4));
   }
 
   /* ---------- internals (X-ray): eccentric shaft, rotors, stationary gears ---------- */
@@ -720,6 +722,7 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   var fadLen = 2*(xF + coverT + bore*0.10 - bore*0.16);               /* puts the FAD's front-cover face on ours */
   buildFAD(B, { L:L, bore:bore, stroke:bore, bankLen:fadLen, bankW:Hw*2, caseW:caseW, caseH:caseH,
     deckH:Hh, damper:"rubber", a:0, cfg:cfg, aspInfo:aspInfo, head:"dohc4v", panTop:panTop, oilSys:oilSys }, extras);
+  if(DET) plCoolant(B);
   setZone(5);
   buildChargeAir(B, { bore:bore, bankLen:bankLen }, extras, aspInfo);
 
@@ -880,8 +883,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
         if(finned && !castCyl) for(k=0;k<4;k++) B.add(headKey, BOX(bore*1.70, bore*0.03, bore*1.50), x, y1+bore*(0.06+k*0.075), 0);
         if(!dsl){
           B.add("steel", CYL(bore*0.075, bore*0.075, bore*0.12, 6), x, y1+bore*0.35, 0);
-          B.add("wireRed", CYL(bore*0.065, bore*0.075, bore*0.22, 10), x, y1+bore*0.50, 0);
-          if(DET) extras.push(hoseMesh([B.pt(x, y1+bore*0.60, 0), B.pt(x+bore*0.3, y1+bore*0.80, -zs*bore*0.3), B.pt(x+bore*0.5, y1+bore*0.55, -zs*bore*0.9)], bore*0.025, MAT.dark));
+          if(!DET) B.add("wireRed", CYL(bore*0.065, bore*0.075, bore*0.22, 10), x, y1+bore*0.50, 0);
           if(tsf==="di") B.add("blackPlast", CYL(bore*0.07, bore*0.07, bore*0.26, 10), x+bore*0.28, y1+bore*0.40, -zs*bore*0.12, 0,0,0.45);
         } else B.add("steel", CYL(bore*0.07, bore*0.07, bore*0.24, 8), x, y1+bore*0.42, 0);
       }
@@ -902,6 +904,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
         exPorts.push({bk:bk, ci:ci, x:xu, y:y1+bore*0.22, z:zs*bore*0.98, zs:zs, M:B.top().clone(), head:true});
       }
     }
+    if(DET && !dsl && !unif) ignTwo(B, {bore:bore, per:per, cx:cx, zs:zs, y1:y1, bankLen:bankLen, big:big});   /* plug caps, leads and coils (ignition.js) */
     if(DET && unif) tsDetroitBank(B, {bore:bore, per:per, cx:cx, zs:zs, bdc:bdc, trTop:trTop, y1:y1, bankLen:bankLen, bspace:bspace, vee:vee, cast:castHead});
     heads.push({y1:y1, zs:zs, ang:ang});
     B.pop();
