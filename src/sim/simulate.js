@@ -42,8 +42,13 @@
 
   /* =====================================================================
      7.  Volumetric efficiency
-         VE = plateau * f_cam(rpm) * f_mach(Z) * f_runner(rpm)
+         VE = plateau(Z) * f_cam(rpm) * f_mach(Z) * f_runner(rpm, Z) * residual
          Z is the inlet Mach index (Taylor):  Z = Ap*MPS / (Cd*Aeff*a)
+         plateau is the head's own breathing plus what the intake and the
+         exhaust manifold add. What they add is the momentum of moving gas,
+         so it grows with gas speed squared and is only all there near Z_RAM
+         (about where a real engine makes peak power). A restriction (a log
+         manifold, a carburettor) costs the same at any speed.
      ===================================================================== */
   function veModel(cfg, g, hd, ink, exh) {
     const dv = hd.kv * g.b / 1000;                       // intake valve dia, m
@@ -54,12 +59,14 @@
     // port takes over.  Aeff is the real effective flow area, Cd included.
     const cf = 0.70 * (1 - Math.exp(-6.2 * liftRatio));
     const Aeff = nIV * (PI / 4 * dv * dv) * cf;
-    const plateau = clamp(hd.veBase + ink.veBonus + exh.veBonus, 0.60, 1.22);
+    const veHead = hd.veBase + Math.min(0, ink.veBonus) + Math.min(0, exh.veBonus);   // the head and its restrictions
+    const veRam = Math.max(0, ink.veBonus) + Math.max(0, exh.veBonus);                // what tuned pipes add at full gas speed
     const rpmCam = isDiesel(cfg) ? 0.7 * (2550 + cfg.cam * 64) : 2550 + cfg.cam * 64;   // rpm the cam timing is centred on (a diesel's lives low)
-    return { dv: dv, Aeff: Aeff, plateau: plateau, rpmCam: rpmCam, liftRatio: liftRatio };
+    return { dv: dv, Aeff: Aeff, veHead: veHead, veRam: veRam, rpmCam: rpmCam, liftRatio: liftRatio };
   }
 
-  const K_VE = 1.0;
+  const Z_RAM = 0.44;     // inlet Mach index at which runner and header tuning has built up in full
+  const K_RESID = 0.030;  // exhaust gas any petrol engine keeps in the cylinder
   // Boosted engines always carry residual dilution from exhaust backpressure and
   // always run retarded of MBT to hold peak pressure down; the amount grows only
   // weakly with boost because bigger turbines and better charge cooling offset it.
@@ -76,16 +83,19 @@
     const wHi = 1.16;
     const w = x < 1 ? wLo : wHi;
     const fCam = Math.exp(-0.5 * sq((x - 1) / w));
+    // a wave is only as strong as the gas that makes it: rho*u^2, so nothing at a crawl (a diesel's manifolds are rated in place)
+    const b = bBar || 0, dsl = isDiesel(cfg), ram = dsl ? 1 : Math.min(1, sq(Z / Z_RAM));
     // runner / plenum Helmholtz resonance
-    const ampEff = ink.amp / (1 + 1.2 * (bBar || 0));
+    const ampEff = ink.amp * ram / (1 + 1.2 * b);
     const fRun = 1 + ampEff * Math.exp(-0.5 * sq((rpm - ink.rTune) / (0.30 * ink.rTune)));
     // VVT/VVL widen the useful band by re-phasing (or swapping) the lobe
     let widen = 1;
     if (hd.vvl) widen = 1 + 0.11 * (1 - fCam);
     else if (hd.vvt) widen = 1 + 0.065 * (1 - fCam);
     // a diesel has no throttle, almost no overlap and runs boost above drive pressure, so it keeps no extra residual
-    const trap = (bBar > 0.001 && !isDiesel(cfg)) ? 1 / (1 + K_TRAP0 * clamp(bBar / 0.5, 0, 1) + K_TRAP1 * bBar) : 1;
-    return clamp(vm.plateau * fCam * fMach * fRun * widen * trap * K_VE, 0.15, 1.30);
+    const trap = dsl ? 1 : 1 / (1 + K_RESID + (K_TRAP0 - K_RESID) * clamp(b / 0.5, 0, 1) + K_TRAP1 * b);
+    const plateau = clamp(vm.veHead + vm.veRam * ram, 0.60, 1.22);
+    return clamp(plateau * fCam * fMach * fRun * widen * trap, 0.15, 1.30);
   }
 
   /* =====================================================================
