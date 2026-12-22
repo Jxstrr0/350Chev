@@ -174,7 +174,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
-| `vis/boat.js` | boat drags scene: the river course, water shader, both boats |
+| `vis/boat.js` | boat drags scene: the river course, water shader, the shoreline (`boatShore`, the same sum in the shader; `boatBankY`), docks and boathouses, both boats |
 | `vis/salt-cars.js` | the Bitterwater cars (altered, roadster, lakester, streamliner) |
 | `vis/salt-look.js` | salt flats light, mountains, heat shimmer / mirage post pass |
 | `vis/salt-event.js` | Speed Week: the pit town, return road, spectators |
