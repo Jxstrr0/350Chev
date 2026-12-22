@@ -31,6 +31,9 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-dohc.glb` | Engine castings: twin-cam cylinder head, cam cover, chain case | Longlight Interactive | `tools/castings/dohc.py` | CC0 |
 | `cast-sohc.glb` | Engine castings: single-cam cylinder head, cam cover, belt case | Longlight Interactive | `tools/castings/sohc.py` | CC0 |
 | `cast-hemi.glb` | Engine castings: billet hemi cylinder head, cover, plug rail | Longlight Interactive | `tools/castings/hemi.py` | CC0 |
+| `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
+| `cast-exh.glb` | Engine castings: exhaust manifolds, outlets, heat shield, header flange | Longlight Interactive | `tools/castings/exh.py` | CC0 |
+| `cast-blow.glb` | Engine castings: supercharger cases, noses, lid, manifold, injector hat | Longlight Interactive | `tools/castings/blow.py` | CC0 |
 | `folk.glb` | Salt-flat people: four MakeHuman bodies standing, hands on hips and sitting, with a cap that comes and goes (game colours painted per person) | MakeHuman community (bodies, clothes, hair) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 | `pit-crew.glb` | Two pit crew, kneeling with a tyre gauge and leaning on the car, with their own textures and a bending spine | MakeHuman community (bodies, clothes, hair, textures) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 

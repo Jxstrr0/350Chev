@@ -143,11 +143,12 @@ function buildEngineMesh(cfg, layoutObj){
   else if(oilSys==="baffled"){ panH = stroke*0.95; panKey="calu"; }
   else { panH = stroke*0.88; panKey="steel"; }
   var panTop = L.boxer ? -bore*0.72 : caseBot;
-  B.add(panKey, RBOX(bankLen*0.94, panH, caseW*0.86, 0.03), 0, panTop - panH/2, 0);
+  var castPan = castDraw("pan", B, { panTop:panTop, panH:panH, panKey:panKey, caseW:caseW, oil:oilSys });
+  if(!castPan) B.add(panKey, RBOX(bankLen*0.94, panH, caseW*0.86, 0.03), 0, panTop - panH/2, 0);
   G.userData.seat = {x0:-bankLen*0.47, x1:bankLen*0.47, z0:-caseW*0.43, z1:caseW*0.43, y:panTop-panH};   /* where the stand's cradle pads meet it (api.js fitStand) */
   /* sump plug + rail flange */
   B.add("steel", CYL(bore*0.075,bore*0.075,0.04,10), bankLen*0.28, panTop-panH+0.01, caseW*0.20);
-  if(oilSys==="baffled"){
+  if(oilSys==="baffled" && !castPan){
     /* windage tray lip + external kickout */
     B.add("calu", BOX(bankLen*0.5, panH*0.42, caseW*0.30), -bankLen*0.16, panTop-panH*0.78, caseW*0.44);
   }
@@ -155,9 +156,9 @@ function buildEngineMesh(cfg, layoutObj){
   if(DET>=2 && !L.boxer){
     /* pan gasket line and the rail bolts along both sides */
     B.add("gasket", BOX(bankLen*0.945, bore*0.016, caseW*0.866), 0, panTop-bore*0.008, 0);
-    var nPb=Math.max(4, Math.floor(bankLen*0.92/(bore*0.62)));
+    var pbY=caseBot-(castPan ? bore*(oilSys==="wet"?0.034:oilSys==="dry"?0.050:0.085) : 0.003), nPb=Math.max(4, Math.floor(bankLen*0.92/(bore*0.62)));
     for(var pb=0; pb<nPb; pb++){ var pbx=-bankLen*0.44 + pb*(bankLen*0.88/(nPb-1));
-      B.hw("hex", pbx, caseBot-0.003, caseW*0.475, PI,0,0, bore*0.09); B.hw("hex", pbx, caseBot-0.003, -caseW*0.475, PI,0,0, bore*0.09); }
+      B.hw("hex", pbx, pbY, caseW*(castPan?0.446:0.475), PI,0,0, bore*0.09); B.hw("hex", pbx, pbY, -caseW*(castPan?0.446:0.475), PI,0,0, bore*0.09); }
     B.hw("hex", bankLen*0.28, panTop-panH-0.002, caseW*0.20, PI,0,0, bore*0.13);    /* drain plug head */
   }
 
