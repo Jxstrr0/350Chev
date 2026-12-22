@@ -504,11 +504,11 @@
       soundProfile: null, realHp: 187, realRpm: 6000, realNm: 252,
       cfg: {
         layout: "I4", bore: 89, stroke: 100, rodRatio: 1.6, cr: 13, blockMat: "alu_liners",
-        deck: "open", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "single", cam: 50,
-        lift: 48, redline: 6300, piston: "hyper", pistonClearance: "standard", rings: "steel", rod: "pm_forged",
+        deck: "open", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "single", cam: 64,
+        lift: 32, redline: 6300, piston: "hyper", pistonClearance: "standard", rings: "steel", rod: "pm_forged",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "mls", studs: "bolts_tty",
         intake: "single_tb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r91", timing: -3, lambda: 0.99, oilGrade: "w5_30", oilSystem: "wet",
+        nitrous: "none", fuel: "r91", timing: -2, lambda: 0.99, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_tubular", cover: "black"
       }
     }),
@@ -532,11 +532,11 @@
       soundProfile: null, realHp: 88, realRpm: 4800, realNm: 160,
       cfg: {
         layout: "I4", bore: 96, stroke: 79.4, rodRatio: 1.6, cr: 8.4, blockMat: "grey_iron",
-        deck: "open", headMat: "iron", head: "sohc2v", valveMat: "steel", springs: "single", cam: 20,
+        deck: "open", headMat: "iron", head: "sohc2v", valveMat: "steel", springs: "single", cam: 36,
         lift: 20, redline: 4600, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "cast_steel",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "composite", studs: "bolts_tty",
-        intake: "single_tb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: -8, lambda: 0.94, oilGrade: "w5_30", oilSystem: "wet",
+        intake: "carb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
+        nitrous: "none", fuel: "r87", timing: -8, lambda: 0.84, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_log", cover: "blue"
       }
     }),
@@ -546,11 +546,11 @@
       soundProfile: null, realHp: 150, realRpm: 3400, realNm: 352,
       cfg: {
         layout: "I6", bore: 98, stroke: 104, rodRatio: 1.63, cr: 8.2, blockMat: "grey_iron",
-        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 4,
-        lift: 32, redline: 4000, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "cast_steel",
+        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 2,
+        lift: 20, redline: 4000, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "cast_steel",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "composite", studs: "bolts_tty",
-        intake: "single_tb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: -10, lambda: 0.94, oilGrade: "w5_30", oilSystem: "wet",
+        intake: "carb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
+        nitrous: "none", fuel: "r87", timing: -8, lambda: 0.84, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_log", cover: "blue"
       }
     }),
@@ -575,11 +575,11 @@
       soundProfile: null, realHp: 200, realRpm: 4600, realNm: 352,
       cfg: {
         layout: "V6", bore: 101.6, stroke: 88.4, rodRatio: 1.66, cr: 9.2, blockMat: "grey_iron",
-        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 18,
-        lift: 36, redline: 4800, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "pm_forged",
+        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 36,
+        lift: 20, redline: 4800, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "pm_forged",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "composite", studs: "bolts_tty",
         intake: "plenum_long", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: -6, lambda: 0.94, oilGrade: "w5_30", oilSystem: "wet",
+        nitrous: "none", fuel: "r87", timing: -8, lambda: 0.84, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_log", cover: "black"
       }
     }),
@@ -604,11 +604,11 @@
       soundProfile: null, realHp: 236, realRpm: 5200, realNm: 361,
       cfg: {
         layout: "V6", bore: 94, stroke: 95, rodRatio: 1.6, cr: 10.4, blockMat: "alu_liners",
-        deck: "open", headMat: "alu", head: "dohc4v_vvt", valveMat: "steel", springs: "single", cam: 36,
-        lift: 32, redline: 5600, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "pm_forged",
+        deck: "open", headMat: "alu", head: "dohc4v_vvt", valveMat: "steel", springs: "single", cam: 54,
+        lift: 20, redline: 5600, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "pm_forged",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "mls", studs: "bolts_tty",
         intake: "plenum_long", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: -7, lambda: 0.96, oilGrade: "w5_30", oilSystem: "wet",
+        nitrous: "none", fuel: "r87", timing: -10, lambda: 0.84, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_log", cover: "black"
       }
     }),
@@ -622,7 +622,7 @@
         lift: 66, redline: 5800, piston: "hyper", pistonClearance: "standard", rings: "steel", rod: "pm_forged",
         rodBolts: "oem", crank: "forged_4340", damper: "rubber", bearings: "bimetal", gasket: "mls", studs: "bolts_tty",
         intake: "plenum_long", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: 0, lambda: 0.94, oilGrade: "w5_30", oilSystem: "wet",
+        nitrous: "none", fuel: "r87", timing: -1, lambda: 0.94, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "uprated", exhaust: "cast_tubular", cover: "blue"
       }
     }),
@@ -647,11 +647,11 @@
       soundProfile: "pushrod_v8", realHp: 210, realRpm: 4400, realNm: 400,
       cfg: {
         layout: "V8", bore: 101.6, stroke: 88.4, rodRatio: 1.64, cr: 8.2, blockMat: "grey_iron",
-        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 20,
-        lift: 30, redline: 4800, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "cast_steel",
+        deck: "open", headMat: "iron", head: "pushrod2v", valveMat: "steel", springs: "single", cam: 40,
+        lift: 20, redline: 4800, piston: "cast_alu", pistonClearance: "standard", rings: "moly", rod: "cast_steel",
         rodBolts: "oem", crank: "cast_nodular", damper: "rubber", bearings: "bimetal", gasket: "composite", studs: "bolts_tty",
         intake: "carb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r87", timing: -8, lambda: 0.9, oilGrade: "w5_30", oilSystem: "wet",
+        nitrous: "none", fuel: "r87", timing: -10, lambda: 0.84, oilGrade: "w5_30", oilSystem: "wet",
         oilSquirters: "none", cooling: "std", exhaust: "cast_log", cover: "orange"
       }
     }),
@@ -690,11 +690,11 @@
       soundProfile: "i6_itb", realHp: 165, realRpm: 7800, realNm: 162,
       cfg: {
         layout: "I4", bore: 81, stroke: 77, rodRatio: 1.6, cr: 11, blockMat: "alu_liners",
-        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "dual", cam: 65,
-        lift: 44, redline: 8000, piston: "hyper", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
+        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "dual", cam: 82,
+        lift: 20, redline: 8000, piston: "hyper", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
         rodBolts: "arp2000", crank: "forged_4340", damper: "rubber", bearings: "trimetal", gasket: "mls", studs: "arp_studs",
         intake: "itb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r94", timing: -6, lambda: 0.91, oilGrade: "w5_30", oilSystem: "baffled",
+        nitrous: "none", fuel: "r94", timing: -8, lambda: 0.84, oilGrade: "w5_30", oilSystem: "baffled",
         oilSquirters: "fitted", cooling: "uprated", exhaust: "headers_equal", cover: "black"
       }
     }),
@@ -789,11 +789,11 @@
       soundProfile: "v8_crossplane", realHp: 451, realRpm: 6800, realNm: 600,
       cfg: {
         layout: "V8", bore: 102.2, stroke: 94.6, rodRatio: 1.6, cr: 11.3, blockMat: "alu_liners",
-        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "dual", cam: 62,
-        lift: 36, redline: 6600, piston: "forged_4032", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
+        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "dual", cam: 78,
+        lift: 20, redline: 6600, piston: "forged_4032", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
         rodBolts: "arp2000", crank: "forged_4340", damper: "rubber", bearings: "trimetal", gasket: "mls", studs: "arp_studs",
         intake: "plenum_long", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r94", timing: -6, lambda: 0.9, oilGrade: "w5_30", oilSystem: "baffled",
+        nitrous: "none", fuel: "r94", timing: -4, lambda: 0.9, oilGrade: "w5_30", oilSystem: "baffled",
         oilSquirters: "fitted", cooling: "uprated", exhaust: "headers_equal", cover: "silver"
       }
     }),
@@ -860,11 +860,11 @@
       soundProfile: "v10", realHp: 500, realRpm: 7750, realNm: 520,
       cfg: {
         layout: "V10", bore: 92, stroke: 75.2, rodRatio: 1.9, cr: 12, blockMat: "alu_liners",
-        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "beehive", cam: 70,
-        lift: 44, redline: 8250, piston: "forged_4032", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
+        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "sodium", springs: "beehive", cam: 90,
+        lift: 20, redline: 8250, piston: "forged_4032", pistonClearance: "standard", rings: "steel", rod: "forged_4340",
         rodBolts: "arp2000", crank: "forged_4340", damper: "rubber", bearings: "trimetal", gasket: "mls", studs: "arp_studs",
         intake: "itb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r94", timing: -8, lambda: 0.9, oilGrade: "w5_30", oilSystem: "baffled",
+        nitrous: "none", fuel: "r94", timing: -10, lambda: 0.84, oilGrade: "w5_30", oilSystem: "baffled",
         oilSquirters: "fitted", cooling: "uprated", exhaust: "headers_equal", cover: "black"
       }
     }),
@@ -874,11 +874,11 @@
       soundProfile: "v10", realHp: 553, realRpm: 8700, realNm: 480,
       cfg: {
         layout: "V10", bore: 88, stroke: 79, rodRatio: 1.8, cr: 12, blockMat: "alu_liners",
-        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "ti", springs: "ti_retainers", cam: 90,
-        lift: 60, redline: 9000, piston: "forged_2618", pistonClearance: "loose", rings: "steel", rod: "titanium",
+        deck: "closed", headMat: "alu", head: "dohc4v_vvt", valveMat: "ti", springs: "ti_retainers", cam: 96,
+        lift: 44, redline: 9000, piston: "forged_2618", pistonClearance: "loose", rings: "steel", rod: "titanium",
         rodBolts: "age625", crank: "forged_nitrided", damper: "viscous", bearings: "coated", gasket: "mls", studs: "l19",
         intake: "itb", asp: "na", turboSize: "medium", turbineMat: "cast_iron", ic: "none", boost: 0.6,
-        nitrous: "none", fuel: "r94", timing: -4, lambda: 0.9, oilGrade: "w10_40", oilSystem: "dry",
+        nitrous: "none", fuel: "r94", timing: -6, lambda: 0.84, oilGrade: "w10_40", oilSystem: "dry",
         oilSquirters: "fitted", cooling: "race", exhaust: "headers_equal", cover: "silver"
       }
     }),
