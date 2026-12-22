@@ -14,7 +14,7 @@
 var IGN_COL={ ignRed:0x9c1512, ignBlu:0x1a3f9a, ignYel:0xd09a10 };
 function ignDist(){
   var D=DCTX, one=D.pushrod||D.sohc, f=D.cfg.fuel;
-  if(!DET || D.diesel || !ENGP.parts || !ENGP.parts.distBody || (D.asp!=="na" && D.asp!=="centrifugal")) return false;
+  if(D.diesel || !ENGP.parts || !ENGP.parts.distBody || (D.asp!=="na" && D.asp!=="centrifugal")) return false;
   if(D.intake==="carb") return one || D.head==="billet_hemi";
   return D.intake==="single_tb" && D.asp==="na" && one && !D.L.vee && !D.L.boxer && (f==="r87" || f==="lpg" || f==="cng");
 }
@@ -28,7 +28,7 @@ function ignKey(show){
 }
 /* a wire through a few points, as it would hang between them; rings only where it bends */
 function ignWire(B, key, pts, r, radial){
-  var d=new THREE.CatmullRomCurve3(pts,false,"centripetal").getPoints(Math.max(9,(pts.length-1)*7)), g=TUBEB(d, r, 90, radial||6, 0.24);
+  var d=new THREE.CatmullRomCurve3(pts,false,"centripetal").getPoints(Math.max(9,(pts.length-1)*7)), g=TUBEB(d, r, 60, radial||6, 0.24);
   B.addW(key, key==="loom" ? uvByLength(g, 1/1.4) : g);
 }
 /* a cable tie or clip round a loom running along x, and its foot on the cover */
@@ -59,7 +59,14 @@ function ignLoomRow(B, conn, y, z, b, r){
     ignWire(B, "wireBlk", [B.pt(q.x,q.y,q.z), B.pt(q.x-b*0.04, q.y+(y-q.y)*0.15+b*0.03, q.z+(z-q.z)*0.5), B.pt(q.x-b*0.20, y+b*0.01, z)], b*0.018, 5);
     B.add("blackPlast", CYL(r*1.22,r*1.22,b*0.09,8), q.x-b*0.22, y+b*0.010, z, 0,0,PI/2);                  /* the taped joint */
   }
-  return pts.map(function(p){ return B.pt(p.x,p.y,p.z); });
+  return ignPts(B, pts);
+}
+/* points in the builder's own frame, in engine space */
+function ignPts(B, pts){ return pts.map(function(v){ return B.pt(v.x,v.y,v.z); }); }
+/* one coil w wide with its two lug bolts, its tower on side s */
+function ignCoil(B, x, y, z, w, s, b){
+  if(!partAdd(B, "coilNear", x, y, z, 0,0,0, w, b*0.24, s*b*0.22)) B.add("blackPlast", BOX(w, b*0.24, b*0.22), x, y, z);
+  for(var k=1;k>=-1;k-=2) B.hw("hex", x+k*w*0.55, y-b*0.037, z+s*b*0.022, 0,0,0, b*0.06);
 }
 /* ---- a coil beside each plug: pushrod and single-cam heads ---- */
 function ignCoilNear(B, p, g){
@@ -68,16 +75,15 @@ function ignCoilNear(B, p, g){
   for(i=0;i<p.per;i++){
     x=-p.bankLen/2+p.bspace*(i+0.5);
     B.add("steel", BOX(p.bspace*0.62, b*0.035, b*0.24), x, shY+b*0.018, Z(cz));                             /* each coil's own plate */
-    if(!partAdd(B, "coilNear", x, shY+b*0.155, Z(cz), 0,0,0, p.bspace*0.40, b*0.24, zs*b*0.22)) B.add("blackPlast", BOX(p.bspace*0.40, b*0.24, b*0.22), x, shY+b*0.155, Z(cz));
-    B.hw("hex", x+p.bspace*0.22, shY+b*0.118, Z(cz+b*0.022), 0,0,0, b*0.06); B.hw("hex", x-p.bspace*0.22, shY+b*0.118, Z(cz+b*0.022), 0,0,0, b*0.06);
+    ignCoil(B, x, shY+b*0.155, Z(cz), p.bspace*0.40, zs, b);
     partAdd(B, "plug", x-p.bspace*0.06, shY+b*0.31, Z(cz-b*0.04), 0,0,0, p.bspace*0.15, b*0.075, zs*b*0.12);
     conn.push(V3(x-p.bspace*0.06, shY+b*0.300, Z(cz-b*0.06)));
     /* the lead: a boot on the coil's tower, out and over, down into the plug's boot; the sleeve covers the end nearest the manifold */
-    var e=ignPlug(B, x, y0, Z(hz), zs, 0.86, b), t=V3(x, shY+b*0.155, Z(cz+b*0.27)), q=e.p, d=e.d, w=function(v){ return B.pt(v.x,v.y,v.z); };
+    var e=ignPlug(B, x, y0, Z(hz), zs, 0.86, b), t=V3(x, shY+b*0.155, Z(cz+b*0.27)), q=e.p, d=e.d;
     B.add("rubberFlat", CYL(b*0.044,b*0.062,b*0.17,10), x, t.y, Z(cz+b*0.20), zs*PI/2,0,0);
     var out=Math.max(Math.abs(t.z), Math.abs(q.z))+b*0.13, k=[t, V3(x+b*0.02, t.y-b*0.01, Z(out-b*0.05)), V3(x+b*0.05, (t.y+q.y)/2+b*0.06, Z(out+b*0.02)), q.clone().addScaledVector(d,b*0.13), q];
-    ignWire(B, key, k.map(w), b*0.036);
-    ignWire(B, sl, [q.clone().addScaledVector(d,b*0.17).add(V3(b*0.012,0,0)), q.clone().addScaledVector(d,b*0.08), q.clone().addScaledVector(d,-b*0.10), q.clone().addScaledVector(d,-b*0.20)].map(w), b*0.080, 8);
+    ignWire(B, key, ignPts(B, k), b*0.036);
+    ignWire(B, sl, ignPts(B, [q.clone().addScaledVector(d,b*0.17).add(V3(b*0.012,0,0)), q.clone().addScaledVector(d,b*0.08), q.clone().addScaledVector(d,-b*0.10), q.clone().addScaledVector(d,-b*0.20)]), b*0.080, 8);
   }
   return ignLoomRow(B, conn, g.covY+b*0.575, Z(b*0.335), b, b*0.028);
 }
@@ -134,12 +140,12 @@ function ignDistBuild(B, c, mc){
   if(!ignDist()) return false;
   var b=c.bore, L=c.L, n=DCTX.n, per=c.per, key=ignKey(), fo=(FIRING[L.key]||"").split("-").map(Number), x0=-c.bankLen/2, i, j, k;
   if(fo.length!==n){ fo=[]; for(i=0;i<n;i++) fo.push(i+1); }
-  var cp=L.vee?(c.deckH+c.headH*0.92)*Math.cos(c.a)+b*0.33:0, kind=L.boxer?"box":L.vee?"vee":c.pushrod||c.head==="billet_hemi"?"side":"end", hemi=c.head==="billet_hemi", M=new THREE.Matrix4(), CM=new THREE.Matrix4(), rot=new THREE.Matrix4(), r=b*0.036, pitch=b*0.086;
+  var kind=L.boxer?"box":L.vee?"vee":c.pushrod||c.head==="billet_hemi"?"side":"end", hemi=c.head==="billet_hemi", M=new THREE.Matrix4(), CM=new THREE.Matrix4(), rot=new THREE.Matrix4(), r=b*0.036, pitch=b*0.086;
   var bi=c.bankInfo[0], bw=c.bankW*0.5;
   setZone(3);
   /* where it stands, and its coil */
   if(kind==="vee"){
-    var sy=cp-b*0.62;   /* cp: the carburettor's pad (intake.js) */
+    var sy=ENGD.carb.y-b*0.59;   /* a hand under the carburettor's pad (intake.js) */
     M.makeTranslation(x0+b*0.25, sy, 0); B.add(c.blockKey, CYL(b*0.16,b*0.20,sy-b*0.30,14), x0+b*0.25, (sy+b*0.30)/2, 0);   /* the boss it drops into, down to the cam's gear */
     CM.makeTranslation(x0+b*0.24, sy-b*0.02, -b*0.66).multiply(rot.makeRotationY(-PI/2));
   } else if(kind==="side"){
@@ -156,7 +162,7 @@ function ignDistBuild(B, c, mc){
     B.add(c.blockKey, CYL(b*0.17,b*0.20,b*0.24,14), x0+b*0.30, b*0.70, 0);
   }
   /* each bank's row along its cover: columns from the outside in, a second layer when they do not fit */
-  var cols=kind==="side" ? (per>4?3:Math.min(2,per)) : per>4 ? Math.ceil(per/2) : per, layers=Math.ceil(per/cols);
+  var cols=kind==="side" ? (per>4?3:Math.min(2,per)) : per>4 ? Math.ceil(per/2) : per;
   var cv=bi.covY, rowY=cv+b*(hemi?0.79:c.pushrod?0.605:0.37), zOut=b*(hemi?-0.215:c.pushrod?0.585:0.690);
   var slot=function(ci){ var top=ci<per-cols; return {col:top?ci:ci-(per-cols), lay:top?1:0}; };
   var P=function(bk, x, y, z){ return V3(x, y, z*(L.vee||L.boxer ? c.bankInfo[bk].zs : 1)).applyMatrix4(c.bankInfo[bk].matrix); };
@@ -207,7 +213,7 @@ function ignDistBuild(B, c, mc){
   B.push(CM); partAdd(B, "coilCan", 0,0,0, 0,0,0, b,b,b); B.pop();
   var ct=V3(0,b*0.75,0).applyMatrix4(CM), cu=V3(0,1,0).transformDirection(CM), dm=tip[n].clone().lerp(ct,0.5).addScaledVector(up,b*0.30);
   ignWire(B, key, [tip[n], tip[n].clone().addScaledVector(up,b*0.16), dm, ct.clone().addScaledVector(cu,b*0.16), ct], r);
-  var db=V3(b*0.06,b*0.27,b*0.20*(kind==="vee"||kind==="box"?1:kind==="side"?-1:1)).applyMatrix4(M), cb=V3(b*0.105,b*0.60,0).applyMatrix4(CM), mt=V3(mc.x, mc.y+b*0.14, mc.z);
+  var db=V3(b*0.06,b*0.27,b*0.20*(kind==="side"?-1:1)).applyMatrix4(M), cb=V3(b*0.105,b*0.60,0).applyMatrix4(CM), mt=V3(mc.x, mc.y+b*0.14, mc.z);
   ignWire(B, "wireBlk", [cb, cb.clone().addScaledVector(cu,b*0.07), kind==="side" ? V3(mt.x+b*0.10, mt.y+b*0.12, -bw-b*0.17) : V3((cb.x+mt.x)/2-b*0.05, Math.max(cb.y,mt.y)+b*0.02, (cb.z+mt.z)/2), V3(mt.x, mt.y+b*0.16, mt.z), mt], b*0.020, 5);
   ignWire(B, "wireBlk", [db, kind==="side" ? V3(mt.x+b*0.10, (db.y+mt.y)/2+b*0.10, -bw-b*0.12) : V3((db.x+mt.x)/2, (db.y+mt.y)/2+b*0.10, (db.z+mt.z)/2+b*0.05), V3(mt.x+b*0.03, mt.y+b*0.14, mt.z+b*0.03), V3(mt.x+b*0.03, mt.y, mt.z+b*0.03)], b*0.020, 5);
   setZone(0);
@@ -249,13 +255,12 @@ function ignRotary(B, q, b){
     x=q.rx(i)+(k?-1:1)*q.rw*0.18;
     var py=k?-q.Hh*0.46:-q.Hh*0.16, cx=q.rx(i)+(k?-1:1)*q.rw*0.27, cy=y+b*0.135, w=Math.min(q.rw*0.42,b*0.42);
     if(!q.cast) B.add("calu", BOX(q.rw*0.30, b*0.22, b*0.10), x, py, zf+b*0.02);
-    if(!partAdd(B, "coilNear", cx, cy, cz, 0,0,0, w, b*0.24, -b*0.22)) B.add("blackPlast", BOX(w, b*0.24, b*0.22), cx, cy, cz);
-    B.hw("hex", cx+w*0.55, cy-b*0.037, cz-b*0.022, 0,0,0, b*0.06); B.hw("hex", cx-w*0.55, cy-b*0.037, cz-b*0.022, 0,0,0, b*0.06);
+    ignCoil(B, cx, cy, cz, w, -1, b);
     B.add("connGrey", RBOX(w*0.34, b*0.07, b*0.12, 0.012), cx, cy+b*0.15, cz+b*0.04);
     conn.push(V3(cx, cy+b*0.15, cz+b*0.10));
     var e=ignPlug(B, x, py, zf, -1, 0.10, b, 0.30, true), t=V3(cx, cy, cz-b*0.27), out=Math.min(t.z,e.p.z)-b*0.16;
     B.add("blackPlast", CYL(b*0.044,b*0.062,b*0.17,10), cx, cy, cz-b*0.20, -PI/2,0,0);
-    ignWire(B, k?"wireBlk":key, [t, V3(cx, cy-b*0.02, out+b*0.07), V3((cx*2+x)/3, cy-b*0.16, out-b*0.03), V3(x, (cy+py)/2-(k?b*0.10:b*0.03), out-(k?b*0.07:0)), e.p.clone().addScaledVector(e.d,b*0.12), e.p].map(function(v){ return B.pt(v.x,v.y,v.z); }), b*0.036);
+    ignWire(B, k?"wireBlk":key, ignPts(B, [t, V3(cx, cy-b*0.02, out+b*0.07), V3((cx*2+x)/3, cy-b*0.16, out-b*0.03), V3(x, (cy+py)/2-(k?b*0.10:b*0.03), out-(k?b*0.07:0)), e.p.clone().addScaledVector(e.d,b*0.12), e.p]), b*0.036);
   }
   /* the loom ends in a plug on the shelf's rear end */
   var L=ignLoomRow(B, conn, y+b*0.40, cz+b*0.17, b, b*0.026), ex=x0-b*0.10;
@@ -278,6 +283,6 @@ function ignTwo(B, q){
     var zr=z*0.55, yr=q.y1+b*(0.86+i*0.012), p=[V3(x, q.y1+b*0.62, 0), V3(x, q.y1+b*0.76, zr*0.25), V3(x-b*0.20, yr, zr*0.8)];
     for(var j=i-1;j>=0;j--) p.push(V3(q.cx(j), yr-b*0.03, zr+q.zs*b*0.16));                                /* past the caps behind it */
     p.push(V3(xr+b*0.12, yr-b*0.06, zr+(i?q.zs*b*0.10:0)), V3(xr-b*0.17, q.y1+b*0.42, z*0.95), V3(xr-b*0.19, y+b*0.40, z), V3(xr-b*0.19, y+b*0.27, z));
-    ignWire(B, key, p.map(function(v){ return B.pt(v.x,v.y,v.z); }), b*0.036);
+    ignWire(B, key, ignPts(B, p), b*0.036);
   }
 }

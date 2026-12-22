@@ -1012,7 +1012,7 @@ function beltMesh(x, pl, bt, rad, o){
 /* Full / Ultra: a real flat belt. Back is plain fabric-backed rubber; the inside carries poly-V ribs (serpentine) or
    teeth (blower / dry-sump drive: a whole number of them round the loop, the pitch stretched a hair to fit). */
 function flatBeltGeo(x, pl, o){
-  var b=DCTX.bore, t=o.t||b*0.05, w=o.w||b*0.13, ribs=o.ribs===undefined?(o.cog||o.vee?0:5):o.ribs, cog=o.cog||0;
+  var b=DCTX.bore, t=o.t, w=o.w, ribs=o.ribs||0, cog=o.cog||0;
   var ord=o.ord?pl:ccwOrder(pl), P=beltLoop(x, ord, t*0.5);
   var curve, len=0, at=[];
   if(cog){ curve=new THREE.CatmullRomCurve3(P, true, "centripetal"); curve.arcLengthDivisions=1200; len=curve.getLength(); }
@@ -1084,7 +1084,7 @@ function pulleyMesh(r, w, mat, o){
              {g:CYL(r*1.10,r*1.10,w*0.12,26,false,2.4), m:new THREE.Matrix4().compose(V3(-w*0.47,0,0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,PI/2)), V3(1,1,1))},
              {g:CYL(r*0.30,r*0.30,w*1.3,12,false,2.4), m:new THREE.Matrix4().makeRotationZ(PI/2)}];
   var m=new THREE.Mesh(mergeGeos(items), mat||MAT.steel); m.castShadow=true; m.receiveShadow=true;
-  if(!o || o.mark!==false) paintMark(m, w*0.53, r*0.36, r*0.95);
+  paintMark(m, w*0.53, r*0.36, r*0.95);
   return m;
 }
 /* a pale paint stripe across a pulley's front face, the torque mark an engine builder pens on: the one thing on a turned
@@ -1094,30 +1094,24 @@ function paintMark(m, x, r0, r1){
   var b=DCTX?DCTX.bore:1, k=new THREE.Mesh(new THREE.BoxGeometry(b*0.008, r1-r0, b*0.032), MAT.paintMark);
   k.position.set(x+b*0.004, (r0+r1)/2, 0); m.add(k); return k;
 }
-/* Full / Ultra pulley: lathe-turned body with flanges, poly-V grooves (or cog teeth) where the belt runs, a hub boss
-   and bolt heads (they spin with it). o: {cog, teeth: how many, bolts, fan, mark:false = no paint stripe} */
+/* Full / Ultra toothed pulley (blower and dry-sump drives; the rest are in drive.js): lathe-turned body with flanges, a hub boss
+   and bolt heads (they spin with it). o: {teeth: how many, bolts} */
 function pulleyHi(r, w, mat, o){
-  var b=DCTX.bore, V2=function(x,y){ return new THREE.Vector2(x,y); }, i, pr=[], ribs=o.cog?0:5, gd=Math.min(r*0.05, b*0.012);
+  var b=DCTX.bore, V2=function(x,y){ return new THREE.Vector2(x,y); }, i, pr=[], nT=o.teeth;
   pr.push(V2(0.001, w*0.62), V2(r*0.30, w*0.62), V2(r*0.34, w*0.50), V2(r*0.80, w*0.50), V2(r*0.86, w*0.44),
-          V2(r*1.09, w*0.44), V2(r*1.09, w*0.36));
-  if(ribs){ for(i=0;i<=ribs*2;i++){ var yy=w*0.36-i*(w*0.72/(ribs*2)); pr.push(V2(i%2 ? r-gd : r, yy)); } }
-  else pr.push(V2(r, w*0.36), V2(r, -w*0.36));
+          V2(r*1.09, w*0.44), V2(r*1.09, w*0.36), V2(r, w*0.36), V2(r, -w*0.36));
   pr.push(V2(r*1.09, -w*0.36), V2(r*1.09, -w*0.44), V2(r*0.86, -w*0.44), V2(r*0.80, -w*0.50), V2(r*0.34,-w*0.50), V2(r*0.30,-w*0.62), V2(0.001,-w*0.62));
   pr.reverse();                                         /* lathe faces point outward for a bottom-to-top profile */
   var lathe=new THREE.LatheGeometry(pr, 30); lathe.rotateZ(-PI/2);
   var items=[{g:lathe, m:new THREE.Matrix4()}];
-  if(o.cog){ var nT=o.teeth||Math.max(14, Math.round(TAU*r/(b*0.06)));   /* tooth 0 stands at +Y: flatBeltGeo meshes the belt to it */
-    for(i=0;i<nT;i++){ var an=i/nT*TAU; items.push({g:BOX(w*0.72, b*0.022, b*0.028, 6), m:mkM(0, Math.cos(an)*(r+b*0.008), Math.sin(an)*(r+b*0.008), an,0,0)}); } }
+  for(i=0;i<nT;i++){ var an=i/nT*TAU; items.push({g:BOX(w*0.72, b*0.022, b*0.028, 6), m:mkM(0, Math.cos(an)*(r+b*0.008), Math.sin(an)*(r+b*0.008), an,0,0)}); }   /* tooth 0 stands at +Y: flatBeltGeo meshes the belt to it */
   var nb=o.bolts===undefined ? (r>b*0.3?4:3) : o.bolts;
   for(i=0;i<nb;i++){ var ab=i/nb*TAU+0.3, rb=r*(r>b*0.3?0.44:0.52);
     items.push({g:CYL(b*0.034,b*0.034,b*0.03,6,false,6), m:mkM(w*0.50+b*0.015, Math.cos(ab)*rb, Math.sin(ab)*rb, 0,0,PI/2)}); }   /* heads on the web face */
   items.push({g:CYL(b*0.05,b*0.05,b*0.04,6,false,6), m:mkM(w*0.62+b*0.02, 0,0, 0,0,PI/2)});   /* centre nut */
-  if(o.fan){ /* alternator cooling fan between pulley and case */
-    var nf=10; for(i=0;i<nf;i++){ var af=i/nf*TAU; items.push({g:BOX(b*0.022, b*0.12, b*0.028, 6), m:mkM(-w*0.62-b*0.016, Math.cos(af)*r*1.08, Math.sin(af)*r*1.08, af+0.35,0,0)}); }
-    items.push({g:CYL(r*0.62,r*0.62,b*0.012,20,false,6), m:mkM(-w*0.62-b*0.016,0,0,0,0,PI/2)}); }
   var m=new THREE.Mesh(mergeGeos(items), mat||MATHI.lathe||MAT.steel); m.castShadow=true; m.receiveShadow=true;   /* turned steel: rings round the axis, not brushed streaks */
-  if(o.cog) m.userData.teeth=nT;
-  if(o.mark!==false) paintMark(m, w*0.50, r*0.36, r*0.78);
+  m.userData.teeth=nT;
+  paintMark(m, w*0.50, r*0.36, r*0.78);
   return m;
 }
 

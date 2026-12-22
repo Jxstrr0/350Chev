@@ -65,18 +65,18 @@ function drvPlate(B, key, c, x0, x1, o){
 }
 /* a round post from the block's front face out to a plate, with a foot */
 function drvPost(B, key, y, z, r, x0, x1){
-  var b=DCTX.bore; B.add(key, CYL(r*0.86,r,x1-x0,12,false,2.2), (x0+x1)/2, y, z, 0,0,-PI/2);
+  var b=DCTX.bore; B.add(key, CYL(r*0.86,r,x1-x0,12,true,2.2), (x0+x1)/2, y, z, 0,0,-PI/2);
   B.add(key, CYL(r*1.25,r*1.35,b*0.05,12,false,2.2), x0+b*0.03, y, z, 0,0,-PI/2);
 }
 /* a pulley of belt radius r, w wide. o.kind: "rib" (six grooves), "flat" (a smooth crown for the belt's back), "vee" (o.rows grooves
    for belts o.t deep and o.vw wide). The face is dished; o.spokes opens it into that many arms. o.hub: the hub's radius */
 function drvPulleyGeo(r, w, o){
   var b=DCTX.bore, hw=w/2, lt=b*0.014, lip=b*(o.kind==="flat"?0.012:0.022), pr=[], i, items=[], seg=o.seg||(r>b*0.34?36:26);
-  var rI=r-b*(o.kind==="vee"?0.030:0.045), hub=o.hub||Math.min(b*0.13, r*0.5), xf=hw;
+  var rI=r-b*(o.kind==="vee"?0.030:0.045), hub=o.hub, xf=hw;
   if(o.kind==="vee"){
     var pit=w/o.rows, t=o.t, g;
     pr.push([-hw, rI]);
-    for(i=0;i<o.rows;i++){ g=-hw+pit*(i+0.5); pr.push([g-pit*0.5+(i?0:0), r+t*0.80],[g-o.vw*0.56, r+t*0.80],[g-o.vw*0.30, r-b*0.012],[g+o.vw*0.30, r-b*0.012],[g+o.vw*0.56, r+t*0.80]); }
+    for(i=0;i<o.rows;i++){ g=-hw+pit*(i+0.5); pr.push([g-pit*0.5, r+t*0.80],[g-o.vw*0.56, r+t*0.80],[g-o.vw*0.30, r-b*0.012],[g+o.vw*0.30, r-b*0.012],[g+o.vw*0.56, r+t*0.80]); }
     pr.push([hw, r+t*0.80],[hw, r+t*0.80-b*0.030],[hw-pit*0.35, rI]);
     xf=hw-pit*0.35;
   } else {
@@ -113,7 +113,7 @@ function drvPulley(extras, r, w, x, y, z, k, o){
    the inertia ring behind (bonded on rubber, or the fat sealed ring of a viscous one) with its timing marks */
 function drvDamper(p, extras, beltX, rP, w, o){
   var b=p.bore, D=new THREE.Group(), i, kind=p.damper, seg=40;
-  var items=drvPulleyGeo(rP, w, Object.assign({spokes:5, hub:b*0.19, bolts:0, xw:-w*0.12, nose:w*0.30, seg:seg}, o));
+  var items=drvPulleyGeo(rP, w, Object.assign({spokes:5, hub:b*0.19, xw:-w*0.12, nose:w*0.30, seg:seg}, o));
   /* the crank bolt and its thick washer */
   items.push({g:drvLathe([[w*0.30,b*0.15],[w*0.30+b*0.035,b*0.15],[w*0.30+b*0.045,b*0.14],[w*0.30+b*0.045,0.001]], 20), m:_I4},
              {g:CYL(b*0.095,b*0.095,b*0.10,6,false,6), m:mkM(w*0.30+b*0.09,0,0,0,0,PI/2)});
@@ -125,15 +125,15 @@ function drvDamper(p, extras, beltX, rP, w, o){
     else items.push({g:drvLathe([[x0,ri],[x0,rR-b*0.012],[x0+b*0.012,rR],[xb-b*0.012,rR],[xb,rR-b*0.012],[xb,ri]], seg), m:_I4},
                     {g:drvLathe([[x0+b*0.02,b*0.16],[x0+b*0.02,ri-b*0.035],[xb+b*0.010,ri-b*0.035],[xb+b*0.010,b*0.16]], seg), m:_I4});
     if(kind==="rubber"){
-      var rub=new THREE.Mesh(drvLathe([[x0,ri-b*0.036],[x0,ri],[xb-b*0.008,ri],[xb-b*0.008,ri-b*0.036]], seg), MAT.rubberFlat); D.add(rub);
+      var rub=new THREE.Mesh(drvLathe([[x0,ri-b*0.036],[x0,ri],[xb-b*0.008,ri],[xb-b*0.008,ri-b*0.036]], seg), MAT.rubberFlat); rub.userData.round=true; D.add(rub);
     }
     /* timing marks across the ring: the zero line, and a scale of short ones after it */
     mk.push({g:BOX(wR*0.94,b*0.008,b*0.026), m:mkM((x0+xb)/2, rR+b*0.002, 0)});
     for(i=1;i<7;i++){ var at=i*0.085; mk.push({g:BOX(wR*(i%2?0.34:0.55),b*0.006,b*0.011), m:mkM(xb-wR*(i%2?0.17:0.275), Math.cos(at)*(rR+b*0.001), Math.sin(at)*(rR+b*0.001), at,0,0)}); }
   }
   mk.push({g:BOX(b*0.008,b*0.10,b*0.034), m:mkM(w*0.5+b*0.002, rP-b*0.028, 0)});   /* and the paint stripe on the pulley's rim that shows it turns */
-  D.add(new THREE.Mesh(mergeGeos(items), MATHI.lathe)); D.add(new THREE.Mesh(mergeGeos(mk), MAT.paintMark));
-  D.traverse(function(q){ if(q.isMesh){ q.castShadow=true; q.receiveShadow=true; } });
+  var body=new THREE.Mesh(mergeGeos(items), MATHI.lathe); body.castShadow=true;
+  D.add(body, new THREE.Mesh(mergeGeos(mk), MAT.paintMark)); D.children.forEach(function(q){ q.receiveShadow=true; });
   D.position.set(beltX,0,0); D.userData.isDamper=true; D.userData.ring=[rR, xb-wR, xb];
   extras.push(D); anim.spin.push({o:D, axis:"x", k:1});
   return D;
@@ -246,12 +246,12 @@ function buildDriveHi(B, p, extras, q){
     var rT=b*0.22, tp=drvPress(alt, crank, t, rT, 0.50, b*0.24), ten={y:tp.y, z:tp.z, r:rT, side:-1};
     var loop=race?[crank,alt,ten]:ps?[crank,st,wp,alt,ten]:[crank,wp,alt,ten];
     extras.push(beltMesh(X, loop, t/2, t/2, {w:b*0.195, t:t, ribs:6, ord:true}));
-    drvPulley(extras, rT, W*0.92, X, ten.y, ten.z, K(rT,-1), {kind:"flat", hub:b*0.085});
+    drvPulley(extras, rT, W*0.92, X, ten.y, ten.z, K(rT,-1), {kind:"flat", hub:b*0.085}).userData.round=true;
     /* the tensioner: a round spring housing on the bracket, a cast arm to the pulley */
     var pv={y:ten.y+tp.dy*b*0.40-tp.ny*b*0.05, z:ten.z+tp.dz*b*0.40-tp.nz*b*0.05}, xa1=X-W*0.46-b*0.015, xa0=xa1-b*0.10;
     drvPlate(B, "malu", [{y:pv.y,z:pv.z,r:b*0.17},{y:ten.y,z:ten.z,r:b*0.095}], xa0, xa1, {web:b*0.03, rim:b*0.03});
-    B.addW("malu", drvAt(drvLathe([[xa0-b*0.20,0.001],[xa0-b*0.20,b*0.185],[xa0-b*0.17,b*0.20],[xa0-b*0.03,b*0.20],[xa0-b*0.015,b*0.185],[xa0-b*0.015,b*0.15]], 24), pv.y, pv.z));
-    B.addW("malu", drvAt(drvLathe([[xa1-b*0.03,b*0.10],[xa1+b*0.02,b*0.10],[xa1+b*0.03,b*0.085],[xa1+b*0.03,0.001]], 18), pv.y, pv.z));
+    plTurn(B, "malu", V3(0,pv.y,pv.z), V3(1,0,0), [[xa0-b*0.20,0.001],[xa0-b*0.20,b*0.185],[xa0-b*0.17,b*0.20],[xa0-b*0.03,b*0.20],[xa0-b*0.015,b*0.185],[xa0-b*0.015,b*0.15]], 1, 24);
+    plTurn(B, "malu", V3(0,pv.y,pv.z), V3(1,0,0), [[xa1-b*0.03,b*0.10],[xa1+b*0.02,b*0.10],[xa1+b*0.03,b*0.085],[xa1+b*0.03,0.001]], 1, 18);
     B.hw("hex", xa1+b*0.03, pv.y, pv.z, 0,0,-PI/2, b*0.10);
     drvPost(B, "calu", pv.y, pv.z, b*0.12, face, xa0-b*0.19);
     drvPlate(B, "calu", [{y:hiA.y,z:hiA.z,r:b*0.12,bolt:1},{y:Lb.y,z:Lb.z,r:b*0.11,bolt:1}], xp0, xp1);
@@ -260,14 +260,13 @@ function buildDriveHi(B, p, extras, q){
   drvPlate(B, "calu", plA, xp0, xp1);
   drvPost(B, "calu", loA.y, loA.z, b*0.10, face, xp0+b*0.02);
 }
-function drvAt(g, y, z){ g.translate(0,y,z); return g; }
 /* a centrifugal supercharger's step-up gearcase (its input shaft at hy, hz, the compressor's above it at vy) and the bracket that
    carries it off the block and the head */
-function driveGearcase(B, p, tcF, X, hy, hz, vy){
+function driveGearcase(B, p, X, hy, hz, vy){
   var b=p.bore, ca=Math.cos(p.a), sa=Math.sin(p.a), ve=p.L.vee, face=p.bankLen/2-b*0.02, x1=X-b*0.14, i, r=b*0.33;
   drvPlate(B, "malu", [{y:hy,z:hz,r:b*0.25},{y:vy,z:hz,r:r}], x1-b*0.24, x1, {web:b*0.02, rim:b*0.05});
   for(i=0;i<6;i++){ var a=i/5*PI, up=i>0&&i<5, py=(up?vy:hy)+Math.sin(a)*(r-b*0.035)*(up?1:0), pz=hz+Math.cos(a)*(up?r-b*0.035:b*0.22); B.hw("hex", x1, py, pz, 0,0,-PI/2, b*0.06); }
-  B.addW("malu", drvAt(drvLathe([[x1-b*0.02,b*0.15],[x1+b*0.05,b*0.14],[x1+b*0.06,b*0.12],[x1+b*0.06,0.001]], 20), hy, hz));   /* input bearing nose */
+  plTurn(B, "malu", V3(0,hy,hz), V3(1,0,0), [[x1-b*0.02,b*0.15],[x1+b*0.05,b*0.14],[x1+b*0.06,b*0.12],[x1+b*0.06,0.001]], 1, 20);   /* input bearing nose */
   var s1=ve?{y:b*1.25*ca+b*0.1*sa, z:b*1.25*sa-b*0.1*ca}:{y:hy, z:Math.min(p.bankW*0.5,hz)-b*0.25}, s2={y:b*0.30, z:Math.min(p.caseW*0.5,hz)-b*0.16};
   drvPlate(B, "malu", [{y:s1.y,z:s1.z,r:b*0.12,bolt:1},{y:s2.y,z:s2.z,r:b*0.12,bolt:1},{y:hy,z:hz,r:b*0.24}], x1-b*0.38, x1-b*0.25);
   drvPost(B, "malu", s1.y, s1.z, b*0.10, face, x1-b*0.36); drvPost(B, "malu", s2.y, s2.z, b*0.10, face, x1-b*0.36);

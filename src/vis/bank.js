@@ -558,13 +558,11 @@ function buildBank(B, p, extras){
       B.add("blackPlast", CYL(bore*0.065,bore*0.065,bore*0.14,10), wx, covY-headH*0.20, Z(covW*0.66), RX(PI/2),0,0);
     }
   }
-  if(DZ){ setZone(3); dzInfo = dieselHead(B, p, { covY:covY, covW:covW, coverH:coverH, headY:headY, headH:headH, headW:headW, Z:Z }); if(dzInfo.glowEnd) coilLoom = [dzInfo.glowEnd, dzInfo.glowEnd]; }
+  if(DZ){ setZone(3); dzInfo = dieselHead(B, p, { covY:covY, covW:covW, coverH:coverH, headY:headY, headH:headH, headW:headW, Z:Z }); if(dzInfo.glowEnd) coilLoom = [dzInfo.glowEnd]; }
   if(DET) setZone(3);     /* cover-top wiring and lettering belong to the head zone (tap / heat map) */
   if(DET && !DZ && !ignDist()){   /* coils, leads and the coil loom (ignition.js); a distributor and its leads come after the intake (buildDetailPost) */
     var ig={ covY:covY, covW:covW, coverH:coverH, headH:headH, headW:headW, Z:Z };
     coilLoom = (p.pushrod||p.sohc) ? ignCoilNear(B, p, ig) : p.head==="billet_hemi" ? ignHemi(B, p, ig) : ignCop(B, p, ig);
-  }
-  if(DET && coilLoom && !DZ){
     /* over the cover's rear edge, then straight down the head's rear face in the bank's own frame (it used to drop straight down in
        engine space, which on a tilted bank swung it off the face), ending where the harness trunk picks it up (buildDetailPost) */
     var lc = coilLoom[coilLoom.length-1].clone().applyMatrix4(new THREE.Matrix4().copy(B.top()).invert());

@@ -16,9 +16,8 @@ function plLine(B, key, pts, r, o){
   o=o||{};
   var b=DCTX.bore, P=bendPts(pts, o.bend||Math.max(r*2.2, b*0.10)), g=TUBEB(P, r, 60, r>b*0.05?12:7, r>b*0.05?0.15:0.22);
   if(key==="braid" && !MATHI.braid) MATHI.braid=hiFlag(pmat(64, fnBraid, {ns:0.8, env:1.0}));
-  if(key==="hose"){ key="hoseWrap"; uvByLength(g, 1/1.2); if(!o.bare) hoseEnds(g, r, "clamp"); }
-  else if(key==="braid"){ uvByLength(g, 1/1.2); if(!o.bare) hoseEnds(g, r, "nutA"); }
-  B.addW(key, g);
+  if(key==="hose" || key==="braid"){ uvByLength(g, 1/1.2); hoseEnds(g, r, key==="hose"?"clamp":"nutA"); }
+  B.addW(key==="hose"?"hoseWrap":key, g);
 }
 /* a lathe-turned piece along any direction: prof [[along, radius], ...] in units of s, from point p toward d */
 function plTurn(B, key, p, d, prof, s, seg){
@@ -38,7 +37,7 @@ function plCoupling(B, p, d, r){
 }
 /* a capped quick connector on a small bracket (fuel line's end): the bracket stands on the face at p, the line comes out along d */
 function plQuick(B, p, d, r, key){
-  plTurn(B, key||"blackPlast", p, d, [[-2.2,1.05],[-0.6,1.05],[-0.6,1.75],[1.5,1.75],[1.7,1.55],[1.7,1.2],[2.8,1.2],[2.9,1.0],[2.9,0]], r, 10);
+  plTurn(B, key, p, d, [[-2.2,1.05],[-0.6,1.05],[-0.6,1.75],[1.5,1.75],[1.7,1.55],[1.7,1.2],[2.8,1.2],[2.9,1.0],[2.9,0]], r, 10);
 }
 
 /* ---- coolant: upper hose off the thermostat, lower hose into the pump, the bypass between them ---- */
@@ -75,7 +74,7 @@ function plCoolant(B){
 /* ---- fuel: feed and regulator on an injected engine's rails, a line to a carburettor ---- */
 function plRace(){ return pick(DCTX.cfg.cooling,"std")==="race" || DCTX.asp==="roots" || DCTX.asp==="screw"; }
 function plFuel(B, c){
-  var b=c.bore, L=c.L, race=plRace(), key=race?"braid":"wireBlk", r=b*(race?0.040:0.032), i, bi, e=[], fit=race?"anod":"blackPlast";
+  var b=c.bore, L=c.L, race=plRace(), key=race?"braid":"wireBlk", r=b*(race?0.040:0.032), i, bi, e=[];
   if(c.bankInfo[0].dz) return;
   if(c.intake==="carb") return plCarbFuel(B, c, race);
   setZone(0);
@@ -85,21 +84,17 @@ function plFuel(B, c){
     var y=bi.headY+bi.headH*0.72, z=bi.inZ-bi.zs*b*0.16, M=bi.matrix, X=V3(1,0,0), f=V3(c.bankLen*0.47,y,z).applyMatrix4(M), k=V3(-c.bankLen*0.47,y,z).applyMatrix4(M);
     plTurn(B, "malu", f, X, [[-0.6,1.35],[0.5,1.35],[0.7,1.1],[0.7,0]], b*0.055, 12);
     plTurn(B, "malu", k, V3(-1,0,0), [[-0.6,1.35],[0.5,1.35],[0.7,1.1],[0.7,0]], b*0.055, 12);
-    e.push({f:f, k:k, bi:bi});
+    e.push({f:f, k:k});
   }
   if(e.length>1){   /* across from rail to rail behind the plenum, low in the valley */
     var A=e[0].k, C=e[1].k, xb=A.x-b*0.17, yv=Math.min(A.y,C.y)-b*(L.boxer?-0.05:0.30);
     plLine(B, key, [V3(A.x-b*0.03,A.y,A.z), V3(xb,A.y,A.z), V3(xb,yv,A.z*0.55), V3(xb,yv,C.z*0.55), V3(xb,C.y,C.z), V3(C.x-b*0.03,C.y,C.z)], r, {bend:b*0.20});
   }
-  /* the regulator on the front of the first rail, its feed curling back under the rail to a coupling clipped to the head */
-  bi=e[0].bi; B.push(bi.matrix);
-  var x1=c.bankLen*0.47, zs=bi.zs, ry=bi.headY+bi.headH*0.72, rz=bi.inZ-zs*b*0.16;
-  plTurnIn(B, race?"anod":"malu", V3(x1+b*0.02,ry,rz), V3(1,0,0), [[0,0.9],[0.4,0.9],[0.4,1.5],[1.5,1.5],[1.6,1.9],[1.9,1.9],[2.0,1.4],[2.7,1.1],[2.8,0]], b*0.055, 14);
-  B.add("brass", CYL(b*0.020,b*0.020,b*0.09,8), x1+b*0.20, ry, rz, 0,0,PI/2);
-  B.pop();
+  /* the regulator on the front of the first rail */
+  var f0=e[0].f;
+  plTurn(B, race?"anod":"malu", V3(f0.x+b*0.02,f0.y,f0.z), V3(1,0,0), [[0,0.9],[0.4,0.9],[0.4,1.5],[1.5,1.5],[1.6,1.9],[1.9,1.9],[2.0,1.4],[2.7,1.1],[2.8,0]], b*0.055, 14);
+  B.add("brass", CYL(b*0.020,b*0.020,b*0.09,8), f0.x+b*0.20, f0.y, f0.z, 0,0,PI/2);
 }
-/* plTurn in the builder's own frame (inside a bank) */
-function plTurnIn(B, key, p, d, prof, s, seg){ var M=B.top(); plTurn(B, key, p.clone().applyMatrix4(M), d.clone().transformDirection(M), prof, s, seg); }
 function plCarbFuel(B, c, race){
   var b=c.bore, L=c.L, pl=ENGD.carb; if(!pl) return;
   var cy=pl.y, cz=pl.z, r=b*0.034, fz=cz+b*0.16, X=V3(1,0,0), p=V3(b*0.26,cy+b*0.17,fz);
@@ -128,7 +123,7 @@ function plCarbFuel(B, c, race){
     B.add("steel", CYL(b*0.022,b*0.022,b*0.12,8), gx, gy+b*0.19, gz);
     B.add("steel", BOX(b*0.34,b*0.03,b*0.18), gx-b*0.12, gy-b*0.085, gz);
     plTurn(B, "chrome", V3(gx,gy,gz+b*0.12), V3(0,0,1), [[0,0.3],[0.5,0.3],[0.5,1],[1.0,1],[1.1,0.92],[1.05,0.85]], b*0.09, 16);
-    B.add("paintMark", DISC(b*0.078), gx, gy, gz+b*0.218);
+    B.add("malu", DISC(b*0.078), gx, gy, gz+b*0.218);
     plLine(B, k, [V3(gx-b*0.12,gy,gz), V3(gx-b*0.30,gy,gz-b*0.02), V3(p.x+b*0.30,p.y,p.z), V3(p.x+b*0.05,p.y,p.z)], R, {bend:b*0.07});
     plLine(B, k, [V3(gx+b*0.12,gy,gz), V3(gx+b*0.36,gy,gz), V3(gx+b*0.46,gy-b*0.34,gz)], R, {bend:b*0.05});
     plQuick(B, V3(gx+b*0.46,gy-b*0.34,gz), V3(0.1,-0.34,0), R, race?"anod":"brass");
@@ -139,8 +134,8 @@ function plPump(B, p, b, d){
   plTurn(B, "calu", p, d, [[0,0.20],[0.05,0.20],[0.05,0.13],[0.13,0.13],[0.17,0.22],[0.24,0.24]], b, 18);
   plTurn(B, "steel", p, d, [[0.24,0.25],[0.265,0.25],[0.265,0.22],[0.32,0.20],[0.36,0.13],[0.37,0]], b, 18);
   var s=V3(0,1,0).cross(d).normalize(), i;
-  for(i=-1;i<=1;i+=2){ var h=p.clone().addScaledVector(s,i*b*0.26).addScaledVector(d,b*0.02); plTurn(B, "calu", h.clone().addScaledVector(d,-b*0.02), d, [[0,0.09],[0.05,0.09],[0.05,0]], b, 10);
-    if(Math.abs(d.x)>0.5) B.hw("hex", h.x+b*0.03, h.y, h.z, 0,0,-PI/2, b*0.10); else B.hw("hex", h.x, h.y, h.z-b*0.03, -PI/2,0,0, b*0.10); }
+  for(i=-1;i<=1;i+=2){ var h=p.clone().addScaledVector(s,i*b*0.26); plTurn(B, "calu", h, d, [[0,0.09],[0.05,0.09],[0.05,0]], b, 10);
+    if(Math.abs(d.x)>0.5) B.hw("hex", h.x+b*0.05, h.y, h.z, 0,0,-PI/2, b*0.10); else B.hw("hex", h.x, h.y, h.z-b*0.05, -PI/2,0,0, b*0.10); }
   var u=p.clone().addScaledVector(d,b*0.17), w=V3(0,1,0);
   plTurn(B, "brass", u.clone().addScaledVector(w,b*0.20), w, [[-0.05,0.055],[0.06,0.055],[0.06,0.038],[0.12,0.038]], b, 6);
   plTurn(B, "brass", u.clone().addScaledVector(w,-b*0.20), V3(0,-1,0), [[-0.05,0.045],[0.12,0.045],[0.12,0]], b, 6);

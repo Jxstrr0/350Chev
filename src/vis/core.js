@@ -1427,8 +1427,9 @@ function bendPts(pts, rad){
 /* a fine tube with rings only where it bends: a straight run keeps its two ends, a bend gets one every 7 degrees or so (tol, radians: thin wires ask for fewer).
    Same round section and smooth bends for about half the triangles (Full / Ultra pipes) */
 function TUBEB(pts,rad,tubular,radial,tol){
-  var bent=pts.length>8, g=bent ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,"centripetal"), Math.max(tubular,120), rad, radial) : TUBE(pts,rad,tubular,radial);
-  if(bent) tubular=g.parameters.tubularSegments;
+  var bent=pts.length>8, cv=bent&&new THREE.CatmullRomCurve3(pts,false,"centripetal"), g;
+  if(bent){ if(tol) cv.arcLengthDivisions=pts.length*2; else tubular=Math.max(tubular,120); }   /* a thin wire can do with a coarser sweep */
+  g=bent ? new THREE.TubeGeometry(cv, tubular, rad, radial) : TUBE(pts,rad,tubular,radial);
   var T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(tol||0.12);
   for(i=1;i<tubular;i++) if(T[keep[keep.length-1]].dot(T[i+1])<lim) keep.push(i);
   keep.push(tubular);

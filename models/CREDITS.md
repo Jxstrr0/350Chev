@@ -24,7 +24,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `hill-marshal.glb` | Corner marshal post | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `hill-rock.glb` | Granite boulder | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `hill-fir.glb` | Fir, two levels of detail | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
-| `eng-parts.glb` | The engine's small parts: flange bolt, stud and nut, pulley bolt, rivet, AN nut, hose clamp, two ignition coils, plug boot, wiring plug, oil filter, fuel injector, alternator, starter motor, water pump (geometry only) | Longlight Interactive | `tools/blender/engine-parts.py` | CC0 |
+| `eng-parts.glb` | The engine's small parts: flange bolt, stud and nut, pulley bolt, rivet, AN nut, hose clamp, two ignition coils, plug boot, wiring plug, oil filter, fuel injector, alternator, starter motor, water pump, power steering pump, distributor and cap, canister coil (geometry only) | Longlight Interactive | `tools/blender/engine-parts.py` | CC0 |
 | `cast-ohv.glb` | Engine castings: pushrod cylinder head and rocker cover | Longlight Interactive | `tools/castings/ohv.py` | CC0 |
 | `cast-vee.glb` | Engine castings: V block, bell flange, mount pad, timing cover, plenum, throttle body, carburettor manifold | Longlight Interactive | `tools/castings/vee.py` | CC0 |
 | `cast-inline.glb` | Engine castings: inline block, bell flange, mount pad, timing cover, plenums, carburettor log, throttle bodies, trumpet | Longlight Interactive | `tools/castings/inline.py` | CC0 |

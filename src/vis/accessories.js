@@ -116,7 +116,7 @@ function buildFAD(B, p, extras){
     var rCC=bore*0.40, pC=DET ? bore*0.0225 : bt;
     var s=bore*0.92, hz=caseW*0.44+bore*0.34, hy=altY, cpR=Math.max(bore*0.18, (rCC+pC)/cd.ratio-pC);   /* more boost, a smaller head-unit pulley (blowerDrive) */
     var vx=tcF+s*0.22, vy=hy+cpR+bore*0.12+s*0.56;
-    if(DET) driveGearcase(B, p, tcF, beltX, hy, hz, vy);
+    if(DET) driveGearcase(B, p, beltX, hy, hz, vy);
     else {
     B.add("malu", RBOX(bore*0.30, vy-hy+bore*0.40, bore*0.66, 0.04), beltX-bore*0.24, (vy+hy)/2, hz);   /* gearbox */
     B.add("malu", BOX(bore*0.08, bore*0.30, hz*0.55), tcF+bore*0.04, hy, hz*0.62);                       /* bracket to the front cover */
@@ -131,8 +131,8 @@ function buildFAD(B, p, extras){
       drvPulley(extras, cpR, bore*0.17, xC, hy, hz, (rCC+pC)/(cpR+pC), {kind:"rib", mark:true, hub:bore*0.09});
       extras.push(beltMesh(xC, [{y:0,z:0,r:rCC,side:1},{y:hy,z:hz,r:cpR,side:1}], pC, pC, {w:bore*0.145, t:pC*2, ribs:6}));
     } else {
-    var ccp=pulleyMesh(rCC, bore*0.15, null, {bolts:6}); ccp.position.set(xC, 0, 0); extras.push(ccp); anim.spin.push({o:ccp, axis:"x", k:1});
-    var cp=pulleyMesh(cpR, bore*0.15, null, {bolts:0}); cp.position.set(xC, hy, hz); extras.push(cp); anim.spin.push({o:cp, axis:"x", k:(rCC+pC)/(cpR+pC)});
+    var ccp=pulleyMesh(rCC, bore*0.15, null); ccp.position.set(xC, 0, 0); extras.push(ccp); anim.spin.push({o:ccp, axis:"x", k:1});
+    var cp=pulleyMesh(cpR, bore*0.15, null); cp.position.set(xC, hy, hz); extras.push(cp); anim.spin.push({o:cp, axis:"x", k:(rCC+pC)/(cpR+pC)});
     extras.push(beltMesh(xC, [{y:0,z:0,r:rCC,side:1},{y:hy,z:hz,r:cpR,side:1}], bt, bt));
     }
   }
