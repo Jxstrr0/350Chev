@@ -39,6 +39,11 @@ function wk_tube(bin, mat, pts, r, seg, sides){
   var c=new THREE.CatmullRomCurve3(pts.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); }), false, "catmullrom", 0.35);
   bin.add(mat, new THREE.TubeGeometry(c, seg||pts.length*4, r, sides||10, false));
 }
+/* a turbocharger facing forward, its shaft along x at (x, y, z). R: the compressor wheel's radius */
+function wk_turbo(b, x, y, z, R){
+  b.add("cast", sc_turn([[0,-0.06],[R*1.5,-0.055],[R*1.85,0],[R*1.5,0.055],[R*0.8,0.07]], 22), sc_M(x, y, z, 0,0,-PI/2)); b.add("alu", sc_turn([[R*0.8,0.05],[R*0.85,0.16],[R*1.05,0.20],[R*1.10,0.20],[R*1.02,0.17],[R*0.92,0.05]], 22), sc_M(x, y, z, 0,0,-PI/2));
+  b.add("alu", sc_gear("wheel"), sc_M(x+0.19, y, z, 0,0,0, R,R,R)); b.add("cast", sc_turn([[0,0.05],[R*1.3,0.045],[R*1.55,0],[R*1.2,-0.05]].reverse(), 20), sc_M(x-0.12, y-0.02, z, 0,0,-PI/2));
+}
 /* an upright pipe with a rolled lip, dark inside */
 function wk_stack(bin, mat, x, y0, y1, z, r){
   bin.add(mat, sc_turn([[r*0.86,y1-0.3],[r*0.88,y1-0.01],[r*0.96,y1+0.004],[r*1.09,y1],[r*1.10,y1-0.012],[r,y1-0.03],[r,y0]].reverse(), 20), sc_M(x,0,z));
@@ -209,8 +214,7 @@ function wk_bogTruck(K, F, o){
   /* what the engine shows above the hood: (x, y) the hood there */
   function engine(x, y, k){
     if(asp==="B") sc_blowerKit(b, x, y-0.11, k, "bug", o.cls==="super"?"paint":"bright");
-    else if(asp==="T"||asp==="C"){ var R=0.10*k/0.8; b.add("cast", sc_turn([[0,-0.06],[R*1.5,-0.055],[R*1.85,0],[R*1.5,0.055],[R*0.8,0.07]], 22), sc_M(x, y+0.20, 0.14, 0,0,-PI/2)); b.add("alu", sc_turn([[R*0.8,0.05],[R*0.85,0.16],[R*1.05,0.20],[R*1.10,0.20],[R*1.02,0.17],[R*0.92,0.05]], 22), sc_M(x, y+0.20, 0.14, 0,0,-PI/2));
-      b.add("alu", sc_gear("wheel"), sc_M(x+0.19, y+0.20, 0.14, 0,0,0, R,R,R)); b.add("cast", sc_turn([[0,0.05],[R*1.3,0.045],[R*1.55,0],[R*1.2,-0.05]].reverse(), 20), sc_M(x-0.12, y+0.18, 0.14, 0,0,-PI/2));
+    else if(asp==="T"||asp==="C"){ wk_turbo(b, x, y+0.20, 0.14, 0.10*k/0.8);
       wk_tube(b, "alu", [[x,y+0.03,0.14],[x,y+0.05,-0.04],[x-0.02,y+0.10,-0.18],[x-0.10,y-0.10,-0.24]], 0.045, 14); K.rbox("black", x-0.02, y+0.005, 0, 0.62, 0.02, 0.56, 0.008); }
     else if(o.cls==="super" && !o.diesel){ for(i=0;i<8;i++) b.add("alu", sc_turn([[0.030,0],[0.030,0.12],[0.040,0.17],[0.052,0.185],[0.054,0.178],[0.042,0.15],[0.036,0.08]], 14), sc_M(x-0.24+(i>>1)*0.16, y-0.02, (i&1?1:-1)*0.10, (i&1?1:-1)*0.18,0,0)); K.rbox("black", x, y-0.03, 0, 0.64, 0.05, 0.36, 0.01); }
     else sc_gearAdd(b, sc_M(x,y-0.01,0), "cowl","paint");

@@ -312,7 +312,8 @@ function sePitBake(car){
 }
 /* a few real salt cars parked at the front of the pits (Full 1, Ultra 3; Lite none; no cast shadows, ~13 draw calls each): rival looks when vis/salt.js offers them (saltRivalLook) */
 function saltPitCars(n){
-  SALT.pitCars=[]; var spots=[[-34,-45.5,0.25],[6,-46.5,-0.2],[-76,-45.8,0.1],[-118,-46.2,-0.15]], bodies=["lakester","roadster","streamliner","lakester"];
+  (SALT.pitCars||[]).forEach(function(c){ SALT.scene.remove(c); c.children.forEach(function(q){ if(q.geometry && !q.geometry.__cached) q.geometry.dispose(); }); });
+  SALT.pitN=SCB.n; SALT.pitCars=[]; var spots=[[-34,-45.5,0.25],[6,-46.5,-0.2],[-76,-45.8,0.1],[-118,-46.2,-0.15]], bodies=["lakester","roadster","streamliner","lakester"];
   for(var i=0;i<n;i++){ try{ var sp=spots[i], body=bodies[i], col=SE_SHIRT[(i*3+1)%SE_SHIRT.length], look=(typeof saltRivalLook==="function")?saltRivalLook(4100+i*17, body):undefined;
       var car=sePitBake(saltCar(body, col, i%2===0, look)); car.position.set(sp[0],0,sp[1]); car.rotation.y=sp[2]; SALT.scene.add(car); SALT.pitCars.push(car);
     }catch(e){ break; } }

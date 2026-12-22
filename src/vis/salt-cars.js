@@ -199,11 +199,12 @@ function slChutePack(B, x, y, z){ if(GFX==="lite"){ B.add("black", slBox(0.22, 0
    side pipes run back to o.sideX at o.sideZ. Exhaust tips (for the smoke) go into o.tips. Returns the top y. */
 function slEngine(B, E, o){
   var x=o.x, y=o.y, open=!!o.open, lite=GFX==="lite", tips=o.tips||[], top=y, i, sd, k;
-  var banks=E.kind==="v"||E.kind==="flat"?2:1, per=E.kind==="rotary"?E.rotors:E.kind==="two"?Math.min(4,E.n):Math.max(1, Math.ceil(E.n/banks)), len=E.kind==="rotary"?0.14*per+0.18:E.kind==="two"?0.17*per+0.1:0.105*per+0.16;
+  var G=sc_gearReady(), banks=E.kind==="v"||E.kind==="flat"?2:1, per=E.kind==="rotary"?E.rotors:E.kind==="two"?Math.min(4,E.n):Math.max(1, Math.ceil(E.n/banks)), len=E.kind==="rotary"?0.14*per+0.18:E.kind==="two"?0.17*per+0.1:0.105*per+0.16;
   var x0=x+len/2, x1=x-len/2;
   /* block, heads, covers */
   if(open){
-    if(E.kind==="v"){ B.add("engine", slBox(len, 0.3, 0.44, 0.03), sc_M(x, y-0.2, 0)); B.add("black", slBox(len*0.9, 0.12, 0.3, 0.03), sc_M(x, y-0.41, 0));
+    if(E.kind==="v" && G) sb_vee(B, x, y, len, per);
+    else if(E.kind==="v"){ B.add("engine", slBox(len, 0.3, 0.44, 0.03), sc_M(x, y-0.2, 0)); B.add("black", slBox(len*0.9, 0.12, 0.3, 0.03), sc_M(x, y-0.41, 0));
       for(sd=-1;sd<=1;sd+=2){ B.add("engine", slBox(len*0.96, 0.12, 0.16, 0.02), sc_M(x, y-0.06, sd*0.2, sd*0.55, 0, 0)); B.add("cover", slBox(len*0.92, 0.07, 0.15, 0.025), sc_M(x, y+0.02, sd*0.25, sd*0.55, 0, 0)); }
       slCylX(B, "chrome", x0+0.04, y-0.24, 0, 0.09, 0.05, 14); }
     else if(E.kind==="flat"){ B.add("engine", slBox(len, 0.26, 0.36, 0.03), sc_M(x, y-0.2, 0));
@@ -229,7 +230,8 @@ function slEngine(B, E, o){
   if(E.kind==="two"){   /* reed carbs on the side, bell mouths out */
     for(i=0;i<per;i++){ var cx2=x0-0.1-i*0.17; slRod(B, "alu", slV(cx2, y-0.25, 0.12), slV(cx2, y-0.22, 0.26), 0.03, 8); B.add("chrome", new THREE.CylinderGeometry(0.05, 0.03, 0.06, 10, 1, true), sc_M(cx2, y-0.215, 0.29, PI/2, 0, 0)); }
     top=Math.max(top, y+0.08);
-  } else if(E.asp==="blower"){
+  } else if(E.asp==="blower" && G) top=Math.max(top, sb_blower(B, E, x, y, x0));
+  else if(E.asp==="blower"){
     var bl=Math.min(0.62, len*0.85);
     B.add("alu", slBox(bl, 0.2, E.screw?0.3:0.28, E.screw?0.08:0.03), sc_M(x, y+0.12, 0));
     if(!lite) for(i=0;i<5;i++) B.add("satin", slBox(0.012, 0.13, E.screw?0.31:0.29, 0.004), sc_M(x-bl*0.4+i*bl*0.2, y+0.12, 0));
@@ -244,9 +246,9 @@ function slEngine(B, E, o){
     var tz=E.kind==="i"?[-0.32]:E.asp==="twin"?[-0.4,0.4]:[0.4], ty=open?y-0.12:y+0.02;
     if(E.asp==="centri"){ tz=[0.0]; }
     tz.forEach(function(z){ var tx=E.asp==="centri"?x0+0.15:x+len*0.15, yy=E.asp==="centri"?y+0.05:ty;
-      B.add("alu", sc_cyl(0.11, 16), sc_M(tx, yy, z, PI/2, 0, 0, 1, 0.1, 1));
-      sc_bell(B, tx+0.09, yy+0.03, z, 0.07);
-      if(E.asp!=="centri") B.add("satin", sc_cyl(0.09, 14), sc_M(tx-0.02, yy, z+(z<0?-0.1:0.1), PI/2, 0, 0, 1, 0.08, 1));
+      if(G) wk_turbo(B, tx, yy+0.02, z, 0.075);
+      else { B.add("alu", sc_cyl(0.11, 16), sc_M(tx, yy, z, PI/2, 0, 0, 1, 0.1, 1)); sc_bell(B, tx+0.09, yy+0.03, z, 0.07); }
+      if(E.asp!=="centri" && !G) B.add("satin", sc_cyl(0.09, 14), sc_M(tx-0.02, yy, z+(z<0?-0.1:0.1), PI/2, 0, 0, 1, 0.08, 1));
       slRod(B, "alu", slV(tx+0.02, yy+0.1, z), slV(x+len*0.3, y+0.12, z*0.25), 0.04, 10);
       if(E.asp!=="centri"){ var sp=slV(tx-0.12, yy+0.05, z*1.05), st=slV(tx-0.18, yy+0.4+(open?0:0.05), z*1.08); slRod(B, "chrome", sp, st, 0.028, 8); tips.push(st.clone()); }
     });
@@ -256,6 +258,7 @@ function slEngine(B, E, o){
     var rows=banks===2&&E.kind==="v"?[-1,1]:[0], ns=E.kind==="rotary"?per*2:per, hS=E.kind==="rotary"?0.24:0.22;
     B.add("alu", slBox(len*0.9, 0.08, rows.length>1?0.26:0.14, 0.02), sc_M(x, y+0.04, E.kind==="rotary"?0.12:0));
     rows.forEach(function(sd2){ for(var j=0;j<ns;j++){ var sx=x0-0.08-j*((len-0.14)/Math.max(1,ns-1||1)), sz=sd2*0.09+(E.kind==="rotary"?0.12:0), lean2=sd2*0.22;
+      if(G){ sb_trumpet(B, sx, y+0.07, sz, lean2, hS+0.05); continue; }
       B.add("chrome", sc_cyl(0.026, 8), sc_M(sx, y+0.08+hS/2, sz+Math.sin(lean2)*hS*0.5, lean2, 0, 0, 1, hS, 1));
       if(!lite||j%2===0) B.add("chrome", new THREE.CylinderGeometry(0.046, 0.028, 0.05, 10, 1, true), sc_M(sx, y+0.08+hS+0.02, sz+Math.sin(lean2)*hS, lean2, 0, 0)); } });
     top=Math.max(top, y+0.36);
@@ -283,6 +286,7 @@ function slEngine(B, E, o){
     } else {
       var sides=E.kind==="i"?[-1]:[-1,1];
       sides.forEach(function(sd3){ var zs=E.kind==="flat"?0.4:E.kind==="i"?0.16:0.3, yp=E.kind==="flat"?y-0.28:y-0.12, n2=E.kind==="i"?per:per, j, tip=null;
+        if(G){ sb_headers(B, x0, len, n2, yp, zs, sd3, 0.20, o.exh==="side"?{x:o.sideX!=null?o.sideX:x1-1.2, y:o.sideY!=null?o.sideY:yp-0.22, z:o.sideZ||zs+0.22}:null, tips); return; }
         for(j=0;j<n2;j++){ var px=x0-0.07-j*((len-0.14)/Math.max(1,n2-1)), a=slV(px, yp, sd3*zs), b;
           if(o.exh==="side"){ b=slV(px-0.04, yp-0.12, sd3*(zs+0.16)); slRod(B, "chrome", a, b, 0.022, 6); slRod(B, "chrome", b, slV(x1-0.08, o.sideY!=null?o.sideY:yp-0.22, sd3*(o.sideZ||zs+0.22)), 0.022, 6); }
           else { b=slV(px-0.03, yp+0.0, sd3*(zs+0.13)); var c=slV(px-0.24, yp+0.16, sd3*(zs+0.2)); slRod(B, "chrome", a, b, 0.024, 6); slRod(B, "chrome", b, c, 0.026, 6);
@@ -307,12 +311,13 @@ function slMats(L){
   function own(k, c, r, mt, o){ if(SLC.mat[k]) return SLC.mat[k]; var q=new THREE.MeshStandardMaterial({color:sc(c), roughness:r, metalness:mt}); if(env) q.envMap=env; if(o) for(var z in o) q[z]=o[z]; return (SLC.mat[k]=q); }
   return function(k){
     if(k==="paint") return sc_paint(L.color);
-    if(k==="acc") return sc_paint(L.accent);
+    if(k==="acc"||k==="accent") return sc_paint(L.accent);
     if(k==="cover") return sc_paint(L.eng.cover);
-    if(k==="helm") return sc_paint(slLum(L.color)>0.04&&slLum(L.color)<0.7?L.color:0xb7261d);
+    if(k==="helm"||k==="helmet") return sc_paint(slLum(L.color)>0.04&&slLum(L.color)<0.7?L.color:0xb7261d);
     if(k==="suit") return own("suit"+(L.rival?L.accent:0), L.rival?(slLum(L.accent)>0.5?0xb7261d:0xd8d2c4):0xd8d2c4, 0.85, 0);
     if(k==="cglass") return own("cglass", 0x0e1820, 0.04, 0.5, {transparent:true, opacity:0.42, envMapIntensity:1.1, depthWrite:false});
     if(k==="decal") return slAtlas(L);
+    if(k==="cast") return own("cast", 0x4a4a4c, 0.6, 0.5);
     if(k==="canopyT") return own("canopyT", 0xe5562b, 0.8, 0);
     if(k==="n2o") return own("n2o", 0x2753b8, 0.3, 0.5);
     return M[k]||M.black;
@@ -320,17 +325,17 @@ function slMats(L){
 }
 function slBuild(B, par, mat, lite){
   for(var k in B){ if(k==="add" || !B[k].length) continue;
-    var m=new THREE.Mesh(sc_merge(B[k]), mat(k)); m.name="sl_"+k; m.receiveShadow=true; m.castShadow=!(k==="decal"||k==="cglass"||k==="well"||lite&&k!=="paint");
-    if(k==="decal") m.renderOrder=2; if(k==="cglass") m.renderOrder=3; par.add(m); }
+    var m=new THREE.Mesh(sc_merge(B[k]), mat(k)); m.name="sl_"+k; m.receiveShadow=true; m.castShadow=!(k==="decal"||k==="cglass"||k==="well"||WK_NOSHADOW[k]||lite&&k!=="paint");
+    if(k==="decal") m.renderOrder=2; if(k==="cglass"||k==="pane") m.renderOrder=3; par.add(m); }
 }
 
 /* --- the cars. Origin = rear axle on the salt, +x forward. userData as saltCar's (wheels, tips, chutes, piv, me) --- */
 function saltCarV2(body, L, aero){
-  var g=new THREE.Group(), piv=new THREE.Group(), B=sc_bin(), W=sc_bin(), lite=GFX==="lite", k=lite?2:3, E=L.eng, tips=[], me, ls=[];
+  var g=new THREE.Group(), piv=new THREE.Group(), B=sc_bin(), W=sc_bin(), lite=GFX==="lite", k=lite?2:3, E=L.eng, tips=[], me, ls=[], F=sb_body(body, L);   /* F: the modelled body (salt-bodies.js), or null */
   g.add(piv);
-  if(body==="streamliner") me=slStreamliner(B, W, L, E, aero, tips, ls, k);
-  else if(body==="lakester") me=slLakester(B, W, L, E, aero, tips, ls, k);
-  else me=slRoadster(B, W, L, E, aero, tips, ls, k);
+  if(body==="streamliner") me=slStreamliner(B, W, L, E, aero, tips, ls, k, F);
+  else if(body==="lakester") me=slLakester(B, W, L, E, aero, tips, ls, k, F);
+  else me=slRoadster(B, W, L, E, aero, tips, ls, k, F);
   var mat=slMats(L); slBuild(B, piv, mat, lite); slBuild(W, g, mat, lite);
   if(tips.length>4) tips=[tips[0], tips[1], tips[tips.length-2], tips[tips.length-1]];
   g.userData={body:body, me:me, piv:piv, wheels:[], tips:tips, chutes:[], A:[{chT:0,chC:0,chS:0,pitch:0},{chT:0,chC:0,chS:0.7,pitch:0}], pitch:0, pv:0, strip:false, livSpots:ls, look:L};
@@ -339,11 +344,12 @@ function saltCarV2(body, L, aero){
 
 /* Streamliner (Speed Demon / Turbinator): flat sides and bottom, wheels behind the skirts, canopy forward of the engine,
    headrest fairing into the tail fin, chute tubes out the tail. Nose: a horizontal chisel blade, or a needle. */
-function slStreamliner(B, W, L, E, aero, tips, ls, k){
+function slStreamliner(B, W, L, E, aero, tips, ls, k, F){
   var yt=0.92, hw=0.48, T=-2.55, N=L.nose==="needle"?7.55:7.3, i, sd;
   var rows=[[T,0.30,0.62,0.16,0.12,0.08,0],[T+0.22,0.2,0.78,0.34,0.18,0.08,0],[-1.8,0.13,0.88,0.45,0.21,0.06,0.01],[-0.9,0.11,yt,hw,0.22,0.05,0.015],[4.2,0.11,yt,hw,0.22,0.05,0.015],[5.3,0.12,0.84,0.47,0.2,0.05,0.01]];
   if(L.nose==="needle") rows.push([6.3,0.14,0.66,0.40,0.2,0.08,0],[7.0,0.2,0.45,0.22,0.12,0.06,0],[N,0.3,0.34,0.025,0.012,0.012,0]);
   else rows.push([6.3,0.125,0.55,0.46,0.15,0.04,0],[6.95,0.14,0.3,0.44,0.08,0.03,0],[N,0.16,0.19,0.41,0.015,0.012,0]);
+  if(F) sb_streamliner(B, F); else {
   B.add("paint", slLoft(rows, k, k===2?3:4));
   /* skirts: a blister over each wheel and a black rub strip low on the flat side */
   [[0,0.25],[4.6,0.24]].forEach(function(a){ for(sd=-1;sd<=1;sd+=2){ var zz=sd*(hw+0.001); B.add("seam", slBox(1.0, 0.012, 0.004, 0.001), sc_M(a[0], 0.62, zz)); B.add("seam", slBox(0.012, 0.5, 0.004, 0.001), sc_M(a[0]-0.5, 0.37, zz)); B.add("seam", slBox(0.012, 0.5, 0.004, 0.001), sc_M(a[0]+0.5, 0.37, zz));
@@ -353,20 +359,25 @@ function slStreamliner(B, W, L, E, aero, tips, ls, k){
   var cx=3.55; B.add("cglass", saltLathe(1.5, 0.22, [[0,0.05],[0.2,0.8],[0.5,1.0],[0.8,0.85],[1,0.1]], k===2?12:20), sc_M(cx-0.75, yt-0.02, 0, 0, 0, 0, 1, 0.78, 0.95));
   slDriver(B, cx+0.46, 0.58, 0, 1.12, {});
   B.add("paint", slLoft([[2.0,yt-0.1,yt+0.02,0.06,0.04,0.01,0],[2.45,yt-0.1,yt+0.15,0.15,0.09,0.01,0.02],[cx-0.62,yt-0.1,yt+0.2,0.16,0.1,0.01,0.03],[cx-0.5,yt-0.1,yt+0.08,0.12,0.06,0.01,0]], k, 2));
+  }
   /* tail fin with the number on it */
-  var fs=new THREE.Shape(); fs.moveTo(T+0.1,0); fs.lineTo(-0.4,0); fs.lineTo(-1.55,0.98); fs.lineTo(-2.2,1.02); fs.lineTo(T+0.05,0.55); fs.lineTo(T+0.1,0);
+  if(F) slDecal2(B, SL_ATL.numT, -2.02, 1.005, 0.031, 0.62, 0.325);
+  else { var fs=new THREE.Shape(); fs.moveTo(T+0.1,0); fs.lineTo(-0.4,0); fs.lineTo(-1.55,0.98); fs.lineTo(-2.2,1.02); fs.lineTo(T+0.05,0.55); fs.lineTo(T+0.1,0);
   B.add("acc", new THREE.ExtrudeGeometry(fs, {depth:0.05, bevelEnabled:true, bevelThickness:0.01, bevelSize:0.01, bevelSegments:1}), sc_M(0, yt-0.25, -0.025));
   slDecal2(B, SL_ATL.numT, -1.75, yt+0.33, 0.04, 0.82, 0.43);
+  }
   /* chute tubes out the tail, a skid plate, and the trim tabs (aero) */
-  for(sd=-1;sd<=1;sd+=2){ slCylX(B, "satin", T-0.08, 0.49, sd*0.1, 0.07, 0.5, 12); B.add("well", new THREE.CircleGeometry(0.06, 12), sc_M(T-0.335, 0.49, sd*0.1, 0, -PI/2, 0)); }
+  if(!F) for(sd=-1;sd<=1;sd+=2){ slCylX(B, "satin", T-0.08, 0.49, sd*0.1, 0.07, 0.5, 12); B.add("well", new THREE.CircleGeometry(0.06, 12), sc_M(T-0.335, 0.49, sd*0.1, 0, -PI/2, 0)); }
   B.add("black", slBox(7.0, 0.02, 0.5, 0.008), sc_M(2.0, 0.105, 0));
   if(aero) for(sd=-1;sd<=1;sd+=2){ B.add("acc", slBox(0.5, 0.025, 0.3, 0.008), sc_M(T+0.55, 0.36, sd*(hw-0.05), 0, 0, -0.08)); B.add("acc", slBox(0.32, 0.02, 0.2, 0.006), sc_M(5.9, 0.22, sd*0.5, 0, sd*0.05, -0.05)); }
   /* what the engine shows through the deck, behind the driver */
   var ex=1.0, dy=yt-0.18;
   if(E.asp==="blower") slEngine(B, E, {x:ex, y:dy, open:false, tips:[]});
   else if(E.asp==="turbo"||E.asp==="twin"||E.asp==="centri"){ for(sd=-1;sd<=1;sd+=2){ if(E.asp!=="twin"&&sd<0) continue;
+      if(F){ B.add("paint", sc_gear("cowl"), sc_M(ex+0.25, yt-0.02, sd*0.25, 0,0,0, 0.62,0.75,0.42)); continue; }
       B.add("paint", sc_prof([[0.45,0],[0.25,0.1],[-0.25,0.14],[-0.35,0.0]], 0.2, 0.02), sc_M(ex+0.4, yt-0.01, sd*0.26)); B.add("well", slBox(0.02, 0.1, 0.16, 0.004), sc_M(ex+0.16, yt+0.06, sd*0.26, 0, 0, 0.3)); }
-    if(E.asp!=="centri") for(sd=-1;sd<=1;sd+=2){ if(E.asp!=="twin"&&sd<0) continue; var gp=slV(ex-0.3, yt-0.05, sd*0.3), gt=slV(ex-0.38, yt+0.2, sd*0.32); slRod(B, "chrome", gp, gt, 0.03, 8); tips.push(gt.clone()); } }
+    if(E.asp!=="centri") for(sd=-1;sd<=1;sd+=2){ if(E.asp!=="twin"&&sd<0) continue; var gp=slV(ex-0.3, yt-0.05, sd*0.3), gt=slV(ex-0.38, yt+0.2, sd*0.32); if(F) wk_stack(B, "chrome", gt.x, yt-0.05, gt.y, gt.z, 0.036); else slRod(B, "chrome", gp, gt, 0.03, 8); tips.push(gt.clone()); } }
+  else if(F) B.add("paint", sc_gear("cowl"), sc_M(ex+0.25, yt-0.02, 0, 0,0,0, 0.8,1.0,0.62));
   else { B.add("paint", sc_prof([[0.55,0],[0.35,0.16],[-0.2,0.24],[-0.35,0.22],[-0.4,0]], 0.26, 0.02), sc_M(ex+0.4, yt-0.01, 0)); B.add("well", slBox(0.02, 0.16, 0.2, 0.004), sc_M(ex+0.12, yt+0.12, 0, 0, 0, 0.35)); }
   if(E.diesel){ for(sd=-1;sd<=1;sd+=2){ var a=slV(ex-0.55, yt-0.1, sd*0.3), b=slV(ex-0.62, yt+0.32, sd*0.32); slRod(B, "chrome", a, b, 0.04, 10); tips.push(b.clone()); } }
   if(E.kind==="rotary"){ B.add("chrome", sc_cyl(0.07, 12), sc_rodM(slV(ex-0.2, 0.36, -hw+0.05), slV(ex-0.55, 0.34, -hw-0.04))); tips.push(slV(ex-0.6, 0.34, -hw-0.05)); }
@@ -374,6 +385,7 @@ function slStreamliner(B, W, L, E, aero, tips, ls, k){
   if(!tips.length) tips.push(slV(-1.2, 0.3, -hw-0.02), slV(-1.2, 0.3, hw+0.02));
   /* livery: number board + class plate + sponsors on the flat sides, the number on the deck, stickers by the canopy */
   var zs=hw+0.004;
+  if(!F){
   slDecal2(B, SL_ATL.sp[0], 0.98, 0.62, zs, 0.8, 0.245);
   slDecal2(B, SL_ATL.sp[1], 0.98, 0.37, zs, 0.7, 0.215);
   slDecal2(B, SL_ATL.numB, 1.98, 0.55, zs, 0.68, 0.425);
@@ -381,6 +393,7 @@ function slStreamliner(B, W, L, E, aero, tips, ls, k){
   slDecal2(B, SL_ATL.sp[2], 2.98, 0.62, zs, 0.8, 0.245);
   slDecal2(B, SL_ATL.sp[3], 2.98, 0.37, zs, 0.7, 0.215);
   if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, -0.42, 0.7, zs, 0.8, 0.09); slDecal2(B, SL_ATL.tech, 3.62, 0.37, zs, 0.16, 0.16); slDecal2(B, SL_ATL.club, 3.8, 0.62, zs, 0.5, 0.235); slDecal2(B, SL_ATL.sp[4], -1.35, 0.55, 0.43, 0.55, 0.17); }
+  }
   slDecal(B, SL_ATL.numB, [-0.3, yt+0.004, 0], [0,0,1], [1,0,0], 0.55, 0.36);
   /* wheels inside the skirts */
   W.add("rubber", slTyre(0.343, 0.18, 0.21), sc_M(0, 0.343, -0.25, PI/2, 0, 0)); W.add("rubber", slTyre(0.343, 0.18, 0.21), sc_M(0, 0.343, 0.25, PI/2, 0, 0));
@@ -391,10 +404,12 @@ function slStreamliner(B, W, L, E, aero, tips, ls, k){
 
 /* Lakester: a belly tank on a narrow track. Driver ahead of the engine, headrest fairing, a small fin on the tail;
    tall skinny tyres with Moon discs; exposed front beam axle and rear axle tubes; the tank's seams and filler. */
-function slLakester(B, W, L, E, aero, tips, ls, k){
+function slLakester(B, W, L, E, aero, tips, ls, k, F){
   var L2=5.7, R2=0.44, X2=-1.75, y2=0.56, seg=k===2?20:28, sd, i, top=y2+R2;
   var prof=[[0,0.03],[0.14,0.42],[0.32,0.82],[0.52,1.0],[0.72,0.96],[0.86,0.8]], pf=slPchip([0,0.14,0.32,0.52,0.72,0.86,0.935,1],[0.03,0.42,0.82,1.0,0.96,0.8,0.56,0.0]);
   var rAt=function(x){ var f=Math.max(0.02,pf(clamp((x-X2)/L2,0,1)))*R2; return [f*0.94, f*0.86]; }, tTop=function(x){ return y2+rAt(x)[0]; };
+  if(F){ sb_lakester(B, F); rAt=function(x){ var q=F.rows, i=1; while(i<q.length-1 && q[i][0]<x) i++; var t=clamp((x-q[i-1][0])/(q[i][0]-q[i-1][0]),0,1), w=lerp(q[i-1][4],q[i][4],t); return [w*0.94/0.86, w]; }; }
+  else {
   B.add("paint", saltLathe(L2*0.86, R2, prof.map(function(p){ return [p[0]/0.86, p[1]]; }), seg), sc_M(X2, y2, 0, 0,0,0, 1, 0.94, 0.86));
   B.add("alu", saltLathe(L2*0.14, R2, [[0,0.8],[0.35,0.56],[0.75,0.28],[1,0.0]], seg), sc_M(X2+L2*0.86, y2, 0, 0,0,0, 1, 0.94, 0.86));
   /* the tank's seams, filler cap and mounting lugs */
@@ -408,11 +423,12 @@ function slLakester(B, W, L, E, aero, tips, ls, k){
   B.add("cglass", new THREE.CylinderGeometry(0.3, 0.3, 0.16, 12, 1, true, -0.9, 1.8), sc_M(cx+0.5, top+0.07, 0, 0, PI/2, 0.35));
   slHoop(B, cx-0.65, top-0.05, top+0.42, 0.2, [cx-1.05, top-0.06]);
   B.add("paint", slLoft([[0.1,top-0.1,top-0.03,0.05,0.03,0.01,0],[0.35,top-0.1,top+0.18,0.12,0.08,0.01,0.01],[cx-0.6,top-0.1,top+0.3,0.15,0.1,0.01,0.02],[cx-0.48,top-0.1,top+0.2,0.14,0.08,0.01,0]], k, 2));
-  var fs=new THREE.Shape(); fs.moveTo(-0.62,0); fs.lineTo(0.05,0); fs.lineTo(-0.3,0.36); fs.lineTo(-0.56,0.38); fs.lineTo(-0.62,0);
-  B.add("acc", new THREE.ExtrudeGeometry(fs, {depth:0.025, bevelEnabled:false}), sc_M(-1.0, y2+0.08, -0.0125));
+  }
+  if(!F){ var fs=new THREE.Shape(); fs.moveTo(-0.62,0); fs.lineTo(0.05,0); fs.lineTo(-0.3,0.36); fs.lineTo(-0.56,0.38); fs.lineTo(-0.62,0);
+  B.add("acc", new THREE.ExtrudeGeometry(fs, {depth:0.025, bevelEnabled:false}), sc_M(-1.0, y2+0.08, -0.0125)); }
   /* the engine behind the driver: the hat / stacks / turbos stand up through the tank, zoomies out the sides */
   slEngine(B, E, {x:-0.3, y:tTop(-0.3)-0.06, open:false, tips:tips, stackTop:top+0.45, stackZ:0.13});
-  if(!E.diesel && E.kind!=="two" && E.kind!=="rotary") for(sd=-1;sd<=1;sd+=2){ for(i=0;i<2;i++){ var a=slV(-0.15-i*0.24, y2+0.06, sd*R2*0.75), b=slV(-0.36-i*0.24, y2+0.3, sd*(R2*0.75+0.12)); slRod(B, "chrome", a, b, 0.028, 8); if(i) tips.push(b.clone()); } }
+  if(!E.diesel && E.kind!=="two" && E.kind!=="rotary") for(sd=-1;sd<=1;sd+=2){ for(i=0;i<2;i++){ var a=slV(-0.15-i*0.24, y2+0.06, sd*R2*0.75), b=slV(-0.36-i*0.24, y2+0.3, sd*(R2*0.75+0.12)); if(F) wk_tube(B, "chrome", [[a.x+0.04,a.y,a.z-sd*0.05],[a.x-0.02,a.y+0.03,a.z+sd*0.05],[a.x-0.12,a.y+0.15,a.z+sd*0.11],[b.x-0.03,b.y+0.06,b.z+sd*0.02]], 0.028, 12, 12); else slRod(B, "chrome", a, b, 0.028, 8); if(i) tips.push(b.clone()); } }
   if(E.kind==="two") for(sd=-1;sd<=1;sd+=2){ B.add("barrel", slChamber(1.3), sc_M(-0.3, y2-0.3, sd*0.26, 0, 0, PI/2)); tips.push(slV(-1.6, y2-0.3, sd*0.26)); }
   if(E.kind==="rotary"){ slRod(B, "chrome", slV(-0.1, y2-0.1, -R2*0.8), slV(-0.9, y2-0.18, -R2-0.06), 0.06, 12); tips.push(slV(-0.95, y2-0.18, -R2-0.06)); }
   /* running gear: narrow track, tall skinny tyres, Moon discs */
@@ -425,21 +441,23 @@ function slLakester(B, W, L, E, aero, tips, ls, k){
   if(aero) for(sd=-1;sd<=1;sd+=2) B.add("acc", slBox(0.34, 0.022, 0.26, 0.006), sc_M(3.4, y2-0.08, sd*0.36, 0, 0, 0.12));
   if(!tips.length) tips.push(slV(-0.3, y2+0.2, -0.5), slV(-0.3, y2+0.2, 0.5));
   /* livery on the tank (curved, so the decals ride just off the surface) */
-  for(sd=-1;sd<=1;sd+=2){
+  if(F) slDecal2(B, SL_ATL.numT, -1.49, 0.835, 0.0205, 0.36, 0.19);
+  else { for(sd=-1;sd<=1;sd+=2){
     slDecalTank(B, SL_ATL.numB, 1.75, y2, 0.06, 0.56, 0.35, sd, rAt);
     slDecalTank(B, SL_ATL.cls, -1.0, y2, 0.02, 0.4, 0.125, sd, rAt);
     slDecalTank(B, SL_ATL.sp[0], 0.6, y2, 0.1, 0.62, 0.19, sd, rAt);
     slDecalTank(B, SL_ATL.sp[1], 2.75, y2, 0.02, 0.5, 0.155, sd, rAt);
     if(GFX!=="lite"){ slDecalTank(B, SL_ATL.sp[2], 0.6, y2, -0.12, 0.5, 0.155, sd, rAt); slDecalTank(B, SL_ATL.tech, -0.25, y2, -0.13, 0.13, 0.13, sd, rAt); slDecalTank(B, SL_ATL.rail, 1.6, y2, -0.2, 0.9, 0.085, sd, rAt); } }
-  slDecal(B, SL_ATL.numT, [-1.4, y2+0.27, 0.015], [1,0,0], [0,1,0], 0.26, 0.14); slDecal(B, SL_ATL.numT, [-1.4, y2+0.27, -0.015], [-1,0,0], [0,1,0], 0.26, 0.14);
+  slDecal(B, SL_ATL.numT, [-1.4, y2+0.27, 0.015], [1,0,0], [0,1,0], 0.26, 0.14); slDecal(B, SL_ATL.numT, [-1.4, y2+0.27, -0.015], [-1,0,0], [0,1,0], 0.26, 0.14); }
   ls.push({role:"hood", w:0.5, h:0.22, p:[2.6,tTop(2.6)+0.012,0], u:[0,0,1], v:[1,0,0]});
   return {rr:0.355, anchor:slV(X2-0.05, y2, 0), chuteLen:6.5, chuteRise:0.5, chuteR:0.9, len:L2, tail:X2, nose:X2+L2, top:top+0.42, wb:2.9};
 }
 
 /* Modified roadster: a channelled '32 tub on a Deuce frame, the '32 grille shell up front, the engine in the open
    with headers, a chopped screen, roll bar, the driver in his seat; Moon discs; a proper rear spoiler on the deck. */
-function slRoadster(B, W, L, E, aero, tips, ls, k){
-  var sd, i, deck=1.0;
+function slRoadster(B, W, L, E, aero, tips, ls, k, F){
+  var sd, i, deck=F?1.05:1.0;
+  if(F) sb_roadster(B, F); else {
   /* frame rails (the reveal under the body), crossmember, nerf */
   for(sd=-1;sd<=1;sd+=2){ B.add("black", slBox(3.85, 0.16, 0.07, 0.015), sc_M(0.9, 0.46, sd*0.38)); }
   B.add("black", slBox(0.08, 0.1, 0.8, 0.01), sc_M(2.6, 0.42, 0));
@@ -466,11 +484,12 @@ function slRoadster(B, W, L, E, aero, tips, ls, k){
   for(i=-5;i<=5;i+=(GFX==="lite"?2:1)){ var bz=i*0.038; B.add("chrome", slBox(0.01, 0.56-Math.abs(i)*0.006, 0.006, 0.002), gm.clone().multiply(new THREE.Matrix4().makeTranslation(bz, 0.33, -0.04))); }
   B.add("chrome", sc_cyl(0.03, 10), gm.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.69, -0.04)).multiply(new THREE.Matrix4().makeScale(1, 0.06, 1)));
   B.add("black", slBox(0.1, 0.56, 0.5, 0.02), sc_M(gx-0.14, gy+0.3, 0));   /* radiator core */
+  }
   /* the engine in the open: headers out the sides into side pipes along the frame */
   var eng=E.diesel?{x:1.85, y:0.92}:{x:1.88, y:0.86};
   slEngine(B, E, {x:eng.x, y:eng.y, open:true, exh:E.kind==="v"||E.kind==="flat"?"zoomie":"side", sideX:0.55, sideY:0.36, sideZ:0.68, tips:tips, stackTop:deck+0.55, stackZ:0.2});
   /* front end: dropped and drilled beam axle, transverse spring, wishbones, shocks */
-  var fx=2.75, tf=0.66, tr=0.72;
+  var fx=2.75, tf=F?0.70:0.66, tr=F?0.81:0.72;
   B.add("chrome", sc_prof([[-0.6,0.31],[-0.45,0.31],[-0.24,0.2],[0.24,0.2],[0.45,0.31],[0.6,0.31],[0.6,0.36],[0.45,0.36],[0.24,0.25],[-0.24,0.25],[-0.45,0.36],[-0.6,0.36]], 0.05, 0.006), sc_M(fx, 0, 0, 0, PI/2, 0));
   B.add("satin", slBox(0.05, 0.03, 0.9, 0.01), sc_M(fx-0.05, 0.47, 0, 0.0, 0, 0));
   for(sd=-1;sd<=1;sd+=2){ slRod(B, "chrome", slV(fx, 0.31, sd*0.5), slV(1.9, 0.42, sd*0.08), 0.016, 6); slRod(B, "chrome", slV(fx, 0.33, sd*0.5), slV(1.9, 0.42, sd*0.32), 0.016, 6);
@@ -483,13 +502,17 @@ function slRoadster(B, W, L, E, aero, tips, ls, k){
   if(!tips.length) tips.push(slV(0.45, 0.36, -0.68), slV(0.45, 0.36, 0.68));
   /* livery: the number big on the doors, class plate behind, sponsors on the cowl and the tail; a sponsor rail */
   var zs=0.615;
+  if(F) for(sd=-1;sd<=1;sd+=2) sb_drum(W, fx, 0.31, sd*(tf-0.05), 0.13);
+  else {
   slDecal2(B, SL_ATL.numB, 0.35, 0.7, zs, 0.52, 0.33);
   slDecal2(B, SL_ATL.cls, -0.55, 0.82, zs, 0.38, 0.12);
   slDecal2(B, SL_ATL.sp[0], 1.0, 0.7, zs-0.006, 0.42, 0.13);
   slDecal2(B, SL_ATL.sp[1], -0.55, 0.62, zs, 0.42, 0.13);
   if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, 0.25, 0.48, zs, 1.1, 0.12); slDecal2(B, SL_ATL.tech, 1.0, 0.53, zs-0.006, 0.1, 0.1); }
   slDecal(B, SL_ATL.numT, [-0.85, 0.94, 0], [0,0,1], [1,0,0], 0.5, 0.26);
-  ls.push({role:"hood", w:0.5, h:0.18, p:[0.98,deck+0.025,0], u:[0,0,1], v:[1,0,0]}, {role:"side", w:0.42, h:0.13, p:[1.0,0.53,zs+0.002], u:[1,0,0], v:[0,1,0]}, {role:"side", i:1, w:0.42, h:0.13, p:[1.0,0.53,-zs-0.002], u:[-1,0,0], v:[0,1,0]});
+  }
+  if(F) ls.push({role:"hood", w:0.40, h:0.15, p:[0.99,1.088,0], u:[0,0,1], v:[1,0,0]}, {role:"side", w:0.46, h:0.14, p:[-0.39,0.63,0.658], u:[1,0,0], v:[0,1,0]}, {role:"side", i:1, w:0.46, h:0.14, p:[-0.39,0.63,-0.658], u:[-1,0,0], v:[0,1,0]});
+  else ls.push({role:"hood", w:0.5, h:0.18, p:[0.98,deck+0.025,0], u:[0,0,1], v:[1,0,0]}, {role:"side", w:0.42, h:0.13, p:[1.0,0.53,zs+0.002], u:[1,0,0], v:[0,1,0]}, {role:"side", i:1, w:0.42, h:0.13, p:[1.0,0.53,-zs-0.002], u:[-1,0,0], v:[0,1,0]});
   return {rr:0.343, anchor:slV(-1.4, 0.72, 0), chuteLen:5.5, chuteRise:0.45, chuteR:0.85, len:4.4, tail:-1.4, nose:fx+0.31, top:deck+0.5, wb:fx};
 }
 
