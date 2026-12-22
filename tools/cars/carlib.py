@@ -21,6 +21,7 @@ import castlib as K
 from castlib import box, span, cyl, poly, extrude, capsule, union, cut          # noqa: F401  (the body files use them)
 
 ROOT = K.ROOT
+SKIN = (17, 21)                        # the panel table: points each side of the wheel along x, and up
 ROW = np.dtype([("p", "<i2", 3), ("_", "<i2"), ("n", "i1", 3), ("a", "u1")])
 
 
@@ -33,6 +34,17 @@ def curve(*pts):
     X = np.linspace(lo, hi, 900)
     Y = f(X); Y[0], Y[-1] = a, b
     return lambda x: np.interp(x, X, Y)
+
+
+def flow(*pts, soft=0.028):
+    """A curve for a body panel: bends spread out (soft: a share of the length), because paint shows every knot as a dent, and it
+    carries on straight past either end, so a panel has no crease where another one takes over."""
+    f = curve(*pts); lo, hi = min(q[0] for q in pts), max(q[0] for q in pts); n = 900; m = int(n * soft * 4)
+    X = np.linspace(lo, hi, n); Y = f(X); h = X[1] - X[0]
+    Z = np.concatenate([2 * Y[0] - Y[m:0:-1], Y, 2 * Y[-1] - Y[-2:-m - 2:-1]])          # turned over at the ends, which stay put
+    k = np.exp(-0.5 * (np.arange(-m, m + 1) / (n * soft)) ** 2); Y = np.convolve(Z, k / k.sum(), "valid")
+    a, b = (Y[1] - Y[0]) / h, (Y[-1] - Y[-2]) / h
+    return lambda x: np.interp(x, X, Y) + a * np.minimum(x - lo, 0) + b * np.maximum(x - hi, 0)
 
 
 def rint(a, b, r):
@@ -70,11 +82,11 @@ class Body:
     roof: cabin top line, (x, y) from the cowl to the deck. gb, gt: cabin half width at the belt and at the roof. gbow: how far the
     windscreen and the back glass wrap round. rg: roof edge radius.
     arch: (x, y, radius) of the rear and front openings; bead: the rolled edge's radius, flare: how much the panel swells."""
-    bead, flare, flarew = 0.0065, 0.010, 0.24
+    bead, flare, flarew = 0.0065, 0.011, 0.36
     rs, rc, rb, rg, kg = 0.045, 0.16, 0.05, 0.055, 0.02
     crown, bow, gbow, tr = 0.035, (0.13, 0.08), (0.16, 0.12), 3.0
     cell = 0.0125
-    tris = 5200
+    tris = 7200
     top_add = side_add = None              # extra shape: f(x, z) added to the top's height, f(x, y) added to the width
     extra = None                           # f(d, x, y, z) -> d, the last word on the solid
     cabin = True
@@ -100,9 +112,7 @@ class Body:
         b, t = s.bot(x), s.belt(x)
         w = s.wide(x) - s.sec((y - b) / np.maximum(t - b, 0.05))
         for ax, ay, r in s.arch:
-            q = np.sqrt((x - ax) ** 2 + (y - ay) ** 2)
-            up = step(ay - r * 0.9, ay - r * 0.2, y) * step(t + 0.01, t - 0.13, y)
-            w = w + s.flare * bump(np.maximum(q - r, 0), 0, s.flarew) * up
+            w = w + s.flare * bump(x, ax, r + s.flarew) * step(t + 0.02, t - 0.26, y)      # a long swell over the wheel: one that fades with the distance from the opening shows as dents in the paint
         if s.side_add:
             w = w + s.side_add(x, y)
         return w
@@ -137,7 +147,7 @@ class Body:
         top = slope(lambda a, b, c: b - s.roofline(a, c))(x, y, z)
 
         def zs(a, b, c):
-            t = np.clip((b - s.belt(a)) / np.maximum(s.hroof - s.belt(a), 0.1), -0.3, 1.2)
+            t = np.clip((b - s.belt(a)) / np.maximum(s.hroof - s.belt(a), 0.1), -0.06, 1.2)      # below the belt it goes straight down, or it shows through the doors
             return c - (s.gb(a) + (s.gt(a) - s.gb(a)) * (t + s.bulge * t * (1 - t)))
         d = rint(slope(zs)(x, y, z), top, s.rg)
         d = np.maximum(d, np.maximum(x - s.gx[1], s.gx[0] - x))                         # it ends under the hood and the deck
@@ -382,10 +392,15 @@ def _thin(v, t, lab, lock, target):
     return nv.reshape(-1, 3), nf.reshape(-1, 3), nl
 
 
-def _corners(f, v, t, angle):
+def _corners(f, v, t, angle, b=None):
     """One normal a corner: the solid's own slope where the face agrees with it, else the faces round the point that do agree."""
     g = K._grad(f, v, 0.003)
     mid = abs(v[:, 2]) < 1e-4
+    if b:                                       # round a wheel opening the panel's own slope: the rounded lip's shows as little spikes above the wheel
+        rim = np.zeros(len(v), bool)
+        for ax, ay, r in b.arch:
+            rim |= (abs(np.hypot(v[:, 0] - ax, v[:, 1] - ay) - r) < 0.03) & (v[:, 2] > b.wide(ax) - 0.09)
+        g[rim] = K._grad(b.lower, v[rim], 0.003)
     g[mid, 2] = 0; g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
     n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); u = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     ca = np.cos(np.radians(angle)); at = [[] for _ in range(len(v))]
@@ -393,7 +408,12 @@ def _corners(f, v, t, angle):
         for j in q:
             at[j].append(i)
     out = np.empty((len(t), 3, 3))
+    e = np.stack([np.linalg.norm(v[t[:, (j + 1) % 3]] - v[t[:, j]], axis=1) for j in range(3)], 1).max(1)
+    thin = np.linalg.norm(n, axis=1) / np.maximum(e * e, 1e-12) < 0.12                  # a sliver's own direction means nothing
+    gm = g[t]; same = np.minimum(np.minimum((gm[:, 0] * gm[:, 1]).sum(1), (gm[:, 1] * gm[:, 2]).sum(1)), (gm[:, 0] * gm[:, 2]).sum(1)) > 0.9
     for i, q in enumerate(t):
+        if same[i] and (thin[i] or u[i] @ gm[i].mean(0) < 0.3):
+            out[i] = gm[i]; continue
         for j, k in enumerate(q):
             if g[k] @ u[i] > ca:
                 out[i, j] = g[k]; continue
@@ -450,7 +470,7 @@ def bake(b):
         r = c["r"]; grow = c.get("grow", 0.0)
         d = K._slab(poly(v[:, a[0]], v[:, a[1]], c["pts"]), v[:, 0] * 0, -9, 9, 0) if r <= 0 else _round(v[:, a[0]], v[:, a[1]], c["pts"], r)
         m = v[t].mean(1); n = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-        ok = n[:, a[2]] * a[3] > 0.12
+        ok = n[:, a[2]] * a[3] > (-0.35 if c["x"] else 0.12)                            # a strip that wraps round to the side still has its own clean end
         if c["when"]:
             ok &= c["when"](m[:, 0], m[:, 1], m[:, 2])
         c["id"] = keys.index(c["key"])
@@ -462,7 +482,7 @@ def bake(b):
     t, lab = t[lab != hole], lab[lab != hole]
     t, lab, lock = _chains(v, t, lab, 0.0016)
     v, t, lab = _thin(v, t, lab, lock, b.tris)
-    n = _corners(f, v, t, 38)
+    n = _corners(f, v, t, 38, b)
     out = []
     depth = {c["id"]: c["depth"] for c in b.cuts}
     for i, k in enumerate(keys):
@@ -486,6 +506,12 @@ def bake(b):
         nn = _corners(s["f"], v, t, s["angle"]).reshape(-1, 3); p = v[t].reshape(-1, 3)
         out.append((s["key"], p, nn, _shade(s["f"], p, nn)))
     dec = [_decal(f, s) for s in b.decals]
+    # the panel as it would run on over each wheel opening, a point every 4 cm (sc_skinMap): the game slides the opening to suit the tyre
+    skin = []
+    for ax, ay, r in b.arch:
+        g = np.stack(np.meshgrid(ax + np.arange(-SKIN[0], SKIN[0] + 1) * .04, ay - .24 + np.arange(SKIN[1]) * .04, [1.0]), -1).reshape(-1, 3)
+        p = _land(b.lower, g, 2, 1); off = (abs(b.lower(*p.astype(np.float32).T)) > .004) | (p[:, 2] < .42); p[off, 2] = 0
+        nn = K._grad(b.lower, p, .004); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); skin.append((p, nn))
     # how the finished skin measures, for everything the game hangs on it (sc_params): x, sill, belt, top, half width, roof half width
     rows = []
     for x in np.linspace(b.xR + 0.012, b.xF - 0.012, 41):
@@ -496,7 +522,7 @@ def bake(b):
         else:
             wt = w - b.rs - 0.02
         rows.append([round(float(q), 4) for q in (x, b.bot(x), min(bl, yt - 0.004), yt, w, max(0.2, wt), 0.03)])
-    return dict(name=b.name, dense=dense, pieces=out, decals=dec, rows=rows, meta=b.meta)
+    return dict(name=b.name, dense=dense, pieces=out, decals=dec, rows=rows, meta=b.meta, skin=skin)
 
 
 def _round(u, v, pts, r):
@@ -568,11 +594,12 @@ def pack(d, path):
     total = 0
     items = [(k, np.vstack([q[0] for q in l]), np.vstack([q[1] for q in l]), np.concatenate([q[2] for q in l]), None, None) for k, l in by.items()]
     items += [("decal_" + nm, p, n, np.zeros(len(p)), uv, ix) for nm, p, n, uv, ix in d["decals"]]
+    items += [("skin%d" % i, p, n, np.zeros(len(p)), None, np.zeros(3, int)) for i, (p, n) in enumerate(d.get("skin", []))]
     s = float(np.ceil(max(abs(i[1]).max() for i in items) * 100) / 100)
     for k, p, n, sh, uv, ix in items:
         r = np.zeros(len(p), ROW)
         r["p"] = np.round(np.clip(p / s, -1, 1) * 32767); r["n"] = np.round(np.clip(n, -1, 1) * 127); r["a"] = np.round(np.clip(sh, 0, 1) * 255)
-        if uv is None:
+        if ix is None:
             uq, ix = np.unique(r, return_inverse=True)
         else:
             uq = r

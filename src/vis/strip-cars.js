@@ -14,14 +14,14 @@ function stripCar(body, color, tyreIn, hw){
   var tIn=clamp(+tyreIn||SC_BODY_TYRE[body], 20, 40);
   var H=sc_hw(hw, body);
   var P=sc_pack(body, Math.round(tIn*4)/4, H), M=sc_mats(), me=P.meta;
-  var paint=sc_paint(color===undefined?0xa32a26:color);
+  var col=color===undefined?0xa32a26:color, paint=H&&!H.road?sc_livery(col, body):sc_paint(col);   /* a race class wears a second colour (car-gear.js) */
   var tail=new THREE.MeshStandardMaterial({color:sc(0x4a0707), roughness:0.25, metalness:0.1, emissive:new THREE.Color(0xff1a0a), emissiveIntensity:0});
-  var head=new THREE.MeshStandardMaterial({color:sc(0xc9ced4), roughness:0.12, metalness:0.55, emissive:new THREE.Color(0xfff1d8), emissiveIntensity:0});
+  var head=new THREE.MeshStandardMaterial({color:sc(0xc9ced4), roughness:0.12, metalness:0.55, emissive:new THREE.Color(0xfff1d8), emissiveIntensity:0}); if(H) sc_flute(head);
   var g=new THREE.Group(); g.name="stripCar";
   var bodyG=new THREE.Group(); bodyG.position.set(me.xr, me.rr-scRide(me, body), 0); g.add(bodyG);   /* scRide: the fix pack's lower ride height */
   var inner=new THREE.Group(); inner.position.set(-me.xr, -me.rr, 0); bodyG.add(inner);
   var k, mesh;
-  var drv=null, DRV={drvSuit:M.suit, drvHelm:paint, drvVisor:M.visor};
+  var drv=null, DRV={drvSuit:M.suit, drvHelm:sc_paint(col), drvVisor:M.visor};
   for(k in P.parts){
     if(DRV[k]){ if(!drv){ drv=new THREE.Group(); drv.name="sc_driver"; inner.add(drv); }
       mesh=new THREE.Mesh(P.parts[k], DRV[k]); mesh.name="sc_"+k; mesh.castShadow=true; drv.add(mesh); continue; }
@@ -235,6 +235,7 @@ function sc_mats(){
   M.visor=m(0x1a2530, 0.08, 0.8, 1.4);
   M.carbon=m(0xffffff, 0.24, 0.3, 1.35, {map:sc_carbonTex(), polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
   M.carbonS=m(0xffffff, 0.24, 0.3, 1.35, {map:M.carbon.map});   /* v3: carbon as a solid part (wings, funny-car body), no decal offset */
+  sc_shade(M.carbon); sc_shade(M.carbonS);
   M.rotor=m(0x8b8f95, 0.38, 0.95, 0.9);
   M.caliper=m(0xb3261e, 0.35, 0.25, 1.0);
   M.chromeT=m(0xf4f4f4, 0.07, 1.0, 1.35, {polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});   /* chrome trim strips on the body */
@@ -275,6 +276,14 @@ function sc_paintNew(color){
   skinPatch(q, "paint", 0.16, 0.45, 0.28, 0);       /* Full / Ultra: the orange peel of sprayed paint, seen in the clear coat's reflections */
   return q;
 }
+/* a real body's lamp bowl: upright flutes that scatter the light, a bright rim where the bowl turns, a darker middle */
+function sc_flute(q){
+  q.onBeforeCompile=function(sh){
+    sh.vertexShader="varying vec3 vLampP;\n"+sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLampP = position;");
+    sh.fragmentShader="varying vec3 vLampP;\n"+sh.fragmentShader.replace("#include <normal_fragment_maps>",
+      "#include <normal_fragment_maps>\nfloat fw = fwidth(vLampP.z)*190.0, fl = sin(vLampP.z*190.0)*(1.0-smoothstep(0.8, 2.4, fw));\nnormal = normalize(normal + (viewMatrix*vec4(0.0, 0.55*sin(vLampP.y*70.0), 0.6*fl, 0.0)).xyz);\ndiffuseColor.rgb *= 0.62 + 0.38*fl;"); };
+  q.customProgramCacheKey=function(){ return "scFlute"; };
+}
 /* the shade baked into a real body's corners (car-shells.js): it rides in the zone attribute, 0 on everything else */
 function sc_shade(q){
   q.onBeforeCompile=function(sh){
@@ -293,7 +302,7 @@ function sc_carbonTex(){
     gr.addColorStop(0,"#101114"); gr.addColorStop(0.18,on?"#2c3036":"#1b1d21"); gr.addColorStop(0.5,on?"#454a52":"#2a2d33"); gr.addColorStop(0.82,on?"#2c3036":"#1b1d21"); gr.addColorStop(1,"#0f1013");
     x.fillStyle=gr; x.fillRect(x0+0.5,y0+0.5,s-1,s-1);
     x.strokeStyle="rgba(0,0,0,0.35)"; x.lineWidth=1; for(var q=1;q<4;q++){ x.beginPath(); if(on){ x.moveTo(x0+q*s/4,y0); x.lineTo(x0+q*s/4,y0+s); } else { x.moveTo(x0,y0+q*s/4); x.lineTo(x0+s,y0+q*s/4); } x.stroke(); } }
-  var t=sc_ctex(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(5,5); return t;
+  var t=sc_ctex(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(13,13); return t;   /* a tow about a centimetre wide */
 }
 /* window glass: a dark smoke tint you can see through, a solid black border with the dot fade real windscreens have */
 function sc_fritTex(){
@@ -739,7 +748,11 @@ var SC_STYLE={
     [0.86,.20,.905,.985,.865,.81,.03],[1.40,.21,.89,.95,.86,.82,.03],[1.95,.24,.82,.855,.85,.80,.02],[2.16,.30,.72,.74,.82,.76,.02]]}
 };
 /* a forward-facing compressor inlet (turbo / centrifugal through the grille) */
-function sc_bell(B, x, y, z, r){
+/* k: how deep it is drawn against its width (0.5: a mouth let into a bumper) */
+function sc_bell(B, x, y, z, r, k){
+  if(sc_gearReady()){ k=k||1;   /* a rolled lip, the bore running back and the compressor wheel down it */
+    B.add("alu", sc_turn([[0.84,-1.2],[0.82,-0.7],[0.88,-0.3],[1.0,-0.08],[1.09,-0.05],[1.12,0.02],[1.06,0.08],[0.97,0.05],[0.84,-0.12],[0.74,-0.35],[0.70,-0.7],[0.70,-1.0]].map(function(q){ return [q[0]*r, q[1]*r*k]; }), 28), sc_M(x, y, z, 0,0,-PI/2));
+    B.add("well", new THREE.CircleGeometry(r*0.8, 16), sc_M(x-0.95*r*k, y, z, 0,PI/2,0)); B.add("alu", sc_gear("wheel"), sc_M(x, y, z, 0,0,0, r*k,r,r)); return; }
   B.add("chrome", new THREE.CylinderGeometry(r, r*0.82, 0.16, 16, 1, true), sc_M(x, y, z, 0,0,-PI/2));
   B.add("chrome", new THREE.TorusGeometry(r*1.02, r*0.12, 6, 18), sc_M(x+0.08, y, z, 0,PI/2,0));
   B.add("well", new THREE.CircleGeometry(r*0.9, 14), sc_M(x+0.02, y, z, 0,PI/2,0));
@@ -754,7 +767,7 @@ function sc_ic(B, x, y, w, h){
 
 /* --- body packs (cached geometry per body + tyre) --------------------------- */
 function sc_pack(body, tIn, H){
-  var key=(sc_body2(body, H&&H.style)?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
+  var key=(sc_body2(body, H&&H.style)?"b|":"")+(sc_gearReady()?"g|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
   var rr=tIn*0.0254/2, B=sc_bin(), me, res={parts:{}, decals:[], tail:null, head:null};
   var tails=[], heads=[]; SC.lite=!!(H && H.lite);
   if(body==="rail") me=H?sc_tfrail(B, rr, tails, heads, res, H):sc_rail(B, rr, tails, heads, res, H);
@@ -781,9 +794,13 @@ function sc_hoodKind(H, body){
   if(H.asp==="na") return body==="street"?"cowl":body==="outlaw"?"scoop":"tall";
   return body==="promod"?"none":"bulge";
 }
-function sc_doorHw(B, D, H, kind, body, hx, hood, slope, cowl, cF, gates){
+function sc_doorHw(B, D, H, kind, body, hx, hood, slope, cowl, cF, gates, G){
   var P={}, st=body==="street", pm=body==="promod", hat=null, i;
-  if(kind==="blower"){
+  var GR=!H.lite && sc_gearReady();   /* modelled pieces (car-gear.js) in place of the plain shapes below */
+  if(GR && kind==="blower") hat=sc_blowerKit(B, hx, hood-0.12, pm?0.86:0.8, pm?"bug":"hat", pm?"carbon":"paint");
+  else if(GR && kind==="scoop") sc_gearAdd(B, sc_M(hx, hood-0.005, 0, 0,0,slope), "cowl","paint");
+  else if(GR && kind==="tall"){ sc_gearAdd(B, sc_M(hx, hood, 0, 0,0,slope*0.6), "scoop","carbon"); hat=new THREE.Vector3(hx+0.3, hood+0.28, 0); }
+  else if(kind==="blower"){
     B.add("alu", sc_rbox(0.62,0.2,0.34,0.03), sc_M(hx, hood+0.06, 0));
     B.add("satin", sc_rbox(0.66,0.04,0.38,0.012), sc_M(hx, hood+0.17, 0));
     B.add("black", sc_rbox(0.5,0.03,0.4,0.01), sc_M(hx, hood-0.02, 0));
@@ -805,10 +822,12 @@ function sc_doorHw(B, D, H, kind, body, hx, hood, slope, cowl, cF, gates){
     B.add("paint", sc_prof([[0.5,0],[0.25,hgt*0.8],[-0.25,hgt],[-0.38,hgt*0.9],[-0.4,0]], kind==="cowl"?0.56:0.74, 0.02), sc_M(cx, cy-0.012, 0, 0,0,slope*0.5));
     if(kind==="cowl") B.add("well", sc_rbox(0.015,hgt*0.7,0.46,0.006), sc_M(cx-0.395, cy+hgt*0.45, 0, 0,0,slope*0.5));
   }
-  if(H.ic){ var icy=lerp(cF.zb,cF.ys,pm?0.42:0.36); sc_ic(B, cF.x, icy, pm?0.62:0.52, pm?0.13:0.15); }
+  var fx=function(y, z){ var x=G?sc_skinX(G, y, z, 1):null; return x==null?cF.x:x; };
+  if(H.ic){ var icy=lerp(cF.zb,cF.ys,pm?0.42:0.36); sc_ic(B, G?fx(icy, 0)-0.03:cF.x, icy, pm?0.62:0.52, pm?0.13:0.15); }
   if(!st && (H.turbo || H.asp==="centri")){   /* outlaw / promod: the compressor inlets stick out through the grille */
     var by=lerp(cF.zb,cF.ys,0.66), n=H.asp==="twin"?2:1;
-    for(i=0;i<n;i++) sc_bell(B, cF.x+0.04, by, n>1?(i?0.22:-0.22):0.2, pm?0.1:0.09);
+    for(i=0;i<n;i++){ var bz=n>1?(i?1:-1)*(G?0.36:0.22):(G?0.32:0.2);
+      sc_bell(B, G?fx(by, bz)+0.05:cF.x+0.04, by, bz, pm?0.1:0.09, G?0.5:1); }
   }
   if(H.turbo){   /* wastegate dumps (screamer pipes) poke up through the hood: the flutter puffs come out of these */
     var gx=cowl+0.3; sc_params(D, gx, P);
@@ -926,7 +945,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var hx=SY?SY.hx:pm?1.05:1.3; sc_params(D, hx, P); var hood=P.yt;
   sc_params(D, hx+0.35, P); var slope=Math.atan2(P.yt-hood, 0.35);
   var gates=[], hat=null;
-  if(H){ var hwr=sc_doorHw(B, D, H, hoodK, body, hx, hood, slope, cowl, L.capF, gates); hat=hwr.hat; }
+  if(H){ var hwr=sc_doorHw(B, D, H, hoodK, body, hx, hood, slope, cowl, L.capF, gates, G); hat=hwr.hat; }
   else if(ol){
     B.add("paint", sc_prof([[0.45,0],[0.3,0.07],[0.0,0.12],[-0.42,0.13],[-0.5,0.02],[-0.5,0]], 0.66, 0.02), sc_M(hx, hood-0.01, 0, 0,0,slope));
     B.add("well", sc_rbox(0.02,0.09,0.54,0.01), sc_M(hx-0.515, hood+0.065, 0, 0,0,slope));
@@ -951,7 +970,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("carbon", sc_foil(0.54, 0.12, 1.78), sc_M(wx, wy, 0, 0,0,-0.24));
     B.add("carbon", sc_rbox(0.03,0.06,1.78,0.006), sc_M(wx-0.27, wy+0.09, 0));
     [-1,1].forEach(function(sd){
-      B.add("carbon", sc_prof([[0.32,-0.14],[0.34,0.12],[-0.36,0.2],[-0.38,-0.14]], 0.014, 0.003), sc_M(wx, wy, sd*0.9));
+      B.add(CB?"paint":"carbon", CB?sc_plate([[0.30,-0.16],[0.34,0.10],[0.10,0.20],[-0.40,0.24],[-0.42,-0.05],[-0.30,-0.17]], 0.06, 0.012):sc_prof([[0.32,-0.14],[0.34,0.12],[-0.36,0.2],[-0.38,-0.14]], 0.014, 0.003), sc_M(wx, wy, sd*0.908));
       B.add("tube", sc_cyl(0.02,8), sc_rodM(new THREE.Vector3(wx-0.02, dk-0.02, sd*0.42), new THREE.Vector3(wx+0.03, wy-0.06, sd*0.42)));
       B.add("tube", sc_cyl(0.012,6), sc_rodM(new THREE.Vector3(wx-0.28, dk-0.02, sd*0.42), new THREE.Vector3(wx+0.02, wy-0.05, sd*0.42)));
     });
@@ -1006,9 +1025,11 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("tube", sc_cyl(0.018,8), sc_rodM(new THREE.Vector3(bx1+0.05, cy, -0.3), new THREE.Vector3(bx1+0.05, cy, 0.3)));
     B.add("tube", sc_cyl(0.018,8), sc_rodM(new THREE.Vector3(lerp(bx0,bx1,0.5), lerp(0.3,cy,0.5), -0.33), new THREE.Vector3(lerp(bx0,bx1,0.5), lerp(0.3,cy,0.5), 0.33)));
     var py=lerp(cR.zb,cR.ys,0.45);
+    if(det && sc_gearReady()){ var px=(CB?sc_skinX(G, py, pm?0.17:0, -1):null); px=(px==null?xR:px)-0.03; (pm?[-1,1]:[0]).forEach(function(sd){ sc_packKit(B, px, py, sd*0.17); }); }   /* a Pro Mod or Pro Stock carries two */
+    else {
     B.add("bag", sc_rbox(0.2, 0.26, 0.4, 0.05), sc_M(xR-0.09, py, 0));
     B.add("satin", sc_rbox(0.05, 0.3, 0.44, 0.012), sc_M(xR+0.0, py, 0));
-    B.add("paint", sc_rbox(0.03, 0.2, 0.3, 0.012), sc_M(xR-0.2, py, 0));
+    B.add("paint", sc_rbox(0.03, 0.2, 0.3, 0.012), sc_M(xR-0.2, py, 0)); }
     anchor=new THREE.Vector3(xR-0.2, py, 0);
   } else anchor=new THREE.Vector3(xR-0.05, cR.zb+0.05, 0);
   return { CB:!!CB, xR:xR, xF:xF, deckY:dk, sill:sc_params(D, (xr+xf)/2, P).zb, chin:sc_params(D, xF-0.2, P).zb, half:rows[Math.floor(rows.length*0.8)][4], rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
@@ -1071,12 +1092,14 @@ function sc_detail(B, D, o){
     B.add("drvSuit", sc_cyl(0.065, 8), sc_rodM(V(xH+0.12, fl+0.25, z), V(xH+0.58, fl+0.34, z)));
     B.add("drvSuit", sc_cyl(0.05, 8), sc_rodM(V(xH+0.58, fl+0.34, z), V(xH+0.8, fl+0.1, z))); });
   var sh=V(xH-0.02, hy-0.22, zD), hp=V(xH+0.1, fl+0.24, zD);
+  if(sc_gearReady()) sc_gearAdd(B, sc_M(xH-0.01, hy, zD), "chest","drvSuit"); else
   B.add("drvSuit", sc_rbox(0.22, sh.distanceTo(hp)+0.06, 0.4, 0.08), sc_segM(hp, sh));
   B.add("drvSuit", sc_cyl(0.05, 8), sc_rodM(V(sh.x, sh.y+0.02, zD), V(sh.x+0.02, hy-0.08, zD)));
   [-1,1].forEach(function(sd){ var s0=V(sh.x+0.03, sh.y-0.02, zD+sd*0.19), h1=V(wc.x-0.04, wc.y+0.08, zD+sd*0.14), el=V(lerp(s0.x,h1.x,0.5), Math.min(s0.y,h1.y)-0.09, zD+sd*0.2);
     B.add("drvSuit", sc_cyl(0.042, 8), sc_rodM(s0, el)); B.add("drvSuit", sc_cyl(0.036, 8), sc_rodM(el, h1)); });
-  B.add("drvHelm", new THREE.SphereGeometry(0.135, 16, 12), sc_M(xH+0.02, hy, zD));
-  B.add("drvVisor", new THREE.SphereGeometry(0.137, 12, 8, -0.95, 1.9, 1.25, 0.62), sc_M(xH+0.02, hy, zD, 0, PI, 0));
+  if(sc_gearReady()) sc_gearAdd(B, sc_M(xH+0.03, hy, zD), "helm","drvHelm", "visor","drvVisor", "hans","drvVisor");
+  else { B.add("drvHelm", new THREE.SphereGeometry(0.135, 16, 12), sc_M(xH+0.02, hy, zD));
+  B.add("drvVisor", new THREE.SphereGeometry(0.137, 12, 8, -0.95, 1.9, 1.25, 0.62), sc_M(xH+0.02, hy, zD, 0, PI, 0)); }
   /* cage: the main hoop behind the seats; race classes add halo bars to the A-pillars, A-pillar bars and driver's door bars */
   if(o.H){
     var xh=xH-0.2, Pm=at(xh), top=Pm.yt-0.08, zt=Math.max(0.2, Pm.wt-0.1), zb=Pm.w-0.1, yb=Pm.ys-0.05;
