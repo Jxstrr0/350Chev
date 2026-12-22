@@ -36,7 +36,7 @@ $("abSec").addEventListener("click",e=>{
   if(e.target.closest("#abSec > .acch")){const f=$("abSec");advSet(f,!f.classList.contains("open"));buzz(4);return;}
   const cap=e.target.closest("[data-abcap]");if(cap){AB[cap.dataset.abcap]=Object.assign({},S.cfg);abRender();toast(`Captured into ${cap.dataset.abcap}`);buzz(10);return;}
   const ld=e.target.closest("[data-abload]");if(ld){const c=AB[ld.dataset.abload];if(!c){toast("That slot is empty");return;}if(testing){toast("Let the run finish first");return;}
-    fuelFit(c);S.cfg=Object.assign({},c);S.profileId=null;resetBase();afterCfgChange(true);toast(`${ld.dataset.abload} loaded into the build`);return;}
+    fuelFit(c);benchPut(c,{name:S.name,msg:`${ld.dataset.abload} is on the stand.`});return;}
   const pl=e.target.closest("[data-abplay]");if(pl){abPlay(pl.dataset.abplay);return;}
   if(e.target.closest("#abStop")){abStop();return;}
   const nr=e.target.closest("[data-abr]");if(nr){AB.rpm=Math.max(900,Math.min(9000,AB.rpm+ +nr.dataset.abr*250));$("abRpm").value=AB.rpm;abRender();return;}

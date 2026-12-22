@@ -41,7 +41,7 @@ $("pFam").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(
 $("pCls").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;S.pCls=b.dataset.pc;renderPresets();save();});
 $("pReset").addEventListener("click",()=>{S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();save();toast("Filters reset");});
 function presetLocked(cfg){for(const k in OPT){if(k==="layout")continue;const o=OPT[k][cfg[k]];if(locked(o))return (UPGRADES.find(u=>u.id===o.req)||{}).name;}const L=OPT.layout[cfg.layout];if(locked(L))return (UPGRADES.find(u=>u.id===L.req)||{}).name;return null;}
-$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);toast(`${p.name} loaded: ${p.blurb}`);tourAdvance(1);});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}benchPut(p.cfg,{name:p.name,prof:p.soundProfile,msg:`${p.name} is on the stand.`,sub:p.blurb});tourAdvance(1);});
 /* live deltas: what each option would do to hp / reliability / unit cost, from a real simulate() call (cached) */
 const deltaCache=new Map();
 function probe(k,v){const key=cfgHash(S.cfg)+"|"+envHash()+"|"+k+"="+v;let r=deltaCache.get(key);if(r)return r;
@@ -210,8 +210,8 @@ function applyOpt(k,v){
   if(String(S.cfg[k])!==String(v)&&typeof foleyPart==="function")foleyPart(k);   // a spanner sound for the change (app/foley.js)
   const fam=fitPart(S.cfg,k,v);S.profileId=null;
   const moved=clampCfgLimits();
-  if(fam)toast(fam);else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);
-  afterCfgChange(true);}
+  const n=BH.un.length;afterCfgChange(true);const e=BH.un.length>n||n===UNDO_MAX?BH.un[BH.un.length-1]:null;
+  if(fam)toast(fam,e&&{label:"Undo",fn:()=>bhUndo(e)});else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);}
 let dragBase=null,baseTimer=null,baseField=null;
 const HOLD_MS=2000;                       // how long the reading stays up after you stop
 function chips(){return document.querySelectorAll("#buildForm .lbl b .d");}
@@ -456,7 +456,10 @@ function bpSim(cfg,env){const key=cfgHash(cfg)+"|"+JSON.stringify(env);let r=bpC
 function renderBlueprints(){$("bpSum").textContent=S.blueprints.length?`${S.blueprints.length} saved`:"none saved";$("bpList").innerHTML=S.blueprints.map((b,i)=>{const cfg=Object.assign({},SIM.DEFAULT_CFG,b.cfg);const r=bpSim(cfg,simEnv({testType:"pull"}));
   return `<div class="bp" style="display:block;padding:6px">${engineCard(cfg,r,{name:b.title||b.name,cls:"mini inline"})}<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-load="${i}" style="flex:1">Load</button><button class="btn sm ghost" data-del="${i}">✕</button></div></div>`;}).join("")||`<p class="hint">Save designs here to come back to them or A/B them.</p>`;}
 $("bpList").addEventListener("click",e=>{const l=e.target.closest("[data-load]"),d=e.target.closest("[data-del]");
-  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];if(career()&&presetLocked(bp.cfg)){toast(`Needs the ${presetLocked(bp.cfg)} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,bp.cfg);S.profileId=null;S.name=bp.title||null;afterCfgChange(true);toast("BLUEPRINT LOADED");}
-  if(d){S.blueprints.splice(+d.dataset.del,1);renderBlueprints();save();}});
+  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];if(career()&&presetLocked(bp.cfg)){toast(`Needs the ${presetLocked(bp.cfg)} upgrade`);return;}benchPut(bp.cfg,{name:bp.title,msg:`${bp.title||"The blueprint"} is on the stand.`});}
+  if(d)bpDrop(+d.dataset.del);});
+/* throw a blueprint out, with a way back (the Bench's list uses it too) */
+function bpDrop(i){const L=S.blueprints,b=L[i];if(!b)return;const show=()=>{renderBlueprints();save();if(curTab==="shop")renderSbShop();};L.splice(i,1);show();
+  toast(`${b.title||"Blueprint"} thrown out.`,{label:"Undo",fn:()=>{if(S.blueprints!==L||L.length>=12)return;L.splice(i,0,b);show();}});}
 $("saveBp").addEventListener("click",()=>{if(S.blueprints.length>=12){toast("Blueprint drawer is full (12)");return;}const q=quick;S.blueprints.push({title:engineName(),name:`${cfgLbl(S.cfg)} · ${Math.round(q.peakHp)} hp`,sum:`${Math.round(q.peakTq)} Nm · rel ${q.rel} · ${fmt$(q.cost)}`,cfg:Object.assign({},S.cfg)});renderBlueprints();save();toast("BLUEPRINT SAVED");});
 

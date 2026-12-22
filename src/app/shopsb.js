@@ -40,14 +40,13 @@ function sbParts(){
 function renderSbShop(){if(!$("sbBench"))return;sbBench();sbParts();}
 (function(){const root=$("sandboxBox");if(!root)return;
   root.addEventListener("click",e=>{
-    const ld=e.target.closest("[data-sbload]");if(ld){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+ld.dataset.sbload];if(!bp)return;S.cfg=Object.assign({},SIM.DEFAULT_CFG,bp.cfg);S.profileId=null;S.name=bp.title||null;resetBase();afterCfgChange(true);renderSbShop();toast("BLUEPRINT LOADED");return;}
-    const dl=e.target.closest("[data-sbdel]");if(dl){S.blueprints.splice(+dl.dataset.sbdel,1);renderBlueprints();save();renderSbShop();return;}
+    const ld=e.target.closest("[data-sbload]");if(ld){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+ld.dataset.sbload];if(!bp)return;benchPut(bp.cfg,{name:bp.title,msg:`${bp.title||"The blueprint"} is on the stand.`});return;}
+    const dl=e.target.closest("[data-sbdel]");if(dl){bpDrop(+dl.dataset.sbdel);return;}
     if(e.target.closest("#sbAll")){SB.all=!SB.all;sbParts();return;}
     if(e.target.closest("#sbSave")){$("saveBp").click();renderSbShop();return;}
     const ft=e.target.closest("[data-sbfit]");if(ft){if(ft.disabled)return;applyOpt(ft.dataset.sbfit,ft.dataset.v);renderSbShop();return;}
-    if(e.target.closest("#sbStock")){if(testing){toast("Let the run finish first");return;}if(!confirm("Replace the current build with the stock engine? Save it to the bench first to keep it."))return;
-      S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;resetBase();afterCfgChange(true);renderSbShop();toast("STOCK ENGINE");return;}
+    if(e.target.closest("#sbStock")){if(testing){toast("Let the run finish first");return;}benchPut({},{msg:"The stock engine is on the stand."});return;}
     if(e.target.closest("#sbRand")){if(testing){toast("Let the run finish first");return;}const p=PRESETS[Math.floor(Math.random()*PRESETS.length)];
-      S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);renderSbShop();toast(`${p.name} loaded: ${p.blurb}`);}});
+      benchPut(p.cfg,{name:p.name,prof:p.soundProfile,msg:`${p.name} is on the stand.`,sub:p.blurb});}});
   $("sbSec").addEventListener("change",e=>{SB.sec=e.target.value;sbParts();});
   $("sbQ").addEventListener("input",e=>{SB.q=e.target.value;sbParts();});})();

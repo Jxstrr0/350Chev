@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.209.1";
+const VERSION="1.76.210.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -169,6 +169,7 @@ let savSeen,savStale=false;
 function savMark(){savStale=false;try{savSeen=localStorage.getItem("pew2-save");}catch(e){savSeen=undefined;}}
 function savePut(j){try{localStorage.setItem("pew2-save",j);}catch(e){const p=prevRead();if(!p||p.raw!=null)throw e;prevClear();localStorage.setItem("pew2-save",j);}savSeen=j;}   // a full phone gives up the previous game's copy before this one
 function save(){if(savStale)return;
+  try{bhNote();}catch(e){}   // undo and recent builds (app/bench.js)
   try{const was=localStorage.getItem("pew2-save");if(savSeen!==undefined&&was!=null&&was!==savSeen){savOther();return;}}catch(e){}
   try{if(typeof lgSync==="function")lgSync();let o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});if(typeof dySaveFix==="function")o=dySaveFix(o);   // the daily brief's engine is borrowed: the player's own game is what goes in storage (app/daily.js)
   savePut(JSON.stringify(o));savFull(false);if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){savFull(true);}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
@@ -370,7 +371,11 @@ function fuelBill(){if(!career()||dev())return 0;const fu=SIM.fuelOf(S.cfg)||SIM
   const hours=t==="endurance"?0.6*Math.sqrt(S.env.hours)*({highway:.2,mixed:.45,track:.9}[S.env.loadProfile]||.45):t==="drag"?0.012:t==="pull_sled"?0.01:t==="bog"?0.012:t==="boat"?0.008:t==="salt"?0.03:t==="road"?0.03:t==="hill"?0.04:t==="oval"?0.03:t==="race24"?0:t==="overrev"?0.008:0.02;   // the 24 Hours bills its fuel by the litre after the flag
   return Math.round(lph*hours*fu.costL);}
 function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.env.testType==="oval")return ovalCost();if(S.env.testType==="salt")return saltFee()+fuelBill();if(S.env.testType==="race24")return career()?E24_FEE:0;if(S.env.testType==="boat")return boatFee()+fuelBill();const tt=S.env.testType,cell=career()&&!(staffed("dynotech")&&(tt==="pull"||tt==="endurance"||tt==="overrev"))?({pull:75,endurance:450,overrev:150,drag:rnLive()?0:250,pull_sled:150,road:ROAD_FEE,bog:bogFee(S.env.bogCls),hill:hillFee(S.env.hillCls)}[S.env.testType]||75):0;return cell+fuelBill();}
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");toastPlace();clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2600);toast.until=Date.now()+2600;}
+/* act: {label, fn, sub} puts a button on the toast (Undo), with a quieter second line, and leaves it up longer */
+function toast(msg,act){const t=$("toast"),ms=act?6000:2600;t.textContent=msg;t.classList.toggle("act",!!act);
+  if(act){const w=document.createElement("span"),b=document.createElement("button");w.textContent=msg;if(act.sub){const s=document.createElement("small");s.textContent=act.sub;w.append(s);}
+    b.type="button";b.textContent=act.label;b.addEventListener("click",()=>{t.classList.remove("on");toast.until=0;act.fn();});t.replaceChildren(w,b);}
+  t.classList.add("on");toastPlace();clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),ms);toast.until=Date.now()+ms;}
 /* the toast and the achievement banner share the foot of the screen. Phone: the toast sits just above whatever is docked there
    (the tab bar, or the results sheet, measured: it can be taller than its peek line) and the banner stacks above the toast.
    Desktop: the toast sits at the top of the view and the banner drops below it. Neither ever hides the other.

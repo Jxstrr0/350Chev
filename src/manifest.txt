@@ -131,6 +131,7 @@ app/state.js
 app/tach.js
 app/analytics.js
 app/build.js
+app/bench.js
 app/test.js
 app/weather.js
 app/drag.js
