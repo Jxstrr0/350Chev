@@ -16,16 +16,17 @@ var FX_LOOK={ shop:{sat:1.08, con:0.20, vig:0.34, tone:1.0}, event:{sat:1.06, co
 function fxGL2(){ return !!renderer && renderer.capabilities.isWebGL2; }
 /* a colour buffer that stores sRGB; ms > 0: multisampled. The stock multisample resolve copies the depth across too, which only a
    buffer with a depth texture needs (the salt flats' shimmer): for the rest the flag is dropped once the buffers exist, and put back
-   whenever they are to be made again */
+   whenever they are to be made again. The stencil flag is there for the depth: without it three.js keeps depth in 16 bits, too few to
+   tell a floor marking from the floor across a room or a track (they flicker through each other); with it, 24 */
 function fxBuf(w, h, ms){
-  var o={minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat}, multi=ms>0 && fxGL2() && THREE.WebGLMultisampleRenderTarget;
+  var o={minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat, stencilBuffer:true}, multi=ms>0 && fxGL2() && THREE.WebGLMultisampleRenderTarget;
   w=Math.max(1,w); h=Math.max(1,h);
   var rt=multi ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o);
   if(fxGL2()) rt.texture.internalFormat="SRGB8_ALPHA8";
-  if(multi){ rt.samples=ms; var ss=rt.setSize; rt.setSize=function(a, b){ if(a!==this.width||b!==this.height) this.depthBuffer=true; ss.apply(this, arguments); }; }
+  if(multi){ rt.samples=ms; var ss=rt.setSize; rt.setSize=function(a, b){ if(a!==this.width||b!==this.height){ this.depthBuffer=true; this.stencilBuffer=!this.depthTexture; } ss.apply(this, arguments); }; }
   return rt;
 }
-function fxNoDepthCopy(rt){ if(rt.isWebGLMultisampleRenderTarget && rt.depthBuffer && !rt.depthTexture){ var was=renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setRenderTarget(was); rt.depthBuffer=false; } }
+function fxNoDepthCopy(rt){ if(rt.isWebGLMultisampleRenderTarget && rt.depthBuffer && !rt.depthTexture){ var was=renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setRenderTarget(was); rt.depthBuffer=rt.stencilBuffer=false; } }
 /* rp: the composer's first pass. Ultra's shading pass (ultraSSAO) keeps its own multisampled picture, so there the buffers stay plain */
 function fxComposer(rp){
   var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), C=new THREE.EffectComposer(renderer, fxBuf(ds.x, ds.y, 0));

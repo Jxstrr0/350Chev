@@ -332,7 +332,7 @@ function saltComposer(){
       /* the buffer the scene lands in keeps its depth, so the shimmer knows how far each pixel is */
       SALT.hasDepth=false;
       if(THREE.DepthTexture && (renderer.capabilities.isWebGL2 || renderer.extensions.has("WEBGL_depth_texture"))){
-        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; SALT.hasDepth=true; }
+        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; C.renderTarget2.stencilBuffer=false; SALT.hasDepth=true; }
       var hp=new THREE.ShaderPass(SALT_SHIMMER_SHADER); C.addPass(hp); SALT.shimmer=hp;
       var bp=fxBloom(0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
       fxFinish(C, bp);

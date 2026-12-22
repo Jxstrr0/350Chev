@@ -44,8 +44,8 @@ function modelSpots(a){
     ["propane",     -12.6, 0, -D/2+3.2, 0],
     ["extinguisher",-W/2+2.4, 0, 1.0, PI/2],
     ["jerrycan",    -W/2+5.0, 0, 25.6, 1.9],
-    ["spraypaint",   bx-0.2, 9.05, -9.6, -PI/2-0.25],   /* on the bench, between the gooseneck lamp and the toolbox */
-    ["lube",         bx-1.2, 9.05, -13.8, 0.6]
+    ["spraypaint",   bx-0.2, 9.05, -9.6, -PI/2-0.25],   /* on the bench, between the vice and the toolbox */
+    ["lube",         bx-1.2, 9.05, -11.4, 0.6]
   ];
 }
 var MODEL_CACHE = {};   /* key -> {scene} once loaded, or a list of waiting callbacks */

@@ -221,7 +221,7 @@ function ultraMirror(R, S, cam, y0, hide){
    mirrored in the floor (half resolution, with mip levels for the blur), and the floor shader lays that over its own light
    by Fresnel and by how glossy its roughness map says each spot is (oil stains and polished tyre tracks shine, joints and
    rough aggregate don't). Two lookups, one sharp and one wide, make the reflection tighten where things touch the floor. */
-var ULTRA_FLOOR={mesh:null, base:null, mat:null, R:null, size:"", G:null};
+var ULTRA_FLOOR={mesh:null, base:null, mat:null, R:null, size:""};
 function ultraFloorState(){
   if(ULTRA_FLOOR.R) return ULTRA_FLOOR.R;
   var mip=!!renderer.capabilities.isWebGL2;
@@ -232,6 +232,7 @@ function ultraFloorMat(base){
   var R=ultraFloorState(), m=base.clone(); m.userData={perBuild:true};
   var U={uRefl:{value:R.rt.texture}, uRM:{value:R.tm}, uRK:{value:1}};
   m.onBeforeCompile=function(sh){
+    if(base.userData.room) base.onBeforeCompile.call(this, sh);                                  /* the room's baked light (roomFloor) */
     for(var k in U) sh.uniforms[k]=U[k];
     sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;");
@@ -246,16 +247,17 @@ function ultraFloorMat(base){
         "  vec3 rc=mix(wide,sharp,0.4*(1.0-roughnessFactor)+0.1);\n"+
         "  reflectedLight.indirectSpecular+=rc*(fr*1.4+0.55)*gl*uRK; }");
   };
-  m.customProgramCacheKey=function(){ return "workshop_floor_ultra"; };
+  m.customProgramCacheKey=function(){ return "workshop_floor_ultra"+(base.userData.room?base.customProgramCacheKey():""); };
   m.userData.uni=U; return m;
 }
-/* find the room's floor plane (the big PlaneGeometry on MAT.concrete / MAT.tile) in the current garage group */
+/* the room's floor in the current garage group; its own material changes once the room's light picture lands (roomInto, room.js) */
 function ultraFloorFind(){
-  var G=garageRoot&&garageRoot.children[0]; if(!G) return null; if(G===ULTRA_FLOOR.G) return ULTRA_FLOOR.mesh;
-  ULTRA_FLOOR.G=G; var f=null;
-  for(var i=0;i<G.children.length&&!f;i++){ var c=G.children[i]; if(c.isMesh && c.geometry && c.geometry.type==="PlaneGeometry" && (c.material===MAT.concrete||c.material===MAT.tile)) f=c; }
-  if(ULTRA_FLOOR.mat){ ULTRA_FLOOR.mat.dispose(); ULTRA_FLOOR.mat=null; }
-  ULTRA_FLOOR.mesh=f; ULTRA_FLOOR.base=f?f.material:null; return f;
+  var G=garageRoot&&garageRoot.children[0], f=G&&G.userData.floor; if(!f) return null;
+  if(f.material!==ULTRA_FLOOR.mat && f.material!==ULTRA_FLOOR.base){
+    if(ULTRA_FLOOR.mat){ ULTRA_FLOOR.mat.dispose(); ULTRA_FLOOR.mat=null; }
+    ULTRA_FLOOR.base=f.material;
+  }
+  return (ULTRA_FLOOR.mesh=f);
 }
 /* call just before the workshop composer draws: on Ultra the mirror pass and the sealed material, off Ultra the stock floor back.
    keep = the frame saver says last draw's reflection still stands (it stays pinned to the floor: R.tm maps world points into it) */
