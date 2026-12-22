@@ -396,7 +396,8 @@
         else if (st.overcook > 0.01) reasons.push(`Burned out for ${st.burnT.toFixed(1)} s: past about four seconds the rubber goes greasy and loses what the heat gave it.`);
         else if (!lineLock && st.burnT > 1) reasons.push(`Without a line lock the burnout only half-worked: the car crept out of the box and the fronts took some of it.`);
       }
-      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. Softer tyre, taller first gear, more rear weight, or a lower launch rpm.`);
+      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. ${st.lifts ? "Leave" : "Lift for a moment and they catch again: hold LIFT until the spin stops, then let go. Or leave"} at a lower rpm, on a stickier tyre, a taller first gear or more rear weight.`);
+      if (st.lifts) reasons.push(`Pedalled it ${st.lifts === 1 ? "once" : st.lifts === 2 ? "twice" : st.lifts + " times"}: ${st.liftT.toFixed(1)} s off the throttle in all.`);
       if ((st.shakeT || 0) > 0.1) reasons.push(`Tyre shake for ${st.shakeT.toFixed(1)} s: ${v.tyrePsi} psi is too soft for ${TY.n.toLowerCase()}s (they're set up around ${psiNom}); the sidewall winds up and lets go. A pound or two more.`);
       if (st.bog) reasons.push(`Bogged off the line: rpm fell to ${Math.round(st.minRpm)}. Launch higher or shorten first gear.`);
       if (st.wheelieT > 0.15) reasons.push(`The front wheels were off the ground for ${st.wheelieT.toFixed(1)} s: ${v.body === "gasser" ? "a gasser has no wheelie bars" : "a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`);
@@ -425,6 +426,7 @@
       }
       const thousand = st.marks.find(m => m.n === "1000 ft"), three = st.marks.find(m => m.n === "330 ft");
       return { et: q ? q.t : null, mph: q ? q.mph : null, eighth: e || null, sixty: s || null, ft330: three || null, ft1000: thousand || null, marks: st.marks, trace: st.trace, shifts: st.shifts, spinTime: +st.spinTime.toFixed(2), limiterTime: +st.limiterTime.toFixed(2), overrev: +st.overrev.toFixed(3), bog: st.bog, shutFt: Math.round(st.shutFt), chute: !!v.chute, body: v.body, reasons: reasons, veh: v, ratios: ratios.map(r => +r.toFixed(2)),
+        ro: st.ro != null ? +st.ro.toFixed(3) : null, lifts: st.lifts, liftT: +st.liftT.toFixed(2),
         launch: { ctl: lc, brake: tbk, holdRpm: twoStep ? holdRpm : 0, retard: retard, held: +st.armedT.toFixed(2), boost: +st.launchBoost.toFixed(2), boostTarget: bT, rpm: st.launchRpmAct, tyreTemp: +st.tyreTemp.toFixed(2), burnT: +st.burnT.toFixed(1), grip: +(st.gripGain * 100).toFixed(1), egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), boostT: st.boost0T != null ? +st.boost0T.toFixed(2) : null },
         heat: { egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), turbDose: +st.turbDose.toFixed(2), manDose: +st.manDose.toFixed(2), risk: st.risk, lineHeat: +st.lineHeat.toFixed(2), abuse: +clamp(st.lineHeat * 0.5 + st.alsDose, 0, 2.5).toFixed(2), limitC: egtLimit || null, manifold: MH ? MH.n : null },
         n2o: NZ ? { kit: NZ.kind, shotHp: NZ.shotHp, act: nzAct, psi: Math.round(st.n2oS.psi), psiK: +nzPsiK.toFixed(3), on: st.n2oS.on, onT: st.n2oS.on ? +st.n2oS.onT.toFixed(2) : null, onMph: Math.round(st.n2oS.onMph), onGear: st.n2oS.onGear, onFt: Math.round(st.n2oS.onX * 3.28084), purged: +st.n2oS.purged.toFixed(1), lineAtOn: +st.n2oS.lineAtOn.toFixed(2), cut: st.n2oS.cut, risk: st.risk ? { lean: st.risk.lean, backfire: st.risk.backfire } : null } : null,
@@ -455,7 +457,7 @@
     const st = d.st, at = d.slip.at, r = react > 0 ? react : 0.13; let since = 0, was = false;
     return h => {
       if (st.phase !== "run") return null;
-      const want = st.lifting ? st.slip > at * 1.1 : st.slip > at * 1.7 && st.ww * d.rw - st.v > 1 && st.shiftT <= 0;
+      const want = st.lifting ? st.slip > at * 1.6 : st.slip > at * 1.7 && st.ww * d.rw - st.v > 1 && st.shiftT <= 0;
       if (want === was) { since = 0; return null; }
       since += h; if (since < (was ? r * 0.5 : r)) return null;
       was = want; since = 0; return want;

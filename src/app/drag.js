@@ -206,14 +206,14 @@ function rnPurseEt(et){return et<7?6000:et<8?4000:et<9?2000:et<10?1000:et<11?500
 function rnMoney(et,br){const st=dragStreetOnly(),p=rnPurseEt(et),purse=Math.round((st?Math.min(STREET_PURSE[1],Math.max(STREET_PURSE[0],4*p)):Math.max(1500,6*p))*(br?0.8:1)/50)*50;
   return{purse,entry:Math.max(rnEntryMin(),Math.round(purse*0.08/50)*50)};}
 function rnEntryMin(){return dragStreetOnly()?50:150;}
-function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===1?n:null;}
+function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===2?n:null;}
 function rnSetN(n){if(career())C().rn=n;else S.rnSb=n;}
 function rnLive(){const n=rnCur();return n&&!n.done?n:null;}
 /* pits tuning on top of the Test-tab car: pressure and shocks (always), and on a night the class-locked parts */
 function rnVeh(veh){const e=S.env;if(e.tyrePsi>0)veh.tyrePsi=e.tyrePsi;if(e.shocks==="soft"||e.shocks==="firm")veh.shocks=e.shocks;
   const N=rnLive();if(N){Object.assign(veh,N.lock);if(veh.tyrePsi>0&&!(e.tyrePsi>0))delete veh.tyrePsi;}return veh;}
 function rnBaseline(veh){const res=SIM.dragPrep(S.cfg,stdEnv());const b=SIM.dragPass(res,Object.assign({},veh,{auto:true,noFail:true,tyreTemp:veh.tyre==="street"?0.3:0.8,holdTime:1.0}));
-  if(b.et!=null)return{et:b.et,mph:b.mph,trace:b.trace.map(p=>[p[0],p[1]])};
+  if(b.et!=null)return{et:b.et,mph:b.mph,ro:b.ro,trace:b.trace.map(p=>[p[0],p[1]])};
   const lb=veh.mass*2.2046,hp=Math.max(30,res.peakHp),et=Math.min(39,5.825*Math.cbrt(lb/hp)),mph=234*Math.cbrt(hp/lb),tr=[];for(let t=0.05;t<=et+0.001;t+=0.05)tr.push([+t.toFixed(2),Math.round(402.336*Math.pow(t/et,1.7))]);return{et:+et.toFixed(3),mph:+mph.toFixed(1),trace:tr};}
 /* race-night darkness for a stage, shared by the strip and the pits: Q1 dusk (0) to the final full dark (1); night mode on = dark all night */
 function rnNightK(stage){return S.night?1:Math.min(1,(stage||0)/4);}
@@ -232,7 +232,7 @@ function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
   const air=[0];for(let i=1;i<5;i++)air.push(+(air[i-1]+0.002+0.006*r()-0.002*(r()<0.25?1:0)).toFixed(4));   // the air gets better as the night cools
   const qr=rnRng(rnHash(seed+":q")),q0=1+Math.floor(qr()*7);let q1=1+Math.floor(qr()*6);if(q1>=q0)q1++;
   const lt=SIM.launchTech(S.cfg);
-  const N={v:1,fmt,seed,body,hash:cfgHash(S.cfg),week:career()?C().week:null,entry,purse,et0:b.et,mph0:b.mph,trace:b.trace,air,
+  const N={v:2,fmt,seed,body,hash:cfgHash(S.cfg),week:career()?C().week:null,entry,purse,et0:b.et,mph0:b.mph,ro0:b.ro,trace:b.trace,air,
     lock:{mass:veh.mass,rearBias:veh.rearBias,tyre:veh.tyre,tyreDia:veh.tyreDia,gears:veh.gears,top:veh.top,body,chute:veh.chute},
     t0:{first:S.env.first,final:S.env.final,launch:lt.launchCtl!=="none"?lt.twoStepRpm:S.env.launchRpm},
     field:rnField(seed,body,fmt,b.et,b.mph),stage:0,qopp:[q0,q1],q:[[],[]],rounds:[],passes:[],hist:[],dial:br?Math.floor((b.et-0.01)*100)/100:null,done:false,place:null,won:0};
