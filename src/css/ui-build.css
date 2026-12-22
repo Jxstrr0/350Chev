@@ -36,3 +36,9 @@ html.desk .prow:hover{border-color:var(--steel);background:var(--panel2)}
 #tab-build .acch .t{grid-area:t;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #tab-build .acch .sum{grid-area:sum}
 #tab-build .acch .chev{grid-area:chev}
+/* base engines the signed team can race (app/team-fit.js) */
+#pfChips{display:contents}
+#pAvail:has([data-pf]){flex:1 1 auto;flex-wrap:wrap}
+#pfHint{margin:4px 0 0}
+.prow .pm b{display:block;font-family:var(--display);font-size:16px;color:var(--chalk)}
+.clsline [data-pfgo],#mkTeam .pcrules [data-pfgo]{display:flex;margin:8px 0 4px}

@@ -103,11 +103,11 @@ PC_KIND.pull={
   condTxt(W){const a=pullTrkName(W.night[0]),b=pullTrkName(W.night[W.night.length-1]);return`Dirt: ${a} for the first hook${a===b?"":`, ${b} by the last`}`;},
   range:T=>({lo:T.fieldHp*0.7,hi:T.fieldHp*1.35}),
   but(T,E,res){const L=pcPullLegal(E);return L.ok?"":`, but it isn't legal in the class (${L.why})`;},
-  rules(T,E){const L=pcPullLegal(E);return[{ok:L.ok,t:`${SIM.PULL_CLASSES[E.cls].n}: ${L.why}`}];},
+  rules(T,E,res,cfg){const L=pcPullLegal(E,cfg);return[{ok:L.ok,t:`${SIM.PULL_CLASSES[E.cls].n}: ${L.why}`}];},
   day:pcPullDay,
   pts:pl=>pl>PC_PULL_SLOTS?0:PULL_PTS[pl-1]||0,
   placeTxt:o=>o.sat?"Sat out":o.place>o.of?"Disqualified":o.broke?`Broke at ${Math.round(o.best)} ft (P${o.place} of ${o.of})`:`${o.place===1?"Won the hook":`P${o.place} of ${o.of}`} · ${o.best>=299.9?"full pull":Math.round(o.best)+" ft"}`,
   eff:o=>o.sat||o.broke?99:o.place,
   fieldTxt(T,E){const C0=SIM.PULL_CLASSES[E.cls];return`The field makes about ${Math.round(T.fieldHp*0.8/10)*10}–${Math.round(T.fieldHp*1.15/10)*10} hp and pulls about ${C0.field.med} ft, and finds a little more every round. A full pull ties for the win.`;},
   where:T=>esc(T.rig)+" · #"+T.num};
-function pcPullLegal(E){try{return SIM.PULL_CLASSES[E.cls].legal(S.cfg);}catch(e){return{ok:false,why:"can't be teched"};}}
+function pcPullLegal(E,cfg=S.cfg){try{return SIM.PULL_CLASSES[E.cls].legal(cfg);}catch(e){return{ok:false,why:"can't be teched"};}}
