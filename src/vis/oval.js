@@ -211,13 +211,12 @@ function ovalCarMesh(color, big){
 }
 /* a real stock car: a tall blade across the deck, a carbon chin, and the window net side pipe */
 function ovalDress(car){
-  var me=car.userData.meta, M=sc_mats(), g=new THREE.Group(), h=me.half;
-  function add(geo, mat, x, y, z, rz){ var q=new THREE.Mesh(geo, mat); q.position.set(x,y,z); q.rotation.z=rz||0; q.castShadow=true; g.add(q); }
-  add(sc_rbox(0.016, 0.2, h*1.78, 0.004), M.black, me.xR+0.10, me.deckY+0.12, 0, 0.5);
-  for(var s=-1;s<=1;s+=2){ add(sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), M.black, me.xR+0.08, me.deckY+0.02, s*h*0.89);
-    for(var k=-0.5;k<=0.5;k+=0.5) add(sc_rbox(0.18, 0.012, 0.012, 0.003), M.satin, me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0.6); }
-  add(sc_rbox(0.12, 0.13, h*1.8, 0.02), M.black, me.xF-0.2, me.chin+0.02, 0);
-  car.userData.bodyGroup.children[0].add(g); return car;
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
+  for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
+    for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
+  B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
+  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
 }
 function ovalGetCar(color){
   if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   /* a real body has landed: build them again */

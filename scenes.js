@@ -1748,7 +1748,7 @@ function sc_ic(B, x, y, w, h){
 
 
 function sc_pack(body, tIn, H){
-  var key=(body!=="rail"&&body!=="funny"&&(H?!H.lite:GFX!=="lite")&&sc_body2(body, H?H.style:"")?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));    if(SC.geo[key]) return SC.geo[key];
+  var key=(sc_body2(body, H&&H.style)?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));    if(SC.geo[key]) return SC.geo[key];
   var rr=tIn*0.0254/2, B=sc_bin(), me, res={parts:{}, decals:[], tail:null, head:null};
   var tails=[], heads=[]; SC.lite=!!(H && H.lite);
   if(body==="rail") me=H?sc_tfrail(B, rr, tails, heads, res, H):sc_rail(B, rr, tails, heads, res, H);
@@ -1817,7 +1817,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var I=new THREE.Matrix4(), gs=body==="gasser", ps=body==="prostock", st=body==="street"||gs, ol=body==="outlaw", pm=body==="promod"||ps;
   var SY=H?sc_shell(body, H.style):null;   
   
-  var CB=(H?!H.lite:GFX!=="lite")?sc_body2(body, H?H.style:""):null;
+  var CB=sc_body2(body, H&&H.style);
   if(CB) SY=Object.assign({}, SY||{}, CB.meta, {rear:null, rows:null, spoilerRoof:false});
   var rr0=SY&&SY.rr0?SY.rr0:st?0.343:ol?0.381:0.419, lift=(rr-rr0)*0.7;
   var fr=H&&H.road?rr:SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
@@ -7611,6 +7611,7 @@ function saltUpdate(o, dt){
   if(o.course && [o.course.x0,o.course.x1,o.course.xEnd].join(",")!==SALT.courseKey){ SALT.course=o.course; saltCourseProps(null, o.course, false); }
   var body=o.body||"streamliner", col=o.color!=null?o.color:0xd9a52b, aero=!!o.aero, key=body+":"+col+":"+(aero?1:0);
   if(SALT.look){ col=SALT.look.color; key=body+":"+SALT.look.key+":"+GFX+":"+(aero?1:0); if(!SALT.cars[key]) saltCarsPrune(); }   
+  if(body==="altered" && GFX!=="lite"){ key+=":"+SCB.n; if(!SALT.cars[key]) saltCarsPrune(); }   
   if(!SALT.cars[key]){ SALT.cars[key]=body==="altered"?saltAltered(col, aero):saltCar(body, col, aero); S4.add(SALT.cars[key]); }
   for(var k2 in SALT.cars) SALT.cars[k2].visible=(k2===key);
   var V=SALT.cars[key], U=V.userData, me=U.me; SALT.cur=V; if(U.car) stripLivery(U.car); else if(U.livSpots) livPlanes(U.piv, U, U.livSpots);
@@ -8173,7 +8174,7 @@ function saltAlteredV2(L, aero){
   
   var bbx=new THREE.Box3(); U.liv.door.forEach(function(d){ d.geometry.computeBoundingBox(); bbx.union(d.geometry.boundingBox); });
   if(!bbx.isEmpty()){ var zq=bbx.max.z+0.003, yq=bbx.min.y;
-    if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, (bbx.min.x+bbx.max.x)/2, yq-0.1, zq-0.012, 1.3, 0.13); slDecal2(B, SL_ATL.sp[0], bbx.max.x+0.62, yq+0.12, zq-0.04, 0.42, 0.13); } }
+    if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, (bbx.min.x+bbx.max.x)/2, yq-0.1, zq-0.012, 1.3, 0.13); if(!sc_body2("street","nova")) slDecal2(B, SL_ATL.sp[0], bbx.max.x+0.62, yq+0.12, zq-0.04, 0.42, 0.13); } }
   
   var MB=sc_bin(); if(GFX!=="lite") U.carriers.forEach(function(cw){ var cu=cw.userData, sd2=cu.side; MB.add(L.moon==="paint"?"paint":"chrome", slMoonGeo(cu.r*0.58, cu.r*0.12, GFX==="lite"?12:18), sc_M(cw.position.x, cw.position.y, cw.position.z+sd2*cu.hw*0.9, sd2*PI/2, 0, 0)); });
   slBuild(MB, car, slMats(L), true);
@@ -9123,17 +9124,16 @@ function hillCarMesh(ch, color, aero){
 
 function hillAero(car, aero){
   var n=aero==="unl"?3:aero==="full"?2:aero==="wing"?1:0; if(!n) return;
-  var U=car.userData, me=U.meta, g=new THREE.Group(), M=sc_mats(), span=n>2?1.9:n>1?1.66:1.4, y=me.deckY+(n>2?0.52:n>1?0.38:0.26), x=me.xR+0.16, ch=n>2?0.5:0.32, sd;
-  function add(geo, mat, m){ var q=new THREE.Mesh(geo, mat); q.applyMatrix4(m); q.castShadow=true; g.add(q); }
-  add(sc_foil(ch, 0.11, span), M.carbonS, sc_M(x, y, 0, 0,0,-0.2));
-  if(n>2) add(sc_foil(0.24, 0.1, span), M.carbonS, sc_M(x-0.3, y+0.13, 0, 0,0,-0.5));
+  var U=car.userData, me=U.meta, B=sc_bin(), M=sc_mats(), span=n>2?1.9:n>1?1.66:1.4, y=me.deckY+(n>2?0.52:n>1?0.38:0.26), x=me.xR+0.16, ch=n>2?0.5:0.32, sd;
+  B.add("carbonS", sc_foil(ch, 0.11, span), sc_M(x, y, 0, 0,0,-0.2));
+  if(n>2) B.add("carbonS", sc_foil(0.24, 0.1, span), sc_M(x-0.3, y+0.13, 0, 0,0,-0.5));
   for(sd=-1;sd<=1;sd+=2){
-    add(sc_prof([[ch*0.6,-0.09],[ch*0.6,0.05],[-ch*0.6-(n>2?0.2:0),n>2?0.23:0.1],[-ch*0.6-(n>2?0.2:0),-0.09]], 0.014, 0.003), M.satin, sc_M(x, y, sd*span/2));
-    add(sc_prof([[0.12,0],[0.05,y-me.deckY+0.02],[-0.05,y-me.deckY+0.02],[-0.06,0]], 0.016, 0.003), M.black, sc_M(x+0.02, me.deckY-0.03, sd*0.42));
-    if(n>1){ add(sc_foil(0.3, 0.05, 0.2), M.carbonS, sc_M(me.xF-0.42, 0.5, sd*(me.half-0.03), sd*0.25,0,0.22));                       
-      add(sc_rbox(me.xf-me.xr-2*me.rr-0.1, 0.05, 0.05, 0.01), M.carbonS, sc_M((me.xf+me.xr)/2, me.sill-0.01, sd*(me.half-0.06))); } }
-  if(n>1) add(sc_rbox(0.5, 0.022, me.half*2*0.86, 0.008), M.carbonS, sc_M(me.xF-0.22, me.chin-0.015, 0));   
-  U.bodyGroup.children[0].add(g);
+    B.add("satin", sc_prof([[ch*0.6,-0.09],[ch*0.6,0.05],[-ch*0.6-(n>2?0.2:0),n>2?0.23:0.1],[-ch*0.6-(n>2?0.2:0),-0.09]], 0.014, 0.003), sc_M(x, y, sd*span/2));
+    B.add("black", sc_prof([[0.12,0],[0.05,y-me.deckY+0.02],[-0.05,y-me.deckY+0.02],[-0.06,0]], 0.016, 0.003), sc_M(x+0.02, me.deckY-0.03, sd*0.42));
+    if(n>1){ B.add("carbonS", sc_foil(0.3, 0.05, 0.2), sc_M(me.xF-0.42, 0.5, sd*(me.half-0.03), sd*0.25,0,0.22));                       
+      B.add("carbonS", sc_rbox(me.xf-me.xr-2*me.rr-0.1, 0.05, 0.05, 0.01), sc_M((me.xf+me.xr)/2, me.sill-0.01, sd*(me.half-0.06))); } }
+  if(n>1) B.add("carbonS", sc_rbox(0.5, 0.022, me.half*2*0.86, 0.008), sc_M(me.xF-0.22, me.chin-0.015, 0));   
+  slBuild(B, U.bodyGroup.children[0], function(k){ return M[k]; });
 }
 function hillDirect(o, dt, W, car){
   var T=W.T, fi=(o.s||0)/T.ds, h=hillHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=HILL.shot;
@@ -9502,13 +9502,12 @@ function ovalCarMesh(color, big){
 }
 
 function ovalDress(car){
-  var me=car.userData.meta, M=sc_mats(), g=new THREE.Group(), h=me.half;
-  function add(geo, mat, x, y, z, rz){ var q=new THREE.Mesh(geo, mat); q.position.set(x,y,z); q.rotation.z=rz||0; q.castShadow=true; g.add(q); }
-  add(sc_rbox(0.016, 0.2, h*1.78, 0.004), M.black, me.xR+0.10, me.deckY+0.12, 0, 0.5);
-  for(var s=-1;s<=1;s+=2){ add(sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), M.black, me.xR+0.08, me.deckY+0.02, s*h*0.89);
-    for(var k=-0.5;k<=0.5;k+=0.5) add(sc_rbox(0.18, 0.012, 0.012, 0.003), M.satin, me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0.6); }
-  add(sc_rbox(0.12, 0.13, h*1.8, 0.02), M.black, me.xF-0.2, me.chin+0.02, 0);
-  car.userData.bodyGroup.children[0].add(g); return car;
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
+  for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
+    for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
+  B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
+  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
 }
 function ovalGetCar(color){
   if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   

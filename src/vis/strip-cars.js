@@ -753,7 +753,7 @@ function sc_ic(B, x, y, w, h){
 
 /* --- body packs (cached geometry per body + tyre) --------------------------- */
 function sc_pack(body, tIn, H){
-  var key=(body!=="rail"&&body!=="funny"&&(H?!H.lite:GFX!=="lite")&&sc_body2(body, H?H.style:"")?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
+  var key=(sc_body2(body, H&&H.style)?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
   var rr=tIn*0.0254/2, B=sc_bin(), me, res={parts:{}, decals:[], tail:null, head:null};
   var tails=[], heads=[]; SC.lite=!!(H && H.lite);
   if(body==="rail") me=H?sc_tfrail(B, rr, tails, heads, res, H):sc_rail(B, rr, tails, heads, res, H);
@@ -822,7 +822,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var I=new THREE.Matrix4(), gs=body==="gasser", ps=body==="prostock", st=body==="street"||gs, ol=body==="outlaw", pm=body==="promod"||ps;
   var SY=H?sc_shell(body, H.style):null;   /* v2: the rival's (or your) shell; null = the v1.5 car (v3: every class has shells, pm "modern" = null) */
   /* Full / Ultra: a real body (car-shells.js) once its file is in; it brings its own measurements, so everything hung on the car below still fits */
-  var CB=(H?!H.lite:GFX!=="lite")?sc_body2(body, H?H.style:""):null;
+  var CB=sc_body2(body, H&&H.style);
   if(CB) SY=Object.assign({}, SY||{}, CB.meta, {rear:null, rows:null, spoilerRoof:false});
   var rr0=SY&&SY.rr0?SY.rr0:st?0.343:ol?0.381:0.419, lift=(rr-rr0)*0.7;
   var fr=H&&H.road?rr:SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
