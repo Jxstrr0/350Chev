@@ -38,7 +38,7 @@ StripBatch.prototype.add=function(key, gname, p, s, col, r, uvr){
   (this.b[key]||(this.b[key]=[])).push({g:sbGeo()[gname], m:m, c:col, uv:uvr});
 };
 StripBatch.prototype.box=function(key, x,y,z, w,h,d, col, ry){ this.add(key,"box",[x,y,z],[w,h,d],col,ry?[0,ry,0]:null); };
-StripBatch.prototype.build=function(key, mat, shadow){
+StripBatch.prototype.build=function(key, mat, shadow, scene){
   var items=this.b[key]; if(!items||!items.length) return null;
   var n=0,i,j; for(i=0;i<items.length;i++) n+=items[i].g.attributes.position.count;
   var pos=new Float32Array(n*3), nor=new Float32Array(n*3), uv=new Float32Array(n*2), col=new Float32Array(n*3);
@@ -50,7 +50,7 @@ StripBatch.prototype.build=function(key, mat, shadow){
       col[o*3]=c.r; col[o*3+1]=c.g; col[o*3+2]=c.b; } }
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.BufferAttribute(nor,3));
   g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); g.setAttribute("color",new THREE.BufferAttribute(col,3)); g.computeBoundingSphere();
-  var mesh=new THREE.Mesh(g, mat); mesh.castShadow=!!shadow; mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; STRIP.scene.add(mesh); return mesh;
+  var mesh=new THREE.Mesh(g, mat); mesh.castShadow=!!shadow; mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; (scene||STRIP.scene).add(mesh); return mesh;
 };
 
 /* --- GLSL shared by the procedural ground / track --- */
@@ -156,7 +156,7 @@ var STRIP_GLSL_GROUND=[ STRIP_GLSL_DECAL,
   "  float inf=(1.0-smoothstep(70.0,80.0,abs(p.y)))*smoothstep(-300.0,-290.0,p.x)*(1.0-smoothstep(1020.0,1030.0,p.x));",
   "  float mow=step(0.5,fract(p.x/8.0));",
   "  vec3 grass=vec3(0.105,0.15,0.05)*(0.82+0.35*sn(p*0.06))*(1.0+(mow-0.5)*0.16*mid)*(0.9+0.2*sn(p*1.7)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  vec2 q=(p+vec2(402.0,402.0))/805.0; vec2 cell=floor(q); float h=sh(cell+17.0);",
   "  vec3 fc= h<0.22?vec3(0.40,0.30,0.11): h<0.40?vec3(0.50,0.42,0.03): h<0.56?vec3(0.11,0.17,0.05): h<0.72?vec3(0.30,0.23,0.12): h<0.86?vec3(0.18,0.13,0.08):vec3(0.16,0.19,0.08);",
   "  float dir=step(0.5,sh(cell+3.0)); float co=mix(p.x,p.y,dir);",
@@ -228,11 +228,11 @@ var STRIP_GLSL_DETAIL=[
   "float sfBlot(vec2 p, float f, float lo, float hi, float s){ return smoothstep(lo,hi,sn(p*f+s)); }",
   /* grass: a multiplier on the venue's own green (tufts, blades, sun-cured patches); h = blade height for the bump */
   "vec3 sfGrassFx(vec2 p, out float h){ float tuft=sn(p*7.0), blade=sn(p*29.0), clump=sn(p*0.9+5.0), dry=sn(p*0.17+11.0), fa=aaf(0.14), fb=aaf(0.034);",
-  "  h=0.06*tuft*fa+0.025*blade*fb; float v=1.0+0.2*(clump-0.5)+0.24*(tuft-0.5)*fa+0.22*(blade-0.5)*fb;",
+  "  h=0.012*tuft*fa+0.006*blade*fb; float v=1.0+0.3*(clump-0.5)+0.14*(tuft-0.5)*fa+0.2*(blade-0.5)*fb;",
   "  return mix(vec3(v), v*vec3(1.5,1.32,0.6), smoothstep(0.62,0.86,dry)*0.4); }",
   /* packed dirt / clay: clods and crumbs; k = 0 smooth .. 1 loose and lumpy. Returns a multiplier; h = lump height */
   "vec3 sfDirtFx(vec2 p, float k, out float h){ float cl=sn(p*vec2(5.0,6.5)+2.0), cr=sn(p*17.0), gr=sn(p*61.0), fa=aaf(0.06), fb=aaf(0.0165);",
-  "  float lump=smoothstep(0.38,0.8,cl); h=k*(0.085*lump+0.03*cr*fa)+0.006*gr*fb; float v=1.0+0.28*k*(lump-0.4)+0.16*(cr-0.5)*fa+0.12*(gr-0.5)*fb;",
+  "  float lump=smoothstep(0.38,0.8,cl); h=k*(0.028*lump+0.012*cr*fa)+0.003*gr*fb; float v=1.0+0.28*k*(lump-0.4)+0.16*(cr-0.5)*fa+0.12*(gr-0.5)*fb;",
   "  return vec3(v, v*(1.0+0.05*(cl-0.5)), v*(1.0-0.06*(cl-0.5))); }",
   /* loose gravel: stones with a lit side; h = stone height. Multiplier on the lot's colour */
   "vec3 sfGravelFx(vec2 p, out float h){ float s1=sn(p*26.0), s2=sn(p*71.0+4.0), fa=aaf(0.038), fb=aaf(0.014); h=0.02*smoothstep(0.35,0.85,s1)*fa+0.008*smoothstep(0.4,0.9,s2)*fb;",
@@ -456,7 +456,9 @@ function buildStripScene(){
   M.beam=new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.0, depthWrite:false, blending:THREE.AdditiveBlending, fog:true, side:THREE.DoubleSide});
   M.sign=new THREE.MeshStandardMaterial({map:stripAtlas(), roughness:0.72});
   M.fence=new THREE.MeshBasicMaterial({map:stripFenceTex(), transparent:true, opacity:0.55, depthWrite:false, side:THREE.DoubleSide, color:0x9aa0a6});
-  var B=new StripBatch();
+  M.wall=lite?M.solid:vkWallMat();
+  var rng=function(s){ var t=Math.sin(s*127.1)*43758.5453; return t-Math.floor(t); };
+  var B=new StripBatch(), V=STRIP.kit=new VenueSet(S2);   /* V: the modelled buildings and vehicles, and the plain shapes that stand in for them (vis/venue-kit.js) */
   var CONC=0xc9c4b6, CONC2=0xb4ae9f, STEEL=0x8d9296, DARK=0x2a2c2f;
 
   /* guardwalls + sponsor panels + catch fence (the near wall opens at x 738-772 for the turn-off to the return road) */
@@ -466,8 +468,8 @@ function buildStripScene(){
   for(side=-1; side<=1; side+=2){
     var wz=side*7.78, x0=-75, x1=STRIP_TRACK_END;
     (side>0?[[x0,TO0],[TO1,x1]]:[[x0,x1]]).forEach(function(sg){
-      B.box("solid", (sg[0]+sg[1])/2, 0.53, wz, sg[1]-sg[0], 1.06, 0.56, CONC);
-      B.box("solid", (sg[0]+sg[1])/2, 1.075, wz, sg[1]-sg[0], 0.05, 0.4, CONC2); });
+      B.box("wall", (sg[0]+sg[1])/2, 0.53, wz, sg[1]-sg[0], 1.06, 0.56, CONC);
+      B.box("wall", (sg[0]+sg[1])/2, 1.075, wz, sg[1]-sg[0], 0.05, 0.4, CONC2); });
     for(x=-60, k=0; x<x1-10; x+=8.5, k++){ if(side>0 && x>TO0-4 && x<TO1+4) continue;
       var pick=((k*7+(side>0?1:0)*3)%5); var uvr=STRIP_UV.ban[pick];
       B.add("sign","plane",[x, 0.56, side*7.495],[5.4,0.82,1],0xffffff,[0, side>0?PI:0, 0],uvr); }
@@ -514,35 +516,31 @@ function buildStripScene(){
   B.box("solid", TX+0.15, 3.25, 0.2, 0.012, 0.1, 0.14, 0xe9e5da); B.box("solid", TX+0.15, 3.25, -0.2, 0.012, 0.1, 0.14, 0xe9e5da);
   /* start-line timing tower (far side, behind the line) */
   var TWX=-24, TWZ=-15;
-  B.box("solid", TWX, 3.2, TWZ, 10, 6.4, 6, 0xd8d2c2); B.box("solid", TWX, 6.65, TWZ, 10.8, 0.5, 6.8, 0x2a2c2f);
-  B.box("solid", TWX, 8.2, TWZ, 7, 2.6, 4.6, 0xe7e2d6); B.box("solid", TWX, 9.65, TWZ, 7.8, 0.35, 5.4, 0x2a2c2f);
-  B.add("sign","plane",[TWX, 8.25, TWZ+2.31],[6.6,1.6,1],0xffffff,null,[0,1-510/512,0.45,1-446/512]);
-  B.add("sign","plane",[TWX+3.51, 8.25, TWZ],[4.2,1.6,1],0xffffff,[0,PI/2,0],[0,1-510/512,0.3,1-446/512]);
-  B.add("sign","plane",[TWX, 5.2, TWZ+3.01],[9.6,0.9,1],0xffffff,null,STRIP_UV.raceway);
-  B.box("lamp", TWX, 8.25, TWZ+2.33, 6.4, 0.3, 0.01, 0xffd79a);
-  B.add("metal","cyl6",[TWX-3.5, 13.5, TWZ-1.5],[0.08,7,0.08],STEEL);
+  V.B.box("solid", TWX, 3.2, TWZ, 10, 6.4, 6, 0xd8d2c2); V.B.box("solid", TWX, 6.65, TWZ, 10.8, 0.5, 6.8, 0x2a2c2f);
+  V.B.box("solid", TWX, 8.2, TWZ, 7, 2.6, 4.6, 0xe7e2d6); V.B.box("solid", TWX, 9.65, TWZ, 7.8, 0.35, 5.4, 0x2a2c2f);
+  V.B.add("sign","plane",[TWX, 8.25, TWZ+2.31],[6.6,1.6,1],0xffffff,null,[0,1-510/512,0.45,1-446/512]);
+  V.B.add("sign","plane",[TWX+3.51, 8.25, TWZ],[4.2,1.6,1],0xffffff,[0,PI/2,0],[0,1-510/512,0.3,1-446/512]);
+  B.add("sign","plane",[TWX, 5.2, TWZ+3.06],[9.6,0.9,1],0xffffff,null,STRIP_UV.raceway);
+  V.B.box("lamp", TWX, 8.25, TWZ+2.33, 6.4, 0.3, 0.01, 0xffd79a);
+  V.B.add("metal","cyl6",[TWX-3.5, 13.5, TWZ-1.5],[0.08,7,0.08],STEEL);
+  V.put("tower", TWX, 0, TWZ, 0, {cast:true});
   /* raceway gantry downtrack + finish gantry */
-  function gantry(gx, uv, h){ B.box("metal", gx, h/2, -8.6, 0.35, h, 0.35, STEEL); B.box("metal", gx, h/2, 8.6, 0.35, h, 0.35, STEEL); B.box("metal", gx, h+0.2, 0, 0.4, 0.4, 17.6, STEEL);
-    B.add("sign","plane",[gx-0.22, h-0.55, 0],[14,1.2,1],0xffffff,[0,-PI/2,0],uv); B.add("solid","plane",[gx+0.22, h-0.55, 0],[14,1.2,1],0x222428,[0,PI/2,0]); }
+  function gantry(gx, uv, h){ V.B.box("metal", gx, h/2, -8.6, 0.35, h, 0.35, STEEL); V.B.box("metal", gx, h/2, 8.6, 0.35, h, 0.35, STEEL); V.B.box("metal", gx, h+0.2, 0, 0.4, 0.4, 17.6, STEEL);
+    V.put("gantry", gx, 0, 0, 0, {s:[1,(h+0.15)/7.6,1], cast:true});
+    B.add("sign","plane",[gx-0.29, h-0.55, 0],[14,1.2,1],0xffffff,[0,-PI/2,0],uv); B.add("solid","plane",[gx-0.27, h-0.55, 0],[14,1.2,1],0x222428,[0,PI/2,0]); }
   gantry(122, STRIP_UV.raceway, 7.6); gantry(STRIP_Q+0.3, STRIP_UV.finish, 7.2);
   /* grandstand (far side, along the launch area) with a canopy */
-  var GX0=-8, GX1=140, rows=11;
-  for(i=0;i<rows;i++){ var rz=-9.6-i*0.9, ry=0.45+i*0.46; B.box("solid", (GX0+GX1)/2, ry/2, rz, GX1-GX0, ry, 0.9, i%2?0xb8b2a4:0xc4beb0);
-    B.box("solid", (GX0+GX1)/2, ry+0.08, rz+0.1, GX1-GX0, 0.08, 0.34, 0x2e5a9a); }
-  var gzB=-9.6-rows*0.9; B.box("solid", (GX0+GX1)/2, 3.4, gzB, GX1-GX0, 6.8, 0.4, 0xa8a293);
-  for(x=GX0; x<=GX1; x+=18.5){ B.box("metal", x, 5.6, gzB+0.4, 0.3, 11.2, 0.3, STEEL); B.box("metal", x, 11.0, gzB+3.2, 0.25, 0.25, 6.6, STEEL); }
-  B.box("metal", (GX0+GX1)/2, 11.2, gzB+3.4, GX1-GX0+1, 0.25, 7.6, 0x5d6268);
-  B.add("sign","plane",[(GX0+GX1)/2, 10.4, gzB+7.21],[40,1.9,1],0xffffff,null,STRIP_UV.raceway);
-  for(x=GX0+4; x<GX1; x+=9) B.box("lamp", x, 11.06, gzB+4.2, 1.6, 0.04, 0.5, 0xfff2d8);   /* v2: canopy lights over the stands */
+  var GX0=-8, GX1=140, seats=vkStand(V, {x:GX0, z:-9.6, ry:0, n:8, rng:rng, empty:0.24});
+  V.B.add("sign","plane",[(GX0+GX1)/2, 10.4, -12.29],[40,1.9,1],0xffffff,null,STRIP_UV.raceway);
+  V.N.add("sign","plane",[(GX0+GX1)/2, 12.05, -11.2],[40,1.9,1],0xffffff,null,STRIP_UV.raceway); V.N.add("solid","plane",[(GX0+GX1)/2, 12.05, -11.24],[40,1.9,1],0x222428,[0,PI,0]);
   /* light poles (both sides, every 55 m) with lamp heads and fake light shafts for night */
   STRIP.poles=[];
   for(x=-45; x<=STRIP_TRACK_END-20; x+=55){ for(side=-1; side<=1; side+=2){ var plz=side*(side<0 && x>=GX0-6 && x<=GX1+6 ? 9.0 : 10.6);
-    B.add("metal","cyl",[x, 9, plz],[0.34,18,0.34],0x9aa0a6); B.box("metal", x, 18.2, plz-side*0.2, 0.3, 0.3, 3.2, 0x80868c);
-    for(k=-1;k<=1;k+=2){ B.box("metal", x, 18.55, plz-side*0.2+k*0.8, 0.7, 0.5, 0.6, 0x5a5f65); B.box("lamp", x, 18.29, plz-side*0.2+k*0.8, 0.62, 0.02, 0.52, 0xfff0d0);
+    V.put("pole", x, 0, plz, side<0?0:PI, {cast:true}); V.B.add("metal","cyl",[x, 9, plz],[0.34,18,0.34],0x9aa0a6); V.B.box("metal", x, 18.2, plz-side*0.2, 0.3, 0.3, 3.2, 0x80868c);
+    for(k=-1;k<=1;k+=2){ V.B.box("metal", x, 18.55, plz-side*0.2+k*0.8, 0.7, 0.5, 0.6, 0x5a5f65); V.B.box("lamp", x, 18.29, plz-side*0.2+k*0.8, 0.62, 0.02, 0.52, 0xfff0d0);
       B.add("beam","beam",[x, 9.2, plz-side*(0.2+2.4)+k*0.8],[5.2,18,5.2],0xffe8c0,[side*0.26,0,0]); }
     STRIP.poles.push(new THREE.Vector3(x, 18.3, plz)); } }
   /* shutdown: sand trap past the end of the strip, curbed, with a catch net across it */
-  var rng=function(s){ var t=Math.sin(s*127.1)*43758.5453; return t-Math.floor(t); };
   for(side=-1; side<=1; side+=2) B.box("solid", 820, 0.22, side*9.3, 74, 0.44, 0.45, CONC);
   B.box("solid", 781.5, 0.08, 0, 3, 0.16, 15, CONC2);
   for(z=-9; z<=9.01; z+=3) B.add("metal","cyl6",[851, 2.35, z],[0.16,4.7,0.16],STEEL);
@@ -551,10 +549,19 @@ function buildStripScene(){
   for(i=0;i<5;i++) B.box("solid", 760+i*1.2, 0.5, 0, 0.9, 1.0, 0.9, i%2?0xe8641a:0xf3f1ea);   /* barrels at the end of the shutdown */
   /* the pits (instanced pit spaces + crews) and the staging lanes (static cars) */
   var ppl=[];
-  STRIP.kits=stripBuildPits(S2, B, ppl, rng);
-  stripBuildStaging(B, ppl, rng);
+  STRIP.kits=stripBuildPits(S2, B, ppl, rng, V);
+  stripBuildStaging(V, ppl, rng);
   /* bleacher + fence near the finish on the near side */
-  for(i=0;i<5;i++){ B.box("solid", 300, 0.25+i*0.28, 10.5+i*0.75, 60, 0.5+i*0.56, 0.75, i%2?0xb8b2a4:0xc4beb0); }
+  for(x=276;x<=330;x+=6) V.put("bleacher", x, 0, 10.5, PI);
+  for(i=0;i<5;i++){ V.B.box("solid", 300, 0.25+i*0.28, 10.5+i*0.75, 60, 0.5+i*0.56, 0.75, i%2?0xb8b2a4:0xc4beb0); }
+  /* the ambulance by the tower, tyre stacks on the wall ends, speakers, and food, tables, toilets and sponsor flags past the end of the stand (models only) */
+  V.put("ambulance", -40, 0, -12.6, 0, {cast:true}); V.put("cart", -33.4, 0, -11.4, 0.5, {cast:true}); V.put("canopy", -50, 0, -13.5, 0.05, {c1:0x1d4787, cast:true});
+  for(i=0;i<8;i++) V.put("tyres", -76-(i%4)*0.74, 0, (i<4?-1:1)*7.78, i, {c1:i%2?0xb7261d:0xe6e3da, cast:true});
+  for(x=48;x<=270;x+=55) V.put("speaker", x, 0, 9.5, 0, {});
+  for(i=0;i<6;i++) V.put("flag", 143+i*4.2, 0, -9.1, 0.15*i, {c1:[0x1d4787,0xe5701f,0xb7261d,0x2c6b3a,0xd9a52b,0x1b1d20][i]});
+  [[151,-15,0xc8a640,0xb7261d],[160,-15.4,0xe6e3da,0x1d4787],[169,-15,0x2c6b3a,0xe6e3da]].forEach(function(q,n){ V.put("concession", q[0], 0, q[1], (n-1)*-0.05, {c1:q[2], c2:q[3], cast:true}); });
+  for(i=0;i<7;i++) V.put("loo", 176+i*1.35, 0, -17, 0, {c1:i%3?0x2f5f8c:0x3f7a52, cast:true});
+  for(i=0;i<6;i++){ V.put("table", 149+i*4.1, 0, -10.9-(i%2)*0.7, rng(i+3)*0.6-0.3, {cast:true}); if(i%2) V.put("bin", 147.4+i*4.1, 0, -12.6, 0, {c1:0x2c6b3a}); }
   /* scoreboard frames near the stripe (boards themselves are dynamic) */
   for(side=-1; side<=1; side+=2){ var sbx=STRIP_Q+26, sbz=side*10.8, ry2=side<0?-PI/2+0.55:-PI/2-0.55;
     for(var sp2=-1; sp2<=1; sp2+=2) B.box("metal", sbx-Math.sin(ry2)*0.75+Math.cos(ry2)*sp2*2.6, 3.3, sbz-Math.cos(ry2)*0.75-Math.sin(ry2)*sp2*2.6, 0.35, 6.6, 0.35, STEEL);   /* posts behind the board (one stood in front of its lower half) */
@@ -588,16 +595,16 @@ function buildStripScene(){
     for(s=0;s<60;s++){ pts.push([-600+s*32+rng(s)*10, -1207+rng(s+3)*6, 3+rng(s+5)*2.5]); pts.push([-400+s*30, 1210+rng(s+8)*6, 3+rng(s+2)*2.5]); }
     sceneTrees(S2, pts, rng); })();
   /* build the merged meshes */
-  B.build("solid", M.solid, true); B.build("metal", M.metal, true); STRIP.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, true);
+  V.close(M); B.build("wall", M.wall, true); B.build("solid", M.solid, true); B.build("metal", M.metal, true); STRIP.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, true);
   STRIP.beamMesh=B.build("beam", M.beam, false); if(STRIP.beamMesh){ STRIP.beamMesh.receiveShadow=false; STRIP.beamMesh.visible=false; STRIP.beamMesh.renderOrder=4; }
 
   /* crowd: billboard people on the grandstand rows and the near bleacher (+ the pit and staging crews collected above), one draw;
      built at Ultra density, ranked, and thinned per tier by instance count (stripVenueTier) */
   (function(){ var s2, r2;
-    for(r2=0;r2<rows;r2++){ for(x=GX0+0.6; x<GX1-0.5; x+=0.62){ if(rng(x*3.1+r2*17.7)<0.24) continue; var xx=x+(rng(x+r2)-0.5)*0.2;
-      ppl.push({p:[xx, 0.45+r2*0.46+0.12, -9.6-r2*0.9-0.1], r:rng(x*7.3+r2*3.9+0.5), xx:xx, card:(r2+(xx>60?1:0))%3, stand:true}); } }
+    seats.forEach(function(q,n){ ppl.push({p:q, r:rng(n*7.3+0.5), xx:q[0], card:(q[3]+(q[0]>60?1:0))%3, stand:true}); });
     for(r2=0;r2<5;r2++){ for(x=272; x<328; x+=0.7){ if(rng(x*1.7+r2*5.3)<0.4) continue; var wx=(x-272)*2.6-8;
-      ppl.push({p:[x, 0.25+r2*0.56+0.12, 10.5+r2*0.75], r:rng(x*5.1+r2*2.3+0.9), xx:wx, card:(r2+(wx>60?1:0))%3, stand:true}); } }
+      ppl.push({p:[x, 0.5+r2*0.56+0.12, 10.5+r2*0.75], r:rng(x*5.1+r2*2.3+0.9), xx:wx, card:(r2+(wx>60?1:0))%3, stand:true}); } }
+    if(!lite) for(s2=0;s2<26;s2++) ppl.push({p:[148+rng(s2*3.7)*27, 0.12, -12.3+rng(s2*5.9)*2.6], r:rng(s2*2.3), card:-1});   /* the food line */
     STRIP.crowd=stripBuildCrowd(S2, ppl, rng); })();
 
   /* Christmas tree bulbs — names kept: {p,o}{pre,stage,a1,a2,a3,g,r} */
