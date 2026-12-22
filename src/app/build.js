@@ -150,7 +150,7 @@ function syncOpenSec(){const k=S.bOpen||"";for(const x in openSec)openSec[x]=fal
   for(const id of ["presetAcc","swapAcc","bpAcc"]){const el=$(id),h=el&&el.querySelector("[data-sec]");if(!h)continue;const o=!!openSec[h.dataset.sec];el.classList.toggle("open",o);h.setAttribute("aria-expanded",o);}}
 function toggleSec(a){const key=a.dataset.sec,wasOpen=!!openSec[key];for(const k in openSec)openSec[k]=false;openSec[key]=!wasOpen;S.bOpen=openSec[key]?key:"";save();if(S.bOpen==="Base engines"&&career())renderPresets();
     document.querySelectorAll("#tab-build .acc").forEach(el=>{const h=el.querySelector("[data-sec]"),k=h.dataset.sec;el.classList.toggle("open",!!openSec[k]);h.setAttribute("aria-expanded",!!openSec[k]);});
-    if(openSec[key]){const sec=FORM.find(x=>x.title===key);if(sec){const ff=sec.fields.find(f=>FOCUS_OF[f.key]);if(ff)autoFocus(ff.key);}fillDeltas(a.parentElement);const pn=$("panel"),ar=a.getBoundingClientRect(),top=(document.querySelector("#tab-build .strip")||pn).getBoundingClientRect().bottom+8;if(ar.top<top)pn.scrollTop+=ar.top-top;}
+    if(openSec[key]){const sec=FORM.find(x=>x.title===key);if(sec){const ff=sec.fields.find(f=>FOCUS_OF[f.key]);if(ff)autoFocus(ff.key);}fillDeltas(a.parentElement);const pn=$("panel"),ar=a.getBoundingClientRect(),top=pn.getBoundingClientRect().top+8;if(ar.top<top)pn.scrollTop+=ar.top-top;}
     if(tourStep>=0)requestAnimationFrame(tourPlace);}
 $("presetAcc").querySelector(".acch").addEventListener("click",e=>toggleSec(e.currentTarget));
 $("bpAcc").querySelector(".acch").addEventListener("click",e=>toggleSec(e.currentTarget));

@@ -98,16 +98,23 @@ html:not(.desk) #rail{left:0;right:0;bottom:var(--tabh);border-radius:14px 14px 
 #app{--rkh:64px}
 .rlgrab{display:flex;align-items:flex-start;justify-content:center}
 .rlgrab i{flex:none}
-html:not(.desk) .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk run" "chip run";gap:3px 12px;padding:12px 12px 8px 16px;align-content:center}
-html:not(.desk) .rlpk{align-items:baseline;gap:16px}
+#app.rkon .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk run" "chip run";gap:3px 12px;padding:12px 12px 8px 16px;align-content:center}
+#app.rkon .rlpk{align-items:baseline;gap:16px}
 .rlp b{font-size:21px}.rlp b i{font-family:var(--body);font-weight:500;font-size:13px;margin-left:3px}
+/* Build: reliability, weight and price; the other tabs: hp/t. The desktop column (no .rkon) shows them all (app/rail.js) */
+#app.rkon .rlp.co,#app.rkon .rlp.re,#rlMx,html[data-tab=build] #app.rkon .rlp.pw{display:none}
+html[data-tab=build] #app.rkon .rlp.re{display:block}
+html[data-tab=build] #rlMx{display:flex;gap:10px;flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--chalk);white-space:nowrap}
+#rlMx i{font-style:normal;font-weight:500;font-size:12px;margin-left:2px}
+.rlhead i.up{color:var(--good)}.rlhead i.dn{color:var(--crit)}
+html[data-tab=build] .rlp b.warnc{color:var(--warn)}html[data-tab=build] .rlp b.critc,.rlhead .co .critc,#rlMx .critc{color:var(--crit)}
 /* the verdict is a lamp and a word, not a pill */
 .rlchip,.mkc,.ecard .badge{border:0;padding:0;border-radius:0;background:none;box-shadow:none;font-family:var(--body);font-size:13px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;gap:7px;text-transform:none}
 .rlchip::before,.mkc::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
 .rlchip.est::before,.rlchip:not([class*=" "])::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
 .rlchip{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;padding:1px}
 html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
-html:not(.desk) #rail.open .rlhead{grid-template-areas:"pk run" "chip run" "tag tag"}
+#app.rkon #rail.open .rlhead{grid-template-areas:"pk run" "chip run" "tag tag"}
 #app.rkrun .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk chip";padding-top:6px}
 .rlbody{padding-left:16px;padding-right:16px}
 
@@ -127,14 +134,7 @@ html:not(.desk) #rail.open .rlhead{grid-template-areas:"pk run" "chip run" "tag 
 .hudbtns>button.on,#viewBtn.open,#setOpen.open{background:rgba(18,20,23,.82);color:var(--orange2);box-shadow:inset 0 0 0 1.5px rgba(242,106,27,.7),0 3px 10px rgba(0,0,0,.3)}
 .hudtray{border-radius:14px}
 
-/* ---- Build: the numbers on top, then a chest of drawers ---- */
-#tab-build .strip{position:sticky;top:-22px;margin:-22px -16px 14px;padding:16px 8px 8px;gap:0;background:var(--soot);border:0;border-radius:0;box-shadow:0 1px 0 var(--edge);z-index:3}
-html:not(.desk) #tab-build .strip{border-radius:16px 16px 0 0}
-html.desk #tab-build .strip{top:-16px;margin-top:-16px}
-.strip div{background:none;padding:4px 6px;text-align:left;border-left:1px solid var(--edge)}
-.strip div:first-child{border-left:0}
-.strip b{font-size:22px}
-.strip span{font-size:13px;letter-spacing:0}
+/* ---- Build: a chest of drawers (its numbers are in the results bar) ---- */
 /* Undo and Recent builds (app/bench.js) */
 .bhbar{flex-wrap:nowrap;margin-bottom:12px}
 .bhbar[hidden]{display:none}
@@ -145,9 +145,6 @@ html.desk #tab-build .strip{top:-16px;margin-top:-16px}
 .bhr .bhn b{font-family:var(--display)}
 .bhr .bhn p{margin:2px 0 0;font-size:13px}
 .bhr .tag{min-width:76px;text-align:center;white-space:normal!important;max-width:84px}
-/* a change ("▲203") takes the label's place while it shows: beside the number, a big one ran over it on a phone */
-.strip .d{left:6px;right:auto;top:auto;bottom:6px;white-space:nowrap}
-.strip span:has(+ .d.show){opacity:0}
 #tab-build .sec.acc{margin:0 0 3px;border-radius:4px}
 #tab-build #presetAcc{border-radius:12px 12px 4px 4px;margin-top:0}
 #tab-build #bpAcc{border-radius:4px 4px 12px 12px}

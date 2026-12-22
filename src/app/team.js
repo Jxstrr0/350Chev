@@ -623,13 +623,13 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   $("pcRoster").innerHTML=full||!p.offers.length?"":`<div class="card pclist">${p.offers.map(pcOffer).join("")}</div>`;
   pcShowRender();pcFitRender();
 }
-/* the header's week line, and the build cost in red when it is more than the team has left */
+/* the header's week line, and the build cost in the results bar in red when it is more than the team has left */
 function pcHud(){if(!career())return;const T=pcBenchTeam();let over=false,t=`Week ${C().week}`;
   if(T){const nd=pcNeed(T,quick?Math.round(quick.cost):0),left=pcLeft(T);over=nd.need>left;const TT=pcTeams().sort((a,b)=>a.due-b.due),two=TT.length>1;t+=" · "+TT.map(x=>`R${x.round+1}${two?"":"/"+PC_ROUNDS} ${C().week>=x.due?"this week":"wk "+x.due}`).join(" · ");}
   else t+=" · no team";
-  $("weekLbl").textContent=t+(dev()?" · dev":"");const sc=$("sCost");if(sc)sc.classList.toggle("critc",over);
-  /* the class limit, on Build under the numbers and on Test above the run button */
-  const L=pcLimitLine(),sd=$("sDisp");if(sd)sd.classList.toggle("critc",!!(L.bad&&L.lim));
+  $("weekLbl").textContent=t+(dev()?" · dev":"");if(typeof RL!=="undefined"&&RL)RL.over=over;
+  /* the class limit, at the top of Build and on Test above the run button */
+  const L=pcLimitLine();
   for(const id of ["clsBuild","clsTest"]){const el=$(id);if(!el)continue;el.hidden=!L.html||(id==="clsTest"&&!L.bad);el.classList.toggle("bad",L.bad);if(el._h!==L.html){el._h=L.html;el.innerHTML=L.html;}}}
 $("mkTeam").addEventListener("click",e=>{if(!career())return;const p=pcS(),ct=e.target.closest("[data-pct]"),T=ct?pcTeams()[+ct.dataset.pct]||null:null;
   const go=e.target.closest("[data-pcgo]");if(go&&T){pcRace(false,T,go);return;}
