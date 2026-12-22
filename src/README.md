@@ -98,7 +98,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/road-field.js` | the 24 Hours field: three race cars in code (`RF_CARS`), one instanced mesh a class, their shadows and lamp light |
 | `vis/road-flood.js` | the pit straight's floodlights after dark, worked out in the materials' shader |
 | `vis/salt.js` | salt flats scene |
-| `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, pines and boulders, summit house, thin-air sky, chase/heli/trackside cameras |
+| `vis/hill-land.js` | the land round every hill climb: the sky with the mountain range in it (`hz-range.jpg`), the ground's materials (meadow, forest floor, tundra, granite, outcrops, gravel), the forest, race-day people and trucks |
+| `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, boulders, summit house, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |
 | `vis/api.js` | **the `ENGINE_VIS` public object** (`setStrip`, `setPull`, `setSalt` …, and `_state`/`_root` debug hooks) |
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |

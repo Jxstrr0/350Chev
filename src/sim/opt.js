@@ -739,7 +739,7 @@ const ENGINE_SIM = (function () {
   /* headers with their own primaries, and nothing in the way of the wave: a turbine takes it, a diesel has no overlap to use it.
      The header length slider (cfg.hdrLen, % of the part's len) only counts here */
   const hdrTuned = (c) => !isTwoStroke(c) && !isDiesel(c) && !isTurbo(c) && !!(OPT.exhaust[c.exhaust] || {}).amp;
-  const fmtLen = (tbl) => (v, c) => Math.round(pipeMm(c, tbl) * v / 100) + " mm, tuned " + (Math.round(pipeRpm0(c, tbl) / v * 10) * 10).toLocaleString("en-US") + " rpm";
+  const fmtLen = (tbl) => (v, c) => Math.round(pipeMm(c, tbl) * v / 100) + " mm, " + (Math.round(pipeRpm0(c, tbl) / v * 10) * 10).toLocaleString("en-US") + " rpm";
   const mmPer = (tbl) => (c) => pipeMm(c, tbl) / 100;   // typed in mm, kept as % of the part's own length
   const notTwoStroke = (c) => !isTwoStroke(c), notTsCase = (c) => !tsCase(c);
   const pistonValves = (c) => !isRotary(c) && (!isTwoStroke(c) || tsValves(c));

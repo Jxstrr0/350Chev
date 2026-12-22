@@ -555,7 +555,7 @@ function renderAnalysis(){
     ["Dry weight",`${Math.round(r.kg)} kg`],["Unit cost",fmt$(r.cost)]);}
   if(r.alt&&r.alt.gas)rows.push(["Gas system load",`${Math.round(r.fuel.load*100)}% · ${Math.round(r.alt.capKgh)} kg/h`],["Air displaced",`${r.alt.displacePct}%`],[r.alt.unit==="kg"?"CNG use":"Propane use",`${r.alt.econNative} ${r.alt.unit==="kg"?"kg":"L"}/100km`]);
   if(r.alt&&r.alt.flex&&r.alt.winter){const w=r.alt.winter;rows.push(["Winter E"+w.pct+" margin",`${w.margin>=0?"+":"−"}${Math.abs(w.margin).toFixed(1)}`]);}
-  if(!r.twoStroke)for(const f of FORM.flatMap(x=>x.fields))if((f.key==="runLen"||f.key==="hdrLen")&&f.showIf(S.cfg))rows.push([f.label,fVal(f,S.cfg[f.key]).replace("tuned ","")]);   // pipe lengths and the rpm they help at
+  if(!r.twoStroke)for(const f of FORM.flatMap(x=>x.fields))if((f.key==="runLen"||f.key==="hdrLen")&&f.showIf(S.cfg))rows.push([f.label,fVal(f,S.cfg[f.key])]);   // pipe lengths and the rpm they help at
   if(launchLine(S.cfg))rows.push(["Launch (strip only)",launchLine(S.cfg)]);
   {const nz=r.noiseDb!=null?{db:r.noiseDb,dbOpen:r.noiseDbOpen}:SIM.exhaustNoise(S.cfg),nw=v=>v<=74?"quiet":v<=80?"road legal":v<=86?"loud":"track only";
     rows.push(["Drive-by noise",`${Math.round(nz.db)} dB · ${nw(nz.db)}`]);if(nz.dbOpen>nz.db+0.5)rows.push(["Cutout open",`${Math.round(nz.dbOpen)} dB`]);   // short values: .tele b never wraps

@@ -29,8 +29,7 @@ var MODEL_FILES = {
   hillSummit: "models/hill-summit.glb",
   hillStart:  "models/hill-start.glb",
   hillMarshal:"models/hill-marshal.glb",
-  hillRock:   "models/hill-rock.glb",
-  hillFir:    "models/hill-fir.glb"
+  hillRock:   "models/hill-rock.glb"
 };
 /* placements: [key, x, y, z, turn] in scene units; the bench top is at 9.05 */
 function modelSpots(a){
