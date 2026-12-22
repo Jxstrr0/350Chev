@@ -83,6 +83,7 @@ vis/cast-exh.js
 vis/cast-blow.js
 vis/room.js
 vis/garage.js
+vis/fx.js
 vis/particles.js
 vis/loop.js
 vis/scn.js
