@@ -938,7 +938,7 @@ function beltLoop(x, pl, bt){
     if(P.side>0){ while(da<0) da+=TAU; } else { while(da>0) da-=TAU; }
     var st=Math.max(2, Math.ceil(Math.abs(da)/0.16));
     P._a0=a0; P._i0=out.length;                 /* where this pulley's wrap starts (flatBeltGeo meshes the teeth from it) */
-    for(j=0;j<=st;j++){ var t=a0+da*j/st; out.push(V3(x, P.y+Math.sin(t)*R, P.z+Math.cos(t)*R)); }
+    for(j=0;j<=st;j++){ var t=a0+da*j/st, ap=V3(x, P.y+Math.sin(t)*R, P.z+Math.cos(t)*R); ap.out=[Math.sin(t)*P.side, Math.cos(t)*P.side]; out.push(ap); }   /* out: the way the belt's back faces there */
     var nb=tn[i].b;
     for(j=1;j<=3;j++){ var f=j/4; out.push(V3(x, tout[1]+(nb[1]-tout[1])*f, tout[0]+(nb[0]-tout[0])*f)); }
   }
@@ -1012,22 +1012,27 @@ function beltMesh(x, pl, bt, rad, o){
 /* Full / Ultra: a real flat belt. Back is plain fabric-backed rubber; the inside carries poly-V ribs (serpentine) or
    teeth (blower / dry-sump drive: a whole number of them round the loop, the pitch stretched a hair to fit). */
 function flatBeltGeo(x, pl, o){
-  var b=DCTX.bore, t=o.t||b*0.05, w=o.w||b*0.13, ribs=o.ribs===undefined?(o.cog?0:5):o.ribs, cog=o.cog||0;
-  var ord=ccwOrder(pl), P=beltLoop(x, ord, t*0.5);
-  var curve=new THREE.CatmullRomCurve3(P, true, "centripetal");
-  curve.arcLengthDivisions=cog?1200:400;
-  var len=curve.getLength();
+  var b=DCTX.bore, t=o.t||b*0.05, w=o.w||b*0.13, ribs=o.ribs===undefined?(o.cog||o.vee?0:5):o.ribs, cog=o.cog||0;
+  var ord=o.ord?pl:ccwOrder(pl), P=beltLoop(x, ord, t*0.5);
+  var curve, len=0, at=[];
+  if(cog){ curve=new THREE.CatmullRomCurve3(P, true, "centripetal"); curve.arcLengthDivisions=1200; len=curve.getLength(); }
+  else {                                                /* a plain belt needs rings only where it wraps a pulley: the runs between are straight */
+    P=P.filter(function(q){ return q.out; }); P.push(P[0]);
+    P.forEach(function(q,k){ if(k) len+=q.distanceTo(P[k-1]); at.push(len); });
+  }
   var nT=cog ? Math.max(8, Math.round(len/cog)) : 0, per=cog ? Math.max(6, Math.min(10, Math.floor(2400/nT))) : 0;
-  var N=cog ? nT*per : Math.max(120, Math.min(420, Math.ceil(len/(t*0.9))));
+  var N=cog ? nT*per : P.length-1;
   /* cross-section (a across the width, d outward from the pulleys), closed loop */
   var prof=[], i, j, rd=t*0.32, th=t*0.55;
-  prof.push([-w/2, t*0.5],[w/2, t*0.5],[w/2,-t*0.5]);
+  if(o.vee) prof.push([-w/2, t*0.5],[w/2, t*0.5],[w*0.47, t*0.15],[w*0.27,-t*0.5],[-w*0.27,-t*0.5],[-w*0.47, t*0.15]);
+  else prof.push([-w/2, t*0.5],[w/2, t*0.5],[w/2,-t*0.5]);
   if(ribs){ for(i=0;i<ribs;i++){ var a0=w/2-(i+0.5)*w/ribs; prof.push([a0,-t*0.5-rd],[a0-w/ribs*0.5,-t*0.5]); } }
-  prof.push([-w/2,-t*0.5]);
+  if(!o.vee) prof.push([-w/2,-t*0.5]);
   var M=prof.length, pos=[], uv=[], idx=[], bT=[], ring=[], tan=new THREE.Vector3(), nrm=new THREE.Vector3();
   for(j=0;j<=N;j++){                                    /* N+1 rings: the last sits on the first, so u runs 0..1 with no seam */
-    var u=j/N, c=curve.getPointAt(u%1); curve.getTangentAt(u%1, tan);
-    nrm.set(0, -tan.z, tan.y).normalize();               /* outward, in the belt plane (loop runs ccw in z,y) */
+    var u=cog?j/N:at[j]/len, c=cog?curve.getPointAt(u%1):P[j];
+    if(cog){ curve.getTangentAt(u%1, tan); nrm.set(0, -tan.z, tan.y).normalize(); }   /* outward, in the belt plane (loop runs ccw in z,y) */
+    else nrm.set(0, c.out[0], c.out[1]);
     ring.push(c.y, c.z);
     for(i=0;i<M;i++){
       var d=prof[i][1];

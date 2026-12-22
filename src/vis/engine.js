@@ -623,25 +623,17 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   G.userData.seat = {x0:-stackLen*0.46, x1:stackLen*0.46, z0:-Hw*0.80, z1:Hw*0.80, y:panTop-panH};
   B.add("steel", CYL(bore*0.075,bore*0.075,0.04,10), stackLen*0.25, panTop-panH+0.01, Hw*0.30);
 
-  /* ---------- spark plugs: leading and trailing per rotor, low on the -Z flank; coils on a rail above ---------- */
+  /* ---------- spark plugs: leading and trailing per rotor, low on the -Z flank (Full / Ultra with their coils and leads: ignition.js) ---------- */
   setZone(3);
   var plugZ=-(Hw+bore*0.02), plugY=[-Hh*0.16, -Hh*0.46];
-  var coilZ=-(Hw+bore*0.52), coilY=-Hh*0.30;
-  for(i=0;i<n;i++){
+  if(DET) ignRotary(B, {n:n, rx:rx, rw:rw, Hh:Hh, Hw:Hw, px:px, cast:cast}, bore);
+  else for(i=0;i<n;i++){
     for(k=0;k<2;k++){
       var pxx=rx(i)+(k?-1:1)*rw*0.18, pyy=plugY[k];
       if(!cast) B.add("calu", BOX(rw*0.30, bore*0.22, bore*0.10), pxx, pyy, plugZ+bore*0.02);                     /* plug boss */
       B.add("steel", CYL(bore*0.07,bore*0.07,bore*0.06,6), pxx, pyy, plugZ-bore*0.03, PI/2,0,0);        /* hex */
       B.add(k ? "dark" : "wireRed", CYL(bore*0.055,bore*0.06,bore*0.16,10), pxx, pyy, plugZ-bore*0.14, PI/2,0,0);   /* boot: leading red, trailing black */
-      if(DET) extras.push(hoseMesh([V3(pxx, pyy, plugZ-bore*0.22), V3(pxx, (pyy+coilY)/2, plugZ-bore*0.40), V3(rx(i)+(k?-1:1)*rw*0.12, coilY-bore*0.12, coilZ+bore*0.06)], bore*0.026, k ? MAT.dark : MAT.wireRed));
     }
-    if(DET){
-      for(k=0;k<2;k++) B.add("blackPlast", RBOX(rw*0.22, bore*0.30, bore*0.24, 0.02), rx(i)+(k?-1:1)*rw*0.12, coilY, coilZ);   /* coil packs */
-    }
-  }
-  if(DET){
-    B.add("steel", BOX(stackLen*0.86, bore*0.04, bore*0.16), 0, coilY-bore*0.18, coilZ+bore*0.10);    /* coil rail */
-    B.addW("loom", uvByLength(TUBE([B.pt(xF, coilY+bore*0.22, coilZ), B.pt(0, coilY+bore*0.24, coilZ), B.pt(xR+bore*0.2, coilY+bore*0.22, coilZ)], bore*0.03, 20, 6), 1/1.4));
   }
 
   /* ---------- internals (X-ray): eccentric shaft, rotors, stationary gears ---------- */
@@ -880,8 +872,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
         if(finned && !castCyl) for(k=0;k<4;k++) B.add(headKey, BOX(bore*1.70, bore*0.03, bore*1.50), x, y1+bore*(0.06+k*0.075), 0);
         if(!dsl){
           B.add("steel", CYL(bore*0.075, bore*0.075, bore*0.12, 6), x, y1+bore*0.35, 0);
-          B.add("wireRed", CYL(bore*0.065, bore*0.075, bore*0.22, 10), x, y1+bore*0.50, 0);
-          if(DET) extras.push(hoseMesh([B.pt(x, y1+bore*0.60, 0), B.pt(x+bore*0.3, y1+bore*0.80, -zs*bore*0.3), B.pt(x+bore*0.5, y1+bore*0.55, -zs*bore*0.9)], bore*0.025, MAT.dark));
+          if(!DET) B.add("wireRed", CYL(bore*0.065, bore*0.075, bore*0.22, 10), x, y1+bore*0.50, 0);
           if(tsf==="di") B.add("blackPlast", CYL(bore*0.07, bore*0.07, bore*0.26, 10), x+bore*0.28, y1+bore*0.40, -zs*bore*0.12, 0,0,0.45);
         } else B.add("steel", CYL(bore*0.07, bore*0.07, bore*0.24, 8), x, y1+bore*0.42, 0);
       }
@@ -899,6 +890,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
         exPorts.push({bk:bk, ci:ci, x:xu, y:y1+bore*0.22, z:zs*bore*0.98, zs:zs, M:B.top().clone(), head:true});
       }
     }
+    if(DET && !dsl && !unif) ignTwo(B, {bore:bore, per:per, cx:cx, zs:zs, y1:y1, bankLen:bankLen, big:big});   /* plug caps, leads and coils (ignition.js) */
     if(DET && unif) tsDetroitBank(B, {bore:bore, per:per, cx:cx, zs:zs, bdc:bdc, trTop:trTop, y1:y1, bankLen:bankLen, bspace:bspace, vee:vee});
     heads.push({y1:y1, zs:zs, ang:ang});
     B.pop();

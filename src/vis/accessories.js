@@ -1,10 +1,10 @@
 /* ===========================================================================
    7e. FRONT ACCESSORY DRIVE
-   One serpentine plane (beltX) in front of the timing cover (tcF); accessory bodies
-   live between the two. Every pulley on the loop is on the belt's ribbed side, so it
-   turns the same way as the crank at k = crank belt radius / its belt radius, both
-   measured to the belt's centre line (bp: the Lite round belt and the Full flat belt
-   sit at different heights), so pulley rims and the belt's print move together.
+   One belt plane (beltX) in front of the timing cover (tcF); accessory bodies live
+   between the two. Full and Ultra draw the drive in drive.js; what is here is Lite's
+   plain one: every pulley on the loop turns the same way as the crank at k = crank
+   belt radius / its belt radius, both measured to the belt's centre line (the round
+   belt's radius above the rim), so pulley rims and the belt's print move together.
    Every pulley carries a paint stripe (paintMark) so you can see it turn; the small
    fast ones (alternator, idlers) have a centre nut, not a ring of bolts that strobes.
    A blower or a centrifugal supercharger runs on a belt of its own off a second crank
@@ -18,7 +18,6 @@ function buildFAD(B, p, extras){
   var tcF   = bankLen*0.5 + bore*0.16;      /* timing-cover front face */
   var beltX = bankLen*0.5 + bore*0.78;      /* the serpentine plane */
   var bt    = bore*0.045;                   /* belt tube radius */
-  var bp    = DET ? bore*0.025 : bt;        /* belt centre line above a pulley rim: half the flat belt (Full), the tube radius (Lite) */
   var cool  = pick(p.cfg.cooling,"std");
   var i, j;
 
@@ -27,6 +26,10 @@ function buildFAD(B, p, extras){
   if(p.damper==="none"){ dR=bore*0.42; dW=bore*0.16; }
   else if(p.damper==="viscous"){ dR=bore*0.72; dW=bore*0.34; }
   else { dR=bore*0.58; dW=bore*0.24; }
+  var altY = (ve||bx) ? caseH*1.15 : deckH*0.62;
+  var cd = p.aspInfo && p.aspInfo.crankDriven;
+  if(DET) buildDriveHi(B, p, extras, { tcF:tcF, beltX:beltX, cool:cool, cd:cd });   /* the real one (drive.js) */
+  else {
   var dBack = beltX - dW*0.5;
   B.add("steel", CYL(bore*0.17,bore*0.17, dBack-tcF+bore*0.04, 16), (dBack+tcF)/2, 0, 0, 0,0,PI/2);
   var damper=new THREE.Group(), steelItems=[{g:CYL(dR,dR,dW,30,false,2.4), m:new THREE.Matrix4().makeRotationZ(PI/2)}];
@@ -38,16 +41,8 @@ function buildFAD(B, p, extras){
     for(i=0;i<3;i++) steelItems.push({g:TOR(dR*(0.66+i*0.10), dW*0.035, 5, 30, 2.4),
       m:new THREE.Matrix4().compose(V3(dW*0.5,0,0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0,PI/2,0)), V3(1,1,1))});
   }
-  if(DET){
-    /* hub bolts, keyway nut and a timing mark on the rim */
-    var nDb = p.damper==="none" ? 3 : 6, rDb = dR*(p.damper==="none"?0.55:0.36);
-    for(i=0;i<nDb;i++){ var aDb=i/nDb*TAU; steelItems.push({g:CYL(bore*0.036,bore*0.036,bore*0.03,6,false,6), m:mkM(dW*0.5+(p.damper!=="none"?dW*0.15:0)+bore*0.012, Math.cos(aDb)*rDb, Math.sin(aDb)*rDb, 0,0,PI/2)}); }
-    steelItems.push({g:CYL(bore*0.075,bore*0.075,bore*0.05,6,false,6), m:mkM(dW*0.5+(p.damper!=="none"?dW*0.15:0)+bore*0.025,0,0,0,0,PI/2)});
-    /* grooved crank belt track round the rim */
-    for(i=0;i<4;i++) steelItems.push({g:TOR(dR, bore*0.008, 4, 36, 4), m:mkM(-dW*0.30+i*dW*0.2, 0,0, 0,PI/2,0)});
-  }
   damper.add(new THREE.Mesh(mergeGeos(steelItems), MAT.steel));
-  /* timing mark: a painted line across the rim and on round onto the front face (every tier: it is how the damper shows it turns) */
+  /* timing mark: a painted line across the rim and on round onto the front face (it is how the damper shows it turns) */
   var tmk=new THREE.Mesh(new THREE.BoxGeometry(dW*0.72, bore*0.010, bore*0.032), MAT.paintMark); tmk.position.set(0, dR+bore*0.004, 0); damper.add(tmk);
   paintMark(damper, dW*0.5, dR*(p.damper==="none"?0.70:0.66), dR*0.98);
   if(p.damper==="rubber"){
@@ -57,12 +52,11 @@ function buildFAD(B, p, extras){
   damper.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
   damper.position.set(beltX, 0, 0); damper.userData.isDamper=true;
   extras.push(damper); anim.spin.push({o:damper, axis:"x", k:1});
-  var Rc=dR+bp;                               /* belt centre-line radius on the crank */
+  var Rc=dR+bt;                               /* belt centre-line radius on the crank */
   var serp=[{y:0, z:0, r:dR, side:1}];
-  function spinK(r){ return Rc/(r+bp); }
+  function spinK(r){ return Rc/(r+bt); }
 
   /* ---- layout of the serpentine ---- */
-  var altY = (ve||bx) ? caseH*1.15 : deckH*0.62;
   var altZ = -(caseW*0.52 + bore*0.28);                     /* intake side on an inline */
   var wpR  = (cool==="std") ? bore*0.36 : bore*0.30;
   var wpZ  = (ve||bx) ? 0 : bore*0.12;
@@ -73,44 +67,20 @@ function buildFAD(B, p, extras){
   /* alternator: pulley on the belt plane, body behind it against the front cover */
   var altLen = Math.max(bore*0.40, beltX - bore*0.10 - tcF);
   var altCx  = beltX - bore*0.10 - altLen/2;
-  /* the modelled alternator (vented end frames, windings showing, through-bolts) stands in for the finned drum where it is loaded */
-  var altM=partAdd(B, "alternator", altCx, altY, altZ, 0,0,-PI/2, bore*0.41, altLen, bore*0.41);
-  if(!altM){
-    B.add("calu", CYL(bore*0.40,bore*0.40,altLen*0.84,20,false,2.2), altCx+altLen*0.08, altY, altZ, 0,0,PI/2);
-    var nF=Math.max(3, Math.round(altLen/(bore*0.11)));
-    for(i=0;i<nF;i++) B.add("calu", TOR(bore*0.41, bore*0.028, 5, 20, 2.4), altCx-altLen*0.30+i*(altLen*0.70/(nF-1)), altY, altZ, 0, PI/2, 0);
-    B.add("blackPlast", CYL(bore*0.30,bore*0.30,altLen*0.16,14), altCx-altLen*0.42, altY, altZ, 0,0,PI/2);   /* rear cap */
-  }
-  if(DET){
-    /* vented rear housing, B+ stud with its boot, and the regulator plug */
-    if(!altM) for(i=0;i<8;i++){ var av=i/8*TAU; B.add("dark", BOX(altLen*0.30, bore*0.05, bore*0.022), altCx-altLen*0.24, altY+Math.cos(av)*bore*0.405, altZ+Math.sin(av)*bore*0.405, av,0,0); }
-    B.add("wireRed", CYL(bore*0.045,bore*0.06,bore*0.10,8), altCx-altLen*0.52, altY+bore*0.14, altZ-bore*0.12, 0,0,PI/2);
-    B.add("connGrey", BOX(bore*0.10,bore*0.12,bore*0.16), altCx-altLen*0.50, altY-bore*0.12, altZ-bore*0.10);
-    B.hw("hex", tcF+bore*0.09, altY-bore*0.10, altZ*0.40, 0,0,-PI/2, bore*0.11);
-  }
+  B.add("calu", CYL(bore*0.40,bore*0.40,altLen*0.84,20,false,2.2), altCx+altLen*0.08, altY, altZ, 0,0,PI/2);
+  var nF=Math.max(3, Math.round(altLen/(bore*0.11)));
+  for(i=0;i<nF;i++) B.add("calu", TOR(bore*0.41, bore*0.028, 5, 20, 2.4), altCx-altLen*0.30+i*(altLen*0.70/(nF-1)), altY, altZ, 0, PI/2, 0);
+  B.add("blackPlast", CYL(bore*0.30,bore*0.30,altLen*0.16,14), altCx-altLen*0.42, altY, altZ, 0,0,PI/2);   /* rear cap */
   B.add("steel", CYL(bore*0.10,bore*0.10,bore*0.12,10), beltX-bore*0.08, altY, altZ, 0,0,PI/2);             /* shaft nose */
   B.add("calu", BOX(bore*0.08, bore*0.26, Math.abs(altZ)*0.55), tcF+bore*0.04, altY-bore*0.10, altZ*0.62);  /* mounting ear */
-  var altP=pulleyMesh(bore*0.22, bore*0.14, null, {fan:true, bolts:0}); altP.position.set(beltX, altY, altZ);
+  var altP=pulleyMesh(bore*0.22, bore*0.14, null); altP.position.set(beltX, altY, altZ);
   extras.push(altP); anim.spin.push({o:altP, axis:"x", k:spinK(bore*0.22)});
   serp.push({y:altY, z:altZ, r:bore*0.22, side:1});
 
   /* water pump on the centreline above the crank (race pack = electric pump, an idler keeps the belt shape) */
   if(cool!=="race"){
-    /* the modelled pump (flange with bolt bosses, volute, gusseted bearing snout) where it is loaded, else a plain drum */
-    if(partAdd(B, "waterPump", tcF, wpY, wpZ, 0,0,0, beltX-bore*0.10-tcF, bore, bore)){
-      for(i=0;i<5;i++){ var wa=TAU/10+i*TAU/5; B.hw("hex", tcF+(beltX-bore*0.10-tcF)*0.13, wpY+Math.cos(wa)*bore*0.375, wpZ+Math.sin(wa)*bore*0.375, 0,0,-PI/2, bore*0.085); }
-    } else
     B.add("calu", CYL(bore*0.28,bore*0.34,beltX-bore*0.10-tcF,18,false,2.2), (beltX-bore*0.10+tcF)/2, wpY, wpZ, 0,0,PI/2);
     B.add("calu", CYL(bore*0.11,bore*0.11,bore*0.42,10), tcF+bore*0.20, wpY+bore*0.30, wpZ+bore*0.18, 0,0,0);   /* outlet neck */
-    if(DET){
-      /* thermostat housing on the neck, two bolts; an inline gets its upper hose stub, clamped, capped for the dyno cart */
-      var thY=wpY+bore*0.52;
-      B.add("calu", CYL(bore*0.15,bore*0.15,bore*0.09,14), tcF+bore*0.20, thY, wpZ+bore*0.18);
-      B.add("calu", BOX(bore*0.40,bore*0.04,bore*0.14), tcF+bore*0.20, thY-bore*0.05, wpZ+bore*0.18);
-      B.hw("hex", tcF+bore*0.03, thY-bore*0.03, wpZ+bore*0.18, 0,0,0, bore*0.08); B.hw("hex", tcF+bore*0.37, thY-bore*0.03, wpZ+bore*0.18, 0,0,0, bore*0.08);
-      B.add("calu", CYL(bore*0.08,bore*0.09,bore*0.12,12), tcF+bore*0.20, thY+bore*0.10, wpZ+bore*0.18);
-      ENGD.pump={tcF:tcF, wpY:wpY, wpZ:wpZ, thY:thY, ve:ve, bx:bx};   /* the hoses themselves are laid by engineDetail (every layout) */
-    }
     var pitems=[{g:CYL(wpR,wpR,bore*0.15,28,false,1.6), m:new THREE.Matrix4().makeRotationZ(PI/2)},
                 {g:CYL(wpR*0.50,wpR*0.50,bore*0.26,20,false,1.6), m:new THREE.Matrix4().makeRotationZ(PI/2)}];
     for(i=0;i<3;i++) pitems.push({g:TOR(wpR*(0.62+i*0.10), bore*0.012, 6, 28, 1.6),
@@ -122,49 +92,49 @@ function buildFAD(B, p, extras){
   } else {
     wpR=bore*0.20;
     B.add("calu", CYL(bore*0.12,bore*0.12,beltX-tcF,10), (beltX+tcF)/2-bore*0.05, wpY, wpZ, 0,0,PI/2);
-    var wpi=pulleyMesh(wpR, bore*0.13, null, {bolts:0}); wpi.position.set(beltX, wpY, wpZ);
+    var wpi=pulleyMesh(wpR, bore*0.13, null); wpi.position.set(beltX, wpY, wpZ);
     extras.push(wpi); anim.spin.push({o:wpi, axis:"x", k:spinK(wpR)});
     serp.push({y:wpY, z:wpZ, r:wpR, side:1});
     B.add("dark", CYL(bore*0.24,bore*0.24,bore*0.55,14), bankLen*0.30, bx? p.panTop-bore*0.35 : p.panTop+bore*0.55, bx? caseW*0.30 : caseW*0.5+bore*0.30, 0,0,PI/2);  /* electric pump */
   }
 
   /* spring tensioner on the exhaust side */
-  var cd = p.aspInfo && p.aspInfo.crankDriven;
   var pvY=tnY+bore*0.34, pvZ=tnZ-bore*0.30;
   B.add("calu", CYL(bore*0.12,bore*0.12,beltX-tcF-bore*0.06,12), (beltX-bore*0.06+tcF)/2, pvY, pvZ, 0,0,PI/2);
   var dy=tnY-pvY, dz=tnZ-pvZ, al=Math.sqrt(dy*dy+dz*dz);
   B.add("calu", BOX(bore*0.07, bore*0.14, al), beltX-bore*0.11, (pvY+tnY)/2, (pvZ+tnZ)/2, Math.atan2(-dy,dz),0,0);
-  if(DET){
-    /* the torsion spring coiled round the pivot, its anchor tang, and the pivot bolt */
-    var spR=bore*0.15, spPts=[], nTurn=3.2, sx0=tcF+bore*0.10, sx1=beltX-bore*0.18;
-    for(i=0;i<=40;i++){ var fs=i/40, as=fs*nTurn*TAU; spPts.push(V3(sx0+(sx1-sx0)*fs, pvY+Math.cos(as)*spR, pvZ+Math.sin(as)*spR)); }
-    B.addW("steel", TUBE(spPts, bore*0.018, 90, 5));
-    B.add("calu", CYL(bore*0.20,bore*0.20,bore*0.04,16), sx1+bore*0.03, pvY, pvZ, 0,0,PI/2);
-    B.add("calu", BOX(bore*0.05,bore*0.12,bore*0.05), sx0+bore*0.02, pvY-spR-bore*0.04, pvZ);
-    B.hw("hex", beltX-bore*0.06, pvY, pvZ, 0,0,-PI/2, bore*0.10);
-  }
-  var idl=pulleyMesh(tnR, bore*0.13, null, {bolts:0}); idl.position.set(beltX, tnY, tnZ);
+  var idl=pulleyMesh(tnR, bore*0.13, null); idl.position.set(beltX, tnY, tnZ);
   extras.push(idl); anim.spin.push({o:idl, axis:"x", k:spinK(tnR)});
   serp.push({y:tnY, z:tnZ, r:tnR, side:1});
-  extras.push(beltMesh(beltX, serp, bt, bt, {w:bore*0.12}));
+  extras.push(beltMesh(beltX, serp, bt, bt));
+  }
 
   /* ---- centrifugal head unit: step-up gearbox and volute behind the belt plane on the exhaust side, inlet facing forward,
      driven as the kits do it, by its own belt off a second crank pulley ahead of the damper. (On the serpentine its pulley sat
      level with the alternator and the water pump fell inside the loop between them: the belt was drawn wrapped right round it.) ---- */
   if(cd && cd.kind==="centri"){
-    var rCC=bore*0.40, pC=DET ? bore*0.025 : bt;
+    var rCC=bore*0.40, pC=DET ? bore*0.0225 : bt;
     var s=bore*0.92, hz=caseW*0.44+bore*0.34, hy=altY, cpR=Math.max(bore*0.18, (rCC+pC)/cd.ratio-pC);   /* more boost, a smaller head-unit pulley (blowerDrive) */
     var vx=tcF+s*0.22, vy=hy+cpR+bore*0.12+s*0.56;
+    if(DET) driveGearcase(B, p, tcF, beltX, hy, hz, vy);
+    else {
     B.add("malu", RBOX(bore*0.30, vy-hy+bore*0.40, bore*0.66, 0.04), beltX-bore*0.24, (vy+hy)/2, hz);   /* gearbox */
     B.add("malu", BOX(bore*0.08, bore*0.30, hz*0.55), tcF+bore*0.04, hy, hz*0.62);                       /* bracket to the front cover */
+    }
     var sOut=buildCompressorSnail(B, extras, p, vx, vy, hz, s, "palu", 1, -1);
     if(cd.cout) cd.cout.push(sOut);
     var xC=beltX+dW*0.62+bore*0.16;
     B.add("steel", CYL(bore*0.20,bore*0.20, xC-(beltX+dW*0.5), 14), (xC+beltX+dW*0.5)/2, 0, 0, 0,0,PI/2);   /* pulley spacer on the damper */
     B.add("steel", CYL(bore*0.07,bore*0.07, xC-(beltX-bore*0.09), 10), (xC+beltX-bore*0.09)/2, hy, hz, 0,0,PI/2);   /* gearbox input shaft */
+    if(DET){
+      drvPulley(extras, rCC, bore*0.17, xC, 0, 0, 1, {kind:"rib", mark:true, hub:bore*0.20, bolts:6});
+      drvPulley(extras, cpR, bore*0.17, xC, hy, hz, (rCC+pC)/(cpR+pC), {kind:"rib", mark:true, hub:bore*0.09});
+      extras.push(beltMesh(xC, [{y:0,z:0,r:rCC,side:1},{y:hy,z:hz,r:cpR,side:1}], pC, pC, {w:bore*0.145, t:pC*2, ribs:6}));
+    } else {
     var ccp=pulleyMesh(rCC, bore*0.15, null, {bolts:6}); ccp.position.set(xC, 0, 0); extras.push(ccp); anim.spin.push({o:ccp, axis:"x", k:1});
     var cp=pulleyMesh(cpR, bore*0.15, null, {bolts:0}); cp.position.set(xC, hy, hz); extras.push(cp); anim.spin.push({o:cp, axis:"x", k:(rCC+pC)/(cpR+pC)});
-    extras.push(beltMesh(xC, [{y:0,z:0,r:rCC,side:1},{y:hy,z:hz,r:cpR,side:1}], bt, bt, {w:bore*0.12}));
+    extras.push(beltMesh(xC, [{y:0,z:0,r:rCC,side:1},{y:hy,z:hz,r:cpR,side:1}], bt, bt));
+    }
   }
 
   /* ---- Roots / screw blower: its own cogged belt in a plane ahead of the damper ---- */
@@ -183,7 +153,8 @@ function buildFAD(B, p, extras){
        drawn wrapped right round it.) */
     var bL=Math.sqrt(cd.y*cd.y+cd.z*cd.z)||1, nz=cd.y/bL, ny=-cd.z/bL, off=(rCB+rB)*0.5+bore*0.30;
     var iy=cd.y*0.5+ny*off, iz=cd.z*0.5+nz*off, ady=cd.y-iy, adz=cd.z-iz, aL=Math.sqrt(ady*ady+adz*adz);
-    B.add("malu", BOX(bore*0.08, aL+bore*0.20, bore*0.26), xB-bore*0.16, (cd.y+iy)/2, (cd.z+iz)/2, Math.atan2(adz,ady),0,0);   /* idler bracket off the snout */
+    if(DET) drvPlate(B, "malu", [{y:cd.y,z:cd.z,r:bore*0.27},{y:iy,z:iz,r:bore*0.12}], xB-bore*0.21, xB-bore*0.125);   /* idler bracket off the snout */
+    else B.add("malu", BOX(bore*0.08, aL+bore*0.20, bore*0.26), xB-bore*0.16, (cd.y+iy)/2, (cd.z+iz)/2, Math.atan2(adz,ady),0,0);
     var bil=pulleyMesh(rI, bore*0.18, null, {cog:true, teeth:iB.n, bolts:0}); bil.position.set(xB, iy, iz); extras.push(bil); anim.spin.push({o:bil, axis:"x", k:cB.n/iB.n});
     cogBelt(extras, xB, [{y:0,z:0,r:rCB,side:1,n:cB.n,o:cbp},{y:cd.y,z:cd.z,r:rB,side:1,n:bB.n,o:bpl},{y:iy,z:iz,r:rI,side:1,n:iB.n,o:bil}], pB, bore*0.055, {w:bore*0.17, t:bore*0.045, cog:pitB, teeth:cB.n});
   }
@@ -379,6 +350,7 @@ function buildDetailPost(B, c){
                    : V3(-bankLen*0.5-bore*0.25, c.deckH*0.66, -c.bankW*0.30);
   var xJ=-bankLen*0.505-bore*0.07, trunks=[], k, be, J;
   ENGD.harnJ=null;
+  var dist=ignDistBuild(B, c, mc);
   for(i=0;i<c.bankInfo.length;i++){
     bi=c.bankInfo[i]; be=[];
     if(bi.coilLoomEnd) be.push(bi.coilLoomEnd);
@@ -388,12 +360,12 @@ function buildDetailPost(B, c){
     if(!ENGD.harnJ) ENGD.harnJ=J;          /* bank 0's: the rear-face sensor wires (engdetail.js) tuck into it */
     for(k=0;k<be.length;k++){
       var e=be[k];
-      B.addW("loom", uvByLength(TUBE([e, V3(xJ-bore*0.015, (e.y+J.y)*0.5, (e.z+J.z)*0.5), J], bore*0.034, 14, 6), 1/1.4));
+      ignWire(B, "loom", [e, V3(xJ-bore*0.015, (e.y+J.y)*0.5, (e.z+J.z)*0.5), J], bore*0.030);
     }
-    B.add("blackPlast", CYL(bore*0.062,bore*0.062,bore*0.11,10), J.x, J.y, J.z, 0,0,PI/2);   /* taped junction */
+    ignSplice(B, J, bore);
     trunks.push(J);
   }
-  if(trunks.length){
+  if(trunks.length || dist){
     for(i=0;i<trunks.length;i++){
       J=trunks[i];
       var sg=(trunks.length>1) ? (J.z<mc.z ? -1 : 1) : 0, tp;
@@ -403,20 +375,9 @@ function buildDetailPost(B, c){
         var top=V3(mc.x+bore*0.02, mc.y+bore*0.13, mc.z+sg*bore*0.07);
         tp=[J, V3(xJ-bore*0.02, J.y+(top.y-J.y)*0.55, J.z+(top.z-J.z)*0.70), V3(mc.x+bore*0.02, top.y+bore*0.12, top.z), top];
       }
-      B.addW("loom", uvByLength(TUBE(tp, bore*0.046, 20, 6), 1/1.4));
+      ignWire(B, "loom", tp, bore*0.040);
     }
-    B.add("connGrey", RBOX(bore*0.20, bore*0.26, bore*0.34, 0.02), mc.x, mc.y, mc.z);
-    B.add("connGrey", RBOX(bore*0.22, bore*0.10, bore*0.36, 0.02), mc.x-bore*0.12, mc.y, mc.z);
-    B.add("dark", BOX(bore*0.05, bore*0.20, bore*0.06), mc.x-bore*0.06, mc.y+bore*0.03, mc.z+bore*0.20);
-    B.add("steel", BOX(bore*0.36, bore*0.03, bore*0.30), mc.x+bore*0.18, mc.y-bore*0.15, mc.z);   /* bracket to the block's rear face */
-    B.add("steel", BOX(bore*0.03, bore*0.22, bore*0.30), mc.x+bore*0.35, mc.y-bore*0.05, mc.z);
-    B.hw("hex", mc.x+bore*0.26, mc.y-bore*0.13, mc.z, 0,0,0, bore*0.08);
-    /* chassis-side pigtail out of the connector, running back toward the bulkhead and ending in a plug. It used to
-       drop straight down, which put its loose end through the top of the flywheel */
-    var pgE=mc.clone().add(V3(-bore*0.66,-bore*0.05,0));
-    B.addW("loom", uvByLength(TUBE([mc.clone().add(V3(-bore*0.20,0,0)), mc.clone().add(V3(-bore*0.42,bore*0.01,0)), pgE], bore*0.045, 10, 6), 1/1.4));
-    B.add("blackPlast", CYL(bore*0.06,bore*0.06,bore*0.12,10), pgE.x-bore*0.05, pgE.y, pgE.z, 0,0,PI/2);
-    B.add("connGrey", CYL(bore*0.066,bore*0.066,bore*0.03,10), pgE.x-bore*0.02, pgE.y, pgE.z, 0,0,PI/2);
+    ignBulkhead(B, mc, bore);
   }
   /* ---- PCV: valve in the bank-0 cover, hose to the plenum (or a breather filter when there is none) ---- */
   bi=c.bankInfo[0];

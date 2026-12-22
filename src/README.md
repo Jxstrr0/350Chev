@@ -74,6 +74,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/exhaust.js` | 7b exhaust manifolds/headers, 7b' exhaust system (pipes, cutout, muffler) |
 | `vis/intake.js` | 7c intake, 7d aspiration (turbos, blowers, intercooler, blower belt) |
 | `vis/accessories.js` | 7e front accessory drive (`buildFAD`), 7f fidelity detail (lettering, tags, wiring, PCV) |
+| `vis/ignition.js` | 7e3. ignition for Full / Ultra: distributors, plug leads, coils and their looms, the harness across the back, rotary and two-stroke leads |
 | `vis/garage.js` | 8. the garage room, the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
 | `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
