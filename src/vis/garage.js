@@ -13,6 +13,7 @@ function buildGarageMesh(owned){
   var G=new THREE.Group();
   G.userData.roomW=W; G.userData.roomD=D; G.userData.roomH=Hh;
   G.userData.sceneArgs={W:W, D:D, Hh:Hh, owned:owned, sandbox:sandbox, bay:bay};
+  G.userData.tall=roomTall(G.userData.sceneArgs);
 
   /* ---- floor ---- */
   var base=MAT[sandbox ? "tile" : "concrete"];

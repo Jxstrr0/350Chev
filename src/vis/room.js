@@ -110,6 +110,23 @@ function roomShow(g, owned){
   if(g==="dyno2") return !!owned.dyno2 && !owned.dyno3;
   return g==="base" || g==="wall" || !!owned[g];
 }
+/* what stands or hangs tall enough to block the camera's view of the engine (camRoomR, loop.js), as boxes round the shapes in rooms.py:
+   [group, x as a share of the room's width, x more, half width, y from, y to, z from, z to]. "crane" is the overhead crane of the bigger
+   bays, "rack" and "duct" are in the test cell. Move one of these in rooms.py and it moves here too. */
+var ROOM_TALL=[
+  ["rack",0.30,0,4,0,21,-19.5,-12.5], ["duct",0.30,1.5,5,19,26,-19.5,4.5],
+  ["base",0,-12.9,1.4,7.5,11.5,10.2,13.2], ["crane",-0.29,0,8.3,22,28,-27,31], ["hoist",-0.306,0,4.8,0,14.2,14.5,19.2],
+  ["shop1",-0.33,-0.3,3.3,0,16.6,7.5,17], ["shop2",-0.36,0,5.9,0,18.3,19,28.2], ["flow",0.31,0,3.2,0,14.4,-11.5,-4.5],
+  ["dyno2",0.30,0,6,0,14.8,10.4,21.9], ["dyno2",0.285,0,3.7,0,9.7,2,6.2],
+  ["dyno3",0.30,0.3,6.3,0,14.8,10.4,21.9], ["dyno3",0.29,0,3.7,0,11.3,2,6.2], ["dyno3",0.2,0,4.8,11.9,20.4,9.3,26.1]
+];
+function roomTall(a){
+  var L=ROOM_TALL.filter(function(b){ var g=b[0]; return g==="rack"||g==="duct" ? a.sandbox : !a.sandbox && (g==="crane" ? a.bay>0 : roomShow(g, a.owned)); })
+    .map(function(b){ var x=b[1]*a.W+b[2]; return [x-b[3], b[4], b[6], x+b[3], b[5], b[7]]; });
+  if(!a.sandbox) [-1,1].forEach(function(s){               /* the two tracks the roll-up door runs back on, under the roof; thin, so eased from nearer (the 2) */
+    var x=-0.1*a.W+s*(a.bay ? 19.8 : 17.3), y=0.66*a.Hh+1.6; L.push([x-0.3, y-0.3, 9.8, x+0.3, y+0.3, 31, 2]); });
+  return L;
+}
 /* puts the room into the garage group G once its files are here, in place of the plain stand-in */
 function roomInto(G, name, owned, floor, base){
   var a=G.userData.sceneArgs;
