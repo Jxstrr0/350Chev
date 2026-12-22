@@ -51,6 +51,8 @@ Also: a Settings pane (sound, display, graphics tier, theme, haptics, save slots
 
 Plain JavaScript with no DOM and no three.js; it runs in node. `simulate(cfg, env)` goes atmosphere, geometry, volumetric efficiency, boost model, calibration (fuel and ignition), then the cycle (four-stroke, the rotary cycle or the two-stroke cycle), the exhaust system, component loads, the tests, reliability, life and over-rev, and mass, cost and economy. It returns power and torque curves plus everything the UI reads (verdict, failure, loads, notes). A rotary's apex seals also wear (since 1.76.200.0): the rate follows contact pressure times sliding speed, and short oil, a hot lobe, seal bounce, a race port and thin knock margin each multiply it. Wear never fails a fresh engine on one pull; it shortens its life, lowers its reliability and can end an endurance run. The export object has 167 members.
 
+Breathing without boost (1.76.201.0): what tuned runners and headers add is the momentum of moving air, so it grows with gas speed squared (`Z_RAM` in `simulate.js`: all there at an inlet Mach index of 0.44, about where a real engine makes peak power), and every petrol engine keeps about 3% exhaust gas in the cylinder. The non-boosted base engines have realistic cams to match. Peak torque is within about 8% of the published figure on all but a few whose published figure is for another tune. Before that they averaged 14% too much torque and made peak power about 6% too low in the revs. To check a change here, compare `PRESETS` `realHp` / `realNm` with a dyno pull, and try real engines the game does not have too: a model that only fits its own presets is not fixed.
+
 Content in the sim:
 
 | Table | Count | What |
