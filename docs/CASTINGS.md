@@ -1,7 +1,7 @@
 # Engine castings: how to make a family
 
 How the engine's blocks, heads, covers and intakes get real shapes on Full and Ultra (since 1.76.182.0). Lite keeps the plain boxes and downloads nothing.
-Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition), **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V), **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets) and **dohc** (twin-cam head, cam cover and chain case, any layout, petrol or diesel).
+Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition), **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V), **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets) **dohc** (twin-cam head, cam cover and chain case, any layout, petrol or diesel), **sohc** (the same three for one cam a bank) and **hemi** (the billet hemi head, its cover and the machined rail along the crown).
 
 ## The idea
 
@@ -58,7 +58,8 @@ A slot not asked for on your engines (a boxer case or intake) needs one `if(!cas
 
 - About 700 triangles for a slice, 350 to 850 for the rest, the same file for Full and Ultra. An Ultra-only file was tried: it looked the same and cost 10 to 15% more a frame.
 - 142 KB for both first families (baked again with the inline one), 110 KB for the inline one. Aim for under 100 KB a family. Since the inline family `castlib.py` lets corners that nearly agree share one normal, a quarter fewer to store and draw.
-- A `hex` bolt is 266 triangles, as much as a small casting. Use `rivet` (98) for the many small ones on a flange.
+- The bolts, studs, clamps and rivets are drawn a hundred at a time, so they carry only what shows from an arm's length (1.76.186.0: a `hex` bolt is 68 triangles, a stud 102, a clamp 192; they were 266, 342 and 528). Keep new ones that light.
+- A pipe is drawn with `TUBEB` (`core.js`): rings only where it bends. A fine `TUBE` along a straight run is pure waste.
 - Measured on the small-block in the garage (software renderer, so relative only): a frame takes about 12 to 25% longer than with boxes, a rebuild about a quarter less time, and there are 40 to 50% fewer corners to work out, because `mergeGeos` now shares them.
 - The inline family, measured the same way on a four and a straight six: about 5 to 8% longer a frame on Full, about 3% on Ultra. The timing itself wanders by a few per cent.
 - The twin-cam parts (48 KB, 560 triangles a slice), timed on top of the inline block: about 5% longer a frame on Full, on a four and a straight six (middle of five or six runs each; single runs wandered by 10%). So an inline twin-cam costs roughly 10 to 13% more than plain boxes in all.
