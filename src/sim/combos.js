@@ -612,6 +612,9 @@
       add("good", "Side exhaust: no overlap at all", "Moving the exhaust into the side housings ends the overlap a peripheral exhaust port forces on you: clean idle, less unburnt fuel, and the expansion runs a little longer before the port opens.");
     if ((om === "omp" || om === "emop") && R.oilUtil > 0.7)
       add(R.oilUtil > 1 ? "bad" : "warn", "Premix for track days", "The apex seals are oiled only by what the metering pump squirts in, and at " + cfg.redline.toLocaleString("en-US") + " rpm" + (boosted ? " and " + boost.toFixed(1) + " bar" : "") + " the " + OPT.oilMeter[om].name.replace(/^M/, "m").replace(/^E/, "e") + " is at " + Math.round(R.oilUtil * 100) + "% of what they want. Two-stroke oil in the tank at 1:200 on track days is cheap insurance.");
+    if (R.sealLifeH < 2500)
+      add(R.sealLifeH < 1000 ? "bad" : "warn", "These seals won't last", "About " + (Math.round(R.sealLifeH / 50) * 50).toLocaleString("en-US") + " hours of apex seal at this pace, against close to five thousand for a stock 13B that is left alone. What helps most here: "
+        + quick.tests.find(t => t.id === "seal_wear").fix.replace(/^[A-Z]/, m => m.toLowerCase()) + " Harder housings slow all of it.");
     if (om === "premix")
       add("info", "Premix only", "Every tank gets its two-stroke oil, the exhaust smells like a chainsaw and the side seals collect more carbon \u2014 but the seals are oiled exactly as hard as the engine is working.");
     if (L.n >= 3 && cfg.eshaft !== "split" && (R.eshaftUtil || 0) > 0.7)
