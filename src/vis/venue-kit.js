@@ -37,7 +37,7 @@ function vkMat(glow){
   m.customProgramCacheKey=function(){ return "venueKit"; };
   return m;
 }
-function VenueSet(S3){ this.S=S3; this.B=new StripBatch(); this.N=new StripBatch(); this.W=new StripBatch(); this.lined=[]; this.q={}; this.old=[]; this.add=[]; this.kit=[]; this.on=false; this.glow={value:0}; this.onTier=null; this.dark=false; this.paint=null; }   /* paint: a venue's own patch for the models' material (the circuit's floodlights) */
+function VenueSet(S3){ this.S=S3; this.B=new StripBatch(); this.N=new StripBatch(); this.W=new StripBatch(); this.lined=[]; this.q={}; this.old=[]; this.add=[]; this.kit=[]; this.on=false; this.glow={value:0}; this.onTier=null; this.dark=false; this.gy=0; this.paint=null; }   /* paint: a venue's own patch for the models' material (the circuit's floodlights) */
 VenueSet.prototype.put=function(part, x, y, z, ry, o){ o=o||{}; (this.q[part]||(this.q[part]=[])).push({x:x, y:y, z:z, ry:ry||0, s:o.s, c1:o.c1, c2:o.c2, cast:!!o.cast, ultra:!!o.ultra}); };
 /* a model with its plain stand-in (VK_PLAIN: shape, middle, size, colour: 1 or 2 = one of its two paints), for the parts every venue parks about */
 var VK_PLAIN={
@@ -73,7 +73,7 @@ VenueSet.prototype.make=function(){
         _sbE.set(0,q.ry,0); _sbQ.setFromEuler(_sbE); mm.compose(_sbP.set(q.x,q.y,q.z), _sbQ, _sbS.set(P.s*s[0],P.s*s[1],P.s*s[2])); mesh.setMatrixAt(i,mm);
         c.set(q.c1===undefined?0xe6e3da:q.c1).convertSRGBToLinear().toArray(t1,i*3); c.set(q.c2===undefined?0x1d4787:q.c2).convertSRGBToLinear().toArray(t2,i*3); }
       g.setAttribute("iT1",new THREE.InstancedBufferAttribute(t1,3)); g.setAttribute("iT2",new THREE.InstancedBufferAttribute(t2,3));
-      instCull(mesh, 0, P.g); mesh.castShadow=L[0].cast && !V.dark; mesh.userData.cast=L[0].cast; if(P.sh){ mesh.userData.sh=P.sh; g.setDrawRange(0,P.sh); mesh.onBeforeRender=vkAll; mesh.onAfterRender=vkBig; } mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; mesh.userData.ultra=L[0].ultra; V.S.add(mesh); V.kit.push(mesh); } }
+      instCull(mesh, 0, P.g); mesh.castShadow=L[0].cast && !V.dark; mesh.userData.cast=L[0].cast; if(P.sh){ mesh.userData.sh=P.sh; g.setDrawRange(0,P.sh); mesh.onBeforeRender=vkAll; mesh.onAfterRender=vkBig; } mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; mesh.userData.ultra=L[0].ultra; mesh.userData.part=part; V.S.add(mesh); V.kit.push(mesh); } }
 };
 /* which of the two is drawn; onTier (if the venue sets one) runs after, to put its own things away or back */
 VenueSet.prototype.tier=function(){
@@ -106,8 +106,8 @@ function vkStand(V, o){
 /* a light tower, pole or mast H high, its lamps looking along ry */
 function vkLight(V, part, x, z, ry, H){
   var sx=Math.sin(ry), cx=Math.cos(ry), big=part==="lighttower", w=big?5.2:2.2;
-  V.B.add("metal","cyl",[x,H/2,z],[big?0.5:0.35,H,big?0.5:0.35],0x9aa0a6); V.B.add("metal","box",[x,H+0.6,z],[w,1.3,0.4],0x5a5f65,[0,ry,0]); V.B.add("lamp","box",[x+sx*0.24,H+0.6,z+cx*0.24],[w*0.9,1.0,0.06],0xfff0d0,[0,ry,0]);
-  V.put(part, x, 0, z, ry, {s:[1,H/{lighttower:26, pole:18, mast:14}[part],1], cast:true});
+  V.B.add("metal","cyl",[x,V.gy+H/2,z],[big?0.5:0.35,H,big?0.5:0.35],0x9aa0a6); V.B.add("metal","box",[x,V.gy+H+0.6,z],[w,1.3,0.4],0x5a5f65,[0,ry,0]); V.B.add("lamp","box",[x+sx*0.24,V.gy+H+0.6,z+cx*0.24],[w*0.9,1.0,0.06],0xfff0d0,[0,ry,0]);
+  V.put(part, x, V.gy, z, ry, {s:[1,H/{lighttower:26, pole:18, mast:14}[part],1], cast:true});
 }
 /* chain-link along a row of points [x, y, z] (y = its foot), h tall; a plain veil on Lite */
 var VK_CHAIN=null;
@@ -118,17 +118,17 @@ VenueSet.prototype.fence=function(pts, h){
   if(!VK_CHAIN){ VK_CHAIN=stripFenceTex(); VK_CHAIN.anisotropy=MAXANISO; }
   var lo=new THREE.MeshBasicMaterial(o), m=new THREE.Mesh(g, lo); o.map=VK_CHAIN; o.opacity=0.5; this.line(m, lo, new THREE.MeshBasicMaterial(o)); this.S.add(m);
 };
-/* bleachers from x0, n of them side by side (6 m each), their front row at z, facing +z. Returns the taken seats, like vkStand */
-function vkBleachers(V, x0, z, n, rng, empty){
-  var pts=[], i, x, L=n*6, cx=x0+L/2;
-  for(i=0;i<5;i++){ var y=0.5+i*0.56, zz=z-i*0.75; V.B.box("metal", cx, y, zz, L, 0.06, 0.32, 0xb9bec4); V.B.box("metal", cx, y-0.3, zz+0.32, L, 0.04, 0.26, 0xa4a9ae);
-    for(x=0.4;x<L-0.3;x+=0.6) if(rng(x*3.7+i*11.3+x0)>=empty) pts.push([x0+x+(rng(x+i)-0.5)*0.2, y+0.04, zz-0.02, i]); }
-  for(x=0;x<=L;x+=3) V.B.box("metal", x0+x, 1.3, z-3, 0.08, 2.6, 0.08, 0x2a2c2f);
-  for(i=0;i<n;i++) V.put("bleacher", x0+3+i*6, 0, z, 0, {cast:true});
+/* bleachers from x0, n of them side by side (6 m each), their front row at z, facing +z (dir -1: -z). Returns the taken seats, like vkStand */
+function vkBleachers(V, x0, z, n, rng, empty, dir){
+  var pts=[], i, x, L=n*6, cx=x0+L/2, d=dir||1, G=V.gy;
+  for(i=0;i<5;i++){ var y=G+0.5+i*0.56, zz=z-d*i*0.75; V.B.box("metal", cx, y, zz, L, 0.06, 0.32, 0xb9bec4); V.B.box("metal", cx, y-0.3, zz+d*0.32, L, 0.04, 0.26, 0xa4a9ae);
+    for(x=0.4;x<L-0.3;x+=0.6) if(rng(x*3.7+i*11.3+x0)>=empty) pts.push([x0+x+(rng(x+i)-0.5)*0.2, y+0.04, zz-d*0.02, i]); }
+  for(x=0;x<=L;x+=3) V.B.box("metal", x0+x, G+1.3, z-d*3, 0.08, 2.6, 0.08, 0x2a2c2f);
+  for(i=0;i<n;i++) V.put("bleacher", x0+3+i*6, G, z, d<0?PI:0, {cast:true});
   return pts;
 }
 /* a row of five portable washrooms, backs to +z */
-function vkLoos(V, x, z){ for(var i=0;i<5;i++) V.place("loo", x+i*1.35, 0, z, PI, {c1:i%3?0x2f5f8c:0x3f7a52}); }
+function vkLoos(V, x, z){ for(var i=0;i<5;i++) V.place("loo", x+i*1.35, V.gy, z, PI, {c1:i%3?0x2f5f8c:0x3f7a52}); }
 /* the concrete of a guardwall (Full / Ultra; any heading, measured along its own face): cast in 6 m lengths, streaked by rain, dirty at the foot, rubbed by tyres here and there */
 function vkWallMat(){
   var m=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.9});
