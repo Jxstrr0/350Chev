@@ -68,6 +68,7 @@ function buildIntake(B, p, extras){
       var stackZ = -zs*(bi.headW*0.50 + bore*0.30);
       for(var i=0;i<per;i++){
         var x=-bankLen/2 + bspace*(i+0.5);
+        if(!castDraw("itb", B, { x:x, y:bi.headY+p.headH*0.55, z:-zs*bi.headW*0.50 })){   /* throttle body and trumpet (castings.js) */
         /* runner from the port */
         B.add("malu", CYL(bore*0.17,bore*0.17,bore*0.30,14,false,2.2), x, bi.headY+p.headH*0.55, -zs*(bi.headW*0.50+bore*0.14), -zs*PI/2,0,0);
         /* throttle body */
@@ -75,6 +76,7 @@ function buildIntake(B, p, extras){
         /* velocity stack (flared trumpet) */
         B.add("malu", CONE(bore*0.30,bore*0.19,bore*0.24,18,2.2), x, bi.headY+p.headH*0.55, stackZ-zs*bore*0.20, -zs*PI/2,0,0);
         B.add("malu", TOR(bore*0.30, bore*0.028, 6, 20, 2.2), x, bi.headY+p.headH*0.55, stackZ-zs*bore*0.32, 0,0,0);
+        }
         /* linkage rod */
         if(i===0) B.add("steel", CYL(bore*0.022,bore*0.022,bankLen*0.95,8,false,3.0), 0, bi.headY+p.headH*0.30, stackZ, 0,0,PI/2);
         if(DET){ B.add("steel", BOX(bore*0.03, bore*0.14, bore*0.03), x+bore*0.05, bi.headY+p.headH*0.42, stackZ); }   /* throttle arm per stack */
@@ -89,8 +91,10 @@ function buildIntake(B, p, extras){
     if(boosted){
       /* boost box around the stacks (inline), throttle on its nose */
       var sZ = -(bi0.headW*0.50 + bore*0.52);
-      B.add("anod", RBOX(bankLen*1.0, bore*0.85, bore*0.80, 0.06), 0, bi0.headY+p.headH*0.55, sZ);
-      B.add("malu", CYL(bore*0.28,bore*0.28,bore*0.26,18), bankLen*0.5+bore*0.13, bi0.headY+p.headH*0.55, sZ, 0,0,PI/2);
+      if(!castDraw("plenum", B, { y:bi0.headY+p.headH*0.55, z:sZ, len:bankLen, w:bore*0.80, h:bore*0.85, drum:true, tb:true })){
+        B.add("anod", RBOX(bankLen*1.0, bore*0.85, bore*0.80, 0.06), 0, bi0.headY+p.headH*0.55, sZ);
+        B.add("malu", CYL(bore*0.28,bore*0.28,bore*0.26,18), bankLen*0.5+bore*0.13, bi0.headY+p.headH*0.55, sZ, 0,0,PI/2);
+      }
       LAST_TB = {pt:V3(bankLen*0.5+bore*0.28, bi0.headY+p.headH*0.55, sZ), dir:V3(1,0,0)};
     }
     /* optional shared airbox: a slim open tray around the trumpets */
@@ -134,13 +138,18 @@ function buildIntake(B, p, extras){
     else {
       /* inline: log manifold along the head with a runner into every port, riser up to the carb pad */
       var lgZ = -(bi0.headW*0.50 + bore*0.46), lgY = bi0.headY + p.headH*0.45;
-      B.add("calu", RBOX(bankLen*0.80, bore*0.34, bore*0.42, 0.05), 0, lgY, lgZ);
+      var castLg = castDraw("carb", B, { y:carbY, z:carbZ, logY:lgY });   /* log and riser as one casting (castings.js) */
+      if(!castLg){
+        B.add("calu", RBOX(bankLen*0.80, bore*0.34, bore*0.42, 0.05), 0, lgY, lgZ);
+        B.add("calu", RBOX(bore*0.50, Math.max(bore*0.2, carbY-lgY), bore*0.50, 0.04), 0, (carbY+lgY)*0.5-bore*0.02, carbZ);
+        B.add("calu", RBOX(bankLen*0.40, bore*0.30, bore*0.30, 0.04), 0, lgY, (lgZ+carbZ)*0.5);
+      }
+      var lkZ=-bi0.headW*0.50, lkY=bi0.headY+p.headH*0.50;
       for(var lk=0; lk<per; lk++){
         var lkx=-bankLen/2 + bspace*(lk+0.5);
-        extras.push(meshB(TUBE([V3(lkx*0.8, lgY+bore*0.04, lgZ+bore*0.12), V3(lkx, bi0.headY+p.headH*0.50, -(bi0.headW*0.50+bore*0.14)), V3(lkx, bi0.headY+p.headH*0.50, -(bi0.headW*0.50))], bore*0.14, 10, 9), MAT.calu));
+        if(castLg) castRunner(B, "calu", [V3(lkx*0.88, lgY, lgZ+bore*0.08), V3(lkx*0.97, lkY, lkZ-bore*0.20), V3(lkx, lkY, lkZ)], bore*0.14, bspace*0.17, p.headH*0.19);
+        else extras.push(meshB(TUBE([V3(lkx*0.8, lgY+bore*0.04, lgZ+bore*0.12), V3(lkx, bi0.headY+p.headH*0.50, -(bi0.headW*0.50+bore*0.14)), V3(lkx, bi0.headY+p.headH*0.50, -(bi0.headW*0.50))], bore*0.14, 10, 9), MAT.calu));
       }
-      B.add("calu", RBOX(bore*0.50, Math.max(bore*0.2, carbY-lgY), bore*0.50, 0.04), 0, (carbY+lgY)*0.5-bore*0.02, carbZ);
-      B.add("calu", RBOX(bankLen*0.40, bore*0.30, bore*0.30, 0.04), 0, lgY, (lgZ+carbZ)*0.5);
     }
     LAST_PLEN = (vee||boxer) ? {x:0, z:0, top:carbY+bore*0.03, bot:carbY-bore*0.57, len:bankLen*0.50, w:bi0.headW*0.72}
                              : {x:0, z:carbZ, top:carbY+bore*0.03, bot:carbY-bore*0.27, len:bankLen*0.66, w:bore*0.75};
@@ -235,24 +244,32 @@ function buildIntake(B, p, extras){
     var zs3=bi0.zs;
     var pz = -(bi0.headW*0.52 + (longR? bore*1.05 : bore*0.72));
     var pyi = bi0.headY + p.headH*(shortR?0.55:0.95) + (longR? bore*0.30:0);
-    if(shortR){
-      B.add("anod", CYL(plenR, plenR, bankLen*0.94, 24, false, 2.0), 0, pyi, pz, 0,0,PI/2);
-      B.add("anod", SPH(plenR,16,2.0), bankLen*0.47, pyi, pz);
-      B.add("anod", SPH(plenR,16,2.0), -bankLen*0.47, pyi, pz);
-    } else {
-      B.add("anod", RBOX(bankLen*0.92, bore*0.46, bore*0.62, 0.05), 0, pyi, pz);
+    var pw=shortR?plenR*2:bore*0.62, ph=shortR?plenR*2:bore*0.46;
+    var castIn = castDraw("plenum", B, { y:pyi, z:pz, len:bankLen*0.92+(shortR?pw:0), w:pw, h:ph, drum:shortR, tb:!blown });   /* plenum and throttle body as castings (castings.js) */
+    if(!castIn){
+      if(shortR){
+        B.add("anod", CYL(plenR, plenR, bankLen*0.94, 24, false, 2.0), 0, pyi, pz, 0,0,PI/2);
+        B.add("anod", SPH(plenR,16,2.0), bankLen*0.47, pyi, pz);
+        B.add("anod", SPH(plenR,16,2.0), -bankLen*0.47, pyi, pz);
+      } else B.add("anod", RBOX(bankLen*0.92, ph, pw, 0.05), 0, pyi, pz);
     }
     for(var k=0;k<per;k++){
       var kx=-bankLen/2 + bspace*(k+0.5);
+      if(castIn){   /* down from the plenum (long ones over its top first), under the fuel rail and into the port square to the head */
+        var kz=-bi0.headW*0.50, kY=bi0.headY+p.headH*0.50;
+        var rPts = longR ? [V3(kx, pyi+bore*0.12, pz-bore*0.02), V3(kx, pyi+bore*0.50, pz+bore*0.14), V3(kx, pyi+bore*0.56, pz+bore*0.42), V3(kx, pyi-bore*0.05, kz-bore*0.46)]
+                 : shortR ? [V3(kx, pyi-plenR*0.35, pz+plenR*0.55)] : [V3(kx, pyi-bore*0.10, pz+bore*0.02), V3(kx, pyi-bore*0.34, pz+bore*0.20)];
+        castRunner(B, "anod", rPts.concat([V3(kx, kY, kz-bore*0.24), V3(kx, kY, kz)]), bore*0.15, bspace*0.17, Math.max(bore*0.09, p.headH*0.22-bore*0.06)); continue;
+      }
       var pA = V3(kx, pyi + (shortR?plenR*0.4:bore*0.20), pz + bore*0.10);
       var pB2= longR ? V3(kx, pyi+bore*0.62, pz+bore*0.55) : V3(kx, pyi+bore*0.10, pz+bore*0.30);
       var pC = V3(kx, bi0.headY+p.headH*0.62, -(bi0.headW*0.50));
       extras.push(meshB(TUBE(longR?[pA,pB2,pC]:[pA,pC], bore*0.15, longR?18:12, 9), MAT.anod));
     }
-    LAST_PLEN = {x:0, z:pz, top:pyi+(shortR?plenR:bore*0.23), bot:pyi-(shortR?plenR:bore*0.23), len:bankLen*0.92, w:shortR?plenR*2:bore*0.62};
+    LAST_PLEN = {x:0, z:pz, top:pyi+(shortR?plenR:bore*0.23), bot:pyi-(shortR?plenR:bore*0.23), len:bankLen*0.92, w:pw};
     if(!blown){
       /* throttle body at the front of the plenum */
-      B.add("malu", CYL(bore*0.28,bore*0.28,bore*0.26,18), bankLen*0.46+bore*0.16, pyi, pz, 0,0,PI/2);
+      if(!castIn) B.add("malu", CYL(bore*0.28,bore*0.28,bore*0.26,18), bankLen*0.46+bore*0.16, pyi, pz, 0,0,PI/2);
       B.add("blackPlast", CYL(bore*0.19,bore*0.19,bore*0.12,14), bankLen*0.46+bore*0.34, pyi, pz, 0,0,PI/2);
       LAST_TB = {pt:V3(bankLen*0.46+bore*0.40, pyi, pz), dir:V3(1,0,0)};
     }

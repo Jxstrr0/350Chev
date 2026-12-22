@@ -65,6 +65,7 @@ vis/engparts.js
 vis/castings.js
 vis/cast-ohv.js
 vis/cast-vee.js
+vis/cast-inline.js
 vis/garage.js
 vis/particles.js
 vis/loop.js
