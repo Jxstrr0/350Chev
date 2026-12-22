@@ -280,6 +280,9 @@ function aaPatch(mat, albedo, detail, rough, bk){
 /* two numbers set how rough a painted surface looks up close: nstr, how steep the slopes baked into its normal map are (2 unless given), and ns,
    how much of them shows. A finish whose painter changes from one texel to the next (brushed steel, machined aluminium) needs a low nstr:
    at 2 the slopes are as steep as they go and the part sparkles black and white, whatever ns says */
+/* a bumpy shiny surface a few pixels across used to sparkle: where the shaded slope changes fast from pixel to pixel the surface is
+   shaded a little rougher instead, which is what the eye would average. Every lit material in the game gets it */
+THREE.ShaderChunk.lights_physical_fragment += "\n{ vec3 sgX=dFdx(normal), sgY=dFdy(normal); material.specularRoughness=min(1.0, sqrt(material.specularRoughness*material.specularRoughness+min(0.35*(dot(sgX,sgX)+dot(sgY,sgY)), 0.16))); }";
 function pmat(size, fn, o){
   o=o||{};
   var pm={ size:size, fn:fn, nstr:o.nstr, hero:!!o.hero, base:null, sets:{}, cur:null, job:null, texs:[] };
@@ -367,11 +370,11 @@ function fnCastIron0(u,v,o){
   var fine = fbm(u,v,2,110,31);        /* fine speckle          */
   var blot = fbm(u,v,3,5,23);          /* casting blotch        */
   var l = 104 + (g-0.5)*15 + (blot-0.5)*13 + (fine-0.5)*8;
-  o[0]=l*0.99; o[1]=l*0.99; o[2]=l*1.06;
+  o[0]=l*1.0; o[1]=l*0.995; o[2]=l*1.0;
   /* rust settles in the low spots */
   var rec = 1-smoothstep(0.34,0.62,g);
   var rust = clamp(rec*rec*(fbm(u,v,3,9,7)-0.50)*2.0,0,1);
-  o[0]=lerp(o[0],124,rust*0.6); o[1]=lerp(o[1],70,rust*0.6); o[2]=lerp(o[2],42,rust*0.6);
+  o[0]=lerp(o[0],112,rust*0.4); o[1]=lerp(o[1],84,rust*0.4); o[2]=lerp(o[2],62,rust*0.4);
   o[3]=g*0.80+fine*0.20;
   o[4]=clamp(0.62+(1-g)*0.10+rust*0.12,0,1);
   o[5]=0.60*(1-rust*0.6);
@@ -389,11 +392,11 @@ function fnCastIron(u,v,o,i,j){         /* sand-cast iron: orange-peel lumps, sa
   var inc = smoothstep(0.84,0.93,vnoise(u*220,v*220,220,29));        /* pale sand grains */
   var burn = smoothstep(0.55,0.85,lump)*smoothstep(0.45,0.8,g);      /* handled / machined-bright high spots */
   var l = 100 + (g-0.5)*14 + (blot-0.5)*14 + (fine-0.5)*6 + (sand-0.5)*7 - pit*14 + inc*6 + burn*10;   /* r19: a fettled, smoother skin: grit and pits about half what they were */
-  o[0]=l*0.99; o[1]=l*0.985; o[2]=l*1.05;
+  o[0]=l*1.0; o[1]=l*0.995; o[2]=l*0.995;
   /* rust settles in the low spots */
   var rec = 1-smoothstep(0.34,0.62,g);
   var rust = clamp(rec*rec*(fbm(u,v,3,9,7)-0.50)*2.0,0,1);
-  o[0]=lerp(o[0],128,rust*0.6); o[1]=lerp(o[1],72,rust*0.6); o[2]=lerp(o[2],42,rust*0.6);
+  o[0]=lerp(o[0],114,rust*0.4); o[1]=lerp(o[1],84,rust*0.4); o[2]=lerp(o[2],62,rust*0.4);
   o[3]=lump*0.58+g*0.26+sand*0.10+fine*0.06-pit*0.30;
   o[4]=clamp(0.64+(1-g)*0.10+rust*0.10+pit*0.06-burn*0.16+(sand-0.5)*0.05,0,1);
   o[5]=0.60*(1-rust*0.6)+burn*0.10;
@@ -445,14 +448,13 @@ function fnMachinedAlu0(u,v,o){      /* fine brushed / turned tool marks */
 /* hi-res set (Full / Ultra, painted in the background): the detailed painter */
 function fnMachinedAlu(u,v,o,i,j){      /* machined: fine feed lines along u with chatter, and overlapping cutter-swirl patches */
   if(HQ<=1) return fnMachinedAlu0(u,v,o,i,j);
-  var streak=vnoiseA(u,v,8,160,201)*0.6+vnoiseA(u,v,16,300,203)*0.4;
-  var fineline=vnoiseA(u,v,4,420,207);
+  var streak=vnoiseA(u,v,8,160,201)*0.6+vnoiseA(u,v,16,180,203)*0.4;
+  var fineline=vnoiseA(u,v,4,240,207);
   var d=swirlD(u,v,5,211), h=SW_H;
   var ring=0.5+0.5*Math.sin(d*TAU*13+h*TAU);
   var lines=streak*0.55+fineline*0.45;
   var m=lerp(lines, ring, smoothstep(0.30,0.60,h)*(1-smoothstep(0.50,0.80,d))*0.42);
   var l=152+(m-0.5)*26+(streak-0.5)*8+(h-0.5)*9;
-  if(HQ>1) l += (vnoiseA(u,v,3,900,223)-0.5)*7;
   o[0]=l*0.995; o[1]=l; o[2]=l*1.03;
   o[3]=m*0.65+streak*0.35;
   o[4]=clamp(0.23+(1-m)*0.07+(streak-0.5)*0.12+(fineline-0.5)*0.06,0.06,0.6);
@@ -493,11 +495,11 @@ function fnNikasil(u,v,o){          /* mirror bore plating */
 }
 /* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
 function fnWrinkle0(u,v,o){          /* wrinkle-finish powder coat (tinted) */
-  var r1=ridge(u,v,3,7,501);
-  var r2=ridge(u,v,2,16,517);
+  var r1=ridge(u,v,2,18,501);
+  var r2=ridge(u,v,2,30,517);
   var w=r1*0.70+r2*0.30;
   w=w*w*(3-2*w);
-  var l=176+(w-0.5)*22;
+  var l=176+(w-0.5)*26;
   o[0]=l; o[1]=l; o[2]=l;
   o[3]=w;
   o[4]=clamp(0.60+(1-w)*0.26,0,1);
@@ -506,12 +508,12 @@ function fnWrinkle0(u,v,o){          /* wrinkle-finish powder coat (tinted) */
 /* hi-res set (Full / Ultra, painted in the background): the detailed painter */
 function fnWrinkle(u,v,o,i,j){          /* wrinkle-finish powder coat (tinted): crisp ridges, dark troughs, a few metallic flake glints */
   if(HQ<=1) return fnWrinkle0(u,v,o,i,j);
-  var r1=ridge(u,v,3,7,501);
-  var r2=ridge(u,v,2,16,517);
-  var w=r1*0.62+r2*0.28+(HQ>1?ridge(u,v,2,36,527):r2)*0.10;
+  var r1=ridge(u,v,2,20,501);
+  var r2=ridge(u,v,2,38,517);
+  var w=r1*0.66+r2*0.34;
   w=w*w*(3-2*w);
   var fl=smoothstep(0.86,0.95,vnoise(u*230,v*230,230,531));
-  var l=174+(w-0.5)*50+fl*14;
+  var l=174+(w-0.5)*30+fl*10;
   o[0]=l; o[1]=l; o[2]=l;
   o[3]=w;
   o[4]=clamp(0.52+(1-w)*0.30-fl*0.10,0,1);
@@ -530,9 +532,9 @@ function fnAnodised0(u,v,o){         /* bead-blasted anodised plenum (tinted) */
 function fnAnodised(u,v,o,i,j){     /* bead-blasted anodised plenum (tinted): fine pitted peen with a sparkle */
   if(HQ<=1) return fnAnodised0(u,v,o,i,j);
   var b=fbm(u,v,2,190,601), c=fbm(u,v,3,30,613), pp=hashi(i,j,607);
-  var l=146+(b-0.5)*20+(c-0.5)*10+(pp-0.5)*14;
+  var l=146+(b-0.5)*12+(c-0.5)*8+(pp-0.5)*5;
   o[0]=l; o[1]=l; o[2]=l;
-  o[3]=b*0.5+c*0.2+pp*0.3;
+  o[3]=b*0.6+c*0.3+pp*0.1;
   o[4]=clamp(0.42+(b-0.5)*0.14+(pp-0.5)*0.10,0.2,0.7);
   o[5]=0.80;
 }
@@ -567,11 +569,11 @@ function fnStainless(u,v,o,i,j){        /* heat-tinted header: u = along the tub
   var grain=fbm(u*3,v,3,64,701), br=vnoiseA(u,v,6,220,713), wob=fbm(u,v,2,6,709);
   var uu=clamp(u+(wob-0.5)*0.07,0,1);
   var col=heatBands(uu, STAIN_BANDS);
-  var soot=smoothstep(0.86,0.97,vnoise(u*90,v*90,90,719))*0.5;
-  var gm=(grain-0.5)*14+(br-0.5)*10;
+  var soot=smoothstep(0.90,0.98,vnoise(u*90,v*90,90,719))*0.25;
+  var gm=(grain-0.5)*6+(br-0.5)*9;
   o[0]=col[0]+gm-soot*22; o[1]=col[1]+gm-soot*22; o[2]=col[2]+gm-soot*20;
-  o[3]=grain*0.5+br*0.5;
-  o[4]=clamp(0.26+(grain-0.5)*0.14+(br-0.5)*0.10+soot*0.2,0.1,0.6);
+  o[3]=br*0.85+grain*0.15;
+  o[4]=clamp(0.27+(grain-0.5)*0.06+(br-0.5)*0.10+soot*0.2,0.1,0.6);
   o[5]=1.0;
 }
 /* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
@@ -587,7 +589,7 @@ function fnCastExh0(u,v,o){          /* fresh cast-iron exhaust manifold: even d
 function fnCastExh(u,v,o,i,j){          /* fresh cast-iron exhaust manifold: even dark grey, sand-cast grain, no rust */
   if(HQ<=1) return fnCastExh0(u,v,o,i,j);
   var g=fbm(u,v,4,24,801), fine=fbm(u,v,2,120,811), pit=smoothstep(0.84,0.96,fbm(u,v,2,64,821)), lump=fbm(u,v,3,8,827), sand=vnoise(u*180,v*180,180,829);
-  var l=100+(g-0.5)*12+(fine-0.5)*10+(sand-0.5)*14+(lump-0.5)*8-pit*20;
+  var l=100+(g-0.5)*12+(fine-0.5)*10+(sand-0.5)*7+(lump-0.5)*8-pit*12;
   o[0]=l+2; o[1]=l+1; o[2]=l+2;
   o[3]=lump*0.30+g*0.35+fine*0.15+sand*0.2-pit*0.4;
   o[4]=clamp(0.66+(1-g)*0.10+pit*0.10+(sand-0.5)*0.08,0,1);
@@ -663,7 +665,7 @@ function fnSteel(u,v,o,i,j){            /* ground / brushed steel: feed lines, t
 }
 function fnDarkComposite(u,v,o){
   var n=fbm(u,v,3,44,1301), crinkle=ridge(u,v,2,90,1311);
-  var l=46+(n-0.5)*11+crinkle*9;
+  var l=46+(n-0.5)*7+crinkle*4;
   o[0]=l; o[1]=l*1.01; o[2]=l*1.06;
   o[3]=n*0.4+crinkle*0.6; o[4]=0.62+(1-crinkle)*0.14; o[5]=0.08;
 }
@@ -1051,8 +1053,8 @@ function fnShield(u,v,o){           /* stamped aluminised heat shield: dimple gr
   if(cy%2){ fx=wrap(u*N+0.5,1)-0.5; }
   var d=Math.sqrt(fx*fx+fy*fy), dimple=1-smoothstep(0.18,0.40,d);
   var n=fbm(u,v,3,40,2471), bloom=smoothstep(0.45,0.8,fbm(u,v,3,4,2477));
-  var l=138+(n-0.5)*16-dimple*16;
-  o[0]=l+bloom*14; o[1]=l-bloom*2; o[2]=l-bloom*20;
+  var l=146+(n-0.5)*10-dimple*8;
+  o[0]=l+bloom*8; o[1]=l; o[2]=l-bloom*12;
   o[3]=0.6-dimple*0.55+n*0.1;
   o[4]=clamp(0.52+(n-0.5)*0.14+bloom*0.12,0.1,0.85); o[5]=0.85;
 }
@@ -1097,15 +1099,15 @@ function buildMaterials(){
   MAT.tubeAlu     = pmat(S, fnTubeAlu,       {ns:0.14,env:1.4});
   MAT.scalu       = pmat(S, fnCoverAlu,      {ns:0.32,env:1.1});   /* compressor cover */
   MAT.nikasil     = pmat(128,fnNikasil,      {ns:0.3, env:1.6});
-  MAT.wrinkle     = pmat(S, fnWrinkle,       {ns:0.8,env:0.7});
+  MAT.wrinkle     = pmat(S, fnWrinkle,       {ns:0.45,env:0.7});
   MAT.anod        = pmat(S, fnAnodised,      {ns:0.45, env:1.1});
-  MAT.stainless   = pmat(S, fnStainless,     {nstr:1.0, ns:0.6, env:1.2, emissive:0xff4a08, emissiveIntensity:0});
-  MAT.castexh     = pmat(S, fnCastExh,       {ns:0.8, env:0.7, emissive:0xff3a06, emissiveIntensity:0});
-  MAT.turbine     = pmat(S, fnTurbine,       {ns:1.1, env:0.8, emissive:0xff3a06, emissiveIntensity:0});
+  MAT.stainless   = pmat(S, fnStainless,     {nstr:0.5, ns:0.4, env:1.2, emissive:0xff4a08, emissiveIntensity:0});
+  MAT.castexh     = pmat(S, fnCastExh,       {nstr:1.0, ns:0.5, env:0.7, emissive:0xff3a06, emissiveIntensity:0});
+  MAT.turbine     = pmat(S, fnTurbine,       {ns:0.6, env:0.8, emissive:0xff3a06, emissiveIntensity:0});
   MAT.belt        = pmat(128,fnRubberBelt,   {ns:1.2, env:0.4});
   MAT.hose        = pmat(128,fnHose,         {ns:0.8, env:0.4});
   MAT.steel       = pmat(S, fnSteel,         {nstr:0.2, ns:0.6, env:1.2});
-  MAT.dark        = pmat(S, fnDarkComposite, {ns:0.45, env:0.6});
+  MAT.dark        = pmat(S, fnDarkComposite, {nstr:0.7, ns:0.45, env:0.6});
   MAT.paint       = pmat(S, fnPaintChipped,  {ns:0.22,env:0.85});
 
   MAT.concrete    = pmat(L, fnConcrete,      {ns:0.55,env:0.35, hero:true});   /* hero: the Ultra floor goes to 2048 */
@@ -1275,7 +1277,8 @@ function buildHiMaterials(){
   });
   /* painted parts get a real clear coat; bare castings stay rough */
   ["paint","paintOrange","paintBlue","paintGrey"].forEach(function(key){ MATHI[key]=hiFlag(toPhysical(MATHI[key], 0.55, 0.22)); });
-  MATHI.iron.normalScale.set(0.55,0.55); MATHI.stainless.normalScale.set(0.35,0.35); MATHI.calu.normalScale.set(0.42,0.42); MATHI.castexh.normalScale.set(0.9,0.9);
+  /* the baked skins carry the fine grain, so the painted maps under them only add a slow waviness: any more and a casting looks like leather */
+  MATHI.iron.normalScale.set(0.24,0.24); MATHI.cgi.normalScale.set(0.24,0.24); MATHI.stainless.normalScale.set(0.16,0.16); MATHI.calu.normalScale.set(0.22,0.22); MATHI.castexh.normalScale.set(0.3,0.3);
   /* the castings wear a baked skin over their painted maps (heatPatchHi): [picture, colour strength, slope strength] */
   MATHI.iron.userData.sf=["castiron", 1.0, 0.9]; MATHI.cgi.userData.sf=["castiron", 0.9, 0.8]; MATHI.castexh.userData.sf=["castiron", 1.0, 1.0];
   MATHI.calu.userData.sf=["castalu", 1.0, 1.3];
@@ -1283,16 +1286,16 @@ function buildHiMaterials(){
   MATHI.malu.userData.sf=["machined", 0.8, 1.0, -1];   /* -1: turned, not painted */
   ["paint","paintOrange","paintBlue","paintGrey"].forEach(function(key){ MATHI[key].userData.sf=["paint", 1.0, 0.55, 0.6]; });
   /* new surfaces */
-  MATHI.turbine   = hiFlag(pmat(S, fnTurbineHi,   {ns:0.75,env:0.8, emissive:0xff3a06, emissiveIntensity:0}));
-  MATHI.turned    = hiFlag(pmat(S, fnTurned,      {ns:0.7, env:1.3}));
-  MATHI.lathe     = hiFlag(pmat(S, fnLathe,       {ns:0.5, env:1.1}));
+  MATHI.turbine   = hiFlag(pmat(S, fnTurbineHi,   {ns:0.32,env:0.8, emissive:0xff3a06, emissiveIntensity:0}));
+  MATHI.turned    = hiFlag(pmat(S, fnTurned,      {nstr:0.5, ns:0.5, env:1.3}));
+  MATHI.lathe     = hiFlag(pmat(S, fnLathe,       {nstr:0.7, ns:0.5, env:1.1}));
   MATHI.carbon    = hiFlag(toPhysical(pmat(S, fnCarbon, {ns:0.9, env:1.0}), 1.0, 0.06));
   MATHI.inconel   = hiFlag(pmat(S, fnInconel,     {ns:0.5, env:1.1, emissive:0xff4a08, emissiveIntensity:0}));
-  MATHI.inconelCast=hiFlag(pmat(S, fnInconelCast, {ns:0.8, env:0.9, emissive:0xff3a06, emissiveIntensity:0}));
+  MATHI.inconelCast=hiFlag(pmat(S, fnInconelCast, {ns:0.35, env:0.9, emissive:0xff3a06, emissiveIntensity:0}));
   MATHI.loom      = hiFlag(pmat(128,fnLoom,       {ns:1.4, env:0.5}));
   MATHI.gasket    = hiFlag(pmat(128,fnGasket,     {ns:0.6, env:0.5}));
-  MATHI.shield    = hiFlag(pmat(S, fnShield,      {ns:1.6, env:0.75}));
-  MATHI.enamel    = hiFlag(pmat(S, fnPaintSmooth, {ns:0.35,env:0.9}));
+  MATHI.shield    = hiFlag(pmat(S, fnShield,      {ns:0.7, env:0.75}));
+  MATHI.enamel    = hiFlag(pmat(S, fnPaintSmooth, {ns:0.10,env:0.9}));
   MATHI.enamel.userData.sf=["paint", 1.0, 0.8, 0.5];
   MATHI.zinc      = hiFlag(pmat(64, fnZinc,       {ns:0.4, env:1.2}));
   MATHI.beltFlat  = hiFlag(pmat(128,fnBeltFlat,   {ns:1.0, env:0.4}));
@@ -1315,7 +1318,7 @@ function coverFinish(name, hex){
   else if(f==="cast"){ m=MATHI.calu.clone(); m.color=sc(0xffffff); m.envMapIntensity=1.25; }
   else { m=MATHI.anod.clone(); m.color=sc(0xc9a24a); m.envMapIntensity=1.3; }
   m.userData={hi:true, perBuild:true};
-  if(f==="gloss") m.userData.sf=["paint", 1.0, 0.7, 0.16]; else if(f==="satin") m.userData.sf=["paint", 1.0, 0.6, 0.10]; else if(f==="cast") m.userData.sf=MATHI.calu.userData.sf;
+  if(f==="gloss") m.userData.sf=["paint", 1.0, 0.45, 0.10]; else if(f==="satin") m.userData.sf=["paint", 1.0, 0.6, 0.10]; else if(f==="cast") m.userData.sf=MATHI.calu.userData.sf;
   return m;
 }
 
