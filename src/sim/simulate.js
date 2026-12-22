@@ -268,6 +268,13 @@
   const ROT_VLIM = 55;       // m/s an OEM-mass seal follows on chrome before it bounces
   const ROT_HOUSE = 5.5;     // hot-lobe temperature rise vs heat flux
   const ROT_ESH = 2.1e-3;    // e-shaft deflection index -> um
+  /* apex seal wear (1.76.200.0): Archard's law, depth = k x contact pressure x sliding distance. The seal is pressed on the housing
+     by its spring, the gas behind it and its own weight flung outward, and it always runs in boundary or mixed lubrication
+     (SAE 2015-01-2035), so k climbs when the oil runs short, the hot lobe burns the film off, the seal bounces or the charge knocks.
+     ROT_WEAR sets the scale: a stock 12A or 13B kept inside its limits has about 5,000 h in it on the game's life scale. */
+  const ROT_WEAR = 1.3e-8;   // um/h per (N/m x m/s) / m of seal thickness, iron on chrome, well oiled
+  const ROT_WEAR_MM = 1.0;   // mm of tip a seal can lose before the spring no longer holds it out against the housing
+  const ROT_LIFE_MIN = 5000 * Math.pow(0.82, 7);   // h: the life every other part has at 100% of its limit
   const ROT_SKIP = { piston_speed: 1, crown_temp: 1, crown_pressure: 1, hot_clearance: 1, slap_blowby: 1, ring_gap: 1, rod_tension: 1,
     rod_buckling: 1, rod_bolts: 1, crank_fatigue: 1, torsional: 1, head_lift: 1, gasket_shear: 1, valve_float: 1, valve_piston: 1,
     valve_temp: 1, bore_distortion: 1, wall_thickness: 1, detonation: 1, preignition_egt: 1, bearing_load: 1, oil_film: 1 };
@@ -1051,6 +1058,20 @@
       // seal oiling: the apex and side seals live on oil burnt with the charge
       const oilDemand = Math.pow(redline / 7000, 1.6) * (1 + 0.35 * maxBoost) * Math.pow(Math.max(20, maxPmax) / 50, 0.4) * sl.wear;
       const oilUtil = 0.45 * oilDemand / om.cap;
+      // seal wear: what presses the tip on the housing (N per metre of seal) x how fast it slides, and what hurries it
+      const vMean = Rm * wR / 3;
+      const pressN = 500 + sl.dens * sl.thick / 1000 * 0.008 * vMean * wR / 3 + 0.06 * maxPmax * 1e5 * sl.thick / 1000;
+      const wearBy = {
+        revs: Math.pow(pressN * vMean / 68000, 1.2),                       // 1 = stock 3 mm seals at 7,000 rpm; past that the rubbing heats the tip too
+        oil: 0.85 + 1.3 * Math.pow(oilUtil, 3),
+        heat: Math.exp((housingC - 140) / 50),
+        port: 1 + 0.9 * pt.overlap,                                        // a bridge or peripheral port: the seal crosses an open window with less to stand on
+        bounce: 1 + 1.5 * Math.pow(vApex / chatterLim, 8),
+        knock: 1 + 0.8 * clamp((3 - knockMargin) / 3, 0, 3) * (0.6 + sl.brittle)
+      };
+      const sealUmH = ROT_WEAR * 68000 / (sl.thick / 1000) * wearBy.revs * wearBy.oil * wearBy.heat * wearBy.port * wearBy.bounce * wearBy.knock * sl.wear * hs.wear;
+      const sealLifeH = ROT_WEAR_MM * 1000 / sealUmH;
+      const wearWhy = Object.keys(wearBy).reduce((a, k) => wearBy[k] > wearBy[a] ? k : a, "revs");
       // carbon: rich, oily, never revved - the side seals stick in their grooves
       const profK = env.testType === "endurance" ? (env.loadProfile === "track" ? 0.75 : env.loadProfile === "highway" ? 1.35 : 1.0) : 1.0;
       const fuelK = O.fu.afr < 12 ? 0.70 : O.fu.ron >= 104 ? 1.20 : 1.0;
@@ -1059,7 +1080,9 @@
       const hotSpotR = housingC + 0.30 * maxEgt + 80, hotLimR = 640 + 4.0 * (fuelON - 91);
       RT = { rotors: L.n, VdNomL: g.VdNom * 1000, VdEqL: g.Vd * 1000, chamberCc: g.Vch * 1e6, eshaftRpm: redline, rotorRpm: Math.round(redline / 3),
         firingHz: L.n * redline / 60, apexMs: vApex, apexG: aApex / 9.81, knockAmp: knockAmp, sealMPa: sigSeal, sealUtil: sigSeal / sl.fatigue,
-        chatterLim: chatterLim, chatterUtil: vApex / chatterLim, housingC: housingC, oringLim: 200, bmep: bmepR,
+        sealUmH: sealUmH, sealLifeH: sealLifeH, wearBy: wearBy, wearWhy: wearBy[wearWhy] > 1.25 ? wearWhy : "",
+        chatterLim: chatterLim, chatterUtil: vApex / chatterLim, housingC: housingC, bmep: bmepR,
+        oringLim: 200 - 1.5 * Math.max(0, env.coolantC - 100),   // water past 100 C boils in the pockets round the hot lobe and the rubber cooks
         mRotor: mRotor, centKn: Fcent / 1000, gasKn: FgasR / 1000, eshaftUm: eshUm, eshaftMPa: eshMPa, eshaftUtil: eshUtil, supports: sup,
         brgMPa: brgMPa, brgLim: brgLimR, filmUm: filmR, oilUtil: oilUtil, carbon: carbon, det: detR, hotSpot: hotSpotR, hotLim: hotLimR,
         idleRpm: pt.idle, overlap: pt.overlap, egtC: maxEgt, oilL: om.oilL * (1 + 0.5 * maxBoost) * Math.pow(redline / 7000, 0.5) };

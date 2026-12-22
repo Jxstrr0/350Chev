@@ -93,7 +93,7 @@
     const capKJ = 0.45 * engKg + 50 + (ice ? 420 : 0), kRad = ice ? 0.12 : B.kRad * (0.75 + 0.25 * ((res.thermals && res.thermals.coolCap) || 1));   // the body radiator is the stock pack; the engine's own cooling choice scales it
     const hasEgt = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
     const isTurbo = (res.aspKind || "na") === "turbo", egtLimit = res.egtLimitC || (res.diesel ? 900 : 0);
-    const worst = (res.tests || []).reduce((a, t) => Math.max(a, +t.util || 0), 0);
+    const worst = (res.tests || []).filter(t => !t.slow).reduce((a, t) => Math.max(a, +t.util || 0), 0);
     const hazK = 0.0003 * Math.exp((clamp(worst, 0.5, 1.2) - 0.85) * 14);
     const muPk = 0.78, sPk = 0.08, muSlide = 0.56;
     function mu(s) { const a = Math.abs(s); return (a < sPk ? muPk * Math.sin(Math.PI / 2 * a / sPk) : muSlide + (muPk - muSlide) * Math.exp(-(a - sPk) / 0.18)) * Math.sign(s || 1); }
@@ -207,7 +207,7 @@
         else if (v.wornAt && st.loadT >= v.wornAt) st.broke = "worn";
         else if (hot) st.broke = "steam";
         else if (st.egtDose > egtTrip) st.broke = isTurbo && (res.egtLimitC || 0) <= st.egt ? "turbo" : "piston";
-        else if (1 - Math.exp(-st.haz) > st.hazRoll && st.haz > 0) { const t0 = (res.tests || []).slice().sort((a, b) => b.util - a.util)[0]; st.broke = t0 ? t0.id : "rod_tension"; }
+        else if (1 - Math.exp(-st.haz) > st.hazRoll && st.haz > 0) { const t0 = (res.tests || []).filter(t => !t.slow).sort((a, b) => b.util - a.util)[0]; st.broke = t0 ? t0.id : "rod_tension"; }
         if (st.broke) { st.failKind = st.broke; st.stopWhy = "broke"; st.brokeX = st.x; }
       }
       // the chute: the driver pulls it once the clocks are behind him (or when it all goes wrong past 150 mph)

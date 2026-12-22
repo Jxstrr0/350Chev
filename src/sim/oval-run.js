@@ -47,7 +47,7 @@
     const tU = id => { const t = (res.tests || []).find(x => x.id === id); return t ? t.util : 0; };
     const Cth = (7 + 2.6 * VdL) * 1000, UA = CV.kw * 1000 * 0.5 / 62 * 0.36 * GR.ua / clamp(0.55 + 1.0 * tU("cooling"), 0.7, 1.6), hFrac = res.diesel ? 0.42 : 0.52;
     // hazard of something letting go under load: the stressed tests, a little each second
-    const hz = (res.tests || []).map(t => ({ id: t.id, h: Math.max(0, (t.util || 0) - 0.85) * 0.0012 })).filter(q => q.h > 0), hzTot = hz.reduce((a, q) => a + q.h, 0);
+    const hz = (res.tests || []).filter(t => !t.slow).map(t => ({ id: t.id, h: Math.max(0, (t.util || 0) - 0.85) * 0.0012 })).filter(q => q.h > 0), hzTot = hz.reduce((a, q) => a + q.h, 0);
     const st = { t: 0, s: -Math.max(0, +v.off || 0), v: Math.min(CV.vTop * 0.45, 20), rpm: v.idle * 3, thr: 0, tf: 0, foot: 0, boost: 0, c: 0.98, cool: 84 + 6 * clamp(tU("cooling"), 0, 1.2), coolPeak: 0, hotT: 0, radPack: 0, egt: 420, egtPeak: 420, egtDose: 0,
       wear: 0, lap: 0, laps: [], lapT0: 0, cid: 0, xi: 1, aim: 0.98, over: 0, slideK: 0, vlimE: 25, slideT: 0, slides: 0, spinT: 0, wot: 0, loadT: 0, maxV: 0, broke: null, failKind: null, failAt: Infinity, done: false, finish: null,
       mu: 0.7, vlim: 25, vc: 25, dirty: 0, derate: 1, derT: 0, trace: [], bestLap: Infinity, last: 0, spin: 0, lugT: 0, thrN: 0, thrT: 0, stopWhy: null, rpmCorner: 0, rpmExit: 0 };

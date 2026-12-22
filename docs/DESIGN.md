@@ -49,7 +49,7 @@ Also: a Settings pane (sound, display, graphics tier, theme, haptics, save slots
 
 ### The engine sim (`src/sim/`, `ENGINE_SIM`)
 
-Plain JavaScript with no DOM and no three.js; it runs in node. `simulate(cfg, env)` goes atmosphere, geometry, volumetric efficiency, boost model, calibration (fuel and ignition), then the cycle (four-stroke, the rotary cycle or the two-stroke cycle), the exhaust system, component loads, the tests, reliability, life and over-rev, and mass, cost and economy. It returns power and torque curves plus everything the UI reads (verdict, failure, loads, notes). The export object has 167 members.
+Plain JavaScript with no DOM and no three.js; it runs in node. `simulate(cfg, env)` goes atmosphere, geometry, volumetric efficiency, boost model, calibration (fuel and ignition), then the cycle (four-stroke, the rotary cycle or the two-stroke cycle), the exhaust system, component loads, the tests, reliability, life and over-rev, and mass, cost and economy. It returns power and torque curves plus everything the UI reads (verdict, failure, loads, notes). A rotary's apex seals also wear (since 1.76.200.0): the rate follows contact pressure times sliding speed, and short oil, a hot lobe, seal bounce, a race port and thin knock margin each multiply it. Wear never fails a fresh engine on one pull; it shortens its life, lowers its reliability and can end an endurance run. The export object has 167 members.
 
 Content in the sim:
 
