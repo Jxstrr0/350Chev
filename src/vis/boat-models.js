@@ -122,8 +122,16 @@ function boatMat(k, L){
   else { src=src||sc_mats()[k]||sc_mats().black; q=src.clone(); q.onBeforeCompile=src.onBeforeCompile; q.customProgramCacheKey=src.customProgramCacheKey; q.envMap=null; }
   return (C[id]=q);
 }
-function boatModel(cls, color){
-  var L=BOAT_LOOK[cls], G=new THREE.Group(), pivot=new THREE.Group(), B=sc_bin(), lite=GFX==="lite", c=sc(color), V=function(x,y,z){ return new THREE.Vector3(x,y,z); }, k; G.add(pivot);
+/* Lite: a boat in three draws and its glass, not one draw a material: shiny, metal and matt parts, each part's own colour on its corners */
+var BOAT_LITE={ gloss:{r:0.24,m:0.12}, metal:{r:0.3,m:0.8}, matt:{r:0.7,m:0.05} }, BOAT_GRP={paint:"gloss",acc:"gloss",under:"gloss",line:"gloss",helm:"gloss",visor:"gloss",rail:"metal",alu:"metal",tube:"metal",engine:"metal",satin:"metal",chrome:"metal"};
+function boatLite(B, look, put){
+  var G={}, k, id; for(k in B){ if(k==="add"||!B[k].length) continue; if(/^cglass/.test(k)){ put(sc_merge(B[k]), boatMat(k,look), true); continue; }
+    var g=G[BOAT_GRP[k]||"matt"]||(G[BOAT_GRP[k]||"matt"]={it:[],c:[]}); B[k].forEach(function(q){ g.it.push({g:q.g, m:q.m, mir:q.mir, z:g.c.length}); }); g.c.push(/^carbon/.test(k)?sc(0x1b1c1f):boatMat(k,look).color); }
+  for(id in G){ var geo=sc_merge(G[id].it), Z=geo.attributes.zone, col=new Float32Array(Z.count*3), i; for(i=0;i<Z.count;i++) G[id].c[Math.round(Z.getX(i))].toArray(col,i*3); geo.deleteAttribute("zone"); geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+    k="lite_"+id; put(geo, BOAT.mats[k]||(BOAT.mats[k]=new THREE.MeshStandardMaterial({vertexColors:true, roughness:BOAT_LITE[id].r, metalness:BOAT_LITE[id].m, side:id==="matt"?THREE.DoubleSide:THREE.FrontSide})), false); }
+}
+function boatModel(cls, color, plain){
+  var L=BOAT_LOOK[cls], G=new THREE.Group(), pivot=new THREE.Group(), B=sc_bin(), lite=plain||GFX==="lite", c=sc(color), V=function(x,y,z){ return new THREE.Vector3(x,y,z); }, k; G.add(pivot);
   SC.lite=lite;
   boatHull(B, L.rows, L.hole);
   if(cls==="outboard"){
@@ -153,8 +161,11 @@ function boatModel(cls, color){
   }
   SC.lite=false;
   var look={color:color, lum:0.2126*c.r+0.7152*c.g+0.0722*c.b};
-  for(k in B){ if(k==="add"||!B[k].length) continue; var thin=k==="cglass"||k==="cglassD", m=new THREE.Mesh(sc_merge(B[k]), boatMat(k, look)); m.castShadow=!lite&&!thin&&k!=="line"&&k!=="carpet"; m.receiveShadow=!thin; if(thin){ m.renderOrder=3; } pivot.add(m); }
+  if(lite) boatLite(B, look, function(g, m, thin){ var q=new THREE.Mesh(g,m); if(thin) q.renderOrder=3; pivot.add(q); });
+  else for(k in B){ if(k==="add"||!B[k].length) continue; var thin=k==="cglass"||k==="cglassD", m=new THREE.Mesh(sc_merge(B[k]), boatMat(k, look)); m.castShadow=!lite&&!thin&&k!=="line"&&k!=="carpet"; m.receiveShadow=!thin; if(thin){ m.renderOrder=3; } pivot.add(m); }
   var prop=new THREE.Group(); if(L.blades) prop.add(new THREE.Mesh(boatProp(L.blades, 0.19), boatMat("rail", look))); prop.position.set(L.prop[0], L.prop[1], 0); pivot.add(prop);
-  G.userData={cls:cls, L:L, pivot:pivot, prop:prop, wake:[], wakeX:-1e9, flip:0, yaw:0, bow:0, bv:0, roll:0, y:0};
+  /* Ultra: the plain boat rides along unseen and is what the river mirrors (boatMirror, vis/boat.js) */
+  var twin=null; if(!lite && GFX==="ultra"){ twin=boatModel(cls, color, true).userData.pivot; twin.visible=false; twin.position.set(0,0,0); pivot.add(twin); }
+  G.userData={twin:twin, cls:cls, L:L, pivot:pivot, prop:prop, wake:[], wakeX:-1e9, flip:0, yaw:0, bow:0, bv:0, roll:0, y:0};
   return G;
 }

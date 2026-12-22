@@ -15,9 +15,9 @@ function hillRangeUni(){
 }
 /* uAlt 0..1 up the hill; uDrop: how far below the picture's own eye (3,600 m) the camera is, km; uNear 0: no near ridges (the prairie hill) */
 function hillSkyMat(near){
-  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uSk:skUni(), uRg:hillRangeUni(), uSun:{value:new THREE.Vector3(-0.35,0.62,0.7).normalize()}, uAlt:{value:0}, uDrop:{value:0.738}, uNear:{value:near} },
+  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uSk:skUni(), uNo:noiseUni(), uRg:hillRangeUni(), uSun:{value:new THREE.Vector3(-0.35,0.62,0.7).normalize()}, uAlt:{value:0}, uDrop:{value:0.738}, uNear:{value:near} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
-    fragmentShader:["uniform sampler2D uRg; uniform vec3 uSun; uniform float uAlt; uniform float uDrop; uniform float uNear; varying vec3 vDir;", STRIP_GLSL_NOISE, STRIP_GLSL_SK,
+    fragmentShader:["uniform sampler2D uRg; uniform vec3 uSun; uniform float uAlt; uniform float uDrop; uniform float uNear; varying vec3 vDir;", STRIP_GLSL_NOISE_TN, STRIP_GLSL_SK,
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0), open=1.0;",
       /* thin air: less scattering, so the zenith goes a deeper, darker blue and the horizon haze thins as the car climbs */
       " vec3 zen=mix(vec3(0.030,0.105,0.36),vec3(0.010,0.045,0.22),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt), col=vec3(0.0);",
@@ -28,7 +28,7 @@ function hillSkyMat(near){
       " float en=e-uDrop*2.87; en/=en<0.0?1.0-uDrop*0.786:1.4; float vn=(2.25-en)/11.25;",
       /* past the foot of the picture, the valley floor 2,500 m up: woods and hay meadows on a plain, hazed by how far off they are */
       " float vk=uNear>0.5?smoothstep(0.82,1.02,vn):smoothstep(0.35,-0.25,e);",
-      " if(vk>0.0 && h<-0.004){ float km=(1.1-uDrop)/-h; vec2 q=d.xz*km; float a=sn(q*2.3)*0.6+sn(q*7.1+3.0)*0.4, b=sn(q*23.0+9.0);",
+      " if(vk>0.0 && h<-0.004){ float km=(1.1-uDrop)/-h; vec2 q=d.xz*km; float a=tn(q*2.3)*0.6+tn(q*7.1+3.0)*0.4, b=tn(q*23.0+9.0);",
       "  vec3 g=mix(vec3(0.040,0.050,0.020),vec3(0.165,0.135,0.055),smoothstep(0.36,0.68,a+0.3*(b-0.5)))*(0.7+0.6*b); col=vk*mix(g, hor*vec3(0.80,0.86,0.92), 1.0-exp(-km/30.0)); open=1.0-vk; }",
       " if(vn>0.0 && uNear>0.5 && open>0.0){ float y=clamp(vn,0.004,0.996)/3.0; vec3 c=texture2D(uRg,vec2(u,0.66667-y)).rgb; vec2 m=texture2D(uRg,vec2(u,0.33333-y)).gb; c*=c;",
       "  col+=open*m.x*mix(c, hor*vec3(0.82,0.93,1.05), m.y*mix(0.72,0.6,uAlt)); open*=1.0-m.x; }",
@@ -46,7 +46,7 @@ function hillSkyMat(near){
 var HILL_GLSL_TERR=[
   "varying vec3 vHill;",
   "vec3 stripSurf(vec3 w, out float rough){",
-  "  vec2 p=w.xz; float d=length(w-cameraPosition), n2=sn(p*0.07+3.0), n3=sn(p*0.31+7.0), f4=aaf(0.43), f3=aaf(3.2), n4=f4>0.0?sn(mat2(0.6,0.8,-0.8,0.6)*p*2.3):0.5;",
+  "  vec2 p=w.xz; float d=length(w-cameraPosition), n2=tn(p*0.07+3.0), n3=tn(p*0.31+7.0), f4=aaf(0.43), f3=aaf(3.2), n4=f4>0.0?sn(mat2(0.6,0.8,-0.8,0.6)*p*2.3):0.5;",
   "  vec3 N=inverseTransformDirection(normalize(vNormal),viewMatrix); float slope=sqrt(max(0.0,1.0-N.y*N.y))/max(N.y,0.15);",
   "  float wood=vHill.x, alp=vHill.y+(n2-0.5)*0.35+(n3-0.5)*0.25*f3; vec3 c=vec3(0.0); rough=0.95;",
   /* how much of each: each is worked out only where it shows */
@@ -55,17 +55,17 @@ var HILL_GLSL_TERR=[
   "  if(gv<1.0){",
   "  vec3 tun=mix(vec3(0.105,0.083,0.040),vec3(0.165,0.118,0.062),n3); if(max(t2,rk)<1.0){ float gh; vec3 gm=sfGrassFx(p,gh);",
   /* mountain meadow: green in the hollows, cured to straw on the rises; then tundra */
-  "   float dry=smoothstep(0.30,0.74,sn(p*0.012)*0.45+n2*0.25+n3*0.18+n4*0.12); c=mix(mix(vec3(0.056,0.068,0.022),vec3(0.150,0.120,0.050),dry),tun,t1)*gm; gH=gh+0.05*n4*f4;",
+  "   float dry=smoothstep(0.30,0.74,tn(p*0.012)*0.45+n2*0.25+n3*0.18+n4*0.12); c=mix(mix(vec3(0.056,0.068,0.022),vec3(0.150,0.120,0.050),dry),tun,t1)*gm; gH=gh+0.05*n4*f4;",
   /* under the trees: needles and duff up close; a kilometre off, the crowns themselves */
-  "   if(wd>0.0){ float dh, cr=sn(p*0.21), fc=aaf(4.8), farW=smoothstep(140.0,420.0,d); vec3 crown=vec3(0.016,0.028,0.014)*(0.75+0.9*cr*fc), dm=sfDirtFx(p*0.8,0.7,dh);",
+  "   if(wd>0.0){ float dh, cr=tn(p*0.21), fc=aaf(4.8), farW=smoothstep(140.0,420.0,d); vec3 crown=vec3(0.016,0.028,0.014)*(0.75+0.9*cr*fc), dm=sfDirtFx(p*0.8,0.7,dh);",
   "    c=mix(c, mix(mix(c*0.62,vec3(0.046,0.038,0.021)*dm,0.35+0.45*n3), crown, farW), wd); gH=mix(gH,mix(dh,2.2*cr*fc,farW),wd); } }",
   /* a field of broken granite: pale faces, dark gaps between them, tufts of brown grass in the hollows */
-  "  if(t2>0.0){ float vh, f1=aaf(0.77), f2=aaf(0.16), s1=sn(mat2(0.83,0.56,-0.56,0.83)*p*1.3+3.0), s2=sn(mat2(0.96,-0.28,0.28,0.96)*p*6.1); vec3 vm=sfGravelFx(p,vh);",
+  "  if(t2>0.0){ float vh, f1=aaf(0.77), f2=aaf(0.16), s1=snf(mat2(0.83,0.56,-0.56,0.83)*p*1.3+3.0,f1), s2=snf(mat2(0.96,-0.28,0.28,0.96)*p*6.1,f2); vec3 vm=sfGravelFx(p,vh);",
   "   float stone=smoothstep(0.22,0.68,0.35*mix(0.5,s1,f1)+0.40*mix(0.5,n4,f4)+0.25*mix(0.5,s2,f2)+0.12*(n3-0.5));",
   "   c=mix(c,mix(mix(vec3(0.085,0.065,0.050),tun*0.9,n2),mix(vec3(0.150,0.114,0.094),vec3(0.235,0.192,0.162),0.6*n3+0.4*s2),stone)*vm,t2); gH=mix(gH,vh+(0.09*stone+0.04*n4)*f4+0.02*s2*f2,t2); }",
   /* outcrops: blocks split along two leaning sets of joints, dark in the cracks */
-  "  if(rk>0.0){ vec2 q=vec2(p.x*0.8+p.y*0.6, w.y*1.25+p.x*0.35-p.y*0.25); float j1=abs(2.0*sn(q*vec2(0.22,0.34))-1.0), j2=abs(2.0*sn(q.yx*vec2(0.75,0.6)+9.0)-1.0), j3=sn(q*3.1), fj=aaf(1.6);",
-  "   float crk=max(1.0-smoothstep(0.0,0.16,j1), (1.0-smoothstep(0.0,0.2,j2))*fj*0.8); vec3 rc=mix(vec3(0.135,0.105,0.088),vec3(0.27,0.215,0.18),0.55*sn(q*0.13+4.0)+0.45*mix(0.5,j3,f4))*(1.0-0.55*crk);",
+  "  if(rk>0.0){ vec2 q=vec2(p.x*0.8+p.y*0.6, w.y*1.25+p.x*0.35-p.y*0.25); float j1=abs(2.0*sn(q*vec2(0.22,0.34))-1.0), fj=aaf(1.6), j2=abs(2.0*snf(q.yx*vec2(0.75,0.6)+9.0,fj)-1.0), j3=snf(q*3.1,f4);",
+  "   float crk=max(1.0-smoothstep(0.0,0.16,j1), (1.0-smoothstep(0.0,0.2,j2))*fj*0.8); vec3 rc=mix(vec3(0.135,0.105,0.088),vec3(0.27,0.215,0.18),0.55*tn(q*0.13+4.0)+0.45*mix(0.5,j3,f4))*(1.0-0.55*crk);",
   "   c=mix(c,rc,rk); gH=mix(gH,1.1*smoothstep(0.0,0.35,j1)*f3+0.3*smoothstep(0.0,0.3,j2)*fj+0.06*j3*f4,rk); rough=mix(rough,0.85,rk); } }",
   /* the gravel shoulder, with a torn edge */
   "  if(gv>0.0){ float vh; vec3 vm=sfGravelFx(p,vh); c=mix(c,mix(vec3(0.105,0.090,0.074),vec3(0.175,0.152,0.126),0.5*n3+0.5*mix(0.5,n4,f4))*vm*vm,gv); gH=mix(gH,vh,gv); }",
@@ -85,7 +85,7 @@ function hillLiteCol(a, slope, n, out){
 /* Lite's grain over that colour: one small repeating grey picture */
 function hillGrain(){ var c=newCanvas(256,256), x=c.getContext("2d"), im=x.createImageData(256,256), d=im.data;
   for(var j=0;j<256;j++) for(var i=0;i<256;i++){ var v=150+105*clamp(0.5+1.5*(fbm(i/256,j/256,5,10,5)-0.5)+0.35*(hashi(i,j,3)-0.5),0,1), k=(j*256+i)*4; d[k]=d[k+1]=d[k+2]=v; d[k+3]=255; }
-  x.putImageData(im,0,0); return tex(c, false); }
+  x.putImageData(im,0,0); var t=tex(c, false); t.anisotropy=1; return t; }
 function hillUv(g){ var P=g.attributes.position, uv=new Float32Array(P.count*2), i; for(i=0;i<P.count;i++){ uv[i*2]=P.getX(i)/11; uv[i*2+1]=P.getZ(i)/11; } g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); }
 /* how wooded and how alpine a spot is: clumps of forest with meadow between them, thinning out to the tree line and off the steep ground */
 function hillKind(W, x, y, alt, slope){

@@ -5,11 +5,13 @@
    strip, one instanced forest), so every frame draws and shadows all of it.
    On Lite and Ultra the same geometry is cut into pieces the camera can cull:
    terrain tiles, road / verge / rail runs along the course. Rocks (and the
-   forest, hillTrees in hill-land.js) stand in ground cells on every tier. Lite
-   also drops what is too far to see (road runs past 1.6 km, trees past 1.1 km,
-   rocks past 0.9 km, all inside the haze).
+   forest, hillTrees in hill-land.js) stand in ground cells on every tier (Full
+   and Ultra keep the rocks in smaller ones: most of them are under a metre and
+   stand together by the summit), and rocks past 1 km, 0.9 on Lite, are too
+   small to see. Lite also drops road runs past 1.6 km and trees past 1.1 km,
+   inside the haze.
    ==========================================================================*/
-var HILL_LOD={ full:{cell:850, road:0}, lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, road:0} };
+var HILL_LOD={ full:{cell:850, rcell:300, rock:1000, road:0}, lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, rcell:300, rock:1000, road:0} };
 var _hlA=new THREE.Vector3();
 function hillLodCfg(){ return HILL_LOD[GFX]; }
 /* a bounding sphere round the vertices an index list uses */
@@ -45,7 +47,7 @@ function hillTiles(W, S, tm, G){
 }
 /* rocks into ground cells */
 function hillRockCells(W, S, rp, rocks){
-  var L=hillLodInit(W), cs=L.cfg.cell, B={}, mm=new THREE.Matrix4(), cc=new THREE.Color();
+  var L=hillLodInit(W), cs=L.cfg.rcell||L.cfg.cell, B={}, mm=new THREE.Matrix4(), cc=new THREE.Color();
   rp.forEach(function(p, j){ var k=Math.floor(p[0]/cs)+"|"+Math.floor(p[2]/cs); (B[k]||(B[k]=[])).push(j); });
   for(var k in B){ var ids=B[k], a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=rp[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
     a.subScalar(6); b.addScalar(6); var c=a.clone().add(b).multiplyScalar(0.5), sph=new THREE.Sphere(c, c.distanceTo(b)), m=new THREE.InstancedMesh(instGeo(rocks.geometry, sph), rocks.material, ids.length);
@@ -55,8 +57,9 @@ function hillRockCells(W, S, rp, rocks){
 }
 /* per frame, before the render: what is too far to see (Lite) */
 function hillLodUpdate(W, cam){
-  var L=W.lod; if(!L||!L.cfg.road) return; var C=L.cfg, p=cam.position, i;
-  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr") continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
+  var L=W.lod; if(!L) return; var C=L.cfg, p=cam.position, i;
   for(i=0;i<L.cells.length;i++){ var c=L.cells[i]; c.lo.visible=c.sph.center.distanceTo(p)-c.sph.radius<C.rock; }
+  if(!C.road) return;
+  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr") continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
   W.wood.forEach(function(m){ var b=m.geometry.boundingSphere; m.visible=b.center.distanceTo(p)-b.radius<C.tree; });
 }

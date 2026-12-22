@@ -20,8 +20,9 @@ function vkLoad(){
   }, function(){ VKIT.bad=true; VKIT.wait=[]; });
 }
 /* a part's big shapes come first in the file. The shadow pass draws those alone; the picture (which calls these two) draws all of it up close,
-   and the big ones again from 80 m, where rails, slats and lamps are thinner than a pixel */
-function vkAll(r, s, c, g){ var b=g.boundingSphere; g.setDrawRange(0, _vkE.setFromMatrixPosition(c.matrixWorld).distanceTo(b.center)-b.radius>80*Math.min(4,0.6/Math.tan(c.fov*PI/360)) ? this.userData.sh : Infinity); }
+   and the big ones again from 80 m, where rails, slats and lamps are thinner than a pixel (a venue's V.lod scales that), and in Ultra's contact
+   shading pass, the one drawn with an override material */
+function vkAll(r, s, c, g){ var b=g.boundingSphere; g.setDrawRange(0, s.overrideMaterial || _vkE.setFromMatrixPosition(c.matrixWorld).distanceTo(b.center)-b.radius>80*this.userData.lod*Math.min(4,0.6/Math.tan(c.fov*PI/360)) ? this.userData.sh : Infinity); }
 function vkBig(r, s, c, g){ g.setDrawRange(0, this.userData.sh); }
 if(GFX!=="lite") vkLoad();   /* with the event scenes, so it is normally here before the first event is drawn (and warmed up with it) */
 /* aCol: the square root of the shaded colour. aMat: paint slot (0, 100, 200), roughness, metalness, glow. uVk: how lit up the lamps and windows are */
@@ -37,7 +38,7 @@ function vkMat(glow){
   m.customProgramCacheKey=function(){ return "venueKit"; };
   return m;
 }
-function VenueSet(S3){ this.S=S3; this.B=new StripBatch(); this.N=new StripBatch(); this.W=new StripBatch(); this.lined=[]; this.q={}; this.old=[]; this.add=[]; this.kit=[]; this.on=false; this.glow={value:0}; this.onTier=null; this.dark=false; this.gy=0; this.paint=null; }   /* paint: a venue's own patch for the models' material (the circuit's floodlights) */
+function VenueSet(S3){ this.S=S3; this.B=new StripBatch(); this.N=new StripBatch(); this.W=new StripBatch(); this.lined=[]; this.q={}; this.old=[]; this.add=[]; this.kit=[]; this.on=false; this.glow={value:0}; this.onTier=null; this.dark=false; this.gy=0; this.lod=1; this.paint=null; }   /* paint: a venue's own patch for the models' material (the circuit's floodlights) */
 VenueSet.prototype.put=function(part, x, y, z, ry, o){ o=o||{}; (this.q[part]||(this.q[part]=[])).push({x:x, y:y, z:z, ry:ry||0, s:o.s, c1:o.c1, c2:o.c2, cast:!!o.cast, ultra:!!o.ultra}); };
 /* a model with its plain stand-in (VK_PLAIN: shape, middle, size, colour: 1 or 2 = one of its two paints), for the parts every venue parks about */
 var VK_PLAIN={
@@ -73,7 +74,7 @@ VenueSet.prototype.make=function(){
         _sbE.set(0,q.ry,0); _sbQ.setFromEuler(_sbE); mm.compose(_sbP.set(q.x,q.y,q.z), _sbQ, _sbS.set(P.s*s[0],P.s*s[1],P.s*s[2])); mesh.setMatrixAt(i,mm);
         c.set(q.c1===undefined?0xe6e3da:q.c1).convertSRGBToLinear().toArray(t1,i*3); c.set(q.c2===undefined?0x1d4787:q.c2).convertSRGBToLinear().toArray(t2,i*3); }
       g.setAttribute("iT1",new THREE.InstancedBufferAttribute(t1,3)); g.setAttribute("iT2",new THREE.InstancedBufferAttribute(t2,3));
-      instCull(mesh, 0, P.g); mesh.castShadow=L[0].cast && !V.dark; mesh.userData.cast=L[0].cast; if(P.sh){ mesh.userData.sh=P.sh; g.setDrawRange(0,P.sh); mesh.onBeforeRender=vkAll; mesh.onAfterRender=vkBig; } mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; mesh.userData.ultra=L[0].ultra; mesh.userData.part=part; V.S.add(mesh); V.kit.push(mesh); } }
+      instCull(mesh, 0, P.g); mesh.castShadow=L[0].cast && !V.dark; mesh.userData.cast=L[0].cast; if(P.sh){ mesh.userData.sh=P.sh; mesh.userData.lod=V.lod; g.setDrawRange(0,P.sh); mesh.onBeforeRender=vkAll; mesh.onAfterRender=vkBig; } mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; mesh.userData.ultra=L[0].ultra; mesh.userData.part=part; V.S.add(mesh); V.kit.push(mesh); } }
 };
 /* which of the two is drawn; onTier (if the venue sets one) runs after, to put its own things away or back */
 VenueSet.prototype.tier=function(){
