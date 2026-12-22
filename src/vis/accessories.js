@@ -422,7 +422,7 @@ function buildDetailPost(B, c){
   bi=c.bankInfo[0];
   if(bi){
     var zsP=bi.zs, covTopL=bi.covTop, pcvL=V3(-bankLen*0.34, covTopL-bore*0.02, -zsP*bi.covW*0.22);
-    if(c.pushrod) pcvL.y=bi.covY+bi.coverH*0.82; else if(c.sohc) pcvL.y=bi.covY+bi.coverH*0.55; else if(c.head!=="billet_hemi") pcvL.y=bi.covY+bi.coverH*0.48+bore*0.02;
+    if(c.pushrod) pcvL.y=bi.covY+bi.coverH*0.82; else if(c.sohc) pcvL.y=bi.covY+bi.coverH*0.50+bore*0.28; else if(c.head!=="billet_hemi") pcvL.y=bi.covY+bi.coverH*0.48+bore*0.02;
     if(c.head==="billet_hemi"){ pcvL.y=bi.covY+bi.coverH*0.36; pcvL.z=-zsP*bi.covW*0.47; }
     var pv=pcvL.clone().applyMatrix4(bi.matrix), up=V3(0,1,0).transformDirection(bi.matrix);
     B.add("rubberFlat", CYL(bore*0.075,bore*0.075,bore*0.05,12), pv.x, pv.y+bore*0.01, pv.z);

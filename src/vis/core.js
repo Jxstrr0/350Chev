@@ -1405,6 +1405,23 @@ function TUBE(pts,rad,tubular,radial,closed){
   var curve=new THREE.CatmullRomCurve3(pts, !!closed, "catmullrom", 0.25);
   return new THREE.TubeGeometry(curve, tubular||18, rad, radial||9, !!closed);
 }
+/* a fine tube with rings only where it bends: a straight run keeps its two ends, a bend gets one every 7 degrees or so.
+   Same round section and smooth bends for about half the triangles (Full / Ultra pipes) */
+function TUBEB(pts,rad,tubular,radial){
+  var g=TUBE(pts,rad,tubular,radial), T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(0.12);
+  for(i=1;i<tubular;i++) if(T[keep[keep.length-1]].dot(T[i+1])<lim) keep.push(i);
+  keep.push(tubular);
+  ["position","normal","uv"].forEach(function(n){
+    var a=g.attributes[n], s=a.itemSize, out=new Float32Array(keep.length*w*s);
+    for(k=0;k<keep.length;k++) out.set(a.array.subarray(keep[k]*w*s, (keep[k]+1)*w*s), k*w*s);
+    g.setAttribute(n, new THREE.BufferAttribute(out, s));
+  });
+  for(k=1;k<keep.length;k++) for(j=1;j<w;j++){
+    var p=w*(k-1)+j-1, q=w*k+j-1;
+    idx.push(p,q,p+1, q,q+1,p+1);
+  }
+  g.setIndex(idx); return g;
+}
 /* spiral volute ("snail") round the X axis: the tube centre walks out from Ra to Rb while its section grows from
    ra to rb over `sweep` radians, starting at angle 0 in the YZ plane and winding toward +Z */
 function VOLUTE(Ra,Rb,ra,rb,sweep,nT,nR,k){
