@@ -501,6 +501,11 @@
     const tsDr = [], tsTe = [], tsTune = [];
     let tsPipeT = 0.82 * 680, tsBoxPk = 0;
     const bm = boostModel(cfg, g);
+    if (bm.kind === "turbo") {   // thin air: less exhaust to drive the turbine, so the same boost comes later (as calibrated in the 500 m test cell)
+      const thin = Math.pow(95460 / air.p, 0.5);
+      bm.spool *= thin; if (bm.spool0) bm.spool0 *= thin;
+    }
+    const cmp = cmpWheels(bm);
     const boosted = bm.kind !== "na";
     const deckStiff = (cfg.blockMat === "alu_liners" || cfg.blockMat === "alu_nikasil") ? O.deck.stiff : 1.0;
     const blockStiff = O.block.stiff * deckStiff * (isDiesel(cfg) ? 1.5 : 1);   // a diesel block is a thicker casting with a deep skirt
@@ -593,18 +598,35 @@
     const cetane = dsl ? (O.fu.cetane || 48) : 0;
 
     const cyc = dsl || rot ? null : cycModel(g, cfg.cr, O.hd.burn);   // what a degree of timing is worth in this cylinder (sim/cycle.js)
+    /* the engine's line on the compressor map. cmpK: the share of the wheels' flow it swallows per rpm and per unit of pressure ratio, taken from
+       the step before (the first is a guess at 80% filling) */
+    let cmpK = cmp ? 0.8 * g.Vd / 120 * air.p / (R_AIR * (air.T + 15)) * 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p / cmp.flow : 0;
+    const etaCurve = [], cmpX = [], cmpPR = [];
+    let cmpFlowU = 0, cmpFlowRpm = 0, cmpFlowLb = 0, surgeTo = 0;                    // how near choke it gets, and the last rpm the wheel would not hold the boost asked
     let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 1500 rpm up
     for (let rpm = 1000; rpm <= redline + 0.5; rpm += 100) {
       /* ---- charge path ---------------------------------------------- */
       const tmg = MAP ? tmgAt(rpm) : cfg.timing, lamC = !MAP ? cfg.lambda : dsl && mapLd < 1 ? Math.max(lamAt(rpm), mapLook(MAP, MAP.lam, rpm, 100) / mapLd) : lamAt(rpm), evapKr = MAP && !dsl ? evapCoolK(O.fu, lamC) : evapK;
-      const bFull = MAPB ? boostAt(rpm, Object.assign({}, bm, { target: mapRow(MAP, MAP.boost, rpm) }), cfg, g) : boostAt(rpm, bm, cfg, g);
+      let bFull = MAPB ? boostAt(rpm, Object.assign({}, bm, { target: mapRow(MAP, MAP.boost, rpm) }), cfg, g) : boostAt(rpm, bm, cfg, g);
+      let cmpKr = 0;
+      if (cmp) {
+        cmpKr = cmpK * rpm * (cmp.seq && rpm < 1.9 * bm.spool ? 2 : 1);   // sequential twins: all the air through one of them until the changeover
+        const ask = 1 + bFull * 1e5 / air.p, hold = cmpHold(cmp, cmpKr);
+        let pr = ask;
+        if (ask > 0.7 * hold) pr = 1 + (ask - 1) / Math.pow(1 + Math.pow((ask - 1) / Math.max(1e-3, hold - 1), 5), 0.2);   // the surge line rounds the corner off
+        if (bFull > 0.15 && ask > hold * 1.03) surgeTo = rpm;
+        const fu = cmpKr * pr / cmpChoke(pr);
+        if (fu > cmpFlowU) { cmpFlowU = fu; cmpFlowRpm = rpm; cmpFlowLb = cmpKr * pr * cmp.flow; }
+        for (let n = 0; n < 3 && cmpKr * pr > 1.03 * cmpChoke(pr); n++) pr = Math.max(1.02, 1.03 * cmpChoke(pr) / cmpKr);   // choked: it passes no more, whatever the wastegate asks
+        bFull = Math.min(bFull, (pr - 1) * air.p / 1e5);
+      }
       const bBar = mapLd < 1 ? (dsl ? bFull * mapLd : Math.max(0, (air.p + bFull * 1e5) * mapLd - air.p) / 1e5) : bFull;
       const pManAbs0 = air.p + bBar * 1e5;
       const PR = pManAbs0 / air.p;
       let etaC = 0.72;
       if (bm.kind === "roots") etaC = 0.58;
       if (bm.kind === "screw") etaC = 0.70;
-      if (bm.kind === "centrifugal") etaC = 0.745;
+      if (cmp && !bm.compound) etaC = cmpEta(cmpKr * PR, PR, cmp.sk);
       let Tc2 = air.T;
       if (bBar > 0.001) {
         if (bm.compound) {
@@ -649,6 +671,10 @@
          fuel comes off the same pump. What the injectors and pump cannot
          deliver leans the mixture: lamE is what the cylinder actually burns. */
       const airKgS = ve * rhoCharge * g.Vd * rpm / 120;
+      if (cmp) {
+        cmpK = airKgS / (ts ? Math.max(0.3, tb.te) : 1) * 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p / cmp.flow / PR / rpm;
+        cmpX.push(cmpKr * PR); cmpPR.push(PR); etaCurve.push(etaC);
+      }
       // diesel: lambda follows the smoke limiter while the boost is not yet there
       const lamSet = (dsl && boosted ? lamC * Math.pow(clamp(rhoCharge / rhoFull, 0.05, 1), 1 - dInj.smokeLim) : lamC) * (dsl && dInj.rise ? 1 - dInj.rise * clamp(1 - rpm / redline, 0, 0.6) : 1);   // unit injectors: more fuel per stroke as the revs fall
       const needLph = kFuel * airKgS * (ts ? 1 + tm.sc * (1 / tb.te - 1) : 1) / (O.fu.afr * lamSet) * 3600 / fuelRho;   // two-stroke: the short-circuited charge carries its fuel out too
@@ -830,10 +856,10 @@
     if (!dsl) {
       const rpm = (cyc && knockRpm) || maxPmaxRpm || peakTqRpm || 3000;
       const lamK = lamCurve[rpms.indexOf(rpm)] || lamAt(rpm), fdK = lamAt(rpm) / lamK;
-      const bBar = MAPB ? boostCurve[rpms.indexOf(rpm)] || 0 : boostAt(rpm, bm, cfg, g);
+      const bBar = boostCurve[rpms.indexOf(rpm)] || 0;
       const pManAbs0 = air.p + bBar * 1e5;
       const PR = pManAbs0 / air.p;
-      let etaC = bm.kind === "roots" ? 0.58 : bm.kind === "screw" ? 0.70 : bm.kind === "centrifugal" ? 0.745 : 0.72;
+      const etaC = bm.kind === "roots" ? 0.58 : bm.kind === "screw" ? 0.70 : cmp && !bm.compound ? etaCurve[rpms.indexOf(rpm)] || 0.72 : 0.72;
       const Tc2 = bBar > 0.001 ? air.T * (1 + (Math.pow(PR, 0.2857) - 1) / etaC) : air.T;
       const Tc3 = bBar > 0.001 ? Tc2 - O.icc.eff * (Tc2 - air.T) : air.T;
       const Tcharge = Math.max(air.T - 5, Tc3 - (MAP ? evapCoolK(O.fu, lamAt(rpm)) : evapK) * fdK);
@@ -1021,8 +1047,9 @@
 
     // --- compressor / turbine ---
     const pd = bm.kind === "roots" || bm.kind === "screw";
-    const compCap = boosted && !pd ? O.ts.maxFlow * bm.units * (bm.compound ? 1.42 : 1) * (bm.kind === "centrifugal" ? 1.35 : 1) : 999;   // a centrifugal head unit of a given wheel size flows a little more than the same turbo wheel (no turbine back-pressure)
-    const compUtil = boosted ? (pd ? 0.55 : maxFlowLb / compCap) : 0.15;
+    const compCap = cmp ? cmp.flow : 999;
+    const surgeUtil = surgeTo ? surgeTo / (0.9 * redline) : 0;       // surging through most of the revs is a wheel that will not live
+    const compUtil = boosted ? (pd ? 0.55 : Math.max(cmpFlowU, surgeUtil)) : 0.15;
     const turbUtil = (bm.kind === "turbo") ? maxEgt / O.tm.maxEgtC : (boosted ? 0.35 : 0.15);
 
     /* ---- rotary: apex seals, housings, eccentric shaft, rotor bearings, seal oiling ---- */

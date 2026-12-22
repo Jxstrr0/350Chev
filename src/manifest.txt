@@ -27,6 +27,7 @@ html/body.html
 html/ld-libs.html
 sim/opt.js
 sim/cycle.js
+sim/compressor.js
 sim/simulate.js
 sim/tests.js
 sim/combos.js
@@ -181,6 +182,7 @@ app/daily.js
 app/passport-stamp.js
 app/passport.js
 app-late.js: app/glossary.js
+app-late.js: app/turbomap.js
 app-late.js: app/cylinder.js
 app/late.js
 app/simlate.js

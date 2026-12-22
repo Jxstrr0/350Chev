@@ -181,11 +181,13 @@
 
     T("compressor_map", "Compressor flow", !boosted ? "no compressor"
         : (bm.kind === "roots" || bm.kind === "screw") ? maxFlowLb.toFixed(0) + " lb/min blower"
-        : maxFlowLb.toFixed(0) + " / " + compCap.toFixed(0) + " lb/min",
+        : surgeUtil > cmpFlowU ? "surges to " + surgeTo.toLocaleString("en-US") + " rpm" : cmpFlowLb.toFixed(0) + " / " + compCap.toFixed(0) + " lb/min",
       compUtil,
-      boosted ? ("Peak demand is about " + maxFlowLb.toFixed(0) + " lb/min (power ÷ 10) against " + compCap.toFixed(0) + " lb/min of wheel capacity; past the choke line the compressor just heats the air."
-      ) : "Naturally aspirated: no compressor in the system.",
-      "Step up a turbo size, or split the flow across two smaller units.");
+      pd && boosted ? "The blower turns with the crank and moves about " + maxFlowLb.toFixed(0) + " lb/min at the top end." : boosted ? (surgeUtil > cmpFlowU
+        ? "At " + cfg.boost.toFixed(2) + " bar the engine is too small a hole for this wheel: until " + surgeTo.toLocaleString("en-US") + " rpm the air stalls on the blades and flutters back, so the boost asked for isn't there and the thrust bearing takes the hammering."
+        : "The most the engine asks for is " + cmpFlowLb.toFixed(0) + " lb/min at " + cmpFlowRpm.toLocaleString("en-US") + " rpm (corrected to sea level air) against " + compCap.toFixed(0) + " lb/min of wheel; past the choke line the compressor passes no more and just heats the air."
+          + (surgeTo > 1500 ? " Below " + surgeTo.toLocaleString("en-US") + " rpm it sits on the surge line, so boost builds only as fast as the engine can swallow it." : "")) : "Naturally aspirated: no compressor in the system.",
+      surgeUtil > cmpFlowU ? "Step down a turbo size, or ask for less boost." : "Step up a turbo size, or split the flow across two smaller units.");
 
     T("turbine_temp", "Turbine inlet temp", (bm.kind === "turbo") ? maxEgt.toFixed(0) + " / " + O.tm.maxEgtC + " °C" : "no turbine",
       turbUtil,
@@ -614,7 +616,8 @@
     /* --- notes --------------------------------------------------------- */
     const notes = [];
     if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - (cyc ? cyc.work(-maxRetard) : 1 / (1 + 0.0018 * sq(maxRetard)))) * 100).toFixed(1) + "% of indicated work thrown away.");
-    if (boosted && compUtil > 0.95) notes.push("The compressor is past its choke line; more boost pressure here just makes hot air.");
+    if (boosted && cmpFlowU > 0.97) notes.push("The compressor is at its choke line; more boost pressure here just makes hot air.");
+    if (surgeUtil > 0.6) notes.push("The compressor surges below " + surgeTo.toLocaleString("en-US") + " rpm: the wheel is big for this engine at this boost.");
     if (!rot && !boosted && vm.rpmCam > redline * 0.95) notes.push("The cam is timed for more rpm than the redline allows: you are paying for duration you never use.");
     if (!rot && inRes) notes.push("A " + majorOrder + "th-order torsional resonance sits at " + resRpm.toFixed(0) + " rpm, inside the rev range.");
     if (!rot && hotMm < 0.030) notes.push("Running clearance is only " + (hotMm * 1000).toFixed(0) + " µm: a cold-start full-throttle pull will scuff it.");
@@ -678,7 +681,8 @@
       },
       knock: dsl ? { onRequired: null, margin: 99, retardDeg: 0, cetane: cetane } : { onRequired: knockOnReq, margin: knockMargin, retardDeg: maxRetard },
       diesel: dsl, smoke: Math.round(smokePk * 1000) / 10, smokeCurve: smokeCurve, clatter: clatter, lamCurve: lamCurve,
-      knockCurve: mgnCurve, retardCurve: rtdCurve, pmaxCurve: pmaxCurve, ignCurve: ignCurve, pManCurve: pManCurve, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
+      knockCurve: mgnCurve, retardCurve: rtdCurve, pmaxCurve: pmaxCurve, ignCurve: ignCurve, pManCurve: pManCurve,
+      cmp: cmp ? { x: cmpX, pr: cmpPR, eta: etaCurve, flow: cmp.flow, sk: cmp.sk, util: cmpFlowU, surgeTo: surgeTo, compound: cmp.compound, units: cmp.one } : null, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
       fuel: { duty: dutyPk, dutyRpm: dutyRpm, ccCyl: ccCylPk, load: pumpPk, loadRpm: pumpRpm, capLph: pumpCapPk, needLph: pumpNeedPk,
         injUtil: injUtil, pumpUtil: pumpUtil, lamTop: lamTop, leanRpm: leanRpm, portInj: portInj, lph: fuelLph,
         qDem: qDemPk, qCap: qCapPk, qRpm: qRpm, lamMin: dsl ? lamMin : lamTop, lamCruise: lamCrD, cruiseLph: ts ? lphTs : dsl ? lphD : rot ? lphRot : litresPerHour },
