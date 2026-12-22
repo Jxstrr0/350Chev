@@ -60,11 +60,12 @@ function pcFitList(){const cert=C().cert,h=cfgHash(S.cfg);
 const pcFitFind=id=>pcFull()?null:pcFitList().list.find(T=>T.id===id)||null;
 function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.style.display="none";return;}sec.style.display="";
   const F=pcFitList(),res=C().cert&&C().cert.res;
-  if(F.why==="cert"){$("pcFitTxt").textContent=`Build any engine you like and certify it on the dyno (Test tab): a team in a series it suits will offer a season for it, up to one tier past the series your rep has opened.`;$("pcFit").innerHTML="";return;}
+  sec.querySelector("h2").hidden=F.why==="cert";
+  if(F.why==="cert"){$("pcFitTxt").textContent="Or build any engine you like and certify it on the dyno: a team it suits will call.";$("pcFit").innerHTML="";return;}
   const eng=`${Math.round(res.peakHp).toLocaleString()} hp, ${Math.round(res.rel)}% reliable`;
   $("pcFitTxt").textContent=F.list.length?`Teams that want your certified ${engineName()} (${eng}) as it is. The pay is the series' usual; the budget covers this build. The offer stays while this engine is the certified one.`
     :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval and the hill.`;
-  $("pcFit").innerHTML=F.list.map(T=>pcOffer(T)).join("");}
+  $("pcFit").innerHTML=F.list.length?`<div class="card pclist">${F.list.map(T=>pcOffer(T)).join("")}</div>`:"";}
 
 /* ===================== BASE ENGINES THE SIGNED TEAM CAN RACE (Build, since 1.76.212.0, Kelbo, 22 December 2026) =====================
    The other way round: a team is signed, so which stock engine can it race? With a team on the books Base engines opens on the ones

@@ -54,3 +54,16 @@ html.desk[data-tab=events]:not(.evin) #tabs{z-index:12}
 .evtags em.riv{color:var(--crit)}.evtags em.sp{color:var(--orange2)}.evtags em.spok{color:var(--good)}
 @media (max-width:380px){.evs{grid-template-columns:1fr 1fr}.evs>span:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.evc{transition:none}}
+/* a phone: small tiles, two across (more sideways), with the name, where you stand and the money (1.76.214.0). The desktop keeps the full cards */
+html:not(.desk) .evgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+html:not(.desk) .evb{aspect-ratio:auto;height:74px}
+html:not(.desk) .evx{padding:9px 12px 11px}
+html:not(.desk) .evn{font-size:15.5px;text-transform:none}
+html:not(.desk) :is(.evv,.evd,.evs i,.evs>span:first-child){display:none}
+html:not(.desk) .evs{display:flex;flex-direction:column-reverse;gap:0;margin:1px 0 0;padding:0;border:0}
+html:not(.desk) .evs b{font-family:var(--body);font-size:13px;font-weight:400;color:var(--muted);line-height:1.4}
+html:not(.desk) .evs>span:last-child b{color:var(--chalk)}
+html:not(.desk) .evc.lock .evs>span:last-child{display:none}
+html:not(.desk) .evlk{left:8px;right:8px;top:22px;transform:none;justify-content:center;padding:5px 8px;font-size:12.5px;max-width:none}
+html:not(.desk) .evi{right:50%;transform:translate(50%,-50%);width:52px}
+html:not(.desk) .evtags{margin-top:6px}

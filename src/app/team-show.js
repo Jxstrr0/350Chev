@@ -56,17 +56,17 @@ function pcShowEnter(){const c=C(),p=pcS(),sh=pcShowNow(),cert=c.cert,h=cfgHash(
   p.show={w:sh.w,k:sh.k,name:sh.name,place:pl,of:rows.length,score:me,prize,fee:sh.fee,rep,top:rows.slice(0,3).map(x=>({n:x.n,s:x.s,me:!!x.me})),says:pcShowSays(me,sh.k,S.cfg)};
   p.shows=(p.shows||0)+1;if(pl===1)p.showWins=(p.showWins||0)+1;
   logEvent(`${sh.name}: ${pl===1?"best in show":"P"+pl+" of "+rows.length} with ${me.tot} points: ${fmt$(prize-sh.fee)}${rep?`, +${rep} rep`:""}`,pl===1?"good":"");
-  achCheck({type:"team"});  save();hud();renderShop();pcRender();toast(pl===1?`BEST IN SHOW · ${fmt$(prize)}`:`${sh.K.n.toUpperCase()} · P${pl} OF ${rows.length}`);buzz(pl===1?[30,40,30]:20);}
+  achCheck({type:"team"});  pcOpen1.add("show");save();hud();renderShop();pcRender();toast(pl===1?`BEST IN SHOW · ${fmt$(prize)}`:`${sh.K.n.toUpperCase()} · P${pl} OF ${rows.length}`);buzz(pl===1?[30,40,30]:20);}
 function pcShowBars(s){return `<div class="pcshowb">${["fin","smo","idl","snd"].map(x=>`<div><span>${PC_SHOW_LBL[x]}</span><i style="width:${s[x]*4}%"></i><b>${s[x]}</b></div>`).join("")}</div>`;}
 function pcShowRender(){const el=$("pcShow");if(!el)return;const p=pcS(),sh=pcShowNow(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h&&cert.res),S0=p.show;
-  const nx=PC_SHOW_KINDS[sh.k==="sound"?"shine":"sound"].n.toLowerCase();let b;
-  if(S0&&S0.w===sh.w){b=`<h3>${esc(S0.name)}<span>${S0.place===1?"best in show":`P${S0.place} of ${S0.of}`}</span></h3>${pcShowBars(S0.score)}
+  const nx=PC_SHOW_KINDS[sh.k==="sound"?"shine":"sound"].n.toLowerCase();let b,t,u;
+  if(S0&&S0.w===sh.w){t=S0.name;u=`Car show · ${S0.place===1?"best in show":`P${S0.place} of ${S0.of}`} · ${fmt$(S0.prize)}`;b=`${pcShowBars(S0.score)}
     <div class="pcl">${S0.says.map(x=>`<div>${esc(x)}</div>`).join("")}<div>Top three: ${S0.top.map((x,i)=>`${i+1}. ${x.me?"<b>yours</b>":esc(x.n)} (${x.s})`).join(" · ")}</div></div>
     <p class="mkline"><span>Score <b>${S0.score.tot}</b>/100</span><span>Prize <b>${fmt$(S0.prize)}</b></span><span>Entry <b>${fmt$(S0.fee)}</b></span>${S0.rep?`<span>Rep <b>+${S0.rep}</b></span>`:""}</p><p class="hint">Next week is a ${nx}.</p>`;}
-  else if(!pcShowOff()){b=`<h3>No show this week<span>race week</span></h3><p class="hint">The shows run in the off weeks between rounds. Next one is a ${PC_SHOW_KINDS[(sh.w+1)%2?"sound":"shine"].n.toLowerCase()}.</p>`;}
+  else if(!pcShowOff()){t="No car show this week";u=`Race week · next one is a ${PC_SHOW_KINDS[(sh.w+1)%2?"sound":"shine"].n.toLowerCase()}`;b=`<p class="hint">The shows run in the off weeks between rounds.</p>`;}
   else{const pv=quick?pcShowScore(S.cfg,certOk?cert.res:quick,sh.k):null;
-    b=`<h3>${esc(sh.name)}<span>${sh.K.n} · this week</span></h3><p class="hint">${sh.K.tip} The field scores about ${sh.K.lvl[sh.ti]}. Best in show takes ${fmt$(sh.purse)}, 2nd and 3rd ${fmt$(sh.purse*PC_SHOW_SPLIT[1])} and ${fmt$(sh.purse*PC_SHOW_SPLIT[2])}.</p>
+    t=sh.name;u=`${sh.K.n}, this week · ${certOk?`enter for ${fmt$(sh.fee)}`:"certify the engine to enter"}`;b=`<p class="hint">${sh.K.tip} The field scores about ${sh.K.lvl[sh.ti]}. Best in show takes ${fmt$(sh.purse)}, 2nd and 3rd ${fmt$(sh.purse*PC_SHOW_SPLIT[1])} and ${fmt$(sh.purse*PC_SHOW_SPLIT[2])}.</p>
     ${pv?pcShowBars(pv)+`<p class="mkline"><span>The bench engine would score about <b>${pv.tot}</b>/100</span></p>`:""}
     <button class="btn sm" data-pcshow ${certOk?"":"disabled"}>Enter · ${fmt$(sh.fee)}</button>${certOk?"":`<p class="hint">Certify this build on the dyno to show it.</p>`}`;}
-  el.innerHTML=`<div class="sec"><h2>Car show</h2><div class="card pcshow">${b}</div></div>`;}
+  el.innerHTML=`<div class="card pclist pcshow">${pcFold("show",`<span class="pcs"><b>${esc(t)}</b><small>${u}</small></span>`,b)}</div>`;}
 $("mkTeam").addEventListener("click",e=>{if(career()&&e.target.closest("[data-pcshow]"))pcShowEnter();});

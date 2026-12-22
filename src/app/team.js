@@ -528,13 +528,21 @@ function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/$
 /* a picture that can't be loaded takes itself out (data-miss="self": the event cards' banners, app/evhub.js) or its frame (data-miss="up": pcBan).
    One listener for the page, on the way down (an error doesn't bubble), since the page's security policy runs no onerror attributes */
 document.addEventListener("error",e=>{const t=e.target,w=t&&t.tagName==="IMG"&&t.dataset?t.dataset.miss:"";if(w==="self")t.remove();else if(w==="up"&&t.parentNode)t.parentNode.remove();},true);
-function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null);
-  return`<div class="card pcr">${pcBan(T)}<h3>${esc(T.team)}<span>${fmt$(T.pay)} fee</span></h3><div class="client">${esc(T.name)} · ${E.n} · ${pcWhere(T)}${T.back?" · asking you back":""}</div>
+/* a row that opens (1.76.214.0, Kelbo, 22 December 2026: the race board at a glance): a team that calls, the car show, a signed team's
+   standings. The board is repainted often, so the ones the player opened are kept by key in pcOpen1. One team is open at a time */
+const pcOpen1=new Set();
+const pcFold=(key,sum,body,cls)=>`<details class="pcrow ${cls||""}" data-pcrow="${esc(key)}"${pcOpen1.has(key)?" open":""}><summary>${sum}<span class="chev"></span></summary><div class="pcin">${body}</div></details>`;
+$("mkTeam").addEventListener("toggle",e=>{const d=e.target,k=d.dataset&&d.dataset.pcrow;if(!k||!d.isConnected)return;
+  if(!d.open)pcOpen1.delete(k);else{pcOpen1.add(k);if(d.classList.contains("team"))$("mkTeam").querySelectorAll("details.team[open]").forEach(x=>{if(x!==d)x.open=false;});}
+  if(tourStep>=0)tourPlace();},true);
+function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null),bad=quick?pcHard(T,quick):[];
+  const sum=`<span class="pcth">${pcBan(T)}</span><span class="pcs"><b>${esc(T.team)}</b><small>${E.n} · ${fmt$(T.pay)}${T.rescue?" · rescue":T.back?" · asking you back":""}</small>${quick?`<small class="${bad.length?"no":"ok"}">${bad.length?"✗ "+esc(bad[0].t.replace(/^Team rule: /,"")):"✓ Your engine is legal"}</small>`:""}</span>`;
+  return pcFold("o"+T.id,sum,`<div class="client">Driver ${esc(T.name)} · ${pcWhere(T)}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
     <p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.purse&&PC_PURSE[T.purse]?`<p class="pcst"><b>${PC_PURSE[T.purse].n}.</b> ${PC_PURSE[T.purse].d}</p>`:""}${T.rule&&PC_RULES[T.rule]?`<p class="pcmid"><b>Team rule.</b> ${esc(pcRuleTxt(T))}. They pay ${Math.round((PC_RULES[T.rule].payK-1)*100)}% more on the fee for it.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}${pcRulesHtml(T)}
     <p class="mkline"><span>Parts budget <b>${fmt$(T.budget)}</b></span><span>A round raced <b>${fmt$(Math.round(T.pay*PC_RETAIN*k/50)*50)}</b></span><span>Title <b>${fmt$(Math.round(T.pay*PC_CBONUS[0]*(st.winK||1)*k/50)*50)}</b></span></p>
     <p class="hint">${T.rescue?`${PC_ROUNDS-T.rescue} rounds left`:`${PC_ROUNDS} rounds`}, one every ${PC_GAP} weeks. The budget pays for the engine; the fee is yours, with a bonus for every podium. ${T.fit?"Open while this engine is the certified one.":`Offer open till week ${T.exp}.`}</p>
-    <div class="row"><button class="btn sm" data-pcsign="${T.id}">Sign with ${esc(T.team)}</button>${T.fit?"":`<button class="btn sm ghost" data-pcpass="${T.id}">Pass</button>`}</div></div>`;}
+    <div class="row"><button class="btn sm" data-pcsign="${T.id}">Sign with ${esc(T.team)}</button>${T.fit?"":`<button class="btn sm ghost" data-pcpass="${T.id}">Pass</button>`}</div>`,"team");}
 /* the hard rules a build must meet to race for a team at all: the series' class rules (displacement, cubic inches, the pull
    classes' tech), a naturally aspirated class, the team's own rule. All checked against the engine on the bench (res: its
    live estimate or certified pull). Each is {ok,t,lim}: lim marks a size limit, so a broken one reads "over class limit". */
@@ -567,9 +575,10 @@ function pcMidNow(T,c){if(T.mid!=="ask"||!c.res)return"";const same=T.hash!=null
   if(T.style==="rookie")return`<i>${ok(!same||!T.wear)}${same&&T.wear?"The season engine is worn: freshen it up.":"Fresh."}</i>`;return"";}
 function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(T),rd=T.round+1,left=pcLeft(T),h=cfgHash(S.cfg),same=T.hash!=null&&T.hash===h,due=C().week>=T.due;
   const fresh=pcFreshCost(T),tab=pcTable(T),pos=tab.findIndex(x=>x.me)+1,W=pcWx(T,false);
+  const about=`<p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.rule&&PC_RULES[T.rule]?`<p class="hint"><b>Team rule:</b> ${esc(pcRuleTxt(T))}.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcK(T).setupTxt?`<p class="hint" data-nofold>${pcK(T).setupTxt(T)}</p>`:""}`;
   let s=`<div class="card pcr job">${pcBan(T)}<h3>${esc(T.team)}<span>Round ${rd} of ${PC_ROUNDS} · ${due?"this week":`week ${T.due}`}</span></h3><div class="client">${esc(T.name)} · ${E.n} · ${pcWhere(T)}</div>
-    ${pcRulesHtml(T)}<p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.rule&&PC_RULES[T.rule]?`<p class="hint"><b>Team rule:</b> ${esc(pcRuleTxt(T))}.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}
-    <p class="hint pcwx" data-nofold>Round ${rd} forecast, ${W.mon}: ${pcWxTxt(W,true,T)}.</p>${pcK(T).setupTxt?`<p class="hint" data-nofold>${pcK(T).setupTxt(T)}</p>`:""}${pcMidOn(T)?`<p class="pcmid"><b>This round.</b> ${esc(pcMidTxt(T))}${pcMidNow(T,c)}</p>`:""}${pcSub(T)?`<p class="hint">${esc(pcSub(T).n)} drives in place of ${esc(pcFirst(T))}, who is hurt.</p>`:""}
+    ${pcRulesHtml(T)}${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}
+    <p class="hint pcwx" data-nofold>Round ${rd} forecast, ${W.mon}: ${pcWxTxt(W,true,T)}.</p>${pcMidOn(T)?`<p class="pcmid"><b>This round.</b> ${esc(pcMidTxt(T))}${pcMidNow(T,c)}</p>`:""}${pcSub(T)?`<p class="hint">${esc(pcSub(T).n)} drives in place of ${esc(pcFirst(T))}, who is hurt.</p>`:""}
     <div class="pcbud"><div class="pcbar"><i style="width:${Math.min(100,T.spent/T.budget*100).toFixed(1)}%"></i></div><p class="mkline"><span>Budget <b>${fmt$(T.budget)}</b></span><span>Spent <b>${fmt$(T.spent)}</b></span><span>Left <b>${fmt$(left)}</b></span></p></div>`;
   if(T.hash!=null)s+=`<p class="hint">Season engine: ${fmt$(T.cost)} of parts${T.broken?`. <b class="pcbad">Broken in the last round: it needs a ${fmt$(Math.round(T.cost*PC_FIX*pcToolK()))} rebuild.</b>`:T.wear>0?`, reliability down ${Math.round(T.wear)}% from wear. A freshen-up costs ${fmt$(fresh)}.`:", fresh."}${same?"":" The bench has a different build: racing it counts as an engine change."}</p>`;
   else s+=`<p class="hint">Build the engine for the season and certify it on the dyno. Whatever is left of the budget pays for freshen-ups, rebuilds and changes later.</p>`;
@@ -581,9 +590,9 @@ function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(
   if(T.hash!=null&&!same)s+=`<button class="btn sm ghost" data-pcback>Put the season engine back</button>`;
   if(due&&!c.ok)s+=`<button class="btn sm ghost" data-pcsit>Sit out round ${rd}</button>`;
   s+=`<button class="btn sm ghost" data-pcdrop>Walk away</button></div>
-    <div class="sec"><h2>Standings <span class="cnt">P${pos} · ${T.pts} pts</span></h2><div class="pctab">${tab.map((x,i)=>`<div class="${x.me?"me":x.shop?"shop":""}"><span>${i+1}</span><span>${esc(x.n)}${x.shop?` <em>${esc(x.shop)}</em>`:""}</span><b>${x.pts}</b></div>`).join("")}</div>
+    ${pcFold("s"+T.seed,`<span class="pcs"><b>Standings</b><small>P${pos} of ${tab.length} · ${T.pts} pts</small></span>`,`<div class="pctab">${tab.map((x,i)=>`<div class="${x.me?"me":x.shop?"shop":""}"><span>${i+1}</span><span>${esc(x.n)}${x.shop?` <em>${esc(x.shop)}</em>`:""}</span><b>${x.pts}</b></div>`).join("")}</div>
     ${pcShop(T)?`<p class="hint">${esc(pcShop(T).name)} build the engine in ${esc(pcPoss(T.rivals[T.shop.i].n))} car. Finish the season ahead of it for a head-to-head win.</p>`:""}
-    ${T.hist.length?`<div class="pcl">${T.hist.map(x=>`<div class="${esc(x.k)}">R${x.r}: ${esc(x.t)} · ${x.pts} pts</div>`).join("")}</div>`:""}</div>`;
+    ${T.hist.length?`<div class="pcl">${T.hist.map(x=>`<div class="${esc(x.k)}">R${x.r}: ${esc(x.t)} · ${x.pts} pts</div>`).join("")}</div>`:""}`)}${pcFold("a"+T.seed,`<span class="pcs"><b>The team and the field</b><small>${st.n}</small></span>`,about)}`;
   return s+`</div>`;}
 /* race morning: the map for the next round, and how this driver gets on with each */
 const PC_MAP_TXT={steady:"drives best on Safe and gets nervous on Hero",hotshoe:"loves Hero and gets bored on Safe",rookie:"is steadier on Safe and out of their depth on Hero",veteran:"has seen it all: any map suits"};
@@ -611,7 +620,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   const full=pcFull();$("pcOfSec").style.display=full?"none":"";$("pcCnt").textContent=p.offers.length;
   $("pcNext").textContent=(T?`A second team: from ${PC_TWO_REP} rep the shop can supply two at once, in another series, its rounds on the weeks between ${T.team}'s. Each has its own budget and season engine; Put the season engine back swaps them on the bench.`
     :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
-  $("pcRoster").innerHTML=full?"":p.offers.map(pcOffer).join("");
+  $("pcRoster").innerHTML=full||!p.offers.length?"":`<div class="card pclist">${p.offers.map(pcOffer).join("")}</div>`;
   pcShowRender();pcFitRender();
 }
 /* the header's week line, and the build cost in red when it is more than the team has left */
