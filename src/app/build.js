@@ -117,11 +117,27 @@ function twoStrokeFamilyDefaults(c,wasT){const D=SIM.DEFAULT_CFG;
 function swatchRow(f){const opts=OPT[f.optTable||f.key];return `<div class="lbl"><span>${fLabel(f)}</span></div><div class="swatches">`+Object.keys(opts).map(k=>`<button data-k="${f.key}" data-v="${k}" class="${S.cfg[f.key]===k?"on":""}" style="background:${opts[k].hex}" aria-label="${opts[k].name}"></button>`).join("")+"</div>";}
 const openSec={};   // the one open accordion section (Base engines / a FORM section / Swap / Blueprints); remembered in S.bOpen (lazy: a fresh or old save starts all closed)
 function secSummary(sec){return sec.fields.filter(f=>!f.showIf||f.showIf(S.cfg)).map(f=>{const v=S.cfg[f.key];if(f.type==="slider")return (f.fmt?f.fmt(v):v)+(f.unit?" "+f.unit:"");const o=OPT[f.optTable||f.key][v];return o?o.name:v;}).join(" · ");}
+/* the drawer fronts in Build (css/ui-steel.css): one line drawing per section, in the tab bar's stroke. A section without one shows a plain bolt head. */
+const SEC_ICO={"Engine layout":'<path d="M12 20 5 8M12 20l7-12"/><path d="m2.6 9.4 4.8-2.8L5.6 3.4.8 6.2zM21.4 9.4l-4.8-2.8 1.8-3.2 4.8 2.8z"/><circle cx="12" cy="20" r="2"/>',
+  "Bore & stroke":'<path d="M4 3v18M20 3v18"/><path d="M7 8h10v7H7zM7 10.5h10"/><path d="M12 18v3"/>',
+  "Rotors & housings":'<path d="M12 3c4 2.5 7.5 7.5 8 13-5 2.6-11 2.6-16 0C4.5 10.5 8 5.5 12 3z"/><circle cx="12" cy="12.5" r="3"/>',
+  "Block & head materials":'<path d="M3 9h18v11H3zM3 9l2-5h14l2 5"/><circle cx="8" cy="14.5" r="2.3"/><circle cx="16" cy="14.5" r="2.3"/>',
+  "Pistons & rings":'<path d="M5 4h14v11c-2 0-3 1.5-3 4H8c0-2.5-1-4-3-4z"/><path d="M5 7.5h14M5 10h14"/><circle cx="12" cy="14.5" r="1.8"/>',
+  "Rods & crank":'<circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="17.5" r="4"/><circle cx="12" cy="17.5" r="1.5"/><path d="m10.5 7.2-.9 7M13.5 7.2l.9 7"/>',
+  "Valvetrain":'<path d="M12 2v15M6 21c4-.6 5.4-2 6-4 .6 2 2 3.4 6 4z"/><path d="M8 4h8M8 7l8 1.5M8 10l8 1.5"/>',
+  "Induction & boost":'<path d="M21 4h-8a8 8 0 1 0 8 8V9"/><path d="M21 4v5h-6"/><circle cx="12.5" cy="12.5" r="3"/>',
+  "Exhaust system":'<path d="M2 7h4l3 5h3"/><rect x="12" y="8.5" width="7" height="7" rx="2"/><path d="M19 12h3M4 17c1.5-1 2.5 1 4 0"/>',
+  "Fuel & tune":'<path d="M12 3c3.5 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  "Launch control":'<path d="M9 3h6v18H9z"/><circle cx="12" cy="7" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="17" r="1.3"/><path d="M5 7h1.5M5 12h1.5M5 17h1.5M17.5 7H19M17.5 12H19M17.5 17H19"/>',
+  "Lubrication & cooling":'<path d="M3 10h9l5-3 4 1-6 9H5z"/><path d="M5 10V7h4M21.5 13v2.5"/>',
+  "Sealing":'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>',
+  "Finish":'<path d="M4 4h12v5H4zM16 6.5h4V12h-8v3"/><path d="M10.5 15h3v6h-3z"/>'};
+const secIco=t=>`<svg class="sic" viewBox="0 0 24 24" aria-hidden="true">${SEC_ICO[t]||'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>'}</svg>`;
 function renderBuild(){
   altFuelFill(S.cfg);syncOpenSec();
   let h="";
   for(const sec of FORM){if(!sec.fields.some(f=>!f.showIf||f.showIf(S.cfg)))continue;   // a rotary has no pistons, rods or head gasket to show
-    const open=!!openSec[sec.title];h+=`<div class="sec acc ${open?"open":""}"><button class="acch" data-sec="${sec.title}" aria-expanded="${open}"><span class="t">${(sec.titleIf&&sec.titleIf(S.cfg))||sec.title}</span><span class="sum">${secSummary(sec)}</span><span class="chev"></span></button><div class="accb">`;
+    const open=!!openSec[sec.title];h+=`<div class="sec acc ${open?"open":""}"><button class="acch" data-sec="${sec.title}" aria-expanded="${open}">${secIco(sec.title)}<span class="t">${(sec.titleIf&&sec.titleIf(S.cfg))||sec.title}</span><span class="sum">${secSummary(sec)}</span><span class="chev"></span></button><div class="accb">`;
     for(const f of sec.fields){if(f.showIf&&!f.showIf(S.cfg))continue;h+=f.type==="seg"?segRow(f):f.type==="slider"?sliderRow(f):swatchRow(f);}h+=`</div></div>`;}
   $("buildForm").innerHTML=h;renderBlueprints();
   document.querySelectorAll("#buildForm .acc.open").forEach(fillDeltas);   // perf: closed sections fill when opened (toggleSec)
