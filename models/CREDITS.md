@@ -35,6 +35,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-rotary.glb` | Engine castings: rotor housing, side housings, inlet flange, front cover | Longlight Interactive | `tools/castings/rotary.py` | CC0 |
 | `cast-two.glb` | Engine castings: two-stroke cases, covers, cylinders, fins, heads, cylinder block, reed block, carburettor, throttle body, trumpet | Longlight Interactive | `tools/castings/two.py` | CC0 |
 | `car-fox.glb`, `car-coupe.glb`, `car-gbody.glb`, `car-nova.glb`, `car-hatch.glb`, `car-truck.glb`, `car-roadster.glb`, `car-super.glb` | Car bodies: the skin, glass, lamps, bumpers and trim of the street cars | Longlight Interactive | `tools/cars/street.py` | CC0 |
+| `car-modern.glb`, `car-camaro69.glb`, `car-c7.glb`, `car-willys.glb`, `car-prostock.glb`, `car-tri55.glb`, `car-funny.glb` | Car bodies: the Pro Mod, Pro Stock, gasser and funny car shells | Longlight Interactive | `tools/cars/race.py` | CC0 |
 | `car-wheels.glb` | One slice of each wheel style: drag, five-spoke, bead lock, wire, road, steel, truck, rally | Longlight Interactive | `tools/cars/wheels.py` | CC0 |
 | `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
 | `cast-exh.glb` | Engine castings: exhaust manifolds, outlets, heat shield, header flange | Longlight Interactive | `tools/castings/exh.py` | CC0 |
