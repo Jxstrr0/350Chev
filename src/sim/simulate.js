@@ -542,6 +542,13 @@
     const n2oWin2 = n2oSt ? n2oWin + 0.15 * redline : 0;
     const N2O_RAIL = 1.18;                  // injector flow with the rail pressure raised ~40% while the shot is on
     let n2oLeanPk = 0;
+    /* ---- valve float: the rpm where the springs lose the valves. Past it they bounce off their seats, the charge leaks
+       back out and the torque falls off a cliff; below it nothing changes. --------------------------------------------- */
+    const massEff = 0.45 * O.valve.massFac + 0.55 * O.spr.massFac;
+    const floatRpm = O.hd.floatBase * Math.sqrt(O.spr.rate / massEff)
+      * (1 - 0.25 * (cfg.lift / 100 - 0.35)) * Math.pow(86 / g.b, 0.35);
+    const hasValves = !rot && (!ts || tm.valves);
+    const floatVe = rpm => !hasValves || rpm <= floatRpm ? 1 : 0.22 + 0.78 * Math.exp(-sq((rpm / floatRpm - 1) / 0.14));
     const rpms = [], torque = [], power = [], boostCurve = [], veCurve = [], egtCurve = [], bmepArr = [];
     let peakHp = 0, peakHpRpm = 0, peakTq = 0, peakTqRpm = 0;
     let maxPmax = 0, maxPmaxRpm = 0, maxImep = 0, maxEgt = 0, maxRetard = 0;
@@ -626,7 +633,7 @@
       const exM = (ts ? tb.dr : ve0) * rhoCharge * g.Vd * rpm / 120 * (1 + 1 / (O.fu.afr * cfg.lambda));
       let exDp = 0;
       if (exS) exDp = exS.delta(exM, air.p) * (bm.kind === "turbo" ? pManAbs0 / air.p : 1);
-      const ve = (gasF ? ve0 * gasVeK : ve0) * (exS ? clamp(1 - (0.10 + 0.25 * (ts ? 0.6 : rot ? clamp(rv.overlap / 0.4, 0, 1) : cfg.cam / 100)) * exDp / pMan, 0.75, 1.04) : 1);
+      const ve = (gasF ? ve0 * gasVeK : ve0) * (exS ? clamp(1 - (0.10 + 0.25 * (ts ? 0.6 : rot ? clamp(rv.overlap / 0.4, 0, 1) : cfg.cam / 100)) * exDp / pMan, 0.75, 1.04) : 1) * floatVe(rpm);
 
       /* ---- fuel delivery ------------------------------------------------
          The tune asks for air x fuel/air at the commanded lambda; nitrous
@@ -974,9 +981,6 @@
       : cfg.blockMat === "alu_nikasil" ? 3.5 : 4.5;
 
     // --- valvetrain ---
-    const massEff = 0.45 * O.valve.massFac + 0.55 * O.spr.massFac;
-    const floatRpm = O.hd.floatBase * Math.sqrt(O.spr.rate / massEff)
-      * (1 - 0.25 * (cfg.lift / 100 - 0.35)) * Math.pow(86 / g.b, 0.35);
     const floatUtil = redline / floatRpm;
     const dvMm = O.hd.kv * g.b;
     const maxLiftMm = vm.liftRatio * dvMm;

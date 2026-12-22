@@ -153,7 +153,8 @@
 
     T("valve_float", "Valve float", redline + " / " + floatRpm.toFixed(0) + " rpm",
       floatUtil,
-      "Spring rate " + O.spr.rate.toFixed(2) + "× against " + (massEff).toFixed(2) + "× reciprocating valvetrain mass on " + dvMm.toFixed(0) + " mm valves puts loss of control at " + floatRpm.toFixed(0) + " rpm; redline is " + redline + ".",
+      "Spring rate " + O.spr.rate.toFixed(2) + "× against " + (massEff).toFixed(2) + "× reciprocating valvetrain mass on " + dvMm.toFixed(0) + " mm valves puts loss of control at " + floatRpm.toFixed(0) + " rpm; redline is " + redline + "."
+      + (floatUtil > 1 ? " Past that the valves bounce and leak, and the curve falls away: at redline the cylinders fill to about " + Math.round(100 * floatVe(redline)) + "% of what they should." : ""),
       "Lighter valves and retainers, a higher spring rate, or a lower redline.");
 
     T("valve_piston", "Valve-to-piston", valvePistonMm.toFixed(2) + " mm · min 0.90",
@@ -428,8 +429,11 @@
       + (portInj ? L.n * 2 * (inj.perCyl || 1) * inj.cost : 0) + (gasF ? gs.cost : fpump.cost)   // primary and secondary injectors on every rotor
       + (vgtO ? vgtO.costPetrol * bm.units : 0) + (alsO ? alsO.cost : 0)
       + exP.pipe.cost + (exOpenH ? 0 : exRuns * (exP.muf.cost + exP.cat.cost) + exP.cut.cost);
+    /* a crankcase two-stroke needs a pressed-up crank on roller bearings and a sealed case for every cylinder, stronger the
+       harder it is tuned: no cast crank out of a road engine will do, whatever crank is ticked */
+    const tsCrankCost = tsCaseB ? 2200 * L.n * Math.pow(g.Vcyl * 1000 / 0.4, 0.6) * clamp(peakHp / (g.VdNom * 1000) / 150, 0.15, 1.6) : 0;
     if (ts) rawCost = O.lay.cost + O.block.costPerL * (g.VdNom * 1000) * 2 + O.headMat.cost * 0.4 + (tm.valves ? (O.valve.cost + O.spr.cost) * 2 * L.n + 800 : 0)
-      + L.n * (L.opposed ? 2 : 1) * (O.pis.cost + O.ring.cost + O.rod.cost + O.rb.cost) + O.crk.cost * (L.opposed ? 3 : 1) + O.dmp.cost + O.brg.cost + O.gsk.cost + O.std.cost
+      + L.n * (L.opposed ? 2 : 1) * (O.pis.cost + O.ring.cost + O.rod.cost + O.rb.cost) + Math.max(O.crk.cost * (L.opposed ? 3 : 1), tsCrankCost) + O.dmp.cost + O.brg.cost + O.gsk.cost + O.std.cost
       + O.scv.cost + O.ind2.cost * (tm.blower ? 1 : Math.max(1, L.n / 2)) + (dsl ? 0 : O.tsf.cost) + O.pvO.cost * L.n + (tsCaseB ? O.lubeO.cost : O.oil.cost + O.osys.cost + O.sq.cost)
       + O.asp.cost + (boosted ? O.ts.cost + O.tm.cost + O.icc.cost : 0) + O.cool.cost + O.xp.cost * (tm.chamber ? L.n : 1) + O.cov.cost
       + ((OPT.launchCtl[cfg.launchCtl] || OPT.launchCtl.none).cost + (OPT.transBrake[cfg.transBrake] || OPT.transBrake.none).cost)

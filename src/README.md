@@ -81,7 +81,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
 | `vis/strip-venue.js` | drag strip venue: billboard crowd (GPU poses/bounce/wave), instanced pit spaces, staging-lane cars, markings atlas, per-tier thinning |
-| `vis/venue-kit.js` | the modelled buildings and vehicles round a track (`models/venue-kit.glb`), Full / Ultra: loader, one material, `VenueSet` (a venue's plain stand-ins and the models that replace them), guardwall concrete |
+| `vis/venue-kit.js` | the modelled buildings and vehicles round a track (`models/venue-kit.glb`), Full / Ultra: loader, one material, `VK_PLAIN` (each part's plain stand-in), chain-link, light towers, bleachers, `VenueSet` (a venue's plain stand-ins and the models that replace them), guardwall concrete |
 | `vis/trees.js` | the prairie trees behind every outdoor event but the hill (cards from `tex/trees.jpg`, one draw a venue, lit by the way the leaves face) |
 | `vis/strip-cars.js` | drag cars: materials, sponsor livery, body loft, wheels, chute, body packs |
 | `vis/strip-cars-shells.js` | drag car shells per class (street Fox / G-body / Nova / F-body / hatch / diesel pickup, pro-mod Camaro / C7 / Willys, pro stock, gassers): loft rows, stance, fascia, mirrors |
@@ -160,6 +160,8 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/cast-boxer.js` | flat-engine block and intakes (shapes from `tools/castings/boxer.py`) |
 | `vis/cast-rotary.js` | rotary housings, side housings and front cover (shapes from `tools/castings/rotary.py`) |
 | `vis/cast-two.js` | petrol two-strokes: cases, jugs, heads, blocks, reeds and carburettors (shapes from `tools/castings/two.py`) |
+| `vis/cast-detroit.js` | uniflow two-stroke diesels: block, front cover, heads, rocker covers, blower (shapes from `tools/castings/detroit.py`) |
+| `vis/cast-deltic.js` | the Deltic: crankcases, cylinder banks, gear case, scavenge blower (shapes from `tools/castings/deltic.py`) |
 | `vis/cast-pan.js` | oil pans: pressed steel, finned aluminium, dry sump (shapes from `tools/castings/pan.py`) |
 | `vis/cast-exh.js` | cast exhaust manifolds, outlets, heat shield, header flanges (shapes from `tools/castings/exh.py`) |
 | `vis/cast-blow.js` | Roots and screw supercharger cases, noses, lid, manifold, injector hat (shapes from `tools/castings/blow.py`) |

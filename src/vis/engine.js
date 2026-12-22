@@ -832,7 +832,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     B.add(blockKey, RBOX(bankLen+bore*0.30, caseR*2.0, caseW, 0.04), 0, -caseR*0.05, 0);
     B.add(blockKey, BOX(bore*0.16, caseR*2.1, caseW*1.05), -(bankLen+bore*0.30)/2-bore*0.06, -caseR*0.05, 0);
     }
-    if(dsl){ setZone(6); var panH=stroke*0.9; B.add("steel", RBOX(bankLen*0.94, panH, caseW*0.86, 0.03), 0, -caseR*1.05-panH/2, 0); panBot=-caseR*1.05-panH; setZone(1); }
+    if(dsl){ setZone(6); var panH=stroke*0.9; if(!castDraw("pan", B, Object.assign({ panTop:-caseR*1.05, panH:panH, panKey:"steel", oil:"wet" }, tc))) B.add("steel", RBOX(bankLen*0.94, panH, caseW*0.86, 0.03), 0, -caseR*1.05-panH/2, 0); panBot=-caseR*1.05-panH; setZone(1); }
     else panBot=-caseR*1.05;
     G.userData.seat = {x0:-bankLen*0.47, x1:bankLen*0.47, z0:-caseW*0.43, z1:caseW*0.43, y:panBot};
   }
@@ -844,10 +844,10 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     B.push(new THREE.Matrix4().makeRotationX(ang));
     setZone(2);
     var y0=vee?caseR*0.55:caseR*0.78, y1=deckH;
-    tc.zs=zs; tc.y0=y0; tc.y1=y1; tc.ey=(portTop+bdc)/2;
+    tc.zs=zs; tc.y0=y0; tc.y1=y1; tc.ey=(portTop+bdc)/2; tc.airLo=bdc-bore*0.15; tc.airHi=trTop+bore*0.15;
     var castBank=big && castDraw("twoBank", B, tc);
     if(big && !castBank) B.add(blockKey, RBOX(bankLen, y1-y0, bore*1.42, 0.03), 0, (y0+y1)/2, 0);
-    if(blower) B.add(blockKey, BOX(bankLen*0.97, (trTop-bdc)+bore*0.30, bore*1.62), 0, (bdc+trTop)/2, 0);   /* the air box round the liner ports */
+    if(blower && !castBank) B.add(blockKey, BOX(bankLen*0.97, (trTop-bdc)+bore*0.30, bore*1.62), 0, (bdc+trTop)/2, 0);   /* the air box round the liner ports */
     for(ci=0; ci<per; ci++){
       var x=cx(ci);
       tc.x=x; var castCyl=castDraw("twoCyl", B, tc);   /* the jug (or a block's cylinder) and its head */
@@ -882,16 +882,19 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     if(unif){
       /* uniflow: air in through a belt of liner ports, out through four exhaust valves a cylinder under a rocker cover */
       setZone(3);
-      B.add(headKey, RBOX(bankLen*0.98, bore*0.55, bore*1.50, 0.03), 0, y1+bore*0.27, 0);
-      B.add("wrinkle", RBOX(bankLen*0.95, bore*0.44, bore*1.28, 0.06), 0, y1+bore*0.77, 0);
+      var castHead=castDraw("twoHead", B, tc);
+      if(!castHead){
+        B.add(headKey, RBOX(bankLen*0.98, bore*0.55, bore*1.50, 0.03), 0, y1+bore*0.27, 0);
+        B.add("wrinkle", RBOX(bankLen*0.95, bore*0.44, bore*1.28, 0.06), 0, y1+bore*0.77, 0);
+      }
       for(ci=0; ci<per; ci++){
         var xu=cx(ci);
-        B.add("castexh", BOX(bore*0.56, bore*0.42, bore*0.30), xu, y1+bore*0.22, zs*bore*0.84);      /* exhaust port in the head */
+        if(!castHead) B.add("castexh", BOX(bore*0.56, bore*0.42, bore*0.30), xu, y1+bore*0.22, zs*bore*0.84);      /* exhaust port in the head */
         exPorts.push({bk:bk, ci:ci, x:xu, y:y1+bore*0.22, z:zs*bore*0.98, zs:zs, M:B.top().clone(), head:true});
       }
     }
     if(DET && !dsl && !unif) ignTwo(B, {bore:bore, per:per, cx:cx, zs:zs, y1:y1, bankLen:bankLen, big:big});   /* plug caps, leads and coils (ignition.js) */
-    if(DET && unif) tsDetroitBank(B, {bore:bore, per:per, cx:cx, zs:zs, bdc:bdc, trTop:trTop, y1:y1, bankLen:bankLen, bspace:bspace, vee:vee});
+    if(DET && unif) tsDetroitBank(B, {bore:bore, per:per, cx:cx, zs:zs, bdc:bdc, trTop:trTop, y1:y1, bankLen:bankLen, bspace:bspace, vee:vee, cast:castHead});
     heads.push({y1:y1, zs:zs, ang:ang});
     B.pop();
   }
@@ -904,15 +907,24 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     if(vee){ bY=deckH*Math.cos(a)*0.62+bH*0.35; bZ=0; }
     else if(unif){ bY=(bdc+trTop)*0.5; bZ=-(bore*0.81+bW*0.5); }   /* a Detroit's blower bolts to the air box itself */
     else { bY=caseR*0.15+bH*0.2; bZ=-(caseW*0.5+bW*0.55); }
+    if(!castDraw("twoBlow", B, Object.assign({ len:bLen, y:bY, z:bZ }, tc))){
     B.add("calu", RBOX(bLen, bH, bW, 0.10), 0, bY, bZ);
     for(k=-1;k<=1;k+=2) B.add("calu", RBOX(bore*0.20, bH*1.10, bW*1.08, 0.04), k*(bLen/2+bore*0.08), bY, bZ);
     B.add("calu", RBOX(bLen*0.22, bH*0.7, bW*0.6, 0.06), -(bLen/2+bore*0.32), bY, bZ);   /* drive gear housing */
     for(k=0;k<6;k++) B.add("calu", BOX(bLen*0.92, bore*0.03, bW*1.02), 0, bY-bH*0.30+k*bH*0.12, bZ);   /* rotor-case ribs */
+    }
     var aiY=bY+bH*0.5+bore*0.25;
     B.add("dark", CYL(bore*0.42, bore*0.36, bore*0.40, 22), bLen*0.18, aiY, bZ);      /* air inlet */
-    B.add("filterRed", CYL(bore*0.55, bore*0.55, bore*0.35, 24), bLen*0.18, aiY+bore*0.36, bZ);
+    if(!DET) B.add("filterRed", CYL(bore*0.55, bore*0.55, bore*0.35, 24), bLen*0.18, aiY+bore*0.36, bZ);
+    else if(asp==="na") airCleaner(B, bore, bore*0.80, aiY+bore*0.20, bZ, bLen*0.18);
     if(DET && unif){ tsBlowerBolts(B, bLen, bY, bZ, bH, bW, bore, {x:bLen*0.18, y:aiY+bore*0.17}); tsDetroitFront(B, extras, {bore:bore, bankLen:bankLen, caseR:caseR, caseW:caseW, vee:vee, y1:deckH, per:per}); }
-    if(asp!=="na"){
+    if(asp!=="na" && DET){
+      /* the turbo stands over the blower and blows straight down into it; one pipe up over the bank feeds it */
+      var ts=bore*0.62, tz=V3(bLen*0.18-ts*0.86, aiY+bore*0.55+ts*1.0, bZ), up=function(y, z){ return V3(tz.x-ts*0.05, deckH+bore*y, bore*z).applyMatrix4(exPorts[0].M); };
+      var tu=buildTurbo(B, extras, {bore:bore, boost:cfg.boost, asp:asp}, tz, ts, 1, V3(tz.x, tz.y, tz.z+1), V3(0,-1,0), {side:1, filter:true});
+      extras.push(hoseMesh([tu.co, V3(tu.co.x, tu.co.y-bore*0.12, tu.co.z), V3(bLen*0.18, aiY+bore*0.34, bZ), V3(bLen*0.18, aiY+bore*0.14, bZ)], ts*0.27, MAT.hose));
+      setZone(4); pipeMesh(B, bendPts([tu.ti, tu.ti.clone().add(V3(0,0,bore*0.25)), up(1.45,0.75), up(0.85,1.30), up(0.22,1.29)], bore*0.19), bore*0.19, "castexh"); setZone(5);
+    } else if(asp!=="na"){
       /* the turbo feeds the blower: a compressor on top of the inlet, its turbine fed from the exhaust */
       var tY=aiY+bore*0.95, tX=-bLen*0.20;
       B.add("calu", CYL(bore*0.48, bore*0.48, bore*0.40, 24), tX, tY, bZ, 0,0,PI/2);
@@ -953,8 +965,9 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     for(bk=0; bk<banks; bk++){
       var ps=exPorts.filter(function(p){ return p.bk===bk; }); if(!ps.length) continue;
       B.push(ps[0].M);
-      var mz=ps[0].z+bore*0.18, my=ps[0].y;
-      B.add("castexh", CYL(bore*0.26, bore*0.30, bankLen*0.98, 18), 0, my, mz, 0,0,PI/2);
+      var mz=ps[0].z+ps[0].zs*bore*0.18, my=ps[0].y;
+      if(ps[0].head && castDraw("manifold", B, Object.assign({}, tc, { zs:ps[0].zs, portY:my, exhZ:ps[0].z-ps[0].zs*bore*0.03, tub:false, outs:[bankLen*0.30], stack:true }))) mz=ps[0].z+ps[0].zs*bore*0.31;
+      else B.add("castexh", CYL(bore*0.26, bore*0.30, bankLen*0.98, 18), 0, my, mz, 0,0,PI/2);
       var sx=bankLen*0.30, sy=my+bore*0.3;
       var st=[V3(sx, my, mz), V3(sx, my+bore*0.6, mz+ps[0].zs*bore*0.2), V3(sx, my+bore*3.0, mz+ps[0].zs*bore*0.2)];
       pipeMesh(B, st, bore*0.24, "stainless");
@@ -1115,10 +1128,13 @@ function buildDelticMesh(cfg, L, B, G, extras, t0){
   var exhaustTip=null;
   /* crankcases at the corners and the triangular phasing-gear case at the rear */
   setZone(1);
-  for(i=0;i<3;i++) B.add(blockKey, CYL(caseR, caseR, bankLen+bore*0.3, 28), 0, corners[i].y, corners[i].z, 0,0,PI/2);
+  var dc={ per:nC, bspace:bspace, bankLen:bankLen, blockKey:blockKey, caseR:caseR, Rt:Rt, half:half, corners:corners }, castCases=castDraw("delCases", B, dc);   /* cases, gear case and blower as castings (castings.js) */
   G.userData.seat = {x0:-bankLen*0.45, x1:bankLen*0.45, z0:-caseR*0.7, z1:caseR*0.7, y:-Rt-caseR, r:caseR};   /* r: a round bottom, the pads rise to meet it */
+  if(!castCases){
+  for(i=0;i<3;i++) B.add(blockKey, CYL(caseR, caseR, bankLen+bore*0.3, 28), 0, corners[i].y, corners[i].z, 0,0,PI/2);
   B.add(blockKey, CYL(Rt+caseR*1.05, Rt+caseR*1.05, bore*0.7, 3), -bankLen/2-bore*0.5, 0, 0, PI/2,0,PI/2);   /* three-sided gear case */
   B.add("wrinkle", CYL(Rt+caseR*0.85, Rt+caseR*0.85, bore*0.12, 3), -bankLen/2-bore*0.92, 0, 0, PI/2,0,PI/2);
+  }
   /* the banks: each side of the triangle is a block of six cylinders; exhaust belt toward one crank, air belt toward the other */
   var banksInfo=[];
   for(i=0;i<3;i++){
@@ -1129,28 +1145,33 @@ function buildDelticMesh(cfg, L, B, G, extras, t0){
     B.push(M);
     var outZ=(V3(0,0,1).applyAxisAngle(V3(1,0,0), angX).dot(outN) > 0) ? 1 : -1;   /* which local Z faces out */
     setZone(2);
-    B.add(blockKey, RBOX(bankLen, D-caseR*1.4, bore*1.55, 0.04), 0, 0, 0);
+    var castBank=castDraw("delBank", B, Object.assign({ zs:outZ, halfH:D/2-caseR*0.7 }, dc));
+    if(!castBank) B.add(blockKey, RBOX(bankLen, D-caseR*1.4, bore*1.55, 0.04), 0, 0, 0);
     setZone(4);
-    B.add("castexh", CYL(bore*0.30, bore*0.34, bankLen*0.96, 18), 0, half*0.30, outZ*bore*0.95, 0,0,PI/2);     /* exhaust manifold, outside */
-    for(s=0;s<nC;s++) B.add("castexh", BOX(bore*0.5, bore*0.35, bore*0.25), -bankLen/2+bspace*(s+0.5), half*0.30, outZ*bore*0.80);
+    var castMan=castBank && castDraw("manifold", B, Object.assign({}, dc, { zs:outZ, portY:half*0.30, exhZ:outZ*bore*0.86, tub:false, outs:i===1?[bankLen*0.2]:[], stack:true }));
+    if(!castMan) B.add("castexh", CYL(bore*0.30, bore*0.34, bankLen*0.96, 18), 0, half*0.30, outZ*bore*0.95, 0,0,PI/2);     /* exhaust manifold, outside */
+    if(!castBank) for(s=0;s<nC;s++) B.add("castexh", BOX(bore*0.5, bore*0.35, bore*0.25), -bankLen/2+bspace*(s+0.5), half*0.30, outZ*bore*0.80);
     setZone(5);
     B.add("calu", RBOX(bankLen*0.96, bore*0.6, bore*0.5, 0.05), 0, -half*0.30, -outZ*bore*0.90);           /* air manifold, inside */
-    if(DET) tsDelticBank(B, {bore:bore, nC:nC, bankLen:bankLen, bspace:bspace, half:half, outZ:outZ});
+    if(DET) tsDelticBank(B, {bore:bore, nC:nC, bankLen:bankLen, bspace:bspace, half:half, outZ:outZ, cast:castMan});
     banksInfo.push({M:M.clone(), outZ:outZ, A:A, Bc:Bc, dir:dir});
     if(i===1){ exhaustTip=B.pt(bankLen*0.45, half*0.30, outZ*bore*1.3); CRACK={pt:B.pt(0, half*0.30, outZ*bore*1.1), dir:V3(0,0,outZ).transformDirection(B.top()).normalize(), len:bore*0.5}; }
     B.pop();
   }
   /* the scavenge blower and its volute at the free end */
   setZone(5);
+  if(!castCases){
   B.add("calu", CYL(Rt*0.75, Rt*0.75, bore*0.9, 30), bankLen/2+bore*0.75, 0, 0, 0,0,PI/2);
   B.add("calu", TOR(Rt*0.75, bore*0.35, 10, 30), bankLen/2+bore*0.75, 0, 0, 0,PI/2,0);
+  }
   B.add("dark", CYL(Rt*0.32, Rt*0.40, bore*0.6, 24), bankLen/2+bore*1.45, 0, 0, 0,0,PI/2);
   if(DET) tsDelticEnds(B, {bore:bore, bankLen:bankLen, Rt:Rt, caseR:caseR, corners:corners});
   /* exhaust stacks up from the two top banks' manifolds */
   setZone(4);
-  var topY=Math.max(corners[1].y, corners[2].y)+caseR;
-  pipeMesh(B, [V3(bankLen*0.2, topY*0.6, corners[1].z*0.4), V3(bankLen*0.2, topY+bore*1.2, corners[1].z*0.4), V3(bankLen*0.2, topY+bore*2.6, corners[1].z*0.4)], bore*0.30, "stainless");
-  exhaustTip=V3(bankLen*0.2, topY+bore*2.6, corners[1].z*0.4);
+  var topY=Math.max(corners[1].y, corners[2].y)+caseR, stZ=corners[1].z*0.4, stY=topY*0.6;
+  if(castMan){ var sb=V3(0, half*0.30, banksInfo[1].outZ*bore*1.20).applyMatrix4(banksInfo[1].M); stY=sb.y; stZ=sb.z; }   /* up out of the top bank's manifold */
+  pipeMesh(B, [V3(bankLen*0.2, stY, stZ), V3(bankLen*0.2, topY+bore*1.2, stZ), V3(bankLen*0.2, topY+bore*2.6, stZ)], bore*0.30, "stainless");
+  exhaustTip=V3(bankLen*0.2, topY+bore*2.6, stZ);
   /* X-ray: three cranks and thirty-six pistons meeting in eighteen cylinders */
   setZone(1);
   (function(){

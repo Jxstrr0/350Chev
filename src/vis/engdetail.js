@@ -130,7 +130,7 @@ function tsDetroitBank(B, o){
   /* rocker-cover lip with a hold-down bolt a side per cylinder (two on Ultra), and the oil filler */
   setZone(3);
   var yl=o.y1+b*0.555;
-  B.add("steel", BOX(o.bankLen*0.95, b*0.035, b*1.40), 0, yl, 0);
+  if(o.cast) yl+=b*0.03; else B.add("steel", BOX(o.bankLen*0.95, b*0.035, b*1.40), 0, yl, 0);   /* the cast cover has its own lip */
   for(i=0;i<o.per;i++){ x=o.cx(i);
     for(sg=-1;sg<=1;sg+=2){
       B.hw("hex", x, yl+b*0.02, sg*b*0.66, 0,0,0, b*0.08);
@@ -142,7 +142,7 @@ function tsDetroitBank(B, o){
   /* exhaust-manifold flanges: a plate at each head port with a bolt above and below the pipe */
   setZone(4);
   var ye=o.y1+b*0.22, ze=zs*b*1.0;
-  for(i=0;i<o.per;i++){ x=o.cx(i);
+  for(i=0;i<o.per&&!o.cast;i++){ x=o.cx(i);
     B.add("steel", BOX(b*0.70, b*0.80, b*0.05), x, ye, ze);
     for(sg=-1;sg<=1;sg+=2){ B.hw("hex", x-b*0.20, ye+sg*b*0.37, ze+zs*b*0.03, rx,0,0, b*0.07); B.hw("hex", x+b*0.20, ye+sg*b*0.37, ze+zs*b*0.03, rx,0,0, b*0.07); }
   }
@@ -159,7 +159,7 @@ function tsDetroitBank(B, o){
 function tsDetroitFront(B, extras, o){
   var b=o.bore, j, ful=DET>=2, xF=o.bankLen*0.5+b*0.15, dR=o.caseR*0.60;
   setZone(1);
-  B.add("calu", RBOX(b*0.22, o.caseR*1.9, o.caseW*0.98, 0.03), xF+b*0.11, -o.caseR*0.05, 0);          /* front cover */
+  if(!B.cast.twoCase) B.add("calu", RBOX(b*0.22, o.caseR*1.9, o.caseW*0.98, 0.03), xF+b*0.11, -o.caseR*0.05, 0);          /* front cover */
   /* viscous damper, accessory pulley, crank nose and the damper's bolts: one group on the crank's axis that turns with it, a
      paint stripe and a timing mark on it so the turning shows (they were part of the fixed casting and stood still) */
   var dg=new THREE.Group(), rz=new THREE.Matrix4().makeRotationZ(PI/2), st=[
@@ -185,6 +185,7 @@ function tsDetroitFront(B, extras, o){
   if(!o.vee){
     setZone(3);
     var yf=o.y1+b*0.30, zf=-b*0.82, qx=xF+b*0.30, qy=o.y1+b*0.12, qz=zf-b*0.12;
+    B.add("steel", BOX(b*0.62, b*0.12, b*0.05), qx-b*0.24, qy+b*0.30, qz+b*0.13);   /* its bracket, off the head */
     B.add("dark", CYL(b*0.20, b*0.20, b*0.70, 18, false, 1.6), qx, qy, qz);
     B.add("calu", CYL(b*0.22, b*0.22, b*0.08, 18), qx, qy+b*0.38, qz);
     B.add("brass", CYL(b*0.06, b*0.06, b*0.12, 10), qx, qy+b*0.46, qz);
@@ -205,7 +206,7 @@ function tsBlowerBolts(B, bLen, bY, bZ, bH, bW, bore, zin){
 function tsDelticBank(B, o){
   var b=o.bore, i, x, sg, zo=o.outZ, rx=zo>0?PI/2:-PI/2;
   setZone(4);
-  for(i=0;i<o.nC;i++){ x=-o.bankLen/2+o.bspace*(i+0.5);
+  for(i=0;i<o.nC&&!o.cast;i++){ x=-o.bankLen/2+o.bspace*(i+0.5);   /* a cast manifold brings its own flanges */
     B.add("steel", BOX(b*0.62, b*0.80, b*0.05), x, o.half*0.30, zo*b*0.97);
     for(sg=-1;sg<=1;sg+=2){ B.hw("hex", x-b*0.18, o.half*0.30+sg*b*0.38, zo*b*1.0, rx,0,0, b*0.07); B.hw("hex", x+b*0.18, o.half*0.30+sg*b*0.38, zo*b*1.0, rx,0,0, b*0.07); }
   }

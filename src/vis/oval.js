@@ -56,9 +56,10 @@ var OVAL_GLSL=[
   "  vec3 apron=vec3(0.36,0.33,0.28)*(0.85+0.3*sn(p*0.6)); float inner=smoothstep(uW*0.5,uW*0.5+0.4,rho)*(1.0-smoothstep(uW*0.5+0.8,uW*0.5+1.2,rho));",
   "  vec3 c=mix(grass,clay,onT); c=mix(c,apron*0.6,inner*0.0);",
   "  float lot=smoothstep(uW*0.5+13.0,uW*0.5+14.0,-rho)*(1.0-smoothstep(uW*0.5+60.0,uW*0.5+61.0,-rho));",
-  "  c=mix(c,vec3(0.30,0.27,0.21)*(0.8+0.35*sn(p*0.9)),lot*0.65);",
+  "  lot=max(lot*0.65,0.8*smoothstep(uW*0.5+2.0,uW*0.5+3.0,rho)*smoothstep(-9.0,-13.0,p.y+1.5*sn(p*0.5))*(1.0-smoothstep(uLs*0.5+4.0,uLs*0.5+8.0,abs(p.x))));",   /* and under the haulers in the infield */
+  "  c=mix(c,vec3(0.30,0.27,0.21)*(0.8+0.35*sn(p*0.9)),lot);",
   "#if STRIP_TIER>=1",
-  "  float gvH; vec3 gvm=sfGravelFx(p,gvH); c*=mix(vec3(1.0),gvm,lot*0.65); gH=mix(gH,gvH,lot*0.65);",
+  "  float gvH; vec3 gvm=sfGravelFx(p,gvH); c*=mix(vec3(1.0),gvm,lot); gH=mix(gH,gvH,lot);",
   "#endif",
   "  vec2 q=(p+vec2(800.0,800.0))/805.0; vec2 cell=floor(q); float h=sh(cell+11.0);",
   "  vec3 fc= h<0.25?vec3(0.40,0.30,0.11): h<0.45?vec3(0.50,0.42,0.03): h<0.62?vec3(0.11,0.17,0.05): h<0.8?vec3(0.30,0.23,0.12):vec3(0.18,0.13,0.08);",
@@ -92,7 +93,7 @@ function ovalBoardDraw(t, rows, head){
 }
 /* ---- the world: built once per tier / track ---- */
 function buildOvalScene(G){
-  var S3=new THREE.Scene(), lite=(GFX==="lite"), M={}, i, k;
+  var S3=new THREE.Scene(), lite=(GFX==="lite"), M={}, i;
   OVAL.scene=S3; OVAL.tier=GFX; OVAL.mats=M; OVAL.G=G; OVAL.poles=[]; OVAL.spots=[]; OVAL.cars={}; OVAL.list=[];
   var R=G.R, ls=G.ls, W=G.w, L=G.L, hw=W/2, rng=function(s){ var t=Math.sin(s*127.1+3.7)*43758.5453; return t-Math.floor(t); };
   var hemi=new THREE.HemisphereLight(0xcfdcf0, 0x6a5a3c, 0.3); S3.add(hemi); OVAL.hemi=hemi;
@@ -119,56 +120,55 @@ function buildOvalScene(G){
   M.lamp=new THREE.MeshBasicMaterial({vertexColors:true, toneMapped:false, color:0x777777});
   M.beam=new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending, fog:true, side:THREE.DoubleSide});
   M.sign=new THREE.MeshStandardMaterial({map:ovalAtlas(), roughness:0.7});
-  var B=new StripBatch(), STEEL=0x8d9296, ALU=0xb9bec4, CON=0x9a9a94, UVS=function(q){ return [q*170/1024,0,(q*170+168)/1024,1]; };
+  var V=OVAL.kit=new VenueSet(S3), B=new StripBatch(), STEEL=0x8d9296, ALU=0xb9bec4, CON=0x9a9a94, UVS=function(q){ return [q*170/1024,0,(q*170+168)/1024,1]; };
   /* the wall round the outside of the bank, a catch fence on top, posts; sponsor boards on the wall face */
   for(var sp=0, q=0; sp<L; sp+=3.0, q++){ ovalPt(sp+1.5, -hw-0.55, _oPt); var yy=_oPt.y, psi=_oPt.psi, nx=_oPt.nx, nz=_oPt.nz;
-    B.add("solid","box",[_oPt.x, yy+0.65, _oPt.z],[3.05,1.3,0.42],q%7===3?0xd8d4c6:CON,[0,psi,0]);
+    V.wall(_oPt.x, yy+0.65, _oPt.z, 3.05, 1.3, 0.42, psi, q%7===3?0xd8d4c6:CON);
     if(q%2===0){ B.add("sign","plane",[_oPt.x+nx*0.24, yy+0.7, _oPt.z+nz*0.24],[2.7,1.0,1],0xffffff,[0,Math.atan2(nx,nz),0],UVS((q/2)%6|0));
       B.add("metal","cyl6",[_oPt.x, yy+3.2, _oPt.z],[0.1,3.8,0.1],STEEL); } }
-  /* catch fence: a tall thin wire panel along the top, one translucent ribbon */
-  (function(){ var pos=[], idx=[], n=Math.round(L/3), v=0;
-    for(i=0;i<=n;i++){ ovalPt(i/n*L, -hw-0.55, _oPt); pos.push(_oPt.x,_oPt.y+1.3,_oPt.z,_oPt.x,_oPt.y+5.1,_oPt.z); if(i<n){ idx.push(v,v+1,v+2,v+1,v+3,v+2); } v+=2; }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
-    var f=new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0x8d9296, transparent:true, opacity:0.16, side:THREE.DoubleSide, depthWrite:false})); f.frustumCulled=false; S3.add(f); })();
+  /* catch fence along the top of the wall */
+  (function(){ var pts=[], n=Math.round(L/3); for(i=0;i<=n;i++){ ovalPt(i/n*L, -hw-0.55, _oPt); pts.push([_oPt.x,_oPt.y+1.3,_oPt.z]); } V.fence(pts, 3.8); })();
   /* tyres on the infield edge: two-high, white paint on the turns */
   for(var st=0, t2=0; st<L; st+=lite?3.6:2.4, t2++){ ovalPt(st, hw+0.55, _oPt); var tw=_oPt.bank>0.12; B.add("solid","cyl",[_oPt.x,_oPt.y+0.22,_oPt.z],[0.85,0.42,0.85],tw&&t2%2?0xe8e4da:0x1a1a1c);
     if(!lite) B.add("solid","cyl",[_oPt.x+_oPt.nx*0.12,_oPt.y+0.62,_oPt.z+_oPt.nz*0.12],[0.8,0.4,0.8],tw&&t2%2===0?0xe8e4da:0x1a1a1c); }
   /* the front straight: start/finish stripe, grandstand, press box, flag stand */
   B.add("solid","box",[0,0.045,R],[0.9,0.03,W],0xf4f4f0);
-  var gz=R+hw+7, tiers=9;
-  for(i=0;i<tiers;i++){ B.add("solid","box",[0,0.55+i*0.95,gz+i*1.55],[132,1.1,1.65],0x8a8a84); B.add("metal","box",[0,1.12+i*0.95,gz+i*1.55-0.5],[130,0.1,0.5],ALU); }
-  B.add("solid","box",[0,0.5,gz-1.4],[134,1.0,0.35],0x6f6f6a);
-  for(i=-5;i<=5;i++){ B.add("metal","cyl6",[i*13,tiers*0.95+3.2,gz+tiers*1.55-1.2],[0.18,6.6,0.18],STEEL); }
-  B.add("metal","box",[0,tiers*0.95+6.6,gz+tiers*1.55-2.2],[140,0.3,9.6],0x6a2a22,[-0.09,0,0]);
-  B.add("solid","box",[0,tiers*0.95+9.4,gz+tiers*1.55+2.4],[22,3.2,4.2],0xe7e2d6); B.add("solid","box",[0,tiers*0.95+9.5,gz+tiers*1.55+0.28],[20,1.4,0.08],0x1b2a33); B.add("sign","plane",[0,tiers*0.95+11.4,gz+tiers*1.55-0.2],[16,1.5,1],0xffffff,[0,PI,0],UVS(0));
-  /* flag stand: a stand beside the line, the flagman's platform */
-  B.add("solid","box",[-4.5,1.8,R+hw+2.6],[5,3.6,2.6],0xd9d2c0); B.add("metal","box",[-4.5,3.7,R+hw+2.6],[5.4,0.2,3],0x4a4f55);
+  var gz=R+hw+7, GY=1.4, FZ=R+hw+2.6;
+  B.add("solid","box",[0,GY/2,gz+4],[133,GY,12],0x9d978a); B.add("sign","plane",[0,0.75,gz-2.03],[30,1.0,1],0xffffff,[0,PI,0],UVS(0));   /* on a plinth, so the front row sees over the wall */
+  var seats=vkStand(V, {x:64.75, z:gz, y:GY, ry:PI, n:7, rng:rng, empty:lite?0.6:ULT()?0.1:0.32});
+  V.B.add("solid","box",[0,GY+14.1,gz+8.6],[22,3.2,4.2],0xe7e2d6); V.B.add("solid","box",[0,GY+14.4,gz+6.48],[20,1.4,0.08],0x1b2a33); V.put("pressbox", 0, GY+12.6, gz+8.6, PI, {cast:true});
+  B.add("sign","plane",[0,GY+17.1,gz+5.9],[16,1.5,1],0xffffff,[0,PI,0],UVS(0)); B.add("metal","box",[0,GY+17.1,gz+5.96],[16.2,1.7,0.08],0x3a3e44);
+  /* the flagman's stand beside the line: a box on Lite, a scaffold with a rail on Full and Ultra */
+  V.B.add("solid","box",[-4.5,1.8,FZ],[5,3.6,2.6],0xd9d2c0); B.add("metal","box",[-4.5,3.7,FZ],[5.4,0.16,3],0x4a4f55);
+  if(!lite) for(i=0;i<4;i++){ var fx=-4.5+(i%2?2.5:-2.5), fz=FZ+(i>1?1.3:-1.3), wide=i<2; B.add("metal","box",[fx,2.4,fz],[0.09,4.8,0.09],ALU); B.add("metal","box",[-4.5,wide?4.8:4.25,FZ+(i%2?1.3:-1.3)],[5,0.05,0.05],0xd9b23a);
+    B.add("metal","box",[fx,1.85,FZ],[0.05,0.05,4.2],STEEL,[i>1?0.93:-0.93,0,0]); B.add("metal","box",[-4.5,1.85,FZ+(i%2?1.3:-1.3)],[6.1,0.05,0.05],STEEL,[0,0,i>1?0.61:-0.61]); }
   /* light towers: ten round the outside, a pole to 26 m with a bank of lamps and a beam leaning onto the track */
   var towers=[[-70,R+hw+32],[0,R+hw+60],[70,R+hw+32],[ls/2+R+hw+28,0],[ls/2+R*0.7+hw+24,R*0.75+24],[ls/2+R*0.7+hw+24,-R*0.75-24],[70,-R-hw-32],[0,-R-hw-30],[-70,-R-hw-32],[-ls/2-R-hw-28,0]];
-  towers.forEach(function(tp){ var px=tp[0], pz=tp[1], H=26, dl=Math.hypot(px,pz)||1, ux=-px/dl, uz=-pz/dl, ry=Math.atan2(ux,uz), ax=Math.cos(ry), az=-Math.sin(ry), t=0.24;
-    B.add("metal","cyl",[px,H/2,pz],[0.5,H,0.5],0x9aa0a6); B.add("metal","box",[px,H+0.3,pz],[5.4,0.3,0.4],0x80868c,[0,ry,0]);
-    for(k=-2;k<=2;k++){ var lx=px+ax*k*1.0, lz=pz+az*k*1.0; B.add("metal","box",[lx,H+0.9,lz],[0.9,0.8,0.5],0x5a5f65,[0,ry,0]); B.add("lamp","box",[lx+ux*0.3,H+0.9,lz+uz*0.3],[0.78,0.66,0.04],0xfff0d0,[0,ry,0]); }
+  towers.forEach(function(tp){ var px=tp[0], pz=tp[1], H=26, dl=Math.hypot(px,pz)||1, ux=-px/dl, uz=-pz/dl, ry=Math.atan2(ux,uz), t=0.24;
+    vkLight(V, "lighttower", px, pz, ry, H);
     var rx=-Math.atan(t*uz), rz=Math.atan(t*ux*Math.cos(rx)), nn=Math.sqrt(1+t*t);
     B.add("beam","beam",[px+t*ux*H*0.5, H*0.5+0.4, pz+t*uz*H*0.5],[8,H*nn,8],0xffe8c0,[rx,0,rz]);
     OVAL.poles.push(new THREE.Vector3(px,H+0.9,pz)); });
   /* the infield: haulers and tents in the pits, a stack of spare tyres, the pit road */
   var hc=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xff7a1a,0x6b6f74];
-  for(i=0;i<14;i++){ var hx=-ls/2+8+i*((ls-16)/13), hz=-R+hw+14+(i%2)*10+rng(i)*3, cc=hc[i%hc.length];
-    B.box("solid",hx,1.9,hz,9,3.4,2.7,cc,0); B.box("solid",hx-5.4,1.4,hz,2.2,2.4,2.6,0x22262b,0); B.box("solid",hx,0.4,hz,9,0.5,2.5,0x161718,0); B.add("sign","plane",[hx,2.3,hz+1.37],[6.5,1.2,1],0xffffff,[0,0,0],UVS(i%6)); }
-  for(i=0;i<9;i++){ var tx=-ls/2+16+i*13, tz=R-hw-22-rng(i+5)*3; B.box("solid",tx,1.1,tz,5.5,2.2,4,i%2?0xf1ede2:0x2a6db5,0); B.add("solid","prism",[tx,2.2,tz],[5.7,1.4,4.2],i%2?0xe0dccf:0x1d4787,[0,PI/2,0]); }
-  /* the grain elevator and sheds on the horizon, a water tower in the town */
-  B.box("solid",260,22,-340,14,44,14,0xd9d4c6,0.3); B.add("solid","prism",[260,44,-340],[14.4,4,14.4],0x4a4644,[0,0.3,0]); B.box("solid",282,13,-336,10,26,10,0xcfcabb,0.3);
-  B.box("solid",-300,6,260,28,12,18,0x9a2e22,0.4); B.add("solid","prism",[-300,12,260],[28.4,4,18.6],0x5a5a5a,[0,0.4,0]);
+  for(i=0;i<14;i++){ var hx=-ls/2+8+i*((ls-16)/13), hz=-R+hw+14.5+rng(i)*1.5, cc=hc[i%hc.length], tr=i%4===3;   /* backed in side by side, noses to the back straight */
+    V.place(tr?"trailer":"rig", hx, 0, hz, PI/2, {c1:cc, c2:hc[(i+3)%hc.length]});
+    if(i%2===0) V.place("canopy", hx+4.6, 0, hz+12.5, 0, {c1:i%4?0xf1ede2:0x2a6db5});
+    else V.put(i%4===1?"cart":"tyres", hx+4.4, 0, hz+11, rng(i)*3, {c1:0xe6e3da, cast:true}); }
+  /* the other side of the infield: officials, wreckers, the ambulance and the crews' pickups */
+  for(i=0;i<9;i++){ var tx=-ls/2+16+i*13, tz=R-hw-20-rng(i+5)*3, am=i===4, tn=i%3===1&&!am;
+    V.place(am?"ambulance":tn?"canopy":"truck", tx, 0, tz, am||tn?0:(rng(i)-0.5)*0.4, {c1:hc[(i+2)%hc.length], c2:0xe6e4de}); }
+  /* behind the stand: food, washrooms, flags */
+  for(i=0;i<4;i++) V.place("concession", -48+i*32, 0, gz+22, PI, {c1:hc[(i*3+2)%hc.length], c2:0xf1ede2});
+  for(i=0;i<10;i++) V.put("flag", -63+i*14, GY+11.3, gz+1.2, 0, {c1:hc[(i*3+2)%hc.length]});
+  /* a grain elevator, a barn and the town's water tower on the horizon */
+  V.place("elevator", 260, 0, -340, 0.3, {c1:0x8e2f23, s:[1.3,1.3,1.3]}); V.place("elevator", 300, 0, -352, 0.3, {c1:0xd9d4c6, s:[1.1,1.1,1.1]}); V.place("barn", -300, 0, 260, 0.4, {c1:0x9a2e22});
   B.add("metal","cyl",[-420,22,-300],[3,44,3],0x9aa0a6); B.add("metal","cyl",[-420,48,-300],[16,12,16],0xe9e6dc);
-  var bm=function(key,shadow){ var keep=STRIP.scene; STRIP.scene=S3; var m=B.build(key, M[key], shadow); STRIP.scene=keep; return m; };
-  bm("solid",!lite); bm("metal",!lite); OVAL.lampMesh=bm("lamp",false); bm("sign",false);
-  OVAL.beamMesh=bm("beam",false); if(OVAL.beamMesh){ OVAL.beamMesh.receiveShadow=false; OVAL.beamMesh.visible=false; OVAL.beamMesh.renderOrder=4; }
+  V.close(M); B.build("solid", M.solid, !lite, S3); B.build("metal", M.metal, !lite, S3); B.build("sign", M.sign, false, S3);
+  OVAL.beamMesh=B.build("beam", M.beam, false, S3); if(OVAL.beamMesh){ OVAL.beamMesh.receiveShadow=false; OVAL.beamMesh.visible=false; OVAL.beamMesh.renderOrder=4; }
   sceneTrees(S3, treeRing(0, 0, 345, 276, 0.26, 70, rng), rng);   /* the shelterbelt (vis/trees.js) */
-  /* the crowd on the stand: rows of seated people, thinner on Lite */
-  (function(){ var ppl=[], occ=lite?0.4:ULT()?0.9:0.66;
-    for(var r=0;r<tiers;r++){ var rz=gz+r*1.55+0.2, ry=1.1+r*0.95;
-      for(var xx=-64; xx<64; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.03)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.3]); } }
-    OVAL.crowd=venueCrowd(S3, ppl, rng, false);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
+  /* the crowd on the stand, thinner on Lite */
+  OVAL.crowd=venueCrowd(S3, seats, rng, false);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */
   /* scoreboard in the infield, facing the stand */
   (function(){ var t=ovalBoardTex(); ovalBoardDraw(t,[],""); var mat=new THREE.MeshBasicMaterial({map:t, toneMapped:false}); OVAL.board={tex:t, mat:mat, key:""};
     var mesh=new THREE.Mesh(new THREE.PlaneGeometry(10,20), mat); mesh.position.set(-ls*0.18, 12, -8); mesh.rotation.y=0; S3.add(mesh);
@@ -188,7 +188,7 @@ function ovalSetNight(on){
   OVAL.hemi.intensity=on?0.16:0.2; OVAL.hemi.color.set(on?0x3a4764:0xcfdcf0); OVAL.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   OVAL.flood.intensity=on?(lite?0.7:0.4):0; M.lamp.color.set(on?0xffffff:0x5e5e5e);
   if(OVAL.beamMesh){ OVAL.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(OVAL.beamMesh, M.beam); }
-  S3.environment=stripEnv(on); OVAL.exposure=on?1.0:0.9;
+  OVAL.kit.night(on); S3.environment=stripEnv(on); OVAL.exposure=on?1.0:0.9;
   if(OVAL.fx){ OVAL.fx.mat.uniforms.uAmb.value=on?0.5:1; OVAL.fx.mat.uniforms.uFogN.value=S3.fog.near; OVAL.fx.mat.uniforms.uFogF.value=S3.fog.far; }
   M.ground.userData.U.uDry.value=on?0.3:0.5;
   if(tierChanged && OVAL.sun.shadow.map){ OVAL.sun.shadow.map.dispose(); OVAL.sun.shadow.map=null; }

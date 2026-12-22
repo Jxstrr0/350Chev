@@ -95,28 +95,24 @@ function roadHd(T, i){ var N=T.N, i0=Math.floor(i), f=i-i0, a=((i0%N)+N)%N, b=(a
 /* the street circuit: a wall along both edges (tyres on the outside of the corners), pavement behind it, and a grid of low
    downtown blocks and grain elevators in the gaps the circuit leaves. Pushes footprints into W.bld so the trees keep clear. */
 function roadStreetScenery(W, B, T, s0, s1, rng, lite){
-  var N=T.N, ds=T.ds, hw=ROAD_W/2, q, sd, CONC=0xc9c4b6, TYRE=0x1a1a1c, bld=W.bld=[], S4=W.scene, M=W.mats;
+  var V=W.kit, N=T.N, ds=T.ds, hw=ROAD_W/2, q, sd, CONC=0xc9c4b6, TYRE=0x1a1a1c, bld=W.bld=[], S4=W.scene, M=W.mats;
   var cap=function(i,d){ var k=T.k[i%N]; return (d*k>0)?Math.sign(d)*Math.min(Math.abs(d),0.9/Math.abs(k)):d; };   // an offset on the inside of a tight corner may not pass the centre of the arc
   var inPit=function(i){ var u=i>N/2?i-N:i; return u>=s0-12 && u<=s1+12; };
   for(sd=-1;sd<=1;sd+=2){ var pv=new THREE.Mesh(roadRibbon(T, 0, 0, function(i){ return cap(i,sd*(hw+1.5)); }, function(i){ return cap(i,sd*(hw+9)); }, 0.02, 20, true), M.verge); pv.receiveShadow=true; S4.add(pv); }
   var stp=lite?3:2;
   for(q=0;q<N;q+=stp){ if(inPit(q)) continue; var h=T.h[q], out=Math.abs(T.k[q])>1/260;
     for(sd=-1;sd<=1;sd+=2){ var dw=cap(q,sd*(hw+3)), outside=out&&sd*T.k[q]<0;
-      roadPt(T, q, dw, 0, _rA); B.box("solid", _rA.x, 0.5, _rA.z, stp*ds+0.4, 1.0, 0.5, CONC, h);
+      roadPt(T, q, dw, 0, _rA); V.wall(_rA.x, 0.5, _rA.z, stp*ds+0.4, 1.0, 0.5, h);
       if(outside){ roadPt(T, q, dw-sd*0.4, 0, _rB); B.box("solid", _rB.x, 0.36, _rB.z, stp*ds+0.2, 0.62, 0.4, (q/stp)%2?TYRE:0x2b2d30, h); }
       if((q/stp)%4===0){ roadPt(T, q, dw-sd*0.55, 0, _rB); B.add("sign","plane",[_rB.x, 0.62, _rB.z],[4.6,0.5,1],0xffffff,[0,h+(sd<0?PI:0),0],ROAD_UV.ban[((q/stp/4)|0)%6]); } } }
   /* blocks: a 44 m lattice over the map, a building wherever the circuit (and its pit buildings) leaves room */
   var cols=[0x8a4a38,0xb9a57a,0x9a9a94,0xd8d0bc,0x7d6a58,0xa4553f], roofs=[0x3c3f44,0x5a5a5a,0x4a4644], gx, gz, cell=0, nB=0, maxB=lite?46:140, R=Math.max(T.size[0],T.size[1]);
-  function elev(ex, ez, s, col){
-    B.box("solid", ex, 11*s, ez, 11*s, 22*s, 11*s, col); B.add("solid","prism",[ex,22*s,ez],[11.4*s,3.2*s,11.4*s],col);
-    B.box("solid", ex, 27*s, ez, 4.8*s, 5*s, 5.2*s, col); B.add("solid","prism",[ex,29.5*s,ez],[5.2*s,1.8*s,5.6*s],0x4a4644);
-    B.box("solid", ex+9.5*s, 7*s, ez, 8*s, 14*s, 9*s, col); B.add("solid","prism",[ex+9.5*s,14*s,ez],[8.2*s,2*s,9.4*s],0x4a4644); B.box("solid", ex-8*s, 3*s, ez, 6*s, 6*s, 7*s, 0x8a8478); }
   for(gx=-T.size[0]/2-110; gx<=T.size[0]/2+110 && nB<maxB; gx+=44){ for(gz=-T.size[1]/2-110; gz<=T.size[1]/2+110 && nB<maxB; gz+=44){ cell++;
     var r1=rng(cell*3.17), r2=rng(cell*5.41+1), r3=rng(cell*7.93+2), r4=rng(cell*2.71+3);
     var isEl=r1>0.94, w=isEl?24:18+r2*14, d=isEl?16:18+r3*14, hgt=6+r4*r4*14, cx=gx+(r2-0.5)*8, cz=gz+(r3-0.5)*8, hd=Math.hypot(w,d)/2, ok=r1>0.22;
     for(var j=0;ok&&j<N;j+=2){ var dx=T.x[j]-cx, dz=-T.y[j]-cz, lim=hd+(inPit(j)?44:20); if(dx*dx+dz*dz<lim*lim) ok=false; }
     if(!ok) continue; nB++; bld.push([cx,cz,w/2,d/2]);
-    if(isEl){ elev(cx-3, cz, 0.62, r4>0.5?0x8e2f23:0xb9a57a); continue; }
+    if(isEl){ V.place("elevator", cx-3, 0, cz, 0, {c1:r4>0.5?0x8e2f23:0xb9a57a, s:[0.66,0.66,0.66]}); continue; }
     B.box("solid", cx, hgt/2, cz, w, hgt, d, cols[Math.floor(r1*cols.length*1.3)%cols.length]);
     if(r2>0.5) B.add("solid","prism",[cx,hgt,cz],[w+0.4,2+r3*2.5,d+0.4],roofs[Math.floor(r4*3)%3]); else B.box("solid", cx, hgt+0.15, cz, w+0.6, 0.3, d+0.6, roofs[Math.floor(r4*3)%3]);
     if(hgt>8){ var wy=hgt*0.55, wh=Math.min(hgt*0.5,5); B.add("sign","plane",[cx, wy, cz+d/2+0.06],[w*0.92,wh,1],0xffffff,[0,0,0],ROAD_UV.win); B.add("sign","plane",[cx, wy, cz-d/2-0.06],[w*0.92,wh,1],0xffffff,[0,PI,0],ROAD_UV.win); } } }
@@ -162,12 +158,14 @@ function buildRoadWorld(T){
   (function(){ var uv=cq.geometry.attributes.uv; var R=ROAD_UV.cheq; for(var j=0;j<uv.count;j++){ uv.setXY(j, lerp(R[0],R[2],uv.getX(j)), lerp(R[1],R[3],uv.getY(j)>0?1:0)); } uv.needsUpdate=true; })();
   S4.add(cq);
 
-  var B=new StripBatch(), CONC=0xc9c4b6, STEEL=0x8d9296, DARK=0x2a2c2f, TYRE=0x1a1a1c;
+  var V=W.kit=new VenueSet(S4), B=new StripBatch(), CONC=0xc9c4b6, STEEL=0x8d9296, DARK=0x2a2c2f, TYRE=0x1a1a1c; V.paint=roadFloodPatch;
   /* barriers: tyre-faced walls behind every gravel trap, armco on the open stretches of the outside */
   runs.forEach(function(r, ri){ var L=(((r.gb-r.ga)%N)+N)%N;
     for(q=0;!street&&q<=L;q+=2){ var ii=(r.ga+q)%N, f=Math.min(1,q/6,(L-q)/10), d=-r.sg*(hw+1.9+r.gw*clamp(f,0.15,1)+0.6), h=T.h[ii]; roadPt(T, ii, d, 0, _rA);
-      B.box("solid", _rA.x, 0.45, _rA.z, 5.3, 0.9, 0.5, CONC, h); B.box("solid", _rA.x-Math.sin(h)*r.sg*0.32, 0.38, _rA.z-Math.cos(h)*r.sg*0.32, 5.3, 0.62, 0.36, q%4?TYRE:0x2b2d30, h);
-      if(q%4===0) B.add("sign","plane",[_rA.x-Math.sin(h)*r.sg*0.52, 0.62, _rA.z-Math.cos(h)*r.sg*0.52],[4.6,0.5,1],0xffffff,[0,h+(r.sg>0?PI:0),0],ROAD_UV.ban[(ri+q/4)%6]); }
+      var tx=-Math.sin(h)*r.sg, tz=-Math.cos(h)*r.sg, fc=h+(r.sg>0?PI:0);   /* toward the track */
+      V.wall(_rA.x, 0.45, _rA.z, 5.3, 0.9, 0.5, h); V.B.box("solid", _rA.x+tx*0.32, 0.38, _rA.z+tz*0.32, 5.3, 0.62, 0.36, q%4?TYRE:0x2b2d30, h);
+      V.put("tyrewall", _rA.x+tx*0.24, 0, _rA.z+tz*0.24, fc, {c1:q%8?0xe6e3da:0xb7261d});
+      if(q%4===0){ var uvb=ROAD_UV.ban[(ri+q/4)%6]; V.B.add("sign","plane",[_rA.x+tx*0.52, 0.62, _rA.z+tz*0.52],[4.6,0.5,1],0xffffff,[0,fc,0],uvb); V.N.add("sign","plane",[_rA.x+tx*0.7, 0.5, _rA.z+tz*0.7],[4.6,0.5,1],0xffffff,[0,fc,0],uvb); } }
     /* brake boards 150 / 100 / 50 m before the slow corners */
     if(r.R<70){ var app=(r.ga+N)%N; [150,100,50].forEach(function(m,bi){ var ii=((app-Math.round(m/ds))%N+N)%N, h=T.h[ii], d=-r.sg*(hw+3.2); roadPt(T, ii, d, 0, _rA);
       B.add("metal","cyl6",[_rA.x,0.6,_rA.z],[0.08,1.2,0.08],STEEL); B.add("sign","plane",[_rA.x,1.35,_rA.z],[0.9,0.6,1],0xffffff,[0,h-PI/2,0],ROAD_UV.brd(bi)); }); }
@@ -177,19 +175,24 @@ function buildRoadWorld(T){
   W.pit=[s0,s1];
   var pitA=s0+8, pitB=s1-8;
   var pl=new THREE.Mesh(roadRibbon(T, (pitA+N)%N, (pitB+N)%N, -(hw+4), -(hw+16), 0.02, 20, false), M.verge); pl.receiveShadow=true; S4.add(pl);
-  for(q=pitA;q<=pitB;q+=2){ var ii=(q+N)%N, h=T.h[ii]; roadPt(T, ii, -(hw+3.2), 0, _rA); B.box("solid", _rA.x, 0.55, _rA.z, 5.2, 1.1, 0.5, CONC, h);
+  for(q=pitA;q<=pitB;q+=2){ var ii=(q+N)%N, h=T.h[ii]; roadPt(T, ii, -(hw+3.2), 0, _rA); V.wall(_rA.x, 0.55, _rA.z, 5.2, 1.1, 0.5, h);
     if(q%6===0) B.add("sign","plane",[_rA.x-Math.sin(h)*0.26, 0.62, _rA.z-Math.cos(h)*0.26],[4.6,0.6,1],0xffffff,[0,h+PI,0],ROAD_UV.ban[((q/6)|0)%6]); }
   /* pit building: garages along the lane, a control tower over the line */
-  var gA=s0+16, gB=Math.min(s1-30, s0+16+Math.round(220/ds));
-  for(q=gA;q<gB;q+=Math.round(12/ds)){ var ii2=(q+N)%N, h2=T.h[ii2]; roadPt(T, ii2+2.4, -(hw+23), 0, _rA);
-    B.box("solid", _rA.x, 3.2, _rA.z, 11.6, 6.4, 13, 0xe7e2d6, h2); roadPt(T, ii2+2.4, -(hw+16.45), 0, _rB); B.box("solid", _rB.x, 2.2, _rB.z, 9.4, 4.4, 0.1, q%2?0x2b2f35:0x3a4048, h2);
-    roadPt(T, ii2+2.4, -(hw+23), 0, _rA); B.box("solid", _rA.x, 6.55, _rA.z, 12, 0.3, 14, 0x3c3f44, h2);
-    roadPt(T, ii2+2.4, -(hw+16.2), 0, _rC); B.box("lamp", _rC.x, 4.55, _rC.z, 9.2, 0.16, 0.16, 0xfff0d0, h2); }   // garage lights: they glow at night
-  roadPt(T, 6, -(hw+24), 0, _rA); B.box("solid", _rA.x, 7.5, _rA.z, 10, 15, 10, 0xe9e6dc, T.h[6]); roadPt(T, 6, -(hw+18.9), 0, _rB);
-  B.add("sign","plane",[_rB.x, 11.6, _rB.z],[9,2.6,1],0xffffff,[0,T.h[6]+PI,0],ROAD_UV.win); B.add("sign","plane",[_rB.x, 14, _rB.z],[9,0.85,1],0xffffff,[0,T.h[6]+PI,0],ROAD_UV.name);
+  var GC=[0x1d4787,0xb7261d,0x2c6b3a,0xd9a52b,0x3a3e44], gA=s0+16, gB=Math.min(s1-30, s0+16+Math.round(220/ds));
+  var gs=Math.round(12/ds), gi=0; for(q=gA;q<gB;q+=gs,gi++){ var ii2=(q+N)%N, h2=T.h[ii2]; roadPt(T, ii2+2.4, -(hw+23), 0, _rA);
+    V.B.box("solid", _rA.x, 3.2, _rA.z, 11.6, 6.4, 13, 0xe7e2d6, h2); roadPt(T, ii2+2.4, -(hw+16.45), 0, _rB); V.B.box("solid", _rB.x, 2.2, _rB.z, 9.4, 4.4, 0.1, q%2?0x2b2f35:0x3a4048, h2);
+    V.B.box("solid", _rA.x, 6.55, _rA.z, 12, 0.3, 14, 0x3c3f44, h2);
+    roadPt(T, ii2+2.4, -(hw+16.2), 0, _rC); V.B.box("lamp", _rC.x, 4.55, _rC.z, 9.2, 0.16, 0.16, 0xfff0d0, h2);   // garage lights: they glow at night
+    for(k=0;k<2;k++) V.put("garage", _rB.x+Math.cos(h2)*k*6, 0, _rB.z-Math.sin(h2)*k*6, h2+PI, {c1:GC[(gi>>1)%5], cast:true});
+    if(gi%3===1 && Math.abs(q-6)*ds>18){ roadPt(T, ii2+2.4, -(hw+34), 0, _rA); V.place("rig", _rA.x, 0, _rA.z, h2+(gi%2?PI:0), {c1:GC[gi%5], c2:0x1b1d20}); } }
+  /* race control behind the garages, over the line; the winner's board and the circuit's name on their roof */
+  roadPt(T, 6, -(hw+30), 0, _rA); V.place("tower", _rA.x, 0, _rA.z, T.h[6]+PI);
+  roadPt(T, 6, -(hw+18.4), 0, _rB);
+  B.add("sign","plane",[_rB.x, 8.7, _rB.z],[9,2.6,1],0xffffff,[0,T.h[6]+PI,0],ROAD_UV.win); B.add("sign","plane",[_rB.x, 10.5, _rB.z],[9,0.85,1],0xffffff,[0,T.h[6]+PI,0],ROAD_UV.name);
+  roadPt(T, 6, -(hw+18.5), 0, _rB); B.box("metal", _rB.x, 9.1, _rB.z, 9.3, 3.8, 0.12, DARK, T.h[6]);
   roadPt(T, gA-6, -(hw+16.5), 0, _rA); B.add("sign","plane",[_rA.x, 3.4, _rA.z],[3,1.1,1],0xffffff,[0,T.h[(gA-6+N)%N]+PI,0],ROAD_UV.pit);
   /* timing gantry over the line */
-  (function(){ var h=T.h[0], L=ROAD_W+4; for(var sd=-1;sd<=1;sd+=2){ roadPt(T, 0, sd*(hw+1.6), 0, _rA); B.add("metal","box",[_rA.x,3.6,_rA.z],[0.45,7.2,0.45],STEEL,[0,h,0]); }
+  (function(){ var h=T.h[0], L=ROAD_W+4; for(var sd=-1;sd<=1;sd+=2){ roadPt(T, 0, sd*(hw+1.6), 0, _rA); B.add("metal","box",[_rA.x,3.6,_rA.z],[0.45,7.2,0.45],STEEL,[0,h,0]); for(var gt=0;gt<9;gt++) B.add("metal","box",[_rA.x,0.8*gt+0.4,_rA.z],[0.56,0.06,0.56],0xb9bec4,[0,h,0]); }
     roadPt(T, 0, 0, 0, _rA); B.add("metal","box",[_rA.x,6.9,_rA.z],[0.7,1.1,L],DARK,[0,h,0]);
     B.add("sign","plane",[_rA.x-Math.cos(h)*0.37,6.9,_rA.z+Math.sin(h)*0.37],[L-0.6,1.0,1],0xffffff,[0,h-PI/2,0],ROAD_UV.name);
     B.add("sign","plane",[_rA.x+Math.cos(h)*0.37,6.9,_rA.z-Math.sin(h)*0.37],[L-0.6,1.0,1],0xffffff,[0,h+PI/2,0],ROAD_UV.name);
@@ -197,25 +200,21 @@ function buildRoadWorld(T){
   /* grandstands outside the pit straight */
   var stands=[]; for(q=Math.max(s0+20,-Math.round(260/ds)); q<Math.min(s1-20, Math.round(160/ds)); q+=Math.round(44/ds)) stands.push(q);
   W.standAt=stands.length?(stands[0]+stands[stands.length-1])/2:0; W.t=W.cheer=0;
-  var rows=lite?7:9, seatPts=[];
-  stands.forEach(function(sq, si){ var ii=(sq+N)%N, h=T.h[ii], len=40;
-    for(var r=0;r<rows;r++){ roadPt(T, ii, hw+9+r*0.85, 0, _rA); B.box("solid", _rA.x, 0.45+r*0.5, _rA.z, len, 0.9+r*1.0, 0.85, r%2?0xb9b4a8:0xa9a497, h);
-      B.box("solid", _rA.x, 0.95+r*0.5+r*0.5, _rA.z, len, 0.12, 0.5, [0x1d4787,0xff7a1a,0x2c6b3a,0xb7261d][si%4], h);
-      for(var p=-len/2+0.5;p<len/2-0.3;p+=0.62){ if(rng(p*3.1+r*17.7+si*5.3)>(lite?0.35:ULT()?0.88:0.6)) continue; seatPts.push([_rA.x+Math.cos(h)*p, 1.05+r*1.0, _rA.z-Math.sin(h)*p]); } }
-    roadPt(T, ii, hw+9+rows*0.85*0.5, 0, _rA); B.box("solid", _rA.x, 2+rows*1.0+1.6, _rA.z, len+1, 0.25, rows*0.85+2.4, 0xe9e6dc, h);
-    for(var pp=-1;pp<=1;pp+=2){ roadPt(T, ii+pp*len/2/ds, hw+9+rows*0.85, 0, _rB); B.box("metal", _rB.x, (2+rows*1.0+1.6)/2, _rB.z, 0.3, 2+rows*1.0+1.6, 0.3, STEEL, h); }
-    roadPt(T, ii, hw+8.3, 0, _rB); B.add("sign","plane",[_rB.x, 0.6, _rB.z],[len*0.5,0.55,1],0xffffff,[0,h,0],ROAD_UV.ban[si%6]); });
+  var seatPts=[];
+  stands.forEach(function(sq, si){ var ii=(sq+N)%N, h=T.h[ii]; roadPt(T, ii, hw+9, 0, _rA);
+    vkStand(V, {x:_rA.x-Math.cos(h)*VK_BAY, z:_rA.z+Math.sin(h)*VK_BAY, ry:h, n:2, rng:function(t){ return rng(t+si*5.3); }, empty:lite?0.65:ULT()?0.12:0.4}).forEach(function(p){ seatPts.push(p); });
+    if(si){ roadPt(T, ii-22/ds, hw+11, 0, _rB); var fd=si%2; V.place(fd?"concession":"loo", _rB.x, 0, _rB.z, h, {c1:GC[si%5], c2:0xf1ede2, s:fd?[0.95,1,1]:null}); }
+    roadPt(T, ii, hw+8.3, 0, _rB); B.add("sign","plane",[_rB.x, 0.6, _rB.z],[20,0.55,1],0xffffff,[0,h,0],ROAD_UV.ban[si%6]); });
   /* catch fence posts along the stands side of the straight */
-  for(q=s0+6;q<=s1-6;q+=4){ var i3=(q+N)%N; roadPt(T, i3, hw+3.5, 0, _rA); B.box("metal", _rA.x, 1.8, _rA.z, 0.1, 3.6, 0.1, STEEL, T.h[i3]); roadPt(T, i3, hw+3.5, 0, _rA); B.box("solid", _rA.x, 0.5, _rA.z, 10.2, 1.0, 0.45, CONC, T.h[i3]); }
+  var fp=[]; for(q=s0+6;q<=s1-6;q+=4){ var i3=(q+N)%N; roadPt(T, i3, hw+3.5, 0, _rA); B.box("metal", _rA.x, 1.8, _rA.z, 0.1, 3.6, 0.1, STEEL, T.h[i3]); V.wall(_rA.x, 0.5, _rA.z, 10.2, 1.0, 0.45, T.h[i3]); fp.push([_rA.x,1.0,_rA.z]); }
+  V.fence(fp, 2.6);
   /* floodlight masts down the pit straight: lamp heads that light up after dark, their light on everything round them (vis/road-flood.js) */
-  for(q=s0+ROAD_FLOOD.end;q<=s1-ROAD_FLOOD.end;q+=ROAD_FLOOD.step){ var i4=(q+N)%N, h4=T.h[i4]; for(var sd2=-1;sd2<=1;sd2+=2){ roadPt(T, i4, sd2>0?ROAD_FLOOD.dL:ROAD_FLOOD.dR, 0, _rA); B.box("metal", _rA.x, 7, _rA.z, 0.35, 14, 0.35, STEEL, h4); B.box("lamp", _rA.x, 14.1, _rA.z, 2.2, 0.5, 1.0, 0xfff2d8, h4); } }
+  for(q=s0+ROAD_FLOOD.end;q<=s1-ROAD_FLOOD.end;q+=ROAD_FLOOD.step){ var i4=(q+N)%N, h4=T.h[i4]; for(var sd2=-1;sd2<=1;sd2+=2){ roadPt(T, i4, sd2>0?ROAD_FLOOD.dL:ROAD_FLOOD.dR, 0, _rA); vkLight(V, "mast", _rA.x, _rA.z, h4+(sd2>0?0:PI), 13.8); } }
   if(street) roadStreetScenery(W, B, T, s0, s1, rng, lite);
   /* a grain elevator and a red barn beyond the back of the circuit, sheds round the paddock */
   var far=Math.max(T.size[0],T.size[1])/2;
-  B.box("solid", far+180, 14, -far*0.4, 14, 28, 14, 0x8e2f23, 0.3); B.add("solid","prism",[far+180,28,-far*0.4],[14.4,3.6,14.4],0x4a4644,[0,0.3,0]); B.box("solid", far+180, 33, -far*0.4, 6, 7, 6.4, 0x8e2f23, 0.3);
-  B.box("solid", far+198, 8, -far*0.4-6, 10, 16, 10, 0xb9a57a, 0.3);
-  B.box("solid", -far-140, 5, far*0.5, 18, 10, 12, 0x9a2e22, 0.5); B.add("solid","prism",[-far-140,10,far*0.5],[18.4,5,12.6],0x5a5a5a,[0,0.5,0]);
-  var keep=STRIP.scene; STRIP.scene=S4; B.build("solid", M.solid, !lite); B.build("metal", M.metal, !lite); W.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, false); STRIP.scene=keep;
+  V.place("elevator", far+180, 0, -far*0.4, 0.3, {c1:0x8e2f23, s:[1.2,1.2,1.2]}); V.place("elevator", far+216, 0, -far*0.4-12, 0.3, {c1:0xb9a57a}); V.place("barn", -far-140, 0, far*0.5, 0.5, {c1:0x9a2e22});
+  V.close(M); B.build("solid", M.solid, !lite, S4); B.build("metal", M.metal, !lite, S4); B.build("lamp", M.lamp, false, S4); B.build("sign", M.sign, false, S4);
   /* crowd in the stands: the billboard people every other grandstand has (vis/strip-venue.js) */
   if(seatPts.length) W.crowd=venueCrowd(S4, seatPts, rng, false);
   roadFloodRow(W, T); S4.traverse(function(o){ if(o.isMesh) roadFloodPatch(o.material); });
@@ -258,6 +257,7 @@ function roadSetNight(W, on){
   W.sun.color.set(on?0x9fb2d6:0xffe6c6); W.sun.intensity=on?0.16:1.95; W.sun.castShadow=!lite;
   W.hemi.intensity=on?0.14:0.22; W.hemi.color.set(on?0x3a4764:0xcfdcf0);
   W.mats.lamp.color.set(on?0xffffff:0x777777); if(!lite) ultraShadow(W.sun, 2048);
+  W.kit.night(on);
   W.scene.environment=stripEnv(on); W.exposure=on?1.05:0.9;
   if(W.fx){ W.fx.mat.uniforms.uAmb.value=on?0.42:1; W.fx.mat.uniforms.uFogN.value=W.fog.near; W.fx.mat.uniforms.uFogF.value=W.fog.far; }
   if(tierChanged && W.sun.shadow.map){ W.sun.shadow.map.dispose(); W.sun.shadow.map=null; }
@@ -350,7 +350,9 @@ var ROAD_CROWD={decay:0.4};   /* how fast the stands settle, a second */
 function roadOff(W){ if(W.fx) W.fx.clear(); roadFieldHide(W); roadFloodOff(); if(W.ghost) W.ghost.visible=false; }
 function roadUpdate(o, dt){
   var T=o.track; if(!T) return;
-  var W=ROAD.worlds[T.id]; if(!W){ W=ROAD.worlds[T.id]=buildRoadWorld(T); }
+  var W=ROAD.worlds[T.id];
+  if(W && W.gfx!==GFX){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); disposeTree(W.scene); W=null; }   /* its asphalt is made for one tier: a new tier builds it again */
+  if(!W){ W=ROAD.worlds[T.id]=buildRoadWorld(T); W.gfx=GFX; }
   if(ROAD.W!==W){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); ROAD.W=W; ROAD.carKey=""; ROAD.snap=true; ROAD.shot=null; }
   var night=o.sky!=null?clamp(+o.sky,0,1):o.night?1:0;
   if(o.sky!=null) roadSetSky(W, night, clamp(+o.warm||0,0,1), !!o.dawn);
