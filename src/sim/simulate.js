@@ -607,10 +607,11 @@
     let exFlowPk = 0, exDpPk = 0, exDeltaPk = 0;
     const cetane = dsl ? (O.fu.cetane || 48) : 0;
 
+    const phaseAt = bBar => !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;   // how late a boosted engine burns
     const cyc = dsl || rot ? null : cycModel(g, cfg.cr, O.hd.burn);   // what a degree of timing is worth in this cylinder (sim/cycle.js)
     /* the engine's line on the compressor map. cmpK: the share of the wheels' flow it swallows per rpm and per unit of pressure ratio, taken from
        the step before (the first is a guess at 80% filling) */
-    let cmpK = cmp ? 0.8 * g.Vd / 120 * air.p / (R_AIR * (air.T + 15)) * 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p / cmp.flow : 0;
+    let cmpK = cmp ? 0.8 * g.Vd / 120 * air.p / (R_AIR * (air.T + 15)) * cmpCorr(air) / cmp.flow : 0;
     const etaCurve = [], cmpX = [], cmpPR = [];
     let cmpFlowU = 0, cmpFlowRpm = 0, cmpFlowLb = 0, surgeTo = 0;                    // how near choke it gets, and the last rpm the wheel would not hold the boost asked
     let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 2000 rpm up: nobody holds it flat out below that
@@ -620,7 +621,7 @@
       let bFull = MAPB ? boostAt(rpm, Object.assign({}, bm, { target: mapRow(MAP, MAP.boost, rpm) }), cfg, g) : boostAt(rpm, bm, cfg, g);
       let cmpKr = 0;
       if (cmp) {
-        cmpKr = cmpK * rpm * (cmp.seq && rpm < 1.9 * bm.spool ? 2 : 1);   // sequential twins: all the air through one of them until the changeover
+        cmpKr = cmpK * rpm * (bm.seq && rpm < 1.9 * bm.spool ? 2 : 1);   // sequential twins: all the air through one of them until the changeover
         const ask = 1 + bFull * 1e5 / air.p, hold = cmpHold(cmp, cmpKr);
         let pr = ask;
         if (ask > 0.7 * hold) pr = 1 + (ask - 1) / Math.pow(1 + Math.pow((ask - 1) / Math.max(1e-3, hold - 1), 5), 0.2);   // the surge line rounds the corner off
@@ -682,7 +683,7 @@
          deliver leans the mixture: lamE is what the cylinder actually burns. */
       const airKgS = ve * rhoCharge * g.Vd * rpm / 120;
       if (cmp) {
-        cmpK = airKgS / (ts ? Math.max(0.3, tb.te) : 1) * 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p / cmp.flow / PR / rpm;
+        cmpK = airKgS / (ts ? Math.max(0.3, tb.te) : 1) * cmpCorr(air) / cmp.flow / PR / rpm;
         cmpX.push(cmpKr * PR); cmpPR.push(PR); etaCurve.push(etaC);
       }
       // diesel: lambda follows the smoke limiter while the boost is not yet there
@@ -725,12 +726,12 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = (fd < 1 ? Math.max(air.T - 5, Tc3 - evapKr * fd) : Tcharge) - 273.15;   // less fuel, less evaporative cooling
-      const phaseRetard = !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
+      const phaseRetard = phaseAt(bBar);
       let onReq = 89.6 + 3.0 * (crEff - 10.55)
         + 0.095 * (g.b - 86)
         + 0.135 * (chargeC - 35)
         + 0.10 * (env.coolantC - 90)
-        + (cyc ? cyc.oct(tmg - phaseRetard) - cyc.oct(-phaseRetard) + cyc.octRpm(rpm) : 0.85 * tmg)
+        + (cyc ? cyc.oct(tmg - phaseRetard, -phaseRetard, rpm) : 0.85 * tmg)
         - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1)
         - 6.0 * clamp(1.0 - lamE, -0.05, 0.22);
@@ -877,9 +878,9 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = Tcharge - 273.15;
-      const phR = bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
+      const phR = phaseAt(bBar);
       knockOnReq = 89.6 + 3.0 * (crEff - 10.55) + 0.095 * (g.b - 86) + 0.135 * (chargeC - 35)
-        + 0.10 * (env.coolantC - 90) + (cyc ? cyc.oct(tmgAt(rpm) - phR) - cyc.oct(-phR) + cyc.octRpm(rpm) : 0.85 * tmgAt(rpm)) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
+        + 0.10 * (env.coolantC - 90) + (cyc ? cyc.oct(tmgAt(rpm) - phR, -phR, rpm) : 0.85 * tmgAt(rpm)) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1) - 6.0 * clamp(1.0 - lamK, -0.05, 0.22);
       knockOnReq -= O.block.k > 100 ? 0.4 : 0;
       if (rot) knockOnReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamK, bBar);

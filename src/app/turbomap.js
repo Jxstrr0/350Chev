@@ -13,10 +13,7 @@ function tmapSay(res){const m=res.cmp,i=dsNear(res.rpms,res.peakHpRpm),L=[],st=m
   if(m.util<=.9&&m.surgeTo<=1500&&!m.compound)L.push("The line stays between surge and choke the whole way: the wheel fits the engine.");
   if(m.compound)L.push("The small turbo carries the low revs, so the pair stays out of surge.");
   return L.join(" ");}
-function tmapDraw(cv,res){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio,2);if(!W||!H)return;
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  const x=cv.getContext("2d"),css=getComputedStyle(cv),tk=(n,d)=>css.getPropertyValue(n).trim()||d,INK=tk("--ink","#edeae1"),OR2=tk("--orange2","#ff8f4d"),GRID=tk("--grid","rgba(255,255,255,.07)"),PNL=tk("--panel","#1b1f23");
-  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+function tmapDraw(cv,res){const c=anaCv(cv);if(!c)return;const {x,W,H,INK,OR2,GRID,PNL}=c;
   const m=res.cmp,st=m.compound?Math.sqrt:v=>v,pr=m.pr.map(st),top=Math.max(2.4,Math.max(...pr)*1.18),xm=Math.max(1.08,Math.max(...m.x)*1.06);
   const pL=34,pR=10,pT=12,pB=34,cw=W-pL-pR,ch=H-pT-pB,X=v=>pL+v/xm*cw,Y=p=>pT+ch-(p-1)/(top-1)*ch;
   /* the islands: three steps of efficiency, laid down in small tiles between surge and choke */

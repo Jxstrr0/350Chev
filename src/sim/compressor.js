@@ -23,7 +23,8 @@
   function cmpWheels(bm) {
     if (bm.kind !== "turbo" && bm.kind !== "centrifugal") return null;
     return { flow: bm.ts.maxFlow * bm.units * (bm.compound ? 1.42 : 1) * (bm.kind === "centrifugal" ? 1.35 : 1),   // a centrifugal head unit of a given wheel size flows a little more than the same turbo wheel (no turbine back-pressure)
-      sk: CMP_SK * (bm.ts.surgeK || 1) * (bm.kind === "centrifugal" ? 0.8 : 1), one: bm.units, seq: !!bm.seq, compound: !!bm.compound };
+      sk: CMP_SK * (bm.ts.surgeK || 1) * (bm.kind === "centrifugal" ? 0.8 : 1), units: bm.units, compound: !!bm.compound };
   }
+  const cmpCorr = air => 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p;                 // kg/s in this air to the map's corrected lb/min
   /* the most pressure ratio the wheels hold when the engine swallows k (share of the flow, per unit of pressure ratio) */
   const cmpHold = (w, k) => w.compound || k >= w.sk * 0.98 ? 99 : Math.max(1, (w.sk - CMP_S0) / (w.sk - k));

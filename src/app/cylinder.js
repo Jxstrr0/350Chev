@@ -3,17 +3,20 @@
    dyno result. Two places: a strip under the dyno curve (the Cylinder chip), which runs with the revs during a pull and follows the
    finger when the curve is read by hand, and a card in Analysis with its own rpm slider and a pressure against volume view.
    In app-late.js: the page only calls cylMini and cylCard behind a typeof guard. */
-const CY={rpm:4000,view:"deg",key:"",tr:null,t:0,want:null};
+const CY={rpm:4000,view:"deg",tr:null,t:0};
 /* the last trace is kept: a redraw at the same rpm of the same result costs nothing */
 function cylTrace(cfg,res,rpm){if(!res||!res.ignCurve||!res.ignCurve.length)return null;
   const i=dsNear(res.rpms,rpm);if(CY.tr&&CY.res===res&&CY.i===i)return CY.tr;
   try{CY.tr=SIM.cycleTrace(cfg,res,res.rpms[i]);CY.res=res;CY.i=i;}catch(e){console.error("[cylinder]",e);CY.tr=null;}
   return CY.tr;}
 const cylDeg=d=>{const v=Math.round(Math.abs(d));return v+"° "+(d<0?"before":"after")+" top";};
-function cylDraw(cv,tr,view,top){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio,2);if(!W||!H)return;
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  const x=cv.getContext("2d"),css=getComputedStyle(cv),tk=(n,d)=>css.getPropertyValue(n).trim()||d,INK=tk("--ink","#edeae1"),OR2=tk("--orange2","#ff8f4d"),GRID=tk("--grid","rgba(255,255,255,.07)"),soft=INK.startsWith("#1")?"rgba(19,21,25,.55)":"rgba(237,234,225,.55)";
-  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);if(!tr)return;
+/* a cleared canvas at the screen's sharpness and the theme's colours, for this file and turbomap.js; null while it is not on show */
+function anaCv(cv){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio,2),w=Math.round(W*dpr),h=Math.round(H*dpr);if(!W||!H)return null;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  const x=cv.getContext("2d"),css=getComputedStyle(cv),tk=(n,d)=>css.getPropertyValue(n).trim()||d;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  return {x,W,H,INK:tk("--ink","#edeae1"),OR2:tk("--orange2","#ff8f4d"),GRID:tk("--grid","rgba(255,255,255,.07)"),PNL:tk("--panel","#1b1f23")};}
+function cylDraw(cv,tr,view,top){const c=anaCv(cv);if(!c||!tr)return;
+  const {x,W,H,INK,OR2,GRID}=c,soft=INK.startsWith("#1")?"rgba(19,21,25,.55)":"rgba(237,234,225,.55)";
   const pL=34,pR=10,pT=12,pB=22,cw=W-pL-pR,ch=H-pT-pB,pv=view==="pv",wide=tr.deg[tr.deg.length-1]>200;   // a rotary's stroke is 270 degrees of shaft, not 180
   const pmax=axisTop(Math.max(top||0,tr.peak,tr.ghost?tr.ghost.peak:0)),d0=wide?-150:-100,d1=wide?210:140;
   const X=pv?v=>pL+(v/1.02)*cw:d=>pL+(d-d0)/(d1-d0)*cw,Y=p=>pT+ch-p/pmax*ch;

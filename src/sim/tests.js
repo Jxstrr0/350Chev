@@ -682,7 +682,7 @@
       knock: dsl ? { onRequired: null, margin: 99, retardDeg: 0, cetane: cetane } : { onRequired: knockOnReq, margin: knockMargin, retardDeg: maxRetard },
       diesel: dsl, smoke: Math.round(smokePk * 1000) / 10, smokeCurve: smokeCurve, clatter: clatter, lamCurve: lamCurve,
       knockCurve: mgnCurve, retardCurve: rtdCurve, pmaxCurve: pmaxCurve, ignCurve: ignCurve, pManCurve: pManCurve,
-      cmp: cmp ? { x: cmpX, pr: cmpPR, eta: etaCurve, flow: cmp.flow, sk: cmp.sk, util: cmpFlowU, surgeTo: surgeTo, compound: cmp.compound, units: cmp.one } : null, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
+      cmp: cmp ? { x: cmpX, pr: cmpPR, eta: etaCurve, flow: cmp.flow, sk: cmp.sk, util: cmpFlowU, surgeTo: surgeTo, compound: cmp.compound, units: cmp.units } : null, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
       fuel: { duty: dutyPk, dutyRpm: dutyRpm, ccCyl: ccCylPk, load: pumpPk, loadRpm: pumpRpm, capLph: pumpCapPk, needLph: pumpNeedPk,
         injUtil: injUtil, pumpUtil: pumpUtil, lamTop: lamTop, leanRpm: leanRpm, portInj: portInj, lph: fuelLph,
         qDem: qDemPk, qCap: qCapPk, qRpm: qRpm, lamMin: dsl ? lamMin : lamTop, lamCruise: lamCrD, cruiseLph: ts ? lphTs : dsl ? lphD : rot ? lphRot : litresPerHour },

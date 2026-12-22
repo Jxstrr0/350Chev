@@ -20,11 +20,11 @@
   const CYC_REF = 4000;        // rpm the octane model is calibrated at
 
   /* One closed cycle. o: b, s, l (m), cr, rpm, p (Pa) and T (K) at bottom centre, q (J per kg of charge), ca50, dur
-     (10-90% burn, deg), step (deg), vol (optional volume law for a rotary). tr: an array to fill with [deg, Pa, m3, burnt, knock sum]. */
+     (10-90% burn, deg), step (deg). tr: an array to fill with [deg, Pa, m3, burnt, knock sum]. */
   function cycSolve(o, tr) {
-    const h = o.step || 2, A = PI / 4 * o.b * o.b, r = o.s / 2, Vd = o.vol ? o.vol.Vd : A * o.s, Vc = Vd / (o.cr - 1), l2 = o.l * o.l;
+    const h = o.step || 2, A = PI / 4 * o.b * o.b, r = o.s / 2, Vd = A * o.s, Vc = Vd / (o.cr - 1), l2 = o.l * o.l;
     const mR = o.p * (Vd + Vc) / o.T, Q = mR / R_AIR * o.q;
-    const V = o.vol ? a => Vc + o.vol.at(a) : a => { const t = a * PI / 180, sn = Math.sin(t); return Vc + A * (r + o.l - r * Math.cos(t) - Math.sqrt(l2 - r * r * sn * sn)); };
+    const V = a => { const t = a * PI / 180, sn = Math.sin(t); return Vc + A * (r + o.l - r * Math.cos(t) - Math.sqrt(l2 - r * r * sn * sn)); };
     const Dw = o.dur / 0.4456, soc = o.ca50 - 0.4648 * Dw, mps = 2 * o.s * o.rpm / 60, dt = h / (6 * o.rpm);
     const kh = 3.26 * Math.pow(o.b, -0.2), wK = 3.24e-3 * Vd * o.T / (o.p * (Vd + Vc)), a0 = -180, a1 = 180;
     let v = V(a0), p = o.p, x = 0, W = 0, pm = 0, pa = 0, I = 0, Tx = 0, p1 = p, p2 = p;
@@ -86,8 +86,8 @@
       work: d => cycAt(t, "w", d) / w0,                           // share of the best-timing work
       peak: d => cycAt(t, "k", d) / k0,                     // peak pressure per unit of work
       egt: d => cycAt(t, "x", d) - x0,                            // degC on the exhaust
-      oct: d => CYC_ON * (cycAt(t, "on", d) - o0),                // octane the timing asks for
-      octRpm: rpm => CYC_RPM * o0 * (Math.pow(CYC_REF / clamp(rpm, 1500, 12500), 1 / 3.402) - 1)   // time for the end gas to light: worst at low rpm
+      oct: (d, from, rpm) => CYC_ON * (cycAt(t, "on", d) - cycAt(t, "on", from)) +   // octane the timing asks for, against timing from...
+         CYC_RPM * o0 * (Math.pow(CYC_REF / clamp(rpm, 1500, 12500), 1 / 3.402) - 1)   // ...and what the rpm does: the end gas has the most time to light at low rpm
     };
   }
 
