@@ -2,7 +2,7 @@
    Since 1.76.114.0 the old descriptive steps (Events, Analysis, Sponsors, Shop) are one line in the last step, which ends on the
    button that moves the season on (To race week / Close week, or Race round N once it is due). text may be a function. ---- */
 const TOUR=[
-  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"This is the Race tab: your team on top, your own racing below. Teams call with an offer: one series, eight rounds. The team's parts budget pays for the engine; the season fee is yours, paid as you race. Tap Sign with… on the one you like."},
+  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"This is the Race tab: your team on top, your own racing below. Teams call with an offer: one series, eight rounds. Tap a team to read its offer. Its parts budget pays for the engine; the season fee is yours, paid as you race. Then tap Sign with… on the one you like."},
   {tab:"build",sel:'#presets [data-id="l36"]',pre:tourPresetPrep,pre2:tourPresetRow,title:"Build the team's engine",text:"The {n} green-tagged Starter engines use only parts your bay already has. Tap one that passes the team's class rules (listed on its card) and keep the build cost under its budget. For a gas series the Three-eight V6 is the strongest first try: the small fours are well off the pace there."},
   {tab:"test",sel:"#rlRun",title:"Certify it on the dyno",text:()=>`A team only races a certified engine. Tap Run for a dyno pull${career()?` (${fmt$(testCost())}, the price is on the button)`:""}. No failures and under the dyno's cap means it's certified.`},
   {tab:"market",sel:"#pcJob [data-pcgo],#pcJob [data-pcweek]",title:"Now go racing",text:tourRaceText}

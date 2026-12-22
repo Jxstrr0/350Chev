@@ -69,3 +69,28 @@ html:not(.desk) #evHud #pcwLive .hlh .rd-spd b{font-size:24px}html:not(.desk) #e
 .clsline{margin:4px 0 8px;font-size:13px;line-height:1.4;color:var(--muted)}
 .clsline.bad{padding:6px 10px;border-radius:8px;border:1px solid var(--crit);background:var(--soot);color:var(--chalk)}
 .clsline.bad b{color:var(--crit)}
+/* the race board at a glance (1.76.214.0): rows that open (pcFold), one card to a list */
+#mkTeam .card.pclist{padding:0;overflow:hidden}
+#mkTeam .pcrow+.pcrow{border-top:1px solid var(--edge)}
+#mkTeam .pcrow>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;cursor:pointer;list-style:none}
+#mkTeam .pcrow>summary::-webkit-details-marker{display:none}
+#mkTeam .pcrow>summary:focus-visible{outline-offset:-3px}
+#mkTeam .pcs{flex:1;min-width:0}
+#mkTeam .pcs b{display:block;font-family:var(--display);font-size:16px;font-weight:700;line-height:1.25}
+#mkTeam .pcs small{display:block;font-size:13.5px;line-height:1.4;color:var(--muted)}
+#mkTeam .pcs small.ok{color:var(--good)}#mkTeam .pcs small.no{color:var(--crit)}
+#mkTeam .pcrow:not([open]) .pcs small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mkTeam .pcth{flex:none;width:64px;height:48px;border-radius:7px;overflow:hidden;background:var(--soot)}
+#mkTeam .pcth .pcban{height:100%}
+#mkTeam .pcth img{display:block;width:100%;height:100%;object-fit:cover}
+#mkTeam .pcrow .chev{flex:none;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .2s;margin-right:4px}
+#mkTeam .pcrow[open]>summary .chev{transform:rotate(45deg)}
+#mkTeam .pcin{padding:0 14px 14px}
+#mkTeam .pcin>.row{display:flex;gap:8px;margin-top:8px}
+/* the folds at the foot of a signed team's card */
+#mkTeam .job .pcrow{margin:0 -16px;border-top:1px solid var(--edge)}
+#mkTeam .job .pcrow>summary,#mkTeam .job .pcin{padding-left:16px;padding-right:16px}
+#mkTeam .job .row{margin-bottom:16px}
+#mkTeam .job .pcrow:last-child{margin-bottom:-16px}
+@media (prefers-reduced-motion:reduce){#mkTeam .pcrow .chev{transition:none}}
+html.side #mkTeam .job>.pcban{aspect-ratio:auto;height:110px}
