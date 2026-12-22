@@ -217,7 +217,8 @@ function buildFAD(B, p, extras){
   /* ---- single central timing cover for a cam-in-block V (buildBank skips its per-bank one) ---- */
   if(ve && (p.head==="pushrod2v" || p.head==="billet_hemi")){
     var tTop=deckH*ca*0.62+bore*0.30, tBot=-caseH*0.62;
-    B.add("calu", RBOX(bore*0.16, tTop-tBot, bore*1.50, 0.04), bankLen*0.5+bore*0.08, (tTop+tBot)/2, 0);
+    if(!castDraw("front", B, { tTop:tTop, tBot:tBot }))
+      B.add("calu", RBOX(bore*0.16, tTop-tBot, bore*1.50, 0.04), bankLen*0.5+bore*0.08, (tTop+tBot)/2, 0);
   }
 }
 
@@ -459,12 +460,14 @@ function buildDetailPost(B, c){
     setZone(2);
     var disp=(c.cfg && c.per) ? (DCTX.n*PI/4*Math.pow(pick(c.cfg.bore,86),2)*pick(c.cfg.stroke,86)/1e6) : 2.0;
     DECALS.decalBlock=blockMarkMat(c.blockKey, disp.toFixed(1)+" L");
-    var mh=bore*0.34, mw=mh*4, caseSpan=c.caseTop-c.caseBot;
-    B.add("decalBlock", PLANE(mw, mh), -bankLen*0.28, c.caseBot+caseSpan*0.66, -(c.caseW*0.5+0.004), 0, PI, 0);
+    var mh=bore*0.34, caseSpan=c.caseTop-c.caseBot, cz=c.caseW*0.5, cd=B.cast.case||{}, mk=cd.mark, cn=cd.castNo;   /* a cast block says where its own flat spots are, or false for no lettering */
+    if(mk===undefined) mk={x:-bankLen*0.28, y:c.caseBot+caseSpan*0.66, z:cz, w:mh*4, h:mh};
+    if(mk) B.add("decalBlock", PLANE(mk.w, mk.h), mk.x, mk.y, -(mk.z+0.004), 0, PI, 0);
     /* casting number on the opposite flank, low and toward the rear */
     DECALS.decalCastNo=castNumMat(c.blockKey);
     var nh=bore*0.13;
-    B.add("decalCastNo", PLANE(nh*5.7, nh), -bankLen*0.22, c.caseBot+caseSpan*0.30, c.caseW*0.5+0.004, 0, 0, 0);
+    if(cn===undefined) cn={x:-bankLen*0.22, y:c.caseBot+caseSpan*0.30, z:cz};
+    if(cn) B.add("decalCastNo", PLANE(nh*5.7, nh), cn.x, cn.y, cn.z+0.004, 0, 0, 0);
   }
   setZone(0);
   engineDetail(B, c, mc);

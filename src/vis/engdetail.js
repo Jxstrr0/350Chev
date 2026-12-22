@@ -86,7 +86,7 @@ function engBolts(B, c){
       for(j=0;j<4;j++) B.hw("hex", (-1.5+j)*covL*0.28, bi.covY+bi.coverH*0.55, -bi.zs*bi.covW*0.44, 0,0,0, bore*0.075);
     }
     /* the cam-end flange of a pushrod / twin-cam cover: a bolt through each corner of the gasket flange */
-    if(ful && (c.pushrod || (c.dohc && c.head!=="billet_hemi"))){
+    if(ful && !B.cast.cover && (c.pushrod || (c.dohc && c.head!=="billet_hemi"))){
       zf = bi.covW*0.555; yf = bi.covY + bi.coverH*0.10;
       for(sg=-1;sg<=1;sg+=2) for(j=-1;j<=1;j+=2) B.hw("hex", j*covL*0.5, yf, sg*zf, 0,0,0, bore*0.075);
     }

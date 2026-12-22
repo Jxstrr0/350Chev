@@ -10,41 +10,52 @@
    Lite never loads the file.
    ==========================================================================*/
 var ENGP = { file:"models/eng-parts.glb", parts:null, loading:false, failed:false };
-function engPartsLoad(){
-  if(ENGP.parts || ENGP.loading || ENGP.failed || !window.THREE) return;
+/* fetch a model file and hand over its meshes (geometry as stored). The loader itself comes with the late libraries (__pewPost) */
+function engFile(file, ok, bad){
   if(!THREE.GLTFLoader){
-    if(!window.__pewPost) return;
-    ENGP.loading=true;
-    window.__pewPost(function(ok){ ENGP.loading=false; if(ok && THREE.GLTFLoader) engPartsLoad(); else ENGP.failed=true; });
+    if(!window.__pewPost) return bad();
+    window.__pewPost(function(k){ if(k && THREE.GLTFLoader) engFile(file, ok, bad); else bad(); });
     return;
   }
+  new THREE.GLTFLoader().load(file, function(g){
+    var m=[]; g.scene.updateMatrixWorld(true);
+    g.scene.traverse(function(o){ if(o.isMesh && o.geometry) m.push(o); });
+    ok(m);
+  }, null, function(e){
+    if(typeof console!=="undefined") console.warn("engine parts", file, e && e.message);
+    bad();
+  });
+}
+/* the engine again with what has landed, once nothing more is on its way (the parts file here, the castings in castings.js) */
+var ENG_NEW=false;
+function engRebuild(){
+  if(ENGP.loading || castBusy() || !ENG_NEW) return;
+  ENG_NEW=false;
+  if(GFX!=="lite" && lastCfg && engineRoot && engineRoot.children.length && !failFx.started && !run.fail)
+    ENGINE_VIS.buildEngine(lastCfg, lastLayout, true);
+}
+function engPartsLoad(){
+  if(ENGP.parts || ENGP.loading || ENGP.failed || !window.THREE) return;
   ENGP.loading=true;
-  new THREE.GLTFLoader().load(ENGP.file, function(g){
+  engFile(ENGP.file, function(meshes){
     var P={};
-    g.scene.updateMatrixWorld(true);
-    g.scene.traverse(function(o){
-      if(!o.isMesh || !o.geometry) return;
+    meshes.forEach(function(o){
       var nm=String(o.userData.name||o.name).split("__"); if(nm.length<2) return;   /* <part>__<material key> */
       var geo=o.geometry; geo.applyMatrix4(o.matrixWorld); geo.__cached=true;        /* kept across engine rebuilds (disposeTree) */
       (P[nm[0]]||(P[nm[0]]=[])).push({mat:nm[1].replace(/[^A-Za-z].*$/,""), g:geo});
     });
-    ENGP.parts=P; ENGP.loading=false;
+    ENGP.parts=P; ENGP.loading=false; ENG_NEW=true;
     HW_GEO={};                                             /* the instanced hardware picks the modelled shapes up */
-    if(GFX!=="lite" && lastCfg && engineRoot && engineRoot.children.length && !failFx.started && !run.fail)
-      ENGINE_VIS.buildEngine(lastCfg, lastLayout, true);
-  }, null, function(e){
-    ENGP.loading=false; ENGP.failed=true;
-    if(typeof console!=="undefined") console.warn("engine parts", e && e.message);
-  });
+    engRebuild();
+  }, function(){ ENGP.loading=false; ENGP.failed=true; engRebuild(); });
 }
 /* place a modelled part: the arguments after the name are Builder.add's (a negative sz mirrors it for the other bank).
    Returns false when the parts are not there, so the caller draws its plain shape instead. */
 function partAdd(B, name, x,y,z, rx,ry,rz, sx,sy,sz){
   var P=DET && ENGP.parts && ENGP.parts[name]; if(!P) return false;
-  var mir=(sx===undefined?1:sx)*(sy===undefined?1:sy)*(sz===undefined?1:sz)<0, i, bk;
+  var i;
   for(i=0;i<P.length;i++){
-    B.add(P[i].mat, P[i].g, x,y,z, rx,ry,rz, sx,sy,sz);
-    if(mir){ bk=B.buckets[P[i].mat]; bk[bk.length-1].mir=true; }   /* mergeGeos turns its triangles back the right way round */
+    B.addMir(P[i].mat, P[i].g, x,y,z, rx,ry,rz, sx,sy,sz);
   }
   return true;
 }

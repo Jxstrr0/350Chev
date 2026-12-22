@@ -286,10 +286,13 @@ function buildBank(B, p, extras){
   var DZ = isDieselCfg(p.cfg), dzInfo = null;
   var coilLoom = null, injLoomEnd = null;       /* wiring ends (engine space) for the harness trunk (Full / Ultra) */
 
+  /* what a casting needs to know about this bank, on top of the engine itself (castDraw, castings.js) */
+  var cc = { zs:zs, bankW:bankW, skirt:skirt, barrelH:barrelH, headKey:p.headKey, headH:headH, coverH:coverH }, castHead=false, castCover=false, i;
+  if(!castDraw("bank", B, cc)){
   /* cylinder barrel / block deck */
   B.add(p.blockKey, RBOX(bankLen, barrelH, bankW, 0.03), 0, skirt+barrelH/2, 0);
   /* siamesed bore bulges on the intake+exhaust flanks */
-  for(var i=0;i<per;i++){
+  for(i=0;i<per;i++){
     var x=-bankLen/2 + bspace*(i+0.5);
     B.add(p.blockKey, CYL(bore*0.60,bore*0.62,barrelH*0.96,16,false), x, skirt+barrelH*0.48, 0);
   }
@@ -308,6 +311,7 @@ function buildBank(B, p, extras){
     }
     B.add(p.blockKey, CYL(bore*0.07,bore*0.08,bore*0.08,8), -bankLen*0.40, skirt+barrelH*0.16, Z(bankW*0.5+0.02), RX(PI/2),0,0);
     if(DET>=2) B.hw("hex", -bankLen*0.40, skirt+barrelH*0.16, Z(bankW*0.5+0.06), RX(PI/2),0,0, bore*0.09);
+  }
   }
   /* deck plate */
   B.add(p.blockKey, BOX(bankLen, bore*0.06, bankW), 0, deckTop-bore*0.03, 0);
@@ -332,6 +336,9 @@ function buildBank(B, p, extras){
   setZone(3);
   var headY = deckTop + bore*0.022;
   var headW = p.pushrod ? bankW*1.02 : (p.sohc ? bankW*1.06 : bankW*1.12);
+  cc.headY=headY; cc.headW=headW;
+  castHead=castDraw("head", B, cc);
+  if(!castHead){
   B.add(p.headKey, RBOX(bankLen*1.01, headH, headW, 0.035), 0, headY+headH/2, 0);
   /* intake/exhaust port bosses on the head flanks */
   for(i=0;i<per;i++){
@@ -354,6 +361,7 @@ function buildBank(B, p, extras){
       new THREE.Quaternion(), new THREE.Vector3(1,1,1));
     p.boltXf.push(bm2.premultiply(p.matrix));
   }
+  }
 
   if(DET){
     /* intake flange at every port (runners, log or ITB bolt to it) */
@@ -366,7 +374,7 @@ function buildBank(B, p, extras){
     }
     /* head casting: lifting eye at the rear, core plug on the end face */
     B.add(p.headKey, BOX(bore*0.08, headH*0.50, bore*0.30), -bankLen*0.505-bore*0.04, headY+headH*0.85, Z(headW*0.18));
-    B.add("steel", CYL(bore*0.09,bore*0.09,bore*0.02,12), -bankLen*0.505-0.004, headY+headH*0.45, Z(-headW*0.16), 0,0,PI/2);
+    if(!castHead) B.add("steel", CYL(bore*0.09,bore*0.09,bore*0.02,12), -bankLen*0.505-0.004, headY+headH*0.45, Z(-headW*0.16), 0,0,PI/2);
   }
 
   /* ---------- cam cover / rocker cover ---------- */
@@ -375,17 +383,21 @@ function buildBank(B, p, extras){
   if(p.pushrod){
     /* tall, slab-sided rocker cover with a filler cap */
     covW = headW*0.74;
+    cc.covY=covY; cc.covW=covW; cc.covL=covL;
+    castCover=castDraw("cover", B, cc);
+    if(!castCover){
     /* bolt flange, slab body, crowned top */
     B.add("wrinkle", BOX(covL*1.03, coverH*0.10, covW*1.16), 0, covY+coverH*0.05, 0);
     B.add("wrinkle", RBOX(covL, coverH*0.74, covW, 0.05), 0, covY+coverH*0.45, 0);
     B.addM("wrinkle", CYL(covW*0.30, covW*0.30, covL, 20, false), mkM(0, covY+coverH*0.82, 0, 0,0,PI/2, 0.45,1,1));   /* low crown, not a full log */
     B.add("wrinkle", BOX(covL*0.86, coverH*0.10, covW*0.44), 0, covY+coverH*0.99, 0);
+    }
     /* oil filler + breather */
     B.add("malu", CYL(bore*0.17,bore*0.19,bore*0.15,14), covL*0.30, covY+coverH*1.06, 0);
     if(DET) capDetail(B, covL*0.30, covY+coverH*1.06+bore*0.075, 0, bore*0.17, bore);
     B.add("blackPlast", CYL(bore*0.10,bore*0.10,bore*0.14,10), -covL*0.30, covY+coverH*1.05, Z(covW*0.16));
     /* rocker cover hold-downs */
-    for(i=0;i<3;i++){
+    if(!castCover) for(i=0;i<3;i++){
       var hx=(-1+i)*covL*0.40;
       p.boltXf.push(new THREE.Matrix4().makeTranslation(hx, covY+coverH*0.10, Z( covW*0.54)).premultiply(p.matrix));
       p.boltXf.push(new THREE.Matrix4().makeTranslation(hx, covY+coverH*0.10, Z(-covW*0.54)).premultiply(p.matrix));

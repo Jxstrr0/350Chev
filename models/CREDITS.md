@@ -25,6 +25,8 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `hill-rock.glb` | Granite boulder | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `hill-fir.glb` | Fir, two levels of detail | Longlight Interactive | `tools/blender/hill-props.py` | CC0 |
 | `eng-parts.glb` | The engine's small parts: flange bolt, stud and nut, pulley bolt, rivet, AN nut, hose clamp, two ignition coils, plug boot, wiring plug, oil filter, fuel injector, alternator, starter motor, water pump (geometry only) | Longlight Interactive | `tools/blender/engine-parts.py` | CC0 |
+| `cast-ohv.glb` | Engine castings: pushrod cylinder head and rocker cover | Longlight Interactive | `tools/castings/ohv.py` | CC0 |
+| `cast-vee.glb` | Engine castings: V block, bell flange, mount pad, timing cover, plenum, throttle body, carburettor manifold | Longlight Interactive | `tools/castings/vee.py` | CC0 |
 | `folk.glb` | Salt-flat people: four MakeHuman bodies standing, hands on hips and sitting, with a cap that comes and goes (game colours painted per person) | MakeHuman community (bodies, clothes, hair) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 | `pit-crew.glb` | Two pit crew, kneeling with a tyre gauge and leaning on the car, with their own textures and a bending spine | MakeHuman community (bodies, clothes, hair, textures) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 
