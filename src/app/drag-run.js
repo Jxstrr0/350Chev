@@ -255,6 +255,7 @@ function dragNotes(r,res,veh){if(r.et==null||r.broke)return;const lt=r.launch,tw
   const go=rpm=>SIM.dragPass(res,Object.assign({},veh,{auto:true,noFail:true,burnout:false,tyreTemp:lt.tyreTemp*(lt.brake==="line_lock"?1:0.6),holdTime:Math.min(lt.held||0,1.5),launchRpm:two?veh.launchRpm:rpm,twoStepRpm:two?rpm:veh.twoStepRpm}));
   r.tips=[];const base=go(L);if(base.et==null)return;let best=base.et,at=L;
   for(const s of [-800,800])for(let i=1;i<3;i++){const rpm=Math.round((L+s*i)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)break;const q=go(rpm);if(q.et==null||q.et>=best)break;best=q.et;at=rpm;}
+  if(!two&&r.spinTime>0.5&&L>1200&&at!==1200){const q=go(1200);if(q.et!=null&&q.et<best){best=q.et;at=1200;}}   // more engine than tyre: eased out from just off idle it hooks, and that is often too far below L for the steps above to find
   if(base.et-best>=0.03)r.tips.push(`Launch rpm: this car wants about ${n(at)}, not ${n(L)}. That is worth ${(base.et-best).toFixed(2)} s here: ${at<L?"it leaves with less wheelspin":"it was falling below its power off the line"}.`);
   if(r.lifts&&!(r.auto&&r.auto.took==null)&&r.ft330&&base.ft330){const d=base.ft330.t-r.ft330.t;if(Math.abs(d)>=0.02)r.tips.push(d>0?`Good foot: lifting when it spun was worth ${d.toFixed(2)} s by 330 ft over staying in it.`:`Lifting cost ${(-d).toFixed(2)} s by 330 ft: only lift while the tyres are really spinning, and get straight back in it.`);}}
 function n2oVeh(env){const b=n2oBottleNow(env);const heat=(S.env.n2oHeater||"on")==="on";

@@ -131,7 +131,7 @@
       boost: 0, boostTarget: bT, tyreTemp: clamp(+v.tyreTemp || 0, 0, 1), burning: false, burnT: 0, overcook: 0, rolled: !v.burnout, rollIn: 0,
       launch: { armed: false, twoStep: twoStep, transBrake: transBrake, held: 0, retard: retard, pops: 0 },
       armedT: 0, egt: 420 + (+v.soakC || 0), egtPeak: 0, egtLine: 0, turbDose: 0, manDose: 0, lineHeat: 0, launchBoost: 0, launchRpmAct: 0,
-      lift: 0, liftMax: 0, onBars: false, wheelieT: 0, conv: false, failKind: null, failAt: Infinity, broke: null, risk: null, gripGain: 0, boost0T: null };
+      lift: 0, liftMax: 0, onBars: false, wheelieT: 0, conv: false, failKind: null, failAt: Infinity, broke: null, risk: null, gripGain: 0, boost0T: null, care: 0, grip: Infinity };
     st.egtPeak = st.egt; st.tMetal = st.egt; st.mMetal = st.egt;   // the turbine wheel and housing: pounds of superalloy and cast steel, they soak up a spike before they reach it
     st.als = 0; st.alsT = 0; st.alsDose = 0; st.alsBangs = 0;   // anti-lag: firing now 0..1, seconds fired, wear from it, bangs
     /* anti-lag firing (off throttle above its rpm floor): bangs and flames out of the pipe, a hotter turbine, wear */
@@ -216,10 +216,13 @@
       const inShift = st.shiftT > 0;
       if (inShift) { st.shiftT -= dt; if (st.shiftT <= 0 && !st.conv) { st.slipping = true; st.bite = DRAG_FOOT.shiftBite; st.biteT = 0.35; } }
       /* the right foot: rolled in off the line (launch() sets how gently), and lifted while the driver holds the pedal control */
-      if (st.lifting) {   // off to where the tyres will catch: a share of the push they can take, so it works the same on a hatchback and on 2,000 hp
-        const full = Math.max(1, engTq(st.rpm) * ratio * eta / rw), to = clamp(DRAG_FOOT.hook * bite * mu * st.N / full, DRAG_FOOT.min, 0.9);
-        st.thr = Math.max(Math.min(st.thr, to), st.thr - DRAG_FOOT.down * dt); st.liftT += dt; }
-      else st.thr = Math.min(1, st.thr + (st.lifts ? DRAG_FOOT.up + DRAG_FOOT.grow * st.thr : st.roll) * dt);
+      const pump = DRAG_FOOT.pump * peakTq * st.rpm / v.redline;   // what a shut throttle holds the engine back by
+      const holds = k => clamp((k * st.grip * rw / (ratio * eta) + pump) / Math.max(1, engTq(st.rpm) + pump), DRAG_FOOT.min, 1);   // the throttle that asks for k times what the tyres can take right now, so it works the same on a hatchback and on 2,000 hp
+      if (st.lifting) { st.thr = Math.max(Math.min(st.thr, holds(DRAG_FOOT.hook), 0.9), st.thr - DRAG_FOOT.down * dt); st.liftT += dt; }   // off to where the tyres will catch
+      else {
+        const top = 1 - st.care * (1 - holds(DRAG_FOOT.squeeze));   // left gently, the foot stops where the tyres are full and follows them up from there
+        st.thr = Math.max(Math.min(top, st.thr + (st.lifts ? DRAG_FOOT.up + DRAG_FOOT.grow * st.thr : st.roll) * dt), st.thr - DRAG_FOOT.down * dt);
+      }
       const thr = st.thr;
       st.load = inShift ? 0 : thr;
       boostStep(dt, st.rpm, st.load, null);
@@ -230,7 +233,7 @@
       if (st.failKind && st.t >= st.failAt) { st.broke = st.failKind; st.phase = "done"; st.done = true; st.load = 0; return st; }
       let Teng = inShift ? 0 : engTq(st.rpm);
       if (NZ && !inShift && st.n2oS.frac < 1) Teng -= (1 - st.n2oS.frac) * interp(res.n2oTq, st.rpm);   // the part of the shot that is not in
-      if (!inShift && thr < 1) Teng = Teng * thr - (1 - thr) * 0.08 * peakTq * st.rpm / v.redline;   // part throttle; shut, the engine holds the car back a little
+      if (!inShift && thr < 1) Teng = Teng * thr - (1 - thr) * pump;   // part throttle; shut, the engine holds the car back a little
       /* the rev limiter: a slipping clutch or converter lets the engine bounce on it and still feed the box about 15% on average;
          once the wheels are driving the engine at the limiter there is nothing left to push with */
       const boxRpm = st.ww * ratio * RPM;   // what the tyres turn the back of the clutch at
@@ -247,7 +250,7 @@
         const hold = st.gear === 1 ? st.floor : v.idle * 1.4;
         if (st.slipping && st.rpm <= boxRpm + 15) st.slipping = false;
         else if (!st.slipping && st.rpm < hold) st.slipping = true;   // the tyres caught and dragged it down: back on the clutch
-        if (st.slipping) { Tbox = st.bite * clutchCap; if (st.rpm < hold) Tbox = Math.min(Tbox, Math.max(0, Teng) * 0.96); }   // the left foot slips it to keep the engine from falling on its face
+        if (st.slipping) { Tbox = Math.min(st.bite * clutchCap, st.care > 0 ? st.grip * rw / (ratio * eta) + (1 - st.care) * clutchCap : Infinity); if (st.rpm < hold) Tbox = Math.min(Tbox, Math.max(0, Teng) * 0.96); }   // the left foot slips it to keep the engine from falling on its face
         else { Tbox = Teng; locked = true; }
       }
       // a swap's driveline (veh.dlCap, engine-side N·m): past its rating at full load it lets go — the engine is fine, the pass is over
@@ -260,7 +263,7 @@
       const push = st.F || 0, Nt = v.drive === "awd" ? W * 0.98 : v.drive === "fwd" ? Math.max(0.1 * W, W * (1 - v.rearBias) - push * v.cgH / v.wheelbase) : Math.min(W, W * v.rearBias + push * v.cgH / v.wheelbase);
       if (!st.N) st.N = v.drive === "awd" ? W * 0.98 : W * (v.drive === "fwd" ? 1 - v.rearBias : v.rearBias);
       st.N += (Nt - st.N) * (1 - Math.exp(-dt / DRAG_SPIN.squat));
-      const Fmax = bite * muE * st.N;
+      const Fmax = st.grip = bite * muE * st.N;
       const J = Jw + (locked ? Ie * ratio * ratio * eta : 0), Td = Tbox * ratio * (Tbox > 0 ? eta : 1 / eta);
       const slipOf = w => { const s = w * rw - st.v; return s / Math.max(Math.abs(w) * rw, st.v, 2.5); };
       let k = slipOf(st.ww), F = Math.sign(k) * Fmax * slipGrip(Math.min(1, Math.abs(k)));
@@ -350,12 +353,13 @@
       const wasArmed = st.launch.armed;
       st.launchBoost = st.boost; st.launchRpmAct = Math.round(st.rpm);
       st.gripGain = TY.heat * st.tyreTemp * (lineLock || !v.burnout ? 1 : 0.6) - st.overcook;
-      st.phase = "run"; st.slipping = true; st.bite = 0; st.dump = false; st.t = 0; st.v = 0; st.ww = 0; st.F = 0; st.N = 0; st.grease = 0; st.shiftT = 0;
+      st.phase = "run"; st.slipping = true; st.bite = 0; st.dump = false; st.t = 0; st.v = 0; st.ww = 0; st.F = 0; st.N = 0; st.grip = Infinity; st.grease = 0; st.shiftT = 0;
       /* the higher the launch rpm, the harder the hit: from low rpm the driver eases the throttle in as the car rolls, from high rpm it is flat at once */
       const hit = clamp((st.rpm - DRAG_FOOT.softRpm) / Math.max(500, DRAG_FOOT.hardAt * v.redline - DRAG_FOOT.softRpm), 0, 1);
-      st.thr = transBrake ? 1 : DRAG_FOOT.soft + (1 - DRAG_FOOT.soft) * hit; st.roll = (1 - DRAG_FOOT.soft) / DRAG_FOOT.roll; st.biteT = 0.9 - 0.6 * hit; st.launch.armed = false; st.launch.pops = 0;
+      st.thr = transBrake ? 1 : DRAG_FOOT.soft + (1 - DRAG_FOOT.soft) * hit; st.roll = (1 - DRAG_FOOT.soft) / DRAG_FOOT.roll; st.biteT = DRAG_FOOT.clutch - (DRAG_FOOT.clutch - 0.3) * hit; st.launch.armed = false; st.launch.pops = 0;
       if (transBrake) { st.conv = true; st.slipping = false; }   // a converter car leaves on the converter either way
       if (wasArmed && twoStep) { st.rpm = holdRpm; if (!transBrake) { st.dump = true; st.bite = 0.35; st.biteT = 0.2; } }
+      st.care = transBrake || st.dump ? 0 : 1 - hit;   // and the more of the foot is on the tyres: all of it from idle, none once the launch is flat
       st.floor = st.dump ? 0.85 * holdRpm : Math.max(1.25 * v.idle, 0.62 * st.rpm);   // off a two-step the clutch is dumped from the friction point, not fed in
       // what the line did to the hot side decides whether something lets go under load
       const pT = isTurbo ? clamp((st.turbDose - 0.3) / 1.8, 0, 0.9) : 0;
