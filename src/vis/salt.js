@@ -328,14 +328,14 @@ function rng01(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t)
 function saltComposer(){
   if(SALT.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=SALT.composer;
-  if(!C){ try{ C=new THREE.EffectComposer(renderer); C.addPass(new THREE.RenderPass(SALT.scene, SALT.cam));
-      /* the scene pass keeps its depth (both ping-pong targets carry one), so the shimmer knows how far each pixel is */
+  if(!C){ try{ C=fxComposer(new THREE.RenderPass(SALT.scene, SALT.cam));
+      /* the buffer the scene lands in keeps its depth, so the shimmer knows how far each pixel is */
       SALT.hasDepth=false;
       if(THREE.DepthTexture && (renderer.capabilities.isWebGL2 || renderer.extensions.has("WEBGL_depth_texture"))){
-        [C.renderTarget1, C.renderTarget2].forEach(function(rt){ var dt=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; rt.depthTexture=dt; rt.depthBuffer=true; }); SALT.hasDepth=true; }
+        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; SALT.hasDepth=true; }
       var hp=new THREE.ShaderPass(SALT_SHIMMER_SHADER); C.addPass(hp); SALT.shimmer=hp;
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
+      fxFinish(C, bp);
       SALT.composer=C; SALT.cSize=""; }catch(e){ SALT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(SALT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); SALT.cSize=key; }
   return C;
@@ -352,7 +352,7 @@ function saltRender(){
     _sA.addScaledVector(_sB, 20000); _sA.project(cam); var hy=clamp(_sA.y*0.5+0.5, -0.5, 1.5);
     var U2=SALT.shimmer.uniforms, dep=!!SALT.hasDepth, me=V?V.userData.me:null, carD=0;
     if(V){ _sC.set(V.position.x+(me.tail+me.nose)/2, 0.6, V.position.z); carD=_sC.distanceTo(cam.position); }
-    U2.tDepth.value=dep?C.readBuffer.depthTexture:null; U2.uCN.value=cam.near; U2.uCF.value=cam.far;
+    U2.tDepth.value=dep?C.renderTarget2.depthTexture:null; U2.uCN.value=cam.near; U2.uCF.value=cam.far;
     U2.uHorY.value=hy; U2.uT.value=SALT.t; U2.uAmt.value=dep?(GFX==="ultra"?1.25:1):0; U2.uMir.value=dep?(cam.position.y<6?(GFX==="ultra"?1:0.8):0.25):0; U2.uAsp.value=cam.aspect;
     U2.uZoom.value=clamp(46/Math.max(1,cam.fov),0.6,12);
     U2.uWarpN.value=Math.max(300, carD+60); U2.uMirN.value=Math.max(1000, carD+250);   /* the car, and the pits near it, never swim */

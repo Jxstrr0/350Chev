@@ -701,9 +701,9 @@ function pullDirect(o, dt, V){
 function pullComposer(){
   if(PULL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(PULL.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(PULL.scene, PULL.cam, "pull"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); PULL.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(PULL.scene, PULL.cam, "pull"); C=ultraComposerMark(fxComposer(rp0));
+      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.3, 0.4, 0.9); C.addPass(bp); PULL.bloom=bp;
+      fxFinish(C, bp);
       PULL.composer=C; PULL.cSize=""; }catch(e){ PULL.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(PULL.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); PULL.cSize=key; }
   var n=!!PULL.night, b=PULL.bloom; b.strength=n?0.6:0.25; b.threshold=n?0.72:0.92; b.radius=n?0.5:0.4;

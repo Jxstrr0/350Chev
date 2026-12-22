@@ -261,9 +261,9 @@ function bogDirect(o, dt, V){
 function bogComposer(){
   if(BOG.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOG.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(BOG.scene, BOG.cam, "bog"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); BOG.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(BOG.scene, BOG.cam, "bog"); C=ultraComposerMark(fxComposer(rp0));
+      var bp=fxBloom(sz.x*pr/2, sz.y*pr/2, 0.3, 0.4, 0.9); C.addPass(bp); BOG.bloom=bp;
+      fxFinish(C, bp);
       BOG.composer=C; BOG.cSize=""; }catch(e){ BOG.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOG.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOG.cSize=key; }
   var n=!!BOG.night, b=BOG.bloom; b.strength=n?0.6:0.22; b.threshold=n?0.72:0.92; b.radius=n?0.5:0.4;

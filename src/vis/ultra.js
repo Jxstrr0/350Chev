@@ -4,10 +4,9 @@
    scene files is a ULT() check or a call that is a no-op off Ultra).
    - ultraPR: a supersampled drawing buffer (1.5× on a 1× desktop screen, if the
      view is not huge), so edges and fine texture stop crawling.
-   - ultraRT / ultraComposerKeep: the event scenes are drawn into a 4×
-     multisampled target (WebGL2), so the composed scenes get the antialiasing
-     the plain canvas has but an EffectComposer drops (the SSAO pass's own
-     picture when it draws the scene, else the composer's buffers).
+   - ultraComposerKeep: the event scenes are drawn into the SSAO pass's own 4×
+     multisampled picture (WebGL2; vis/post.js holds what every tier's composer
+     shares).
    - ultraShadow / ultraSpots: 3072 sun shadow maps (half again Full's 2048;
      4096 until 1.76.176.0), and one more night floodlight casts a shadow than
      on Full (every floodlight did until then).
@@ -23,17 +22,6 @@ function ultraPR(p){
   return (p<1.5 && a>0 && a<=1700000) ? 1.5 : p;   /* 1× screens: 1.5× supersampling (a 1440×900 view is 1.3 MP) */
 }
 function ultraMSOk(){ return ULT() && !!renderer && renderer.capabilities.isWebGL2 && !!THREE.WebGLMultisampleRenderTarget; }
-/* the render target an Ultra composer is built on (undefined = the composer's own, as on Full). rp = the composer's first pass:
-   when that is the SSAO pass with its own multisampled picture (ultraRenderPass), the composer's buffers only ever get full-screen
-   passes (the shading mix, heat haze, bloom), which have no edges to smooth, so they stay plain. A multisampled buffer there cost
-   four times the memory and a resolve of colour and depth after every one of those passes, for the same picture. */
-function ultraRT(rp){
-  if(!ultraMSOk()) return undefined;
-  if(rp && rp.ultraAO && rp.beautyRenderTarget && rp.beautyRenderTarget.isWebGLMultisampleRenderTarget) return undefined;
-  var ds=renderer.getDrawingBufferSize(new THREE.Vector2());
-  var rt=new THREE.WebGLMultisampleRenderTarget(Math.max(1,ds.x), Math.max(1,ds.y), {minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat});
-  rt.samples=4; return rt;
-}
 /* a cached composer stays while its Ultra setup (multisampling, AO pass) matches the tier; a tier change drops it (null) so it is rebuilt */
 function ultraKey(){ return (ULT()?1:0)+(ultraMSOk()?2:0); }
 function ultraComposerKeep(C){
@@ -112,7 +100,7 @@ function ultraSSAO(S, cam, w, h, o){
     .replace("float viewZ = getViewZ( depth );", "float viewZ = getViewZ( depth ); if( -viewZ >= uFade.y ){ gl_FragColor = vec4( 1.0 ); return; }")
     .replace("gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );", "occlusion *= uK*(1.0-smoothstep(uFade.x, uFade.y, -viewZ)); gl_FragColor = vec4( vec3( 1.0 - occlusion ), 1.0 );");
   if(o.ms && ultraMSOk()){
-    var m=new THREE.WebGLMultisampleRenderTarget(Math.max(1,w), Math.max(1,h), {minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat}); m.samples=4;
+    var m=fxBuf(w, h, 4);
     ao.beautyRenderTarget.dispose(); ao.beautyRenderTarget=m; U.tDiffuse.value=m.texture; }
   /* the picture times the blurred shading, in one pass (what the stock Default output did with a copy and a multiply blend) */
   ao.mixMaterial=new THREE.ShaderMaterial({ uniforms:{tDiffuse:{value:null}, tAO:{value:null}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
@@ -131,7 +119,7 @@ function ultraSSAO(S, cam, w, h, o){
     /* the stock pass reads the lens once; an event camera's fov and lens shift change every frame */
     var u=this.ssaoMaterial.uniforms, c=this.camera; u.cameraProjectionMatrix.value.copy(c.projectionMatrix); u.cameraInverseProjectionMatrix.value.copy(c.projectionMatrixInverse);
     u.cameraNear.value=c.near; u.cameraFar.value=c.far; u.kernelRadius.value=this.kernelRadius; u.minDistance.value=this.minDistance; u.maxDistance.value=this.maxDistance;
-    rn.setRenderTarget(this.beautyRenderTarget); rn.clear(); rn.render(this.scene, c);
+    fxNoDepthCopy(this.beautyRenderTarget); rn.setRenderTarget(this.beautyRenderTarget); rn.clear(); rn.render(this.scene, c);
     this.renderOverride(rn, this.normalMaterial, this.normalRenderTarget, 0x7777ff, 1.0);
     this.renderPass(rn, this.ssaoMaterial, this.ssaoRenderTarget);
     this.renderPass(rn, this.blurMaterial, this.blurRenderTarget);
@@ -154,8 +142,8 @@ function ultraAO(key, S, cam, o){
   if(A===false) return null;
   if(!A || A.scene!==S || A.cam!==cam){
     try{ if(A&&A.C) A.C.passes.forEach(function(p){ if(p.dispose) p.dispose(); });
-      var C=new THREE.EffectComposer(renderer), ao=ultraSSAO(S, cam, ds.x, ds.y, {r:o.r, min:o.min*(cam.far-cam.near), max:o.max*(cam.far-cam.near)});
-      C.addPass(ao); if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      var ao=ultraSSAO(S, cam, ds.x, ds.y, {r:o.r, min:o.min*(cam.far-cam.near), max:o.max*(cam.far-cam.near), ms:1}), C=fxComposer(ao);
+      fxFinish(C, null, "shop");
       A=ULTRA_AO[key]={C:C, ao:ao, scene:S, cam:cam, size:""}; }
     catch(e){ ULTRA_AO[key]=false; return null; } }
   var sk=ds.x+"x"+ds.y; if(A.size!==sk){ var cs=renderer.getSize(new THREE.Vector2()); if(A.C.setPixelRatio) A.C.setPixelRatio(renderer.getPixelRatio()); A.C.setSize(cs.x, cs.y); A.size=sk; }

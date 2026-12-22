@@ -18,10 +18,10 @@ function hillSkyMat(){
     fragmentShader:["uniform vec3 uSun; uniform float uAlt; varying vec3 vDir;",
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
       /* thin air: less scattering, so the zenith goes a deeper, darker blue and the horizon haze thins as the car climbs */
-      " vec3 zen=mix(vec3(0.07,0.18,0.46),vec3(0.018,0.07,0.30),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt);",
+      " vec3 zen=mix(vec3(0.024,0.085,0.30),vec3(0.008,0.034,0.17),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt);",
       " vec3 col=mix(hor,zen,pow(up,mix(0.5,0.38,uAlt))); col=mix(col,hor*0.85,smoothstep(0.0,-0.08,h));",
       " float sd=max(dot(d,uSun),0.0); col+=vec3(1.0,0.86,0.62)*(pow(sd,6.0)*mix(0.18,0.08,uAlt)+pow(sd,60.0)*0.3); col+=vec3(1.0,0.95,0.85)*smoothstep(0.9996,0.9999,sd)*6.0;",
-      " gl_FragColor=vec4(col,1.0); }"].join("\n"), side:THREE.BackSide, depthWrite:false });
+      " gl_FragColor=linearToOutputTexel(vec4(col,1.0)); }"].join("\n"), side:THREE.BackSide, depthWrite:false });
 }
 var HILL_GLSL_TERR=[
   "vec3 stripSurf(vec3 w, out float rough){",
@@ -280,14 +280,23 @@ function hillDirect(o, dt, W, car){
   if(HILL.snap){ HILL.fov=fov; HILL.snap=false; } else HILL.fov+=(fov-HILL.fov)*(1-Math.exp(-dt*6));
   var cam=HILL.cam; cam.position.copy(HILL.camPos); cam.lookAt(HILL.camTgt); cam.fov=HILL.fov; cam.updateProjectionMatrix(); bandLens(cam);
 }
+/* Full / Ultra: the finish every other event has (post.js), without a glow */
+function hillComposer(){
+  if(HILL.composer===false) return null;
+  var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), C=HILL.composer, key=ds.x+"x"+ds.y;
+  if(!C){ try{ C=fxComposer(new THREE.RenderPass(HILL.W.scene, HILL.cam)); fxFinish(C, null); HILL.composer=C; HILL.cSize=key; }catch(e){ HILL.composer=false; return null; } }
+  if(HILL.cSize!==key){ C.setSize(ds.x, ds.y); HILL.cSize=key; }
+  C.passes[0].scene=HILL.W.scene; return C;
+}
 function hillRender(){
   var W=HILL.W, cam=HILL.cam; if(!W||!cam) return;
-  W.fog.color.copy(W.horLin).convertLinearToSRGB();
+  var C=(GFX!=="lite" && THREE.EffectComposer && THREE.RenderPass && THREE.ShaderPass) ? hillComposer() : null;
+  if(C) W.fog.color.copy(W.horLin); else W.fog.color.copy(W.horLin).convertLinearToSRGB();
   W.sky.position.copy(cam.position); if(W.fx) W.fx.mat.uniforms.uFog.value.copy(W.horLin);
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=0.95;
   if(W.lod) hillLodUpdate(W, cam);
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
-  renderer.render(W.scene, cam);
+  if(C) C.render(); else renderer.render(W.scene, cam);
   HILL.stats={calls:inf.render.calls, tris:inf.render.triangles, tier:GFX, shot:HILL.shot, trees:W.trees||0, rocks:W.rocks||0, grid:W.G}; inf.autoReset=ar;
   renderer.toneMappingExposure=ex;
 }
