@@ -1488,27 +1488,21 @@ function mkM(x,y,z,rx,ry,rz,sx,sy,sz){
 
 /* ---- merge (BufferGeometryUtils-free) --------------------------------- */
 var _m3 = new THREE.Matrix3(), _v3 = new THREE.Vector3();
-function nonIndexed(g){
-  if(!g.index) return g;
-  if(!g.__ni) g.__ni = g.toNonIndexed();
-  return g.__ni;
-}
+/* many geometries into one. Triangles keep sharing their corners (an index), so the graphics chip works each corner out once, not
+   once per triangle: an engine has about a third as many corners that way */
 function mergeGeos(items){
-  var count=0, i, prep=[];
-  for(i=0;i<items.length;i++){
-    var ni=nonIndexed(items[i].g);
-    count += ni.attributes.position.count;
-    prep.push({ni:ni, m:items[i].m});
-  }
+  var count=0, nix=0, i, j;
+  for(i=0;i<items.length;i++){ var g0=items[i].g, c0=g0.attributes.position.count; count+=c0; nix+=g0.index ? g0.index.count : c0; }
   var pos=new Float32Array(count*3), nor=new Float32Array(count*3), uv=new Float32Array(count*2), zn=new Float32Array(count);
-  var o=0, o2=0, oz=0;
-  for(i=0;i<prep.length;i++){
-    var P=prep[i].ni.attributes.position, N=prep[i].ni.attributes.normal, U=prep[i].ni.attributes.uv;
-    var M=prep[i].m; _m3.getNormalMatrix(M); var zv=items[i].z||0;
+  var ix=count>65535 ? new Uint32Array(nix) : new Uint16Array(nix);
+  var o=0, o2=0, oz=0, ox=0;
+  for(i=0;i<items.length;i++){
+    var A=items[i].g.attributes, P=A.position, N=A.normal, U=A.uv, I=items[i].g.index;
+    var M=items[i].m; _m3.getNormalMatrix(M); var zv=items[i].z||0, O=A.occ;   /* occ: a casting's baked shade, 0..1, kept in the zone's fraction (heatPatchHi) */
     var flip=!!items[i].mir;                 /* a mirrored part (partAdd with a negative scale): swap two corners of each triangle so it still faces out */
-    for(var v0=0; v0<P.count; v0++){
-      var v = flip ? v0-v0%3+(v0%3===1?2:v0%3===2?1:0) : v0;
-      zn[oz++]=zv;
+    var n=I ? I.count : P.count; for(j=0;j<n;j++){ var t=flip ? j-j%3+(j%3===1?2:j%3===2?1:0) : j; ix[ox++]=oz+(I ? I.getX(t) : t); }
+    for(var v=0; v<P.count; v++){
+      zn[oz++]=O ? zv-0.49*O.array[v] : zv;
       _v3.fromBufferAttribute(P,v).applyMatrix4(M);
       pos[o]=_v3.x; pos[o+1]=_v3.y; pos[o+2]=_v3.z;
       if(N){ _v3.fromBufferAttribute(N,v).applyMatrix3(_m3).normalize();
@@ -1523,6 +1517,7 @@ function mergeGeos(items){
   g.setAttribute("normal",   new THREE.BufferAttribute(nor,3));
   g.setAttribute("uv",       new THREE.BufferAttribute(uv,2));
   g.setAttribute("zone",     new THREE.BufferAttribute(zn,1));
+  g.setIndex(new THREE.BufferAttribute(ix,1));
   g.computeBoundingSphere();
   return g;
 }
@@ -1565,7 +1560,10 @@ function heatPatchHi(mat){
     }
     shader.uniforms.uHeat = HEAT_UNIFORM; shader.uniforms.uGrime = GRIME_UNIFORM;
     shader.vertexShader = "attribute float zone;\nvarying float vZone;\nvarying vec3 vGP;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvZone = zone; vGP = position;");
-    shader.fragmentShader = "varying float vZone;\nvarying vec3 vGP;\nuniform vec4 uHeat[16];\nuniform float uGrime;\n" + GRIME_HI_GLSL + shader.fragmentShader.replace("#include <dithering_fragment>",
+    /* a casting's baked shade (castings.js) rides in the zone attribute: zone 2 with a shade of 1 is stored as 1.51 */
+    shader.fragmentShader = "varying float vZone;\nvarying vec3 vGP;\nuniform vec4 uHeat[16];\nuniform float uGrime;\n" + GRIME_HI_GLSL + shader.fragmentShader.replace("#include <aomap_fragment>",
+      "#include <aomap_fragment>\n{ float cAo = 1.0 - 2.04*max(floor(vZone+0.5)-vZone, 0.0); reflectedLight.indirectDiffuse *= cAo; reflectedLight.indirectSpecular *= cAo;\n"+
+      "  reflectedLight.directDiffuse *= 0.5+0.5*cAo; reflectedLight.directSpecular *= 0.5+0.5*cAo; }").replace("#include <dithering_fragment>",
       "#include <dithering_fragment>\n{ if(uGrime > 0.001 && vZone > 0.5){\n"+
       "  float gn = pewN(vGP*2.3)*0.62 + pewN(vGP*8.1)*0.38;\n"+
       "  vec3 wN = normalize((vec4(geometryNormal,0.0)*viewMatrix).xyz);\n"+
@@ -1649,7 +1647,7 @@ function heatPatch(mat){
 var ZONE=0, ZONE_MARKS=[], ZONE_EXTRAS=null;
 function setZone(z){ ZONE=z; if(ZONE_EXTRAS) ZONE_MARKS.push([ZONE_EXTRAS.length, z]); }
 function zoneGeo(g, z){ if(!g||!g.attributes||!g.attributes.position) return g; var n=g.attributes.position.count; var a=new Float32Array(n); for(var i=0;i<n;i++) a[i]=z; g.setAttribute("zone", new THREE.BufferAttribute(a,1)); return g; }
-function Builder(){ this.buckets={}; this.stack=[new THREE.Matrix4()]; }
+function Builder(){ this.buckets={}; this.cast={}; this.stack=[new THREE.Matrix4()]; }
 Builder.prototype.push=function(m){
   var top=this.stack[this.stack.length-1].clone().multiply(m);
   this.stack.push(top); return this;
@@ -1667,6 +1665,11 @@ Builder.prototype.add=function(key,g,x,y,z,rx,ry,rz,sx,sy,sz){
   var w=this.top().clone().multiply(m);
   (this.buckets[key]||(this.buckets[key]=[])).push({g:g,m:w,z:ZONE});
   return this;
+};
+/* the same, for a part whose scale may mirror it (one negative axis): mergeGeos turns its triangles back the right way round */
+Builder.prototype.addMir=function(key,g,x,y,z,rx,ry,rz,sx,sy,sz){
+  this.add(key,g,x,y,z,rx,ry,rz,sx,sy,sz); var bk=this.buckets[key];
+  bk[bk.length-1].mir=(sx===undefined?1:sx)*(sy===undefined?1:sy)*(sz===undefined?1:sz)<0; return this;
 };
 Builder.prototype.addM=function(key,g,m){
   (this.buckets[key]||(this.buckets[key]=[])).push({g:g,m:this.top().clone().multiply(m),z:ZONE});

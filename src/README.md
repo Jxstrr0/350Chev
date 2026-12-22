@@ -143,6 +143,9 @@ Files added after the map above was written (their place in the order is in `man
 | `sim/swap.js` | engine swaps: the VEHICLES catalogue (20 cars in 5 groups), `engineDims`, `swapFit`, SWAP_FIX; shared by road, drag, salt and the 24 Hours |
 | `vis/engdetail.js` | 7g. engine detail for Full / Ultra: coolant plumbing, MAP sensor, senders, flange bolts |
 | `vis/engparts.js` | 7h. modelled small parts for Full / Ultra: loads `models/eng-parts.glb` (bolts, clamp, coils, plug boot, wiring plug, oil filter, injector, alternator, starter, water pump, built by `tools/blender/engine-parts.py`) and places them where the builder drew a plain box (`partAdd`; `hwGeo` in `core.js` for the instanced hardware) |
+| `vis/castings.js` | 7i. engine castings for Full / Ultra: loads `models/cast-<family>.glb` when an engine needs it, stretches the parts to its bore and stroke and places them; the builders ask `castDraw(slot, ...)` before drawing a plain shape. Guide: `docs/CASTINGS.md` |
+| `vis/cast-ohv.js` | pushrod heads and rocker covers (shapes from `tools/castings/ohv.py`) |
+| `vis/cast-vee.js` | V block, bell flange, timing cover and V intakes (shapes from `tools/castings/vee.py`) |
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
