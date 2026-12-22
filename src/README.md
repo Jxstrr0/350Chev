@@ -145,6 +145,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/passport-stamp.js` | the Longlight Passport kit, copied unchanged from Kelbo.Website `passport/kit/` (sets `LonglightPassport`) |
 | `app/passport.js` | builds the Passport stamp from the save (`ppMake`), keeps it under `pew2-passport` on every save (`ppSync`), the "Add to Longlight Passport" button |
 | `app/cylinder.js` | the cylinder pressure graph: under the dyno curve and in Analysis (app-late.js) |
+| `app/runlog.js` | the dyno run log under the dyno curve (1.76.221.0, app-late.js): `rlogAdd` (a test ended), `rlogPaint`, the list under `pew2-runs` |
 | `app/turbomap.js` | the compressor map card in Analysis (app-late.js) |
 | `app/glossary.js` | (`app-late.js`, not in the page) glossary, tap-to-explain and the 17 guided lessons |
 | `app/simlate.js` | loader for `sim-late.js` and its gates: `simNeeds`, `simTeamNeeds`, `simWait`, "Loading the track…" / Try again on the setup screen; `LATE_EVTS`, the events whose setup screen also waits for `app-late.js`; `evRunBtn`, the Run button's words for drag, pull, boat and oval once both have landed |

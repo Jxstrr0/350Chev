@@ -258,6 +258,7 @@ $("runTest").addEventListener("click",()=>{
       if(career()&&env.testType==="endurance"&&env.hours>=100&&!res.fails.length&&!failing&&!offStd)C().enduranceOk=true;
       if(career()&&same)checkGoals();
       achCheck({type:"dyno",res,env,failing,offStd});
+      rlogAdd(cfg0,env,res);   // the run log (app/runlog.js)
       save();recompute();renderTest();
       if(career())renderShop();   // the Team card and the car show read the cert too: redraw them now, not at the next Close week
       revealVerdict();

@@ -402,7 +402,7 @@ function renderTest(){
   if(last)showResult(last.res,last.env);else{$("peaks").innerHTML="";$("verdict").innerHTML="";$("testExtra").innerHTML="";$("stressSec").style.display="none";}
   const rf=curTab==="events"&&!!last&&last.env.testType===S.env.testType;$("testCore").classList.toggle("resfirst",rf);$("setupJump").hidden=!rf;
   resultReveal(last,rf);evLayout();
-  renderMap();if(typeof railSched==="function")railSched();
+  renderMap();rlogPaint();if(typeof railSched==="function")railSched();
 }
 /* a run just finished: bring the headline numbers (peaks + verdict, or the verdict on Events) to the top of the panel so they aren't left above or below the fold */
 let revKey;

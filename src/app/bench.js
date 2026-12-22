@@ -13,12 +13,12 @@ const benchLent=()=>!!((typeof ff!=="undefined"&&ff)||(typeof LS!=="undefined"&&
 const bhSnap=()=>({cfg:JSON.parse(JSON.stringify(S.cfg)),name:S.name,prof:S.profileId,shown:engineName(),hp:quick?Math.round(quick.peakHp):0});
 /* the settings that differ between two engines */
 function bhKeys(a,b){return [...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));}
-/* what changed from a to b, in the words Build uses: "Boost 0.9 to 1.1 bar", "Fuel: E85", "7 changes" */
-function bhWords(a,b){const ks=bhKeys(a,b),fs=FORM.flatMap(s=>s.fields).filter(f=>ks.includes(f.key)&&(!f.showIf||f.showIf(b)));
-  if(!fs.length)return ks.includes("map")?"Tune map":"Tune";
-  if(fs.length>2)return`${fs.length} changes`;
-  return fs.map(f=>{if(f.type!=="slider"){const o=OPT[f.optTable||f.key][b[f.key]];return`${fLabel(f,b)}: ${o?o.name:b[f.key]}`;}
-    const x=fVal(f,a[f.key]),y=fVal(f,b[f.key]),u=(y.match(/ \D+$/)||[""])[0];return`${fLabel(f,b)} ${u&&x.endsWith(u)?x.slice(0,-u.length):x} to ${y}`;}).join(", ");}
+/* every setting that changed from a to b, in the words Build uses: ["Boost 0.9 to 1.1 bar", "Fuel: E85"] */
+function bhEach(a,b){const ks=bhKeys(a,b);return FORM.flatMap(s=>s.fields).filter(f=>ks.includes(f.key)&&(!f.showIf||f.showIf(b))).map(f=>{
+    if(f.type!=="slider"){const o=OPT[f.optTable||f.key][b[f.key]];return`${fLabel(f,b)}: ${o?o.name:b[f.key]}`;}
+    const x=fVal(f,a[f.key],a),y=fVal(f,b[f.key],b),u=(y.match(/ \D+$/)||[""])[0];return`${fLabel(f,b)} ${u&&x.endsWith(u)?x.slice(0,-u.length):x} to ${y}`;});}
+/* the same in one short line: "7 changes" past two */
+function bhWords(a,b){const w=bhEach(a,b);return!w.length?bhKeys(a,b).includes("map")?"Tune map":"Tune":w.length>2?`${w.length} changes`:w.join(", ");}
 const bhSwap=(a,b)=>a.name!==b.name||a.cfg.layout!==b.cfg.layout||bhKeys(a.cfg,b.cfg).length>8;   // another engine, not a change to this one
 const bhPreset=(name,prof)=>PRESETS.find(p=>p.name===name)||PRESETS.find(p=>p.soundProfile&&p.soundProfile===prof)||null;
 /* how an engine differs from the base engine it is named after (or from the stock four): "" when it is that engine, null when it is neither */
@@ -48,7 +48,12 @@ function bhShow(e,same){const c=Object.assign({},SIM.DEFAULT_CFG,JSON.parse(JSON
 /* put a whole other engine on the stand. o: {name, prof, msg, sub}. The toast offers Undo, and names what came off when it was the player's own work */
 function benchPut(cfg,o){const was=BH.cur,mine=was&&bhFromBase(was)!=="",n=BH.un[BH.un.length-1];
   bhShow({cfg,name:o.name,prof:o.prof});const e=BH.un[BH.un.length-1];
-  if(e&&e!==n)toast(o.msg,{sub:mine?`${was.shown} is off it.`:o.sub,label:"Undo",fn:()=>bhUndo(e)});else toast(o.msg);}
+  if(e&&e!==n)toast(o.msg,{sub:mine&&was.shown!==engineName()?`${was.shown} is off it.`:o.sub,label:"Undo",fn:()=>bhUndo(e)});else toast(o.msg);}
+/* the same for an engine out of a stored list (Recent builds, the run log) */
+function benchLoad(e,msg){if(testing){toast("Let the run finish first");return;}
+  const c=Object.assign({},SIM.DEFAULT_CFG,e.cfg);try{cfgGuard(c);}catch(x){return;}
+  const put=()=>benchPut(c,{name:e.name,prof:e.prof,msg});
+  if(lockEngine(c,e.shown,put))return;closeSheet();put();}   // a career shop that can't fit it yet is offered the upgrade
 
 /* ---- the list ---- */
 function bhList(){try{const o=JSON.parse(localStorage.getItem(RECENT_KEY)||"null");if(!o||o.v!==1||!Array.isArray(o.l))return[];cleanText(o);
@@ -71,8 +76,5 @@ function bhPaint(){const b=$("bhUndo"),e=BH.un[BH.un.length-1];b.disabled=!e;con
 $("bhUndo").addEventListener("click",()=>bhUndo());
 $("bhRecent").addEventListener("click",bhSheet);
 $("sheetBody").addEventListener("click",ev=>{const b=ev.target.closest("[data-recent]");if(!b)return;const e=bhUp[+b.dataset.recent];if(!e)return;
-  if(testing){toast("Let the run finish first");return;}
-  const c=Object.assign({},SIM.DEFAULT_CFG,e.cfg);try{cfgGuard(c);}catch(x){return;}
-  const put=()=>benchPut(c,{name:e.name,prof:e.prof,msg:`${e.shown} is back on the stand.`});
-  if(lockEngine(c,e.shown,put))return;closeSheet();put();});
+  benchLoad(e,`${e.shown} is back on the stand.`);});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="z"&&!e.defaultPrevented&&!typingIn(e.target)&&$("intro").style.display==="none"&&BH.un.length){e.preventDefault();bhUndo();}});

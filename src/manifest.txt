@@ -195,6 +195,7 @@ app/passport.js
 app-late.js: app/glossary.js
 app-late.js: app/turbomap.js
 app-late.js: app/cylinder.js
+app-late.js: app/runlog.js
 app/late.js
 app/simlate.js
 app/pwa.js

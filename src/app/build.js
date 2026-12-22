@@ -69,7 +69,7 @@ function segRow(f){
     h+=`<button data-k="${f.key}" data-v="${k}" class="${c[f.key]===k?"on":""}${lk?" lock":""}" ${lk?`data-req="${req?req.name:""}"`:""}>${o.name}<small class="d"></small></button>`;}
   return h+"</div>";
 }
-const fVal=(f,v)=>(f.fmt?f.fmt(v,S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it
+const fVal=(f,v,c)=>(f.fmt?f.fmt(v,c||S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it, on engine c (the one on the stand when left out)
 const fMin=(f,c)=>f.minIf?f.minIf(c||S.cfg):f.min;
 const fMax=(f,c)=>f.maxIf?f.maxIf(c||S.cfg):f.max;
 // pull every slider back inside the limits the fitted hardware allows
