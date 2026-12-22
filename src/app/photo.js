@@ -86,7 +86,7 @@ function phoCompose(cv){
   if(PHO.vig){x.save();x.translate(w/2,h/2);x.scale(w/2*Math.SQRT2,h/2*Math.SQRT2);const gr=x.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(.52,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.55)");x.fillStyle=gr;x.fillRect(-1,-1,2,2);x.restore();}
   if(PHO.cap){const u=Math.max(1,Math.round(Math.min(w,h)/900*10)),pad=u*3.2;x.save();x.textBaseline="alphabetic";x.shadowColor="rgba(0,0,0,.7)";x.shadowBlur=u*1.5;
     x.fillStyle="rgba(255,255,255,.92)";x.font=`700 ${u*2.6}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`;x.fillText(phoFit(x,engineName().toUpperCase(),w-pad*2),pad,h-pad-u*2.4);
-    x.fillStyle="rgba(255,255,255,.7)";x.font=`500 ${u*1.7}px "IBM Plex Mono",Menlo,Consolas,monospace`;x.fillText("PRAIRIE ENGINE WORKS",pad,h-pad);x.restore();}
+    x.fillStyle="rgba(255,255,255,.7)";x.font=`500 ${u*2}px Barlow,Arial,sans-serif`;x.fillText("Prairie Engine Works",pad,h-pad);x.restore();}
   if(PHO.stamp&&phoSup()){const r=Math.min(w,h)*.085;phoStamp(x,w-r*1.35,h-r*1.35,r);}
   return out;
 }
@@ -156,14 +156,14 @@ function phoParts(cfg){
 }
 async function phoSheetCanvas(){
   const W=1200,H=1600,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-  try{await Promise.race([Promise.all(['700 40px "Chakra Petch"','600 30px "Chakra Petch"','500 24px "IBM Plex Mono"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
-  const F=(sz,w)=>`${w||600} ${sz}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`,M=(sz,w)=>`${w||500} ${sz}px "IBM Plex Mono",Menlo,Consolas,monospace`;
+  try{await Promise.race([Promise.all(['700 40px "Chakra Petch"','600 30px "Chakra Petch"',"500 24px Barlow","600 24px Barlow"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+  const F=(sz,w)=>`${w||600} ${sz}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`,M=(sz,w)=>`${w||500} ${sz+3}px Barlow,"Helvetica Neue",Arial,sans-serif`;
   const INK="#f0ece2",MUTE="#a8a295",ORG="#f26a1b",ORG2="#ff8f4d",LINE="#2f343a",PNL="#1b1e22",L=60,R=W-60;
   const q=quick,cfg=S.cfg,name=engineName(),h=cfgHash(cfg);
   x.fillStyle="#131519";x.fillRect(0,0,W,H);
   {const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,"rgba(242,106,27,.16)");g.addColorStop(1,"rgba(242,106,27,0)");x.fillStyle=g;x.fillRect(0,0,W,300);}
   x.fillStyle=ORG;x.fillRect(L,44,6,92);
-  x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle=ORG2;x.font=M(24,600);x.fillText("PRAIRIE ENGINE WORKS · BUILD SHEET",L+24,70);
+  x.textAlign="left";x.textBaseline="alphabetic";x.fillStyle=ORG2;x.font=M(24,600);x.fillText("Prairie Engine Works · Build sheet",L+24,70);
   x.fillStyle=INK;{const nw=R-L-24-(phoSup()?150:0);let fz=64;x.font=F(fz,700);while(fz>36&&x.measureText(name).width>nw){fz-=4;x.font=F(fz,700);}x.fillText(phoFit(x,name,nw),L+24,126);}
   x.fillStyle=MUTE;x.font=M(24);x.fillText(phoFit(x,cfgLbl(cfg),R-L),L,170);
   if(phoSup())phoStamp(x,R-72,96,62);   // Longlight Supporter: the stamp in the sheet's corner
@@ -174,8 +174,8 @@ async function phoSheetCanvas(){
   x.restore();x.strokeStyle=LINE;x.lineWidth=2;x.strokeRect(PX,PY,PW,PH2);
   /* the numbers */
   const asp=OPT.asp[cfg.asp],fu=OPT.fuel[cfg.fuel];
-  const st=[["PEAK POWER",phoN(q.peakHp)+" hp","@ "+phoN(q.peakHpRpm)+" rpm",1],["PEAK TORQUE",phoN(q.peakTq)+" Nm","@ "+phoN(q.peakTqRpm)+" rpm",0],["DISPLACEMENT",q.Vd<1000?Math.round(q.Vd)+" cc":(q.Vd/1000).toFixed(1)+" L",phoN(q.Vd*0.0610237)+" cu in",0],["REDLINE",phoN(cfg.redline||0)+" rpm","",0],
-    ["ASPIRATION",cfg.asp==="na"?"NA":(asp&&asp.name?asp.name:(ASP_SYM[cfg.asp]||cfg.asp.toUpperCase())),cfg.asp==="na"?"Naturally aspirated":bv(cfg.boost)+" "+pU()+" boost",0],["FUEL",fuelShort(cfg.fuel),fu&&fu.name?fu.name:"",0],["WEIGHT",phoN(q.kg)+" kg","",0],["RELIABILITY",isFinite(q.rel)?String(Math.round(q.rel)):"—","of 100",0]];
+  const st=[["Peak power",phoN(q.peakHp)+" hp","@ "+phoN(q.peakHpRpm)+" rpm",1],["Peak torque",phoN(q.peakTq)+" Nm","@ "+phoN(q.peakTqRpm)+" rpm",0],["Displacement",q.Vd<1000?Math.round(q.Vd)+" cc":(q.Vd/1000).toFixed(1)+" L",phoN(q.Vd*0.0610237)+" cu in",0],["Redline",phoN(cfg.redline||0)+" rpm","",0],
+    ["Aspiration",cfg.asp==="na"?"NA":(asp&&asp.name?asp.name:(ASP_SYM[cfg.asp]||cfg.asp.toUpperCase())),cfg.asp==="na"?"Naturally aspirated":bv(cfg.boost)+" "+pU()+" boost",0],["Fuel",fuelShort(cfg.fuel),fu&&fu.name?fu.name:"",0],["Weight",phoN(q.kg)+" kg","",0],["Reliability",isFinite(q.rel)?String(Math.round(q.rel)):"—","of 100",0]];
   const cw=(R-L)/4,SY=692;
   st.forEach((s,i)=>{const cx=L+(i%4)*cw,cy=SY+Math.floor(i/4)*122;x.fillStyle=PNL;x.fillRect(cx+(i%4?6:0),cy,cw-(i%4?6:0),112);
     const tx=cx+(i%4?6:0)+16;x.fillStyle=MUTE;x.font=M(18,600);x.fillText(s[0],tx,cy+30);x.fillStyle=s[3]?ORG2:INK;{let fz=44;x.font=F(fz,700);while(fz>26&&x.measureText(s[1]).width>cw-44){fz-=2;x.font=F(fz,700);}x.fillText(phoFit(x,s[1],cw-40),tx,cy+72);}x.fillStyle=MUTE;x.font=M(18);x.fillText(phoFit(x,s[2],cw-40),tx,cy+100);});
@@ -192,11 +192,11 @@ async function phoSheetCanvas(){
     line(q.torque,YT,ORG);line(q.power,YP,INK);
     const dot=(r,v,Y,col)=>{x.fillStyle="#131519";x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.arc(X(r),Y(v),9,0,Math.PI*2);x.fill();x.stroke();};
     dot(q.peakHpRpm,q.peakHp,YP,INK);dot(q.peakTqRpm,q.peakTq,YT,ORG);
-    x.textAlign="left";x.font=M(18,600);x.fillStyle=ORG;x.fillText("TORQUE  Nm",cx0+8,CY+24);x.fillStyle=INK;x.fillText("POWER  hp",cx0+190,CY+24);x.textAlign="right";x.fillStyle=MUTE;x.fillText("RPM",cx1,CY+24);}
+    x.textAlign="left";x.font=M(18,600);x.fillStyle=ORG;x.fillText("Torque, Nm",cx0+8,CY+24);x.fillStyle=INK;x.fillText("Power, hp",cx0+190,CY+24);x.textAlign="right";x.fillStyle=MUTE;x.fillText("rpm",cx1,CY+24);}
   /* key parts and results */
   const BY=1262,half=(R-L-40)/2,rx=L+half+40;
-  x.textAlign="left";x.fillStyle=ORG2;x.font=M(20,600);x.fillText("KEY PARTS",L,BY);x.fillText("RESULTS",rx,BY);x.fillStyle=LINE;x.fillRect(L,BY+10,half,2);x.fillRect(rx,BY+10,half,2);
-  const row=(cx,y,k,v,w)=>{x.textAlign="left";x.fillStyle=MUTE;x.font=M(19);x.fillText(phoFit(x,k.toUpperCase(),w*0.42),cx,y);x.textAlign="right";x.fillStyle=INK;x.font=F(25,600);x.fillText(phoFit(x,v,w*0.56),cx+w,y);};
+  x.textAlign="left";x.fillStyle=ORG2;x.font=M(20,600);x.fillText("Key parts",L,BY);x.fillText("Results",rx,BY);x.fillStyle=LINE;x.fillRect(L,BY+10,half,2);x.fillRect(rx,BY+10,half,2);
+  const row=(cx,y,k,v,w)=>{x.textAlign="left";x.fillStyle=MUTE;x.font=M(19);x.fillText(phoFit(x,k,w*0.42),cx,y);x.textAlign="right";x.fillStyle=INK;x.font=F(25,600);x.fillText(phoFit(x,v,w*0.56),cx+w,y);};
   phoParts(cfg).slice(0,7).forEach((r,i)=>row(L,BY+46+i*32,r[0],r[1],half));
   let res=[];try{res=tropBest(name,h);}catch(e){res=[];}
   let wins=0;try{wins=tropBook().log.filter(e=>!e.seed&&e.slot!=="pennant"&&(e.h===h||e.eng===name)).length;}catch(e){}
@@ -205,7 +205,7 @@ async function phoSheetCanvas(){
   if(wins)row(rx,BY+46+Math.min(res.length,6)*32,"Trophies",String(wins),half);
   /* footer */
   x.fillStyle=LINE;x.fillRect(L,H-62,R-L,2);x.textAlign="left";x.fillStyle=MUTE;x.font=M(18);x.fillText((career()?"Career · week "+C().week:"Test cell")+" · "+new Date().toLocaleDateString("en-CA"),L,H-28);
-  x.textAlign="right";x.fillStyle=ORG2;x.font=F(22,700);x.fillText("PRAIRIE ENGINE WORKS",R,H-28);
+  x.textAlign="right";x.fillStyle=ORG2;x.font=F(22,700);x.fillText("Prairie Engine Works",R,H-28);
   return c;
 }
 async function phoSheet(){

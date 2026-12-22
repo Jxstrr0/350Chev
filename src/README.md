@@ -175,7 +175,8 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-evhub.css` | the Events landing cards and the event page's header bar |
 | `css/ui-team.css` | the team offer, season and result cards, budget bar, standings |
 | `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
-| `css/ui-steel.css` | **Shop steel**, the last CSS file and the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
+| `css/ui-steel.css` | **Shop steel**, the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
+| `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
 | `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |
