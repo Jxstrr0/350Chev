@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.193.0*/
+/*pew-scenes 1.76.194.0*/
 
 
 
@@ -1138,7 +1138,7 @@ function stripCar(body, color, tyreIn, hw){
     if(DRV[k]){ if(!drv){ drv=new THREE.Group(); drv.name="sc_driver"; inner.add(drv); }
       mesh=new THREE.Mesh(P.parts[k], DRV[k]); mesh.name="sc_"+k; mesh.castShadow=true; drv.add(mesh); continue; }
     var mat = k==="paint"?paint : (M[k]||M.black);
-    mesh=new THREE.Mesh(P.parts[k], mat); mesh.name="sc_"+k; mesh.castShadow=(k!=="glass"&&k!=="glassT"); mesh.receiveShadow=true; inner.add(mesh);
+    mesh=new THREE.Mesh(P.parts[k], mat); mesh.name="sc_"+k; mesh.castShadow=(k!=="glass"&&k!=="glassT"&&k!=="pane"&&k!=="lens"&&k!=="seam"); mesh.receiveShadow=true; inner.add(mesh);
   }
   if(P.liner && P.parts.paint){ mesh=new THREE.Mesh(P.parts.paint, M.liner); mesh.name="sc_liner"; mesh.receiveShadow=true; inner.add(mesh); }   
   
@@ -1329,7 +1329,7 @@ function sc_mats(){
   function m(c, r, mt, ei, o){ var q=new THREE.MeshStandardMaterial({color:sc(c), roughness:r, metalness:mt, envMapIntensity:ei===undefined?1:ei}); if(env) q.envMap=env; if(o) for(var k in o) q[k]=o[k]; return q; }
   var M={};
   M.rubber=m(0x18181a, 0.82, 0.0, 0.45);
-  M.well=m(0x0a0a0b, 1.0, 0.0, 0.2);
+  M.well=m(0x0a0a0b, 1.0, 0.0, 0.2, {side:THREE.DoubleSide});
   M.black=m(0x1c1d20, 0.6, 0.1, 0.6);
   M.satin=m(0x111214, 0.42, 0.35, 0.9);
   M.glass=m(0x0c131a, 0.05, 0.75, 1.5, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
@@ -1338,6 +1338,8 @@ function sc_mats(){
   M.alu=m(0xcfd3d8, 0.2, 1.0, 1.15);
   M.barrel=m(0x7b8087, 0.45, 0.9, 0.8);
   M.rimBlack=m(0x1e2023, 0.35, 0.6, 0.9);
+  M.rimA=m(0xc9cdd2, 0.22, 1.0, 1.15); M.rimK=m(0x17181a, 0.38, 0.55, 1.0); M.rimC=m(0xf0f0f0, 0.08, 1.0, 1.25); M.rimG=m(0x4a4d51, 0.32, 0.85, 1.05); M.rimW=m(0xe9e7e0, 0.4, 0.1, 0.8);   
+  [M.rimA,M.rimK,M.rimC,M.rimG,M.rimW].forEach(sc_shade);
   M.tube=m(0xaeb3b9, 0.32, 0.85, 1.0);
   M.engine=m(0x1a1b1e, 0.5, 0.3, 0.8);
   M.bag=m(0x1b1c20, 0.8, 0.0, 0.4);
@@ -1354,6 +1356,11 @@ function sc_mats(){
 
 
   M.glassT=m(0xffffff, 0.02, 0.35, 2.0, {map:sc_fritTex(), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+  M.seal=m(0x0b0b0c, 0.55, 0.0, 0.6);                 
+  M.grille=m(0x060607, 0.7, 0.2, 0.35);
+  M.pane=m(0x161c20, 0.03, 0.2, 2.2, {transparent:true, opacity:0.55, depthWrite:false});   
+  M.lens=m(0xffffff, 0.03, 0.0, 2.2, {transparent:true, opacity:0.16, depthWrite:false});   
+  M.fog=m(0xd9dde0, 0.18, 0.85, 1.2); M.amber=m(0xc9560a, 0.2, 0.1, 1.2);
   M.liner=m(0x1e1f22, 0.92, 0.0, 0.25, {side:THREE.BackSide});
   M.cabin=m(0x232427, 0.85, 0.05, 0.4);
   M.seat=m(0x1a1b1e, 0.7, 0.0, 0.45);
@@ -1370,11 +1377,21 @@ function sc_paint(color){
 function sc_paintNew(color){
   var cc=GFX!=="lite", c=new THREE.Color(color).convertSRGBToLinear(), lum=0.2126*c.r+0.7152*c.g+0.0722*c.b;
   
-  var q=cc?new THREE.MeshPhysicalMaterial({color:c, roughness:0.42, metalness:lum<0.02?0.3:0.12, envMapIntensity:lum<0.02?1.45:1.1, clearcoat:1, clearcoatRoughness:0.06})
+  if(cc) c.setRGB(Math.pow(c.r,1.22)*0.86, Math.pow(c.g,1.22)*0.86, Math.pow(c.b,1.22)*0.86);
+  
+  var q=cc?new THREE.MeshPhysicalMaterial({color:c, roughness:0.38, metalness:lum<0.02?0.3:lum>0.6?0.05:0.28, envMapIntensity:lum<0.02?1.45:1.15, clearcoat:1, clearcoatRoughness:0.06})
     :new THREE.MeshStandardMaterial({color:c, roughness:0.2, metalness:lum<0.02?0.35:0.22, envMapIntensity:lum<0.02?1.5:1.15});
   var env=sc_env(); if(env) q.envMap=env;
+  if(cc) sc_shade(q);
   skinPatch(q, "paint", 0.16, 0.45, 0.28, 0);       
   return q;
+}
+
+function sc_shade(q){
+  q.onBeforeCompile=function(sh){
+    sh.vertexShader="attribute float zone;\nvarying float vShd;\n"+sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvShd = clamp(-zone*2.04, 0.0, 1.0);");
+    sh.fragmentShader="varying float vShd;\n"+sh.fragmentShader.replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= 1.0 - 0.8*vShd;\n#include <tonemapping_fragment>"); };
+  q.customProgramCacheKey=function(){ return "scShd"; };
 }
 function sc_canvas(w,h){ var c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
 function sc_ctex(c, srgb){ return ctex(c, srgb, 4); }
@@ -1742,10 +1759,11 @@ function sc_ringGeo(r, rimR){ var key="lr"+r3(r)+"_"+r3(rimR); if(SC.geo[key]) r
   for(var i=0;i<p.count;i++){ var x=p.getX(i), y=p.getY(i), rr=Math.sqrt(x*x+y*y), a=Math.atan2(y,x), t=(rr-ri)/(ro-ri), R=0.3125+t*(0.4648-0.3125); uv.setXY(i, 0.5+Math.cos(a)*R, 0.5+Math.sin(a)*R); }
   g.rotateX(-PI/2); return (SC.geo[key]=g); }
 function sc_wheel(ws, M){
+  var hi=sc_rimsReady();
   var car=new THREE.Group(), hold=new THREE.Group(), spin=new THREE.Group(), cont=new THREE.Group();
   hold.rotation.x=PI/2; spin.rotation.x=PI/2; cont.rotation.x=ws.z<0?PI:0;
-  var ty=new THREE.Mesh(sc_tyreGeo(ws.r, ws.w, ws.rimR), M.rubber); ty.castShadow=true; ty.receiveShadow=true; hold.add(ty);
-  var rg=sc_rimGeo(ws.rimR, ws.w, ws.style, ws.brake), rim=new THREE.Mesh(rg.rim, M[ws.rimMat]||M.alu), inn=new THREE.Mesh(rg.inner, ws.brake?M.rotor:M.barrel);
+  var ty=new THREE.Mesh(GFX!=="lite"?sc_tyre2(ws.r, ws.w, ws.rimR, ws.tread):sc_tyreGeo(ws.r, ws.w, ws.rimR), M.rubber); ty.castShadow=true; ty.receiveShadow=true; hold.add(ty);
+  var rg=(hi?sc_rim2:sc_rimGeo)(ws.rimR, ws.w, ws.style, ws.brake), rim=new THREE.Mesh(rg.rim, M[hi&&SCW_MAT[ws.rimMat]||ws.rimMat]||M.alu), inn=new THREE.Mesh(rg.inner, ws.brake?M.rotor:M.barrel);
   rim.castShadow=true; cont.add(rim); cont.add(inn);
   var lt=new THREE.Group(), lm=new THREE.Mesh(sc_ringGeo(ws.r, ws.rimR), M.letters); lm.position.y=ws.w/2+0.0035; lm.renderOrder=2; lt.add(lm); if(ws.letters) cont.add(lt);
   spin.add(cont); car.add(hold); car.add(spin);
@@ -1811,7 +1829,8 @@ function sc_hw(hw, body){
   H.boost=a!=="na"; H.turbo=(a==="turbo"||a==="twin");
   var E=hw.eng&&typeof hw.eng==="object"?hw.eng:null, ek=E&&/^(i|v|flat|rotary|two)$/.test(E.kind)?E.kind:"v";
   H.eng={kind:ek, n:Math.max(1,Math.min(18,(+(E&&E.n)||8)|0)), rotors:Math.max(1,Math.min(4,(+(E&&E.rotors)||2)|0))};
-  H.key=[a, H.ic?1:0, H.diesel?1:0, st, H.lite?1:0, ek+H.eng.n+(ek==="rotary"?"r"+H.eng.rotors:"")].join(",");
+  H.road=hw.road&&SC_ROAD[hw.road]?hw.road:"";      
+  H.key=[a, H.road, H.ic?1:0, H.diesel?1:0, st, H.lite?1:0, ek+H.eng.n+(ek==="rotary"?"r"+H.eng.rotors:"")].join(",");
   return H;
 }
 
@@ -1846,13 +1865,13 @@ function sc_ic(B, x, y, w, h){
 
 
 function sc_pack(body, tIn, H){
-  var key=body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));    if(SC.geo[key]) return SC.geo[key];
+  var key=(sc_body2(body, H&&H.style)?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));    if(SC.geo[key]) return SC.geo[key];
   var rr=tIn*0.0254/2, B=sc_bin(), me, res={parts:{}, decals:[], tail:null, head:null};
   var tails=[], heads=[]; SC.lite=!!(H && H.lite);
   if(body==="rail") me=H?sc_tfrail(B, rr, tails, heads, res, H):sc_rail(B, rr, tails, heads, res, H);
   else if(body==="funny") me=sc_funny(B, rr, tails, heads, res, H||sc_hw({asp:"blower"}, "funny"));
   else me=sc_door(B, body, rr, tails, heads, res, H, tIn);
-  if(body!=="rail") sc_skirt(B, me);   
+  if(body!=="rail" && !me.CB) sc_skirt(B, me);   
   SC.lite=false;
   if(H && H.lite) [B, res.flipB].forEach(sc_liteBins);   
   for(var k in B) if(k!=="add" && B[k].length) res.parts[k]=sc_merge(B[k]);
@@ -1914,11 +1933,15 @@ function sc_doorHw(B, D, H, kind, body, hx, hood, slope, cowl, cF, gates){
 function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var I=new THREE.Matrix4(), gs=body==="gasser", ps=body==="prostock", st=body==="street"||gs, ol=body==="outlaw", pm=body==="promod"||ps;
   var SY=H?sc_shell(body, H.style):null;   
+  
+  var CB=sc_body2(body, H&&H.style);
+  if(CB) SY=Object.assign({}, SY||{}, CB.meta, {rear:null, rows:null, spoilerRoof:false});
   var rr0=SY&&SY.rr0?SY.rr0:st?0.343:ol?0.381:0.419, lift=(rr-rr0)*0.7;
-  var fr=SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
+  var fr=H&&H.road?rr:SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
   
   var rwH=H?(st?clamp(0.2+(tIn-24)*0.025,0.2,0.37):ol?clamp(0.28+(tIn-28)*0.025,0.28,0.42):clamp(0.36+(tIn-31)*0.025,0.36,0.46)):0;
-  if(SY && SY.rows) rows=SY.rows.map(function(r){ return r.slice(); });
+  if(CB) rows=CB.rows.map(function(r){ return r.slice(); });
+  else if(SY && SY.rows) rows=SY.rows.map(function(r){ return r.slice(); });
   else if(pm) rows=[
     [-2.42,.36,.84,.90,.86,.82,.02],[-2.32,.28,.95,1.0,.94,.88,.02],[-1.95,.22,.985,1.03,.97,.90,.03],[-1.50,.20,.975,1.07,.97,.78,.05],
     [-0.90,.19,.935,1.19,.965,.665,.05],[-0.20,.19,.91,1.215,.96,.645,.05],[0.22,.185,.90,1.12,.958,.72,.05],[0.64,.18,.885,.945,.955,.84,.04],
@@ -1927,15 +1950,16 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     [-2.28,.34,.80,.85,.82,.78,.02],[-2.20,.27,.88,.94,.875,.83,.02],[-1.95,.22,.90,.97,.895,.84,.03],[-1.55,.20,.91,1.02,.90,.78,.04],
     [-1.05,.19,.915,1.17,.905,.69,.05],[-0.50,.19,.92,1.305,.905,.645,.05],[0.18,.19,.92,1.315,.905,.64,.05],[0.62,.19,.915,1.12,.905,.73,.05],
     [0.98,.19,.905,.97,.90,.81,.04],[1.40,.20,.875,.93,.895,.835,.03],[1.95,.22,.78,.82,.88,.82,.03],[2.18,.26,.67,.70,.835,.78,.02],[2.29,.32,.59,.61,.77,.71,.02]];
-  if(ol) rows.forEach(function(r){ if(r[3]>1.1) r[3]-=0.055*clamp((r[3]-1.1)/0.2,0,1); });   
+  if(ol && !CB) rows.forEach(function(r){ if(r[3]>1.1) r[3]-=0.055*clamp((r[3]-1.1)/0.2,0,1); });   
   var xR=rows[0][0], xF=rows[rows.length-1][0];
   var gapR=SY&&SY.gapR?SY.gapR:pm?0.045:0.05, gapF=0.05;
   var flares=[]; if(!st) flares.push({x:xr, span:pm?0.75:0.6, amt:pm?0.035:0.025, up:0.03});
   if(H && st && rwH>0.285) flares.push({x:xr, span:0.62, amt:(rwH-0.26)*0.75, up:0.025});
   if(SY && SY.flares) flares=flares.concat(SY.flares);
   if(SY && SY.gapF) gapF=SY.gapF;
-  var rake=SY&&SY.rake!=null?SY.rake:ol?-0.012:pm?-0.006:0;
-  var D=sc_def(rows, {arches:[{x:xr, y:rr, R:rr+gapR},{x:xf, y:fr, R:fr+gapF}], rake:rake, rakeX:xr, lift:lift+(ol?0.02:0)+(SY&&SY.lift||0), flares:flares, sub:(H && !H.lite)?3:2});
+  var rake=H&&H.road?0:SY&&SY.rake!=null?SY.rake:ol?-0.012:pm?-0.006:0;
+  if(CB) lift+=(ol?0.02:0)+(SY.lift||0);
+  var D=CB?sc_def(rows, {rake:rake, rakeX:xr, lift:lift, sub:1}):sc_def(rows, {arches:[{x:xr, y:rr, R:rr+gapR},{x:xf, y:fr, R:fr+gapF}], rake:rake, rakeX:xr, lift:lift+(ol?0.02:0)+(SY&&SY.lift||0), flares:flares, sub:(H && !H.lite)?3:2});
   var P={}, R=new Float32Array(40), v=new THREE.Vector3();
   
   var roofF=SY?SY.roofF:pm?-0.2:0.18, cowl=SY?SY.cowl:pm?0.64:0.98, roofR=SY?SY.roofR:pm?-0.9:-0.5, deck=SY?SY.deck:pm?-1.5:-1.62;
@@ -1945,25 +1969,30 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   [[dG0,dG1],[qG0,qG1]].forEach(function(r){ if(r[0]==null) return; WIN.push({x0:r[0], x1:r[1], k0:5.42, k1:7.7}, {x0:r[0], x1:r[1], k0:12.3, k1:14.58, L:true}); });
   
   var det=H?!H.lite:GFX!=="lite";
-  var L=sc_loft(D, det?WIN:null);
+  var L, G;
+  if(CB){ G=sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:lift, rake:rake}); sc_bodyAdd(B, G, tails, heads, res);
+    L={capF:Object.assign({x:xF}, sc_params(D, xF, {})), capR:Object.assign({x:xR}, sc_params(D, xR, {}))}; }
+  else { L=sc_loft(D, det?WIN:null);
   B.add("paint", L.paint); B.add("well", L.well);
   WIN.forEach(function(w){ B.add(det?"glassT":"glass", sc_patch(D, w.x0, w.x1, w.k0, w.k1, 0.006, w.L?"L":null)); });
   
   [dG1+0.02, dG0-0.1].concat(SY&&SY.seams||[]).forEach(function(x){ B.add("seam", sc_patch(D, x, x+0.009, 1.6, 5.2, 0.002)); B.add("seam", sc_patch(D, x, x+0.009, 14.8, 18.4, 0.002)); });
+  }
   if(det) res.liner=true;
-  if(det) sc_detail(B, D, {body:body, st:st, ol:ol, pm:pm, gs:gs, SY:SY, H:H, rows:rows, cowl:cowl, roofF:roofF, roofR:roofR, deck:deck, dG0:dG0, dG1:dG1, xr:xr, xf:xf, rr:rr, fr:fr});
+  if(det) sc_detail(B, D, {CB:!!CB, body:body, st:st, ol:ol, pm:pm, gs:gs, SY:SY, H:H, rows:rows, cowl:cowl, roofF:roofF, roofR:roofR, deck:deck, dG0:dG0, dG1:dG1, xr:xr, xf:xf, rr:rr, fr:fr});
   
   var dx0=SY&&SY.door?SY.door[0]:pm?-0.5:-0.42, dx1=SY&&SY.door?SY.door[1]:pm?0.5:0.58;
-  sc_decal(res, sc_patch(D, dx0, dx1, 2.3, 4.75, 0.004, null, 0.5)); sc_decal(res, sc_patch(D, dx0, dx1, 15.25, 17.7, 0.004, "L", 0.5));
-  sc_decal(res, sc_patch(D, roofF+0.02, roofF+0.17, 8.3, 11.7, 0.009, "K", 0.5), "banner");
-  var hoodK=sc_hoodKind(H, body);   
+  if(!CB){ sc_decal(res, sc_patch(D, dx0, dx1, 2.3, 4.75, 0.004, null, 0.5)); sc_decal(res, sc_patch(D, dx0, dx1, 15.25, 17.7, 0.004, "L", 0.5));
+  sc_decal(res, sc_patch(D, roofF+0.02, roofF+0.17, 8.3, 11.7, 0.009, "K", 0.5), "banner"); }
+  var hoodK=sc_hoodKind(H, body); if((CB||(H&&H.road)) && st && (hoodK==="cowl"||hoodK==="bulge")) hoodK="none";   
   var hdF=rows[rows.length-1][0];
-  res.hood=SY&&SY.hood?sc_patch(D, SY.hood[0], SY.hood[1], 8.45, 11.55, 0.012, "K", 0.5):pm?sc_patch(D, 1.45, 2.12, 8.45, 11.55, 0.012, "K", 0.5):(ol||(H && st && hoodK!=="none"))?sc_patch(D, hdF-0.5, hdF-0.1, 8.5, 11.5, 0.012, "K", 0.5):sc_patch(D, cowl+0.12, cowl+0.68, 8.45, 11.55, 0.012, "K", 0.5);
-  if(SY && SY.bed) B.add("well", sc_patch(D, rows[0][0]+0.12, deck-0.1, 8.3, 11.7, 0.004));      
-  if(pm && !(SY && SY.noCarbonHood)) B.add("carbon", sc_patch(D, cowl+0.02, hdF-0.24, 7.4, 12.6, 0.003));
+  if(!CB) res.hood=SY&&SY.hood?sc_patch(D, SY.hood[0], SY.hood[1], 8.45, 11.55, 0.012, "K", 0.5):pm?sc_patch(D, 1.45, 2.12, 8.45, 11.55, 0.012, "K", 0.5):(ol||(H && st && hoodK!=="none"))?sc_patch(D, hdF-0.5, hdF-0.1, 8.5, 11.5, 0.012, "K", 0.5):sc_patch(D, cowl+0.12, cowl+0.68, 8.45, 11.55, 0.012, "K", 0.5);
+  if(SY && SY.bed && !CB) B.add("well", sc_patch(D, rows[0][0]+0.12, deck-0.1, 8.3, 11.7, 0.004));      
+  if(pm && !CB && !(SY && SY.noCarbonHood)) B.add("carbon", sc_patch(D, cowl+0.02, hdF-0.24, 7.4, 12.6, 0.003));
   
   var cF=L.capF, cR=L.capR, hy=lerp(cF.zb,cF.ys,0.72), ly=lerp(cF.zb,cF.ys,0.3);
-  if(SY && SY.dress) SY.dress({B:B, D:D, cF:cF, cR:cR, tails:tails, heads:heads, H:H, body:body, cowl:cowl, xR:xR, xF:xF, xr:xr, xf:xf, rr:rr, fr:fr, SY:SY, deck:deck, roofR:roofR, roofF:roofF, dG0:dG0, qG0:qG0});
+  if(CB){}   
+  else if(SY && SY.dress) SY.dress({B:B, D:D, cF:cF, cR:cR, tails:tails, heads:heads, H:H, body:body, cowl:cowl, xR:xR, xF:xF, xr:xr, xf:xf, rr:rr, fr:fr, SY:SY, deck:deck, roofR:roofR, roofF:roofF, dG0:dG0, qG0:qG0});
   else {
   var hl=sc_rbox(0.03, pm?0.08:0.1, pm?0.26:0.3, 0.012);
   [-1,1].forEach(function(sd){
@@ -1990,16 +2019,18 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   });
   }
   
-  [[xr,rr+gapR,rr],[xf,fr+gapF,fr]].forEach(function(a){ var s=new THREE.Shape(); s.absarc(0,0,a[1],0,PI,false); s.lineTo(-a[1],0);
+  if(!CB) [[xr,rr+gapR,rr],[xf,fr+gapF,fr]].forEach(function(a){ var s=new THREE.Shape(); s.absarc(0,0,a[1],0,PI,false); s.lineTo(-a[1],0);
     var lg=new THREE.ShapeGeometry(s,8); [-1,1].forEach(function(sd){ B.add("well", lg, sc_M(a[0], a[2], sd*0.36, 0, sd>0?0:PI, 0)); }); });
   
-  var rw=H?rwH:st?0.26:ol?0.34:0.43, fw=SY&&SY.fw?(SY.fw<0?rw:SY.fw):st?0.225:0.115;
-  sc_params(D, xr, P); var zr=P.w-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
+  var RD=H&&H.road?SC_ROAD[H.road]:null, rw=RD?clamp(0.2+(tIn-24)*0.012,0.2,0.29):H?rwH:st?0.26:ol?0.34:0.43, fw=RD?rw*0.96:SY&&SY.fw?(SY.fw<0?rw:SY.fw):st?0.225:0.115;
+  sc_params(D, xr, P); var zr=P.w-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=RD?P.w-0.03-fw/2:SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
   var wh=[], brk=det;
   [-1,1].forEach(function(sd){
     wh.push({x:xr, z:sd*zr, r:rr, w:rw, rimR:pm?0.205:0.19, style:SY&&SY.rimR?SY.rimR:st?"star":pm?"bead":"weld", rimMat:SY&&SY.rimMat?SY.rimMat:pm?"rimBlack":"alu", rear:true, letters:true, brake:brk});
     wh.push({x:xf, z:sd*zf, r:fr, w:fw, rimR:0.19, style:SY&&SY.rimF?SY.rimF:st?"star":"weld", rimMat:SY&&SY.rimMat?SY.rimMat:pm?"rimBlack":"alu", rear:false, letters:SY&&SY.lettersF!=null?SY.lettersF:st, brake:brk});
   });
+  if(RD) wh.forEach(function(q){ q.style=RD.rim; q.rimMat=RD.mat; q.rimR=RD.rimR; q.tread=!RD.slick; q.letters=!!RD.slick; });
+  if(RD && RD.flaps) wh.forEach(function(q){ B.add("black", sc_rbox(0.012,0.26,q.w+0.03,0.004), sc_M(q.x-q.r-0.075, 0.27, q.z, 0,0,-0.08)); });   
   if(brk) sc_calipers(B, wh, true);
   if(SY && SY.chassis) SY.chassis({B:B, D:D, H:H, xr:xr, xf:xf, rr:rr, fr:fr, zf:zf, zr:zr, fw:fw, rw:rw, cF:cF, cR:cR});
   
@@ -2019,7 +2050,8 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   }
   
   sc_params(D, xR+0.2, P); var dk=P.yt;
-  if(SY && SY.rear) SY.rear({B:B, D:D, xR:xR, dk:dk, tails:tails, H:H, body:body, roofR:roofR});   
+  if(CB){}   
+  else if(SY && SY.rear) SY.rear({B:B, D:D, xR:xR, dk:dk, tails:tails, H:H, body:body, roofR:roofR});   
   else if(SY && SY.bed){}   
   else if(!pm){
     B.add("paint", sc_foil(0.24, 0.06, 1.5), sc_M(xR+0.14, dk+0.1, 0, 0,0,-0.08));
@@ -2051,8 +2083,9 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("well", new THREE.CircleGeometry(0.06,14), sc_M(pD.x+0.03, pD.y, pD.z, 0,-PI/2,0));
     tips.push(pD); dirs.push(new THREE.Vector3(-1,-0.08,0).normalize());
   } else if(st){
-    [-1,1].forEach(function(sd){ var p=new THREE.Vector3(xR-0.04, cR.zb-0.06, sd*0.52);
-      B.add("chrome", new THREE.CylinderGeometry(0.045,0.045,0.22,12,1,true), sc_M(p.x+0.1, p.y, p.z, 0,0,PI/2));
+    [-1,1].forEach(function(sd){ var p=new THREE.Vector3(xR+(CB?0.12:-0.04), cR.zb-(CB?0.03:0.06), sd*0.52), pl=CB?0.4:0.22;
+      B.add("chrome", new THREE.CylinderGeometry(0.045,0.045,pl,CB?18:12,1,true), sc_M(p.x+pl/2-0.01, p.y, p.z, 0,0,PI/2));
+      if(CB) sc_pipeEnd(B, "chrome", new THREE.Vector3(p.x+1,p.y,p.z), p, 0.043); else
       B.add("well", new THREE.CircleGeometry(0.04,12), sc_M(p.x+0.03, p.y, p.z, 0,-PI/2,0));
       tips.push(p); dirs.push(new THREE.Vector3(-1,0,0)); });
   } else {
@@ -2089,7 +2122,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("paint", sc_rbox(0.03, 0.2, 0.3, 0.012), sc_M(xR-0.2, py, 0));
     anchor=new THREE.Vector3(xR-0.2, py, 0);
   } else anchor=new THREE.Vector3(xR-0.05, cR.zb+0.05, 0);
-  return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
+  return { CB:!!CB, xR:xR, xF:xF, deckY:dk, sill:sc_params(D, (xr+xf)/2, P).zb, chin:sc_params(D, xF-0.2, P).zb, half:rows[Math.floor(rows.length*0.8)][4], rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
     squat:st?deg(1.6):deg(0.7), squatDrop:st?0.035:0.015, shiftKick:st?0.22:0.12, pitchW:st?6.5:8.5, droop:st?0.07:0.04, wrinkle:st?0.55:1,
     chuteLen:pm?5.2:4.4, chuteRise:pm?0.45:0.35, chuteR:pm?0.95:0.8, flames:SY&&SY.flames?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):null,
     headers:SY&&(SY.flames||ps)?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):undefined };   
@@ -2110,7 +2143,7 @@ function sc_detail(B, D, o){
   
   var yD=at(o.cowl).yt-0.05, xb=Math.max(o.deck+0.03, xH-(road?0.95:0.42)), xF=o.cowl-0.06;
   B.add("cabin", sc_rbox(xF-xb, 0.03, wIn*2, 0.01), sc_M((xF+xb)/2, fl, 0));
-  var wD=at(o.cowl-0.2).w-0.06;
+  var wD=o.CB?o.SY.dash-0.06:at(o.cowl-0.2).w-0.06; if(o.CB) yD-=0.025;
   B.add("cabin", sc_prof([[0,0],[-0.34,-0.02],[-0.41,-0.08],[-0.39,-0.25],[-0.2,-0.3],[0,-0.32]], wD*2, 0.02), sc_M(o.cowl-0.02, yD, 0));
   B.add("cabin", sc_rbox(0.04, Math.max(0.05, yD-0.3-fl), wD*2, 0.01), sc_M(o.cowl-0.1, (yD-0.3+fl)/2, 0));
   B.add("cabin", sc_rbox(0.16, 0.07, 0.34, 0.02), sc_M(o.cowl-0.36, yD+0.015, zD));                  
@@ -2131,7 +2164,7 @@ function sc_detail(B, D, o){
   seat(zD, race);
   if(!o.pm) seat(-zD, race);
   
-  var Pb=at(xb), ysh=Pb.ys-0.03;
+  var Pb=at(xb), ysh=Pb.ys-0.03; if(o.CB) Pb.w=Math.min(Pb.w, at(o.deck).w)-0.06;
   if(ysh-fl>0.1) B.add("cabin", sc_rbox(0.03, ysh-fl, (Pb.w-0.07)*2, 0.01), sc_M(xb, (ysh+fl)/2, 0));
   if(xb-o.deck>0.1) B.add("cabin", sc_rbox(xb-o.deck, 0.025, (Pb.w-0.07)*2, 0.008), sc_M((xb+o.deck)/2, ysh, 0));
   if(road && xH-0.42-xb>0.3){ B.add("seat", sc_rbox(0.4, 0.1, (Pb.w-0.12)*2, 0.04), sc_M(xb+0.25, fl+0.16, 0));
@@ -2168,6 +2201,7 @@ function sc_detail(B, D, o){
       [0.2, 0.4].forEach(function(h, j){ B.add("tube", sc_cyl(0.02, 8), sc_rodM(V(xh, fl+(j?0.18:0.42), -zb), V(xp, fl+h+0.08, -zp))); }); }
   }
   
+  if(o.CB) return;   
   if(!o.pm){ var x0=o.dG0-0.06, x1=o.dG0+0.08;
     B.add("seam", sc_patch(D, x0, x1, 4.5, 4.78, 0.003)); B.add("seam", sc_patch(D, x0, x1, 15.22, 15.5, 0.003));
     B.add("chromeT", sc_patch(D, x0+0.012, x1-0.012, 4.58, 4.7, 0.009)); B.add("chromeT", sc_patch(D, x0+0.012, x1-0.012, 15.3, 15.42, 0.009)); }
@@ -2447,7 +2481,7 @@ Object.assign(SC_STYLE.hatch, {rake:0.016, lift:0, fw:0.13, fr:0.32, fz:0.06, ri
 
 
 SC_STYLE.truck={xr:-1.95, xf:1.85, roofF:0.55, cowl:1.05, roofR:-0.98, deck:-1.22, dG0:0.0, qG0:-0.92, hx:1.9, bed:true, door:[0.1,0.88], hood:[2.0,2.5],
-  rr0:0.40, rake:0.012, lift:0, fw:-1, fr:-1, fz:0.04, gapF:0.06, gapR:0.05, rimR:"star", rimF:"star", rimMat:"chrome", lettersF:true, seams:[-0.98,-1.17], rows:[
+  rr0:0.40, rake:0.012, lift:0, fw:-1, fr:-1, fz:0.04, gapF:0.06, gapR:0.05, rimR:"truck", rimF:"truck", rimMat:"chrome", lettersF:true, seams:[-0.98,-1.17], rows:[
   [-3.15,.60,1.17,1.20,.99,.95,.01],[-3.10,.54,1.24,1.26,1.0,.97,.01],[-1.22,.54,1.24,1.26,1.0,.97,.01],[-1.16,.52,1.25,1.30,1.0,.93,.01],
   [-1.08,.52,1.26,1.90,1.0,.82,.03],[-0.98,.52,1.26,1.96,1.0,.82,.04],[0.55,.52,1.26,1.97,1.0,.82,.04],[1.05,.52,1.26,1.40,1.0,.90,.03],
   [1.30,.52,1.26,1.37,1.0,.95,.02],[2.55,.54,1.24,1.33,.99,.95,.02],[2.80,.58,1.21,1.28,.98,.93,.02],[2.86,.66,1.08,1.10,.95,.90,.01]],
@@ -2617,6 +2651,134 @@ var SC_GAS={
     dress:function(C){ sc_willysFace(C, "chrome"); sc_mirror(C, "bullet"); },
     rear:function(C){}, chassis:sc_gasChassis, exhaust:sc_gasExhaust}
 };
+
+
+SC_STYLE.roadster={xr:-1.13, xf:1.14, roofF:-0.04, cowl:0.58, roofR:-0.92, deck:-1.26, dG0:-0.74, qG0:null, hx:1.0, rimR:"road", rimF:"road", fr:-1, rr0:0.318};
+SC_STYLE["super"]={xr:-1.32, xf:1.33, roofF:0.30, cowl:1.02, roofR:-0.45, deck:-1.5, dG0:-0.4, qG0:null, hx:1.4, rimR:"road", rimF:"road", rimMat:"rimBlack", rr0:0.345};
+
+
+
+
+
+
+
+
+
+var SCB={ b:{}, n:0 };
+
+var SCB_FOR={ street:{fox:"fox", coupe:"coupe", gbody:"gbody", nova:"nova", hatch:"hatch", truck:"truck", roadster:"roadster", "super":"super"} };
+SCB_FOR.outlaw=SCB_FOR.street;
+function sc_bodyName(body, st){ var m=SCB_FOR[body]; return GFX!=="lite" && m && m[st||"coupe"] || ""; }
+function sc_body2(body, st){ var nm=sc_bodyName(body, st); return nm?sc_body(nm):null; }
+function sc_body(name){
+  var F=SCB.b[name]; if(F) return F.parts?F:null;
+  F=SCB.b[name]={parts:null};
+  engFile("models/car-"+name+".glb", function(list){
+    var parts={}, decals={};
+    list.forEach(function(o){ var k=o.userData.name||o.name, g=sc_bodyGeo(o);
+      if(o.userData.rows){ F.rows=o.userData.rows; F.meta=o.userData.meta||{}; }
+      if(k.indexOf("decal_")===0) decals[k.slice(6)]=g; else parts[k]=g; });
+    F.decals=decals; F.parts=parts; SCB.n++;
+  }, function(){});
+  return null;
+}
+
+function sc_bodyGeo(o){
+  var A=o.geometry.attributes, n=A.position.count, s=o.scale.x/32767, pos=new Float32Array(n*3), nor=new Float32Array(n*3), occ=new Float32Array(n), i, g=new THREE.BufferGeometry();
+  for(i=0;i<n;i++){ pos[i*3]=A.position.getX(i)*s; pos[i*3+1]=A.position.getY(i)*s; pos[i*3+2]=A.position.getZ(i)*s;
+    nor[i*3]=A.normal.getX(i)/127; nor[i*3+1]=A.normal.getY(i)/127; nor[i*3+2]=A.normal.getZ(i)/127; occ[i]=A._shade?A._shade.getX(i)/255:0; }
+  g.setAttribute("position", new THREE.BufferAttribute(pos,3)); g.setAttribute("normal", new THREE.BufferAttribute(nor,3)); g.setAttribute("occ", new THREE.BufferAttribute(occ,1));
+  if(A.uv){ var uv=new Float32Array(n*2); for(i=0;i<n;i++){ uv[i*2]=A.uv.getX(i)/65535; uv[i*2+1]=A.uv.getY(i)/65535; } g.setAttribute("uv", new THREE.BufferAttribute(uv,2)); }
+  g.setIndex(o.geometry.index); return g;
+}
+
+
+function sc_bodyFit(F, o){
+  var out={}, k, W=(F.meta.arch||[]).map(function(a, i){ var rear=!i, r=rear?o.rr:o.fr, cx=rear?o.xr:o.xf;
+    return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:r-a[1]-o.lift-(cx-o.xr)*o.rake, dR:r+(a[2]-a[1])-a[2]}; });
+  function fit(g){
+    var P=g.attributes.position, q=P.array.slice(), i, j;
+    for(i=0;i<q.length;i+=3){ var x=q[i], y=q[i+1], z=q[i+2];
+      for(j=0;j<W.length;j++){ var a=W[j], ex=x-a.x, ey=y-a.y, d=Math.sqrt(ex*ex+ey*ey); if(d>a.R+0.24 || z<0.42) continue;
+        var f=1-clamp((d-a.R)/0.24,0,1); f=f*f*(3-2*f); x+=(a.dx+ex/d*a.dR)*f; y+=(a.dy+ey/d*a.dR)*f*(y>a.y-0.1?1:clamp((y-a.y+0.3)/0.2,0,1)); }
+      q[i]=x; q[i+1]=y+o.lift+(x-o.xr)*o.rake; }
+    var h=new THREE.BufferGeometry(); h.setAttribute("position", new THREE.BufferAttribute(q,3)); h.setAttribute("normal", g.attributes.normal);
+    if(g.attributes.occ) h.setAttribute("occ", g.attributes.occ); if(g.attributes.uv) h.setAttribute("uv", g.attributes.uv); h.setIndex(g.index); return h;
+  }
+  for(k in F.parts) out[k]=fit(F.parts[k]);
+  out.decals={}; for(k in F.decals) out.decals[k]=fit(F.decals[k]);
+  return out;
+}
+
+
+var SC_ROAD={
+  roadster:{st:"roadster", rim:"road", mat:"rimA", rimR:0.185}, hatch:{st:"hatch", rim:"road", mat:"rimG", rimR:0.195}, coupe:{st:"coupe", rim:"road", mat:"rimG", rimR:0.21},
+  muscle:{st:"nova", rim:"star", mat:"rimA", rimR:0.195}, rally:{st:"hatch", rim:"rally", mat:"rimW", rimR:0.185, flaps:true}, pickup:{st:"truck", rim:"truck", mat:"chrome", rimR:0.215},
+  "super":{st:"super", rim:"road", mat:"rimBlack", rimR:0.23}, oval:{st:"gbody", rim:"steel", mat:"rimBlack", rimR:0.19, slick:true} };
+function sc_roadCar(ch, color, tIn){
+  var R=SC_ROAD[ch]||SC_ROAD.coupe; if(!sc_body2("street", R.st)) return null;
+  var car=stripCar("street", color, tIn, {asp:"na", style:R.st, road:ch in SC_ROAD?ch:"coupe"}); return car;
+}
+var _scMir=new THREE.Matrix4().makeScale(1,1,-1);
+
+function sc_bodyAdd(B, G, tails, heads, res){
+  var k, I=new THREE.Matrix4();
+  for(k in G){ if(k==="decals") continue;
+    var L=k==="tail"?tails:k==="head"?heads:(B[k]||(B[k]=[]));
+    L.push({g:G[k], m:I}, {g:G[k], m:_scMir, mir:true}); }
+  
+  if(G.decals.door){ var d=G.decals.door, l=sc_merge([{g:d, m:_scMir, mir:true}]), uv=l.attributes.uv; for(var i=0;i<uv.count;i++) uv.setX(i, 1-uv.getX(i)); sc_decal(res, d); sc_decal(res, l); }
+  
+  function sheet(g){ var a=g.clone(), u=g.attributes.uv, n=u.count, q=new Float32Array(n*2), p=new Float32Array(n*2), i;
+    for(i=0;i<n;i++){ q[i*2]=0.5-0.5*u.getY(i); q[i*2+1]=1-u.getX(i); p[i*2]=0.5+0.5*u.getY(i); p[i*2+1]=1-u.getX(i); }
+    a.setAttribute("uv", new THREE.BufferAttribute(q,2)); var b=g.clone(); b.setAttribute("uv", new THREE.BufferAttribute(p,2)); return sc_merge([{g:a, m:I}, {g:b, m:_scMir, mir:true}]); }
+  if(G.decals.banner) sc_decal(res, sheet(G.decals.banner), "banner");
+  if(G.decals.hood) res.hood=sheet(G.decals.hood);
+}
+
+
+
+
+
+
+var SCW={ g:null, meta:null, asked:false };
+function sc_rimsReady(){
+  if(GFX==="lite") return false;
+  if(!SCW.asked){ SCW.asked=true; engFile("models/car-wheels.glb", function(list){ var g={}, meta={};
+    list.forEach(function(o){ g[o.userData.name||o.name]=sc_bodyGeo(o); if(o.userData.meta) meta=o.userData.meta; }); SCW.meta=meta; SCW.g=g; SCB.n++; }, function(){}); }
+  return !!SCW.g;
+}
+
+function sc_turn(p, seg){ return new THREE.LatheGeometry(p.map(function(q){ return new THREE.Vector2(q[0], q[1]); }), seg); }
+function sc_rim2(R, w, style, brk){
+  var g=SCW.g[style]?style:"road", T=SCW.meta[g], key="r2"+[R,w].map(r3).join("_")+g+(brk?"b":""); if(SC.geo[key]) return SC.geo[key];
+  var hw=w/2, deep=(style==="weld"||style==="bead"||style==="star")?clamp((hw-0.12)*0.6,0,0.07):0, y=hw*0.93-deep, parts=[], i, I=new THREE.Matrix4();
+  for(i=0;i<T.n;i++) parts.push({g:SCW.g[g], m:sc_M(0,y,0, 0,i*TAU/T.n,0, R,R,R)});
+  parts.push({g:sc_turn([[R*0.93,y-R*0.26],[R*0.945,y-R*0.12],[R*0.945,hw*0.93-0.012],[R*0.965,hw*0.93-0.001],[R*1.0,hw*0.93+0.003],[R*1.04,hw*0.93+0.001],[R*1.058,hw*0.93-0.008],[R*1.05,hw*0.93-0.02]], 48), m:I});
+  if(T.r>0 && brk) for(i=0;i<5;i++){ var a=(i+0.5)*TAU/5; parts.push({g:sc_nut(), m:sc_M(Math.cos(a)*T.r*R, y+T.y*R+0.008, Math.sin(a)*T.r*R)}); }
+  if(style==="bead"){   
+    parts.push({g:sc_turn([[R*0.92,hw*0.94],[R*0.93,hw+0.012],[R*1.08,hw+0.012],[R*1.1,hw+0.004],[R*1.1,hw*0.92]], 48), m:I});
+    for(i=0;i<16;i++){ var b=i*TAU/16; parts.push({g:sc_nut(), m:sc_M(Math.cos(b)*R*1.01, hw+0.014, Math.sin(b)*R*1.01, 0,0,0, 0.8,0.5,0.8)}); } }
+  var inL=[{g:sc_turn([[R*0.955,-hw*0.88],[R*0.9,-hw*0.55],[R*0.9,y-R*0.3],[R*0.94,y-R*0.1]], 40), m:I}], back=new THREE.CircleGeometry(R*0.93, 24);
+  back.rotateX(-PI/2); back.translate(0, -hw*0.3, 0); inL.push({g:back, m:I});
+  var d0=Math.min(hw*0.28, y-R*0.5);
+  if(brk){ inL.push({g:sc_turn([[R*0.3,d0+0.03],[R*0.42,d0+0.03],[R*0.43,d0],[R*0.8,d0],[R*0.8,d0-0.026]], 40), m:I}); }
+  else { var hub=new THREE.CylinderGeometry(R*0.26, R*0.26, hw*0.9, 12, 1, true); hub.translate(0, y-hw*0.5, 0); inL.push({g:hub, m:I}); }
+  return (SC.geo[key]={rim:mergeGeos(parts), inner:mergeGeos(inL)});
+}
+function sc_nut(){ return SC.geo.nut2||(SC.geo.nut2=new THREE.CylinderGeometry(0.0085,0.0095,0.022,6)); }
+
+function sc_tyre2(r, w, R, tread){
+  var key="t2"+[r,w,R].map(r3).join("_")+(tread?"t":""); if(SC.geo[key]) return SC.geo[key];
+  var hw=w/2, s=r-R, rs=Math.min(0.05, s*0.34, hw*0.5), h=[[R*1.03,0.86*hw],[R+s*0.10,0.93*hw],[R+s*0.24,0.985*hw],[R+s*0.42,1.0*hw],[R+s*0.62,0.985*hw]], i, n=5, p;
+  for(i=0;i<=n;i++){ var a=i/n*PI/2*0.94; h.push([r-0.004-rs+rs*Math.sin(a), hw*0.965-rs+rs*Math.cos(a)]); }
+  if(tread){ var gw=Math.min(0.006, w*0.025), d=0.007; [0.5,0].forEach(function(f){ var c=hw*f, q=r-0.002*f; h.push([q,c+gw+0.001],[q-d,c+gw]); if(f) h.push([q-d,c-gw],[q,c-gw-0.001]); }); }
+  else h.push([r, hw*0.3]);
+  p=h.concat(h.slice().reverse().map(function(q){ return [q[0],-q[1]]; }));
+  return (SC.geo[key]=sc_turn(p.reverse(), 56));
+}
+
+var SCW_MAT={ alu:"rimA", rimBlack:"rimK", chrome:"rimC" };
 
 
 
@@ -3763,12 +3925,12 @@ function stripUpdate(o, dt, rdt){
 
   var CS=STRIP.cars, hwK=o.hw===CS.hwRef?CS.hwK:(o.hw?JSON.stringify(o.hw):""), opK=o.opp===CS.opRef?CS.opK:(o.opp?JSON.stringify(o.opp):""), liteK=(hwK||opK)?GFX==="lite":false;
   CS.hwRef=o.hw; CS.hwK=hwK; CS.opRef=o.opp; CS.opK=opK;
-  if(o.body && (!STRIP.cars.p || STRIP.cars.p.userData.body!==o.body || STRIP.cars.pcolor!==o.color || STRIP.cars.ptyre!==o.tyreIn || CS.bHw!==hwK || CS.bOp!==opK || CS.bLite!==liteK || CS.bWb!==!!o.wbar)){
+  if(o.body && (!STRIP.cars.p || STRIP.cars.p.userData.body!==o.body || STRIP.cars.pcolor!==o.color || STRIP.cars.ptyre!==o.tyreIn || CS.bHw!==hwK || CS.bOp!==opK || CS.bLite!==liteK || CS.bWb!==!!o.wbar || CS.bSh!==SCB.n)){
     if(STRIP.cars.p) S2.remove(STRIP.cars.p); if(STRIP.cars.o) S2.remove(STRIP.cars.o);
     STRIP.cars.p=stripCar(o.body, o.color||0xa32a26, o.tyreIn, o.hw); if(o.wbar && !STRIP.cars.p.userData.meta.bars) stripAddBars(STRIP.cars.p); stripCarMeta(STRIP.cars.p); stripContact(STRIP.cars.p); STRIP.cars.p.position.z=STRIP_LANE; S2.add(STRIP.cars.p); STRIP.cars.pcolor=o.color; STRIP.cars.ptyre=o.tyreIn;
     var op=o.opp||{};
     STRIP.cars.o=stripCar(op.body||o.body, op.color!=null?op.color:0x3a3f46, op.tyreIn||(op.body&&op.body!==o.body?undefined:o.tyreIn), op.hw); stripCarMeta(STRIP.cars.o); stripContact(STRIP.cars.o);    STRIP.cars.o.position.z=-STRIP_LANE; STRIP.cars.o.visible=!!o.race; S2.add(STRIP.cars.o);
-    CS.bHw=hwK; CS.bOp=opK; CS.bLite=liteK; CS.bWb=!!o.wbar;
+    CS.bHw=hwK; CS.bOp=opK; CS.bLite=liteK; CS.bWb=!!o.wbar; CS.bSh=SCB.n;
   }
   var P=STRIP.cars.p, O=STRIP.cars.o; if(!P) return; stripLivery(P);
   var ph=o.phase||"run", v=o.v||0;
@@ -4061,7 +4223,7 @@ function pitsFit(cam, F, tgt, dir, d, tv, small){
 function pitsUpdate(o){
   if(!PITS.built) buildPitsScene();
   var S5=PITS.scene, ch=false;
-  var key=(o.body||"street")+"|"+(o.color>>>0)+"|"+(+o.tyreIn||0)+(o.hw?"|"+JSON.stringify(o.hw)+(GFX==="lite"):"")+(o.wbar?"|wb":"");   
+  var key=(o.body||"street")+"|"+(o.color>>>0)+"|"+(+o.tyreIn||0)+(o.hw?"|"+JSON.stringify(o.hw)+(GFX==="lite"):"")+(o.wbar?"|wb":"")+(GFX==="lite"?"":"|"+SCB.n);   
   if(key!==PITS.carKey){
     if(PITS.car) S5.remove(PITS.car);
     var car=stripCar(o.body||"street", o.color==null?0xa32a26:o.color, o.tyreIn, o.hw); if(o.wbar && !car.userData.meta.bars) stripAddBars(car); stripCarMeta(car); if(car.userData.driver) car.userData.driver.visible=false;   
@@ -6879,7 +7041,9 @@ function buildRoadWorld(T){
 var ROAD_SHAPE={ roadster:[0.86,0.86,0.96,24.5,0], hatch:[0.84,1.07,0.97,25,0], coupe:[1,1,1,26,0], muscle:[1.06,1.0,1.04,27,0], rally:[0.95,1.05,0.99,25.5,1], pickup:[1.16,1.26,1.07,31,0], super:[1.02,0.84,1.07,27,2] };
 var ROAD_PAINT={ roadster:0xc23a2b, hatch:0xe8e6df, coupe:0x1d4787, muscle:0x2b2d30, rally:0x2a6db5, pickup:0x8e2f23, super:0xff7a1a };
 function roadCarMesh(ch){
-  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, car=stripCar("street", ROAD_PAINT[ch]||0xa32a26, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, col=ROAD_PAINT[ch]||0xa32a26, n=SCB.n, car=sc_roadCar(ch, col, sp[3]), U;
+  if(car){ U=car.userData; car.traverse(function(o){ if(o.name==="sc_paint") roadFloodPatch(o.material); }); U.roadCh=ch; U.bSh=SCB.n; return car; }
+  car=stripCar("street", col, sp[3]); U=car.userData; U.bSh=n; var me=U.meta, B=U.bodyGroup;
   B.scale.set(sp[0], sp[1], sp[2]);
   for(var i=0;i<U.carriers.length;i++){ var C=U.carriers[i]; if(!C.userData.rear) C.position.x=me.xr+(me.xf-me.xr)*sp[0]; C.position.z*=sp[2]; }
   if(sp[4]){ var wm=new THREE.MeshStandardMaterial({color:sc(sp[4]>1?0x15171b:0xf0ede4), roughness:0.5, metalness:0.2}), g=new THREE.Group();
@@ -6997,7 +7161,7 @@ function roadUpdate(o, dt){
   else { if(W.skyKey!=null) roadSkyReset(W); if(W.tier!==GFX || W.night!==!!o.night) roadSetNight(W, !!o.night); }
   roadFloodSet(W, night);
   roadGhost(W, T, o.ghost);
-  var ch=o.ch||"coupe"; if(!ROAD.cars[ch]) ROAD.cars[ch]=roadCarMesh(ch);
+  var ch=o.ch||"coupe"; if(!ROAD.cars[ch] || (GFX!=="lite" && ROAD.cars[ch].userData.bSh!==SCB.n)){ ROAD.cars[ch]=roadCarMesh(ch); ROAD.carKey=""; }   
   var car=ROAD.cars[ch]; if(ROAD.carKey!==ch || car.parent!==W.scene){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); W.scene.add(car); ROAD.car=car; ROAD.carKey=ch; }
   var N=T.N, fi=((o.s||0)/T.ds%N+N)%N; if(o.pit) fi=((W.pit[0]+18.4)%N+N)%N;
   var h=roadHd(T, fi), v=Math.max(0,+o.v||0);
@@ -7564,6 +7728,7 @@ function saltUpdate(o, dt){
   if(o.course && [o.course.x0,o.course.x1,o.course.xEnd].join(",")!==SALT.courseKey){ SALT.course=o.course; saltCourseProps(null, o.course, false); }
   var body=o.body||"streamliner", col=o.color!=null?o.color:0xd9a52b, aero=!!o.aero, key=body+":"+col+":"+(aero?1:0);
   if(SALT.look){ col=SALT.look.color; key=body+":"+SALT.look.key+":"+GFX+":"+(aero?1:0); if(!SALT.cars[key]) saltCarsPrune(); }   
+  if(body==="altered" && GFX!=="lite"){ key+=":"+SCB.n; if(!SALT.cars[key]) saltCarsPrune(); }   
   if(!SALT.cars[key]){ SALT.cars[key]=body==="altered"?saltAltered(col, aero):saltCar(body, col, aero); S4.add(SALT.cars[key]); }
   for(var k2 in SALT.cars) SALT.cars[k2].visible=(k2===key);
   var V=SALT.cars[key], U=V.userData, me=U.me; SALT.cur=V; if(U.car) stripLivery(U.car); else if(U.livSpots) livPlanes(U.piv, U, U.livSpots);
@@ -8126,7 +8291,7 @@ function saltAlteredV2(L, aero){
   
   var bbx=new THREE.Box3(); U.liv.door.forEach(function(d){ d.geometry.computeBoundingBox(); bbx.union(d.geometry.boundingBox); });
   if(!bbx.isEmpty()){ var zq=bbx.max.z+0.003, yq=bbx.min.y;
-    if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, (bbx.min.x+bbx.max.x)/2, yq-0.1, zq-0.012, 1.3, 0.13); slDecal2(B, SL_ATL.sp[0], bbx.max.x+0.62, yq+0.12, zq-0.04, 0.42, 0.13); } }
+    if(GFX!=="lite"){ slDecal2(B, SL_ATL.rail, (bbx.min.x+bbx.max.x)/2, yq-0.1, zq-0.012, 1.3, 0.13); if(!sc_body2("street","nova")) slDecal2(B, SL_ATL.sp[0], bbx.max.x+0.62, yq+0.12, zq-0.04, 0.42, 0.13); } }
   
   var MB=sc_bin(); if(GFX!=="lite") U.carriers.forEach(function(cw){ var cu=cw.userData, sd2=cu.side; MB.add(L.moon==="paint"?"paint":"chrome", slMoonGeo(cu.r*0.58, cu.r*0.12, GFX==="lite"?12:18), sc_M(cw.position.x, cw.position.y, cw.position.z+sd2*cu.hw*0.9, sd2*PI/2, 0, 0)); });
   slBuild(MB, car, slMats(L), true);
@@ -9057,7 +9222,8 @@ function mergeHillGeos(list){ var pos=[], nor=[], idx=[], off=0; list.forEach(fu
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3)); g.setIndex(idx); return g; }
 
 function hillCarMesh(ch, color, aero){
-  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, car=stripCar("street", color, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, real=sc_roadCar(ch, color, sp[3]), car=real||stripCar("street", color, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  if(real){ hillAero(car, aero); return car; }
   B.scale.set(sp[0], sp[1], sp[2]);
   for(var i=0;i<U.carriers.length;i++){ var C=U.carriers[i]; if(!C.userData.rear) C.position.x=me.xr+(me.xf-me.xr)*sp[0]; C.position.z*=sp[2]; }
   var wing=aero==="unl"?3:aero==="full"?2:aero==="wing"?1:sp[4]?1:0;
@@ -9071,6 +9237,20 @@ function hillCarMesh(ch, color, aero){
     g.children.forEach(function(m){ m.castShadow=true; }); U.bodyGroup.children[0].add(g); }
   car.traverse(function(o){ if(o.isMesh){ o.castShadow=true; } });
   return car;
+}
+
+function hillAero(car, aero){
+  var n=aero==="unl"?3:aero==="full"?2:aero==="wing"?1:0; if(!n) return;
+  var U=car.userData, me=U.meta, B=sc_bin(), M=sc_mats(), span=n>2?1.9:n>1?1.66:1.4, y=me.deckY+(n>2?0.52:n>1?0.38:0.26), x=me.xR+0.16, ch=n>2?0.5:0.32, sd;
+  B.add("carbonS", sc_foil(ch, 0.11, span), sc_M(x, y, 0, 0,0,-0.2));
+  if(n>2) B.add("carbonS", sc_foil(0.24, 0.1, span), sc_M(x-0.3, y+0.13, 0, 0,0,-0.5));
+  for(sd=-1;sd<=1;sd+=2){
+    B.add("satin", sc_prof([[ch*0.6,-0.09],[ch*0.6,0.05],[-ch*0.6-(n>2?0.2:0),n>2?0.23:0.1],[-ch*0.6-(n>2?0.2:0),-0.09]], 0.014, 0.003), sc_M(x, y, sd*span/2));
+    B.add("black", sc_prof([[0.12,0],[0.05,y-me.deckY+0.02],[-0.05,y-me.deckY+0.02],[-0.06,0]], 0.016, 0.003), sc_M(x+0.02, me.deckY-0.03, sd*0.42));
+    if(n>1){ B.add("carbonS", sc_foil(0.3, 0.05, 0.2), sc_M(me.xF-0.42, 0.5, sd*(me.half-0.03), sd*0.25,0,0.22));                       
+      B.add("carbonS", sc_rbox(me.xf-me.xr-2*me.rr-0.1, 0.05, 0.05, 0.01), sc_M((me.xf+me.xr)/2, me.sill-0.01, sd*(me.half-0.06))); } }
+  if(n>1) B.add("carbonS", sc_rbox(0.5, 0.022, me.half*2*0.86, 0.008), sc_M(me.xF-0.22, me.chin-0.015, 0));   
+  slBuild(B, U.bodyGroup.children[0], function(k){ return M[k]; });
 }
 function hillDirect(o, dt, W, car){
   var T=W.T, fi=(o.s||0)/T.ds, h=hillHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=HILL.shot;
@@ -9121,7 +9301,7 @@ function hillRender(){
 function hillUpdate(o, dt){
   var T=o.course; if(!T) return;
   if(!HILL.W || HILL.W.T!==T || HILL.W.tier!==GFX){ if(HILL.car && HILL.car.parent) HILL.car.parent.remove(HILL.car); HILL.W=buildHillWorld(T); HILL.carKey=""; HILL.snap=true; HILL.shot=null; }
-  var W=HILL.W, key=(o.ch||"coupe")+"|"+(o.color||0)+"|"+(o.aero||"none");
+  var W=HILL.W, key=(o.ch||"coupe")+"|"+(o.color||0)+"|"+(o.aero||"none")+(GFX==="lite"?"|l":"|"+SCB.n);   
   if(HILL.carKey!==key){ if(HILL.car && HILL.car.parent) HILL.car.parent.remove(HILL.car); if(!HILL.cars[key]) HILL.cars[key]=hillCarMesh(o.ch||"coupe", o.color||0xa32a26, o.aero); HILL.car=HILL.cars[key]; W.scene.add(HILL.car); HILL.carKey=key; }
   var car=HILL.car, fi=clamp((o.s||0)/T.ds,0,T.N-1.001), h=hillHd(T, fi), v=Math.max(0,+o.v||0), gi=Math.floor(fi);
   hillPt(W, fi, +o.d||0, 0, car.position); car.rotation.set(0, h, Math.atan(T.grade[gi]||0), "YXZ");
@@ -9426,7 +9606,8 @@ function ovalSetNight(on){
 }
 
 function ovalCarMesh(color, big){
-  var car=stripCar("street", color, 27), U=car.userData, B=U.bodyGroup;
+  var car=sc_roadCar("oval", color, 27); if(car) return ovalDress(car);
+  car=stripCar("street", color, 27); var U=car.userData, B=U.bodyGroup;
   B.scale.set(1.0, 0.94, 1.06);
   var wm=new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2}), g=new THREE.Group();
   var sp=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.05,1.65), wm); sp.position.set(-2.2,1.08,0); sp.rotation.z=0.22; g.add(sp);
@@ -9435,7 +9616,17 @@ function ovalCarMesh(color, big){
   car.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
   return car;
 }
+
+function ovalDress(car){
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
+  for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
+    for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
+  B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
+  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
+}
 function ovalGetCar(color){
+  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   
   var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); OVAL.scene.add(c); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
   return c;
 }
