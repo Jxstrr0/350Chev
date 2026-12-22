@@ -278,9 +278,8 @@ def cabwheels(p, xs, r, w, half):
         for s in (1, -1): p.wheel(x, half * s, r, w, s)
 
 
-def hauler():
-    """a race transporter with its awning out and the car on stands (the numbers of stripKitHauler, which it stands in for)"""
-    p = part("hauler")
+def rig_(p):
+    """a race transporter, tractor and trailer, 19 m, nose to +x"""
     # trailer: ribbed sides, rounded corners, belly boxes, doors, lamps
     p.box(0, 2.55, 0, 14.6, 2.95, 2.56, "p1", bev=.09, g=2.5); p.box(0, 1.42, 0, 14.63, .22, 2.6, "p2", bev=.02); p.box(0, 3.72, 0, 14.63, .1, 2.6, "p2"); p.box(0, .95, 0, 13.6, .5, 2.3, "black", skip="t")
     for s in (1, -1):
@@ -303,6 +302,14 @@ def hauler():
         p.box(9.95, 2.55, 1.42 * s, .1, .5, .22, "chrome", bev=.02); p.rod([9.7, 2.5, 1.2 * s], [9.95, 2.5, 1.4 * s], .02, "chrome", 4); p.box(9.3, .75, 1.12 * s, .6, .06, .25, "alu2")
     p.box(11.85, .72, 0, .25, .42, 2.45, "chrome", bev=.05); p.box(9.0, .85, 0, 5.4, .3, 1.0, "black"); p.box(6.2, 1.05, 0, 1.2, .1, 1.0, "dsteel"); [p.box(9.0, 3.52, z, .12, .08, .12, "amber") for z in (-.8, -.4, 0, .4, .8)]
     cabwheels(p, [10.75], .5, .32, 1.2); cabwheels(p, [6.3, 7.4], .5, .5, 1.22)
+
+
+def rig(): rig_(part("rig"))
+
+
+def hauler():
+    """the transporter with its awning out and the car on stands (the numbers of stripKitHauler, which it stands in for)"""
+    p = part("hauler"); rig_(p)
     # awning on two posts, the pit floor, tool chests, drums, the car on stands
     p.quad([-6.25, 3.92, 1.3], [-6.25, 3.55, 4.6], [6.25, 3.55, 4.6], [6.25, 3.92, 1.3], "cloth2", two=True); p.quad([-6.25, 3.55, 4.6], [-6.25, 3.25, 4.62], [6.25, 3.25, 4.62], [6.25, 3.55, 4.6], "cloth1", two=True)
     for x in (-6.1, 0, 6.1): p.rod([x, 0, 4.55], [x, 3.55, 4.55], .035, "alu2", 6); p.rod([x, 3.85, 1.35], [x, 3.5, 4.55], .025, "alu2", 4, caps=False)
@@ -467,7 +474,102 @@ def table():
     p = part("table"); p.box(0, .75, 0, 1.8, .05, .75, "wood", bev=.01); [p.box(0, .45, s * .68, 1.8, .05, .26, "wood", bev=.01) for s in (1, -1)]; [(p.rod([x, 0, -.6], [x, .73, -.2], .03, "dsteel", 4), p.rod([x, 0, .6], [x, .73, .2], .03, "dsteel", 4), p.box(x, .42, 0, .05, .05, 1.5, "dsteel")) for x in (-.6, .6)]
 
 
-for f in (stand, standend, tower, pole, hauler, trailer, canopy, cart, truck, racer, ambulance, concession, loo, bleacher, gantry, garage, flag, speaker, tyres, bin_, table): f()
+def lighttower():
+    """a lattice light tower, 26 m, two rows of six floodlights hung toward +z"""
+    p = part("lighttower"); H = 26.0; w = lambda y: 1.1 - .75 * y / H; c = [(0, 1), (.87, -.5), (-.87, -.5)]; n = 13
+    P = lambda i, y: [c[i % 3][0] * w(y), y, c[i % 3][1] * w(y) - .3]
+    for i in range(3): p.rod(P(i, 0), P(i, H), .07, "alu2", 5, .05, caps=False); p.box(P(i, 0)[0], .2, P(i, 0)[2], .7, .4, .7, "conc")
+    for k in range(n):
+        for i in range(3): p.rod(P(i + k % 2, H * k / n), P(i + (k + 1) % 2, H * (k + 1) / n), .025, "alu2", 3, caps=False)
+    for y in (H - .2, H + 1.0):
+        p.box(0, y, .1, 5.6, .14, .14, "steel"); p.box(0, y - .35, -.35, 5.4, .04, .7, "dsteel")
+        for x in (-2.5, -1.5, -.5, .5, 1.5, 2.5):
+            q = np.array([x, y + .42, .3]); d = rot(.5, 0, 0) @ np.array([0, 0, 1.]); p.rod(q - d * .22, q + d * .14, .14, "dsteel", 8, .36); p.rod(q + d * .14, q + d * .16, .34, "lamp", 10)
+    p.rod([0, H + 1.4, -.3], [0, H + 3.0, -.3], .03, "steel", 4)
+
+
+def mast():
+    """a plain floodlight mast for a long row of them, 14 m, its lamps toward +z"""
+    p = part("mast"); p.box(0, .2, 0, .8, .4, .8, "conc"); p.rod([0, .3, 0], [0, 14.2, 0], .17, "alu2", 8, .09); p.box(0, 14.2, .1, 2.4, .1, .1, "steel")
+    for x in (-.95, -.32, .32, .95): q = np.array([x, 14.42, .2]); d = np.array([0, -.5, .86]); p.rod(q - d * .2, q + d * .1, .12, "dsteel", 6, .27); p.rod(q + d * .1, q + d * .12, .26, "lamp", 8)
+
+
+def pressbox():
+    """the press box over a grandstand, 22 m long: its middle at the origin, floor at y = 0, glass on the +z side, on posts down to 12.6 m below"""
+    p = part("pressbox", False); W, D = 22.0, 4.2
+    p.box(0, -.1, 0, W + .4, .2, D + .5, "dsteel"); p.box(0, .5, 0, W, 1.0, D, "cream", g=2.5, skip="bt"); p.box(0, 3.0, 0, W, .5, D, "cream", g=2.5, skip="bt"); p.box(0, 1.9, -D / 2 + .05, W, 1.9, .1, "cream", g=2.5); [p.box(s * (W / 2 - .05), 1.9, -.6, .1, 1.9, D - 1.2, "cream") for s in (1, -1)]
+    n = 11
+    for i in range(n): a, b = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n; p.quad([a, 1.0, D / 2], [b, 1.0, D / 2], [b, 2.8, D / 2 + .35], [a, 2.8, D / 2 + .35], "litglass"); p.rod([a, 1.0, D / 2], [a, 2.8, D / 2 + .35], .05, "white", 4, caps=False)
+    p.rod([W / 2, 1.0, D / 2], [W / 2, 2.8, D / 2 + .35], .05, "white", 4, caps=False); p.box(0, 3.35, .15, W + 1.0, .25, D + 1.3, "roofd", bev=.04, g=3); p.box(0, 1.0, D / 2 + .05, W, .1, .14, "white"); p.box(0, .95, .6, W - 1, .08, .8, "dsteel")
+    for x in np.linspace(-W / 2 + .6, W / 2 - .6, 5): p.box(x, -6.4, -D / 2 + .3, .28, 12.4, .28, "steel"); p.rod([x, -3.2, -D / 2 + .3], [x, -.2, D / 2 - .3], .07, "steel", 5)
+    [p.box(x, 3.85, -.8, 1.3, .7, 1.0, "alu2", bev=.03) for x in (-7, 5)]; p.rod([8.5, 3.4, -.8], [8.5, 8.4, -.8], .04, "steel", 5); [p.rod([x, 3.6, 1.6], [x, 3.6, 2.05], .06, "white", 8, .22) for x in (-10, 10)]
+
+
+def tyrewall():
+    """5.2 m of tyre wall, three high, bolted together with a conveyor belt band: the face toward +z, its back at z = 0"""
+    p = part("tyrewall"); n = 8; d = 5.2 / n
+    for k in range(n):
+        for j in range(3):
+            y = j * .31; x = -2.6 + d * (k + .5); r = d * .5; pr = [(r * .9, .0), (r, .12), (r * .84, .30)]; m = "p1" if j == 1 and k % 4 == 0 else "rubber"
+            for a in range(4):
+                t0, t1 = PI * a / 4, PI * (a + 1) / 4; f = lambda t, q: [x + math.cos(t) * q[0], y + q[1], .02 + math.sin(t) * q[0] * 1.25]
+                for q0, q1 in zip(pr, pr[1:]): e = lambda t: np.array([math.cos(t), 0, math.sin(t)]); p.quad(f(t1, q0), f(t0, q0), f(t0, q1), f(t1, q1), m, [e(t1), e(t0), e(t0), e(t1)])
+                if j == 2: p.tri([f(t0, pr[2]), f(t1, pr[2]), [x, y + .24, .02]], [[0, 1, 0]] * 3, "rubber")
+
+
+def barn():
+    """a prairie barn, 18 x 12 m, a gambrel roof along x, tinted siding, white trim"""
+    p = part("barn"); L, D, H = 18.0, 12.0, 4.6; g = [(-D / 2, H), (-D / 2 + 1.7, H + 3.2), (0, H + 5.0), (D / 2 - 1.7, H + 3.2), (D / 2, H)]
+    for s in (1, -1): p.sheet([-L / 2 * s, 0, D / 2 * s], [L * s, 0, 0], [0, H, 0], "p1", .6, .02, two=False, nv=2)
+    for s in (1, -1):
+        for t in ears([(-D / 2, 0), (D / 2, 0)] + [(a, b) for a, b in g[::-1]]): q = [(-D / 2, 0), (D / 2, 0)] + g[::-1]; p.tri([[s * L / 2, q[i][1], -s * q[i][0]] for i in t], [[s, 0, 0]] * 3, "p1")
+    g = [(-D / 2 - .4, H - .2)] + g[1:4] + [(D / 2 + .4, H - .2)]
+    for a, b in zip(g, g[1:]): p.quad([-L / 2 - .5, a[1] + .1, a[0]], [-L / 2 - .5, b[1] + .1, b[0]], [L / 2 + .5, b[1] + .1, b[0]], [L / 2 + .5, a[1] + .1, a[0]], "roof", two=True)
+    for s in (1, -1): p.box(s * (L / 2 + .04), 1.9, 0, .06, 3.8, 3.8, "white"); p.box(s * (L / 2 + .08), 1.9, 0, .05, 3.5, 3.5, "p1"); [p.box(s * (L / 2 + .11), 1.9, 0, .03, 4.6, .14, "white", (a, 0, 0)) for a in (.78, -.78)]; p.box(s * (L / 2 + .05), 7.0, 0, .06, 1.3, 1.1, "white"); p.box(s * (L / 2 + .09), 7.0, 0, .05, 1.0, .8, "black")
+    for x in (-6, -2, 2, 6): [p.box(x, 2.5, s * (D / 2 + .03), 1.0, .9, .06, "white") for s in (1, -1)]; [p.box(x, 2.5, s * (D / 2 + .07), .8, .7, .04, "glass") for s in (1, -1)]
+    p.box(0, H + 5.5, 0, 1.4, 1.3, 1.4, "white"); p.prism([(-.95, H + 6.1), (.95, H + 6.1), (0, H + 7.0)], -.95, .95, "roofd")
+
+
+def elevator():
+    """a wooden grain elevator: the 11 m square crib with its cupola, the driveway shed, an annex. About 32 m tall"""
+    p = part("elevator"); W = 11.0
+    def bx(x, z, w, d, h, y=0):
+        for (ox, oz, ux, uz, L) in ((x - w / 2, z + d / 2, 1, 0, w), (x + w / 2, z - d / 2, -1, 0, w), (x + w / 2, z + d / 2, 0, -1, d), (x - w / 2, z - d / 2, 0, 1, d)): p.sheet([ox, y, oz], [ux * L, 0, uz * L], [0, h, 0], "p1", 2.8, .05, two=False, nv=3)
+    def roof(x, z, w, d, y, h, m="roofd"): p.prism([(x - w / 2 - .4, y), (x + w / 2 + .4, y), (x + .0, y + h)], z - d / 2 - .4, z + d / 2 + .4, m)
+    bx(0, 0, W, W, 21); p.prism([(-5.5, 21), (5.5, 21), (2.5, 25), (-2.5, 25)], -5.5, 5.5, "p1"); p.quad([-5.9, 20.9, 5.9], [-2.6, 25.1, 5.9], [-2.6, 25.1, -5.9], [-5.9, 20.9, -5.9], "roofd", two=True); p.quad([5.9, 20.9, 5.9], [5.9, 20.9, -5.9], [2.6, 25.1, -5.9], [2.6, 25.1, 5.9], "roofd", two=True)
+    bx(0, 0, 5.2, 7, 5, 24.6); roof(0, 0, 5.2, 7, 29.6, 2.2); [p.box(0, 27.4, s * 3.56, 1.1, 1.4, .06, "white") for s in (1, -1)]; [p.box(0, 27.4, s * 3.6, .8, 1.1, .04, "glass") for s in (1, -1)]
+    bx(-8.5, 0, 6, 9, 5.5); roof(-8.5, 0, 6, 9, 5.5, 2.4); p.box(-8.5, 2.2, 4.58, 3.6, 4.2, .08, "door"); bx(9.7, 0, 8.4, 9.5, 13); roof(9.7, 0, 8.4, 9.5, 13, 2.6)
+    p.box(0, .3, 0, 11.6, .6, 11.6, "conc"); p.rod([5.7, 6, 3], [5.7, 21, 3], .16, "alu2", 6); p.rod([5.7, 21, 3], [2.8, 27, 2], .16, "alu2", 6)
+
+
+def dock():
+    """a floating dock running out toward +z: 12 x 2.4 m, its deck at y = 0.45, on black floats, with posts, cleats and a ladder"""
+    p = part("dock", False)
+    for i in range(24): p.box(0, .42, .25 + i * .5, 2.4, .06, .46, "wood")
+    for s in (1, -1): p.box(s * 1.18, .33, 6, .1, .2, 12, "wood", g=2); [p.rod([s * 1.3, -1.5, z], [s * 1.3, 1.5, z], .09, "wood", 7) for z in (.6, 6, 11.4)]; [p.box(s * .95, .5, z, .08, .1, .3, "steel") for z in (3, 8.7)]
+    for z in (1.5, 4.5, 7.5, 10.5): p.box(0, .1, z, 2.2, .36, 1.6, "black", bev=.05)
+    [p.rod([x, -.6, 12.08], [x, 1.2, 12.08], .025, "alu2", 5) for x in (-.25, .25)]; [p.rod([-.25, y, 12.08], [.25, y, 12.08], .02, "alu2", 4) for y in (-.3, 0, .3)]; p.rod([1.1, .45, 5], [1.1, 1.15, 5], .03, "white", 5); p.rod([1.1, .9, 5], [1.1, .9, 5.09], .33, "white", 14); p.rod([1.1, .9, 5.09], [1.1, .9, 5.1], .2, "red", 12)
+
+
+def boathouse():
+    """a small boathouse at the water's edge, its double door toward +z"""
+    p = part("boathouse")
+    for (o, u, L) in (([-3, 0, 4.5], [1, 0, 0], 6), ([3, 0, -4.5], [-1, 0, 0], 6), ([3, 0, 4.5], [0, 0, -1], 9), ([-3, 0, -4.5], [0, 0, 1], 9)): p.sheet(o, np.array(u, float) * L, [0, 3, 0], "p1", .5, .02, two=False, nv=2)
+    [p.tri([[-3 * s, 3, z], [3 * s, 3, z], [0, 5, z]], [[0, 0, s]] * 3, "p1") for s, z in ((1, 4.5), (-1, -4.5))]
+    for s in (1, -1): p.quad([s * 3.5, 2.72, 5], [s * 3.5, 2.72, -5], [0, 5.1, -5], [0, 5.1, 5], "roofd", two=True); p.box(s * 1.1, 1.3, 4.54, 2.1, 2.5, .08, "white"); p.box(s * 1.1, 1.3, 4.6, 1.8, 2.2, .05, "door"); [p.box(s * 3.04, 1.7, z, .06, .9, 1.1, "white") for z in (-2, 1.5)]; [p.box(s * 3.08, 1.7, z, .04, .7, .9, "glass") for z in (-2, 1.5)]
+    p.box(0, .1, 0, 6.6, .2, 9.6, "conc")
+
+
+def reeds():
+    """a clump of cattails and sedge at the waterline, about 2 m across"""
+    p = part("reeds", False); h = lambda i, k: (math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453) % 1
+    for i in range(34):
+        a, r = h(i, 0) * 2 * PI, math.sqrt(h(i, 1)) * 1.1; x, z = math.cos(a) * r, math.sin(a) * r; H = .7 + h(i, 2) * 1.0; lx, lz = (h(i, 3) - .5) * .5, (h(i, 4) - .5) * .5; b = h(i, 5) * PI; dx, dz = math.cos(b) * .028, math.sin(b) * .028; m = "p1" if i % 4 else "p2"
+        up = np.array([-math.sin(b) * .5, .85, math.cos(b) * .5]); p.quad([x - dx, -.25, z - dz], [x + dx, -.25, z + dz], [x + dx * .7 + lx * .4, H * .6, z + dz * .7 + lz * .4], [x - dx * .7 + lx * .4, H * .6, z - dz * .7 + lz * .4], m, up, two=True); p.tri([[x - dx * .7 + lx * .4, H * .6, z - dz * .7 + lz * .4], [x + dx * .7 + lx * .4, H * .6, z + dz * .7 + lz * .4], [x + lx, H, z + lz]], [up] * 3, m); p.tri([[x + dx * .7 + lx * .4, H * .6, z + dz * .7 + lz * .4], [x - dx * .7 + lx * .4, H * .6, z - dz * .7 + lz * .4], [x + lx, H, z + lz]], [up] * 3, m)
+        if i % 6 == 0: p.rod([x, 0, z], [x + lx * .3, 1.5, z + lz * .3], .008, "wood", 3, caps=False); p.rod([x + lx * .3, 1.3, z + lz * .3], [x + lx * .32, 1.5, z + lz * .32], .03, "wood", 5)
+
+
+for f in (stand, standend, tower, pole, lighttower, mast, pressbox, tyrewall, barn, elevator, dock, boathouse, reeds, rig, hauler, trailer, canopy, cart, truck, racer, ambulance, concession, loo, bleacher, gantry, garage, flag, speaker, tyres, bin_, table): f()
 
 
 # ------------------------------------------------------------------------------------------------ bake and write
@@ -481,9 +583,14 @@ RAYS = np.array([[math.sqrt(u) * math.cos(2 * PI * v), math.sqrt(u) * math.sin(2
 ROW = np.dtype([("p", "<i2", 3), ("_", "u1", 2), ("n", "i1", 3), ("__", "u1"), ("c", "u1", 4), ("m", "u1", 4)])
 
 
+SMALL = ("lamp", "litglass", "glass", "chrome", "tail")     # these never decide a shadow: glass is thin and sits in a wall
+
+
 def bake(p):
     P = np.array([t[0] for t in p.T]); N = np.array([t[1] for t in p.T]); a = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1); ok = a > 1e-7
     P, N = P[ok], N[ok]; fl = np.einsum('ij,ij->i', np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), N.sum(1)) < 0; P[fl], N[fl] = P[fl][:, ::-1], N[fl][:, ::-1]; M = [t[2] for t, k in zip(p.T, ok) if k]
+    # the shapes big enough to throw a shadow worth drawing go first (sh of them): the game's shadow pass stops there
+    e = np.linalg.norm(P - P[:, [1, 2, 0]], axis=2).max(1); a = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1); big = (e > .4) & (a / e > .09) & np.array([m not in SMALL for m in M]); o = np.argsort(~big, kind="stable"); P, N, M, sh = P[o], N[o], [M[i] for i in o], int(big.sum())
     V = P.reshape(-1, 3).tolist(); F = [[i, i + 1, i + 2] for i in range(0, len(V), 3)]
     if p.ground: lo, hi = P.min((0, 1)) - 6, P.max((0, 1)) + 6; k = len(V); V += [[lo[0], -.01, lo[2]], [hi[0], -.01, lo[2]], [hi[0], -.01, hi[2]], [lo[0], -.01, hi[2]]]; F += [[k, k + 1, k + 2], [k, k + 2, k + 3]]
     tree = BVHTree.FromPolygons(V, F); far = 3.5; memo = {}; ao = np.ones((len(P), 3))
@@ -504,18 +611,18 @@ def bake(p):
     n = N.reshape(-1, 3); n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); row["n"] = np.round(n * 127)
     row["c"][:, :3] = np.round(np.sqrt(np.clip(col.reshape(-1, 3), 0, 1)) * 63) * 4; row["c"][:, 3] = 255
     mt = np.array([[MAT[m][3] * 100, MAT[m][1] * 255, MAT[m][2] * 255, MAT[m][4] * 255] for m in M]); row["m"] = np.round(np.repeat(mt, 3, 0))
-    uq, ix = np.unique(row, return_inverse=True); return p.name, s, uq, ix.reshape(-1)
+    uq, ix = np.unique(row, return_inverse=True); return p.name, s, uq, ix.reshape(-1), sh
 
 
 def pack(baked, path):
     buf, views, accs, meshes, nodes = bytearray(), [], [], [], []; total = 0
-    for name, s, uq, ix in baked:
-        assert len(uq) < 65536, name; total += len(ix) // 3; a = len(accs); print("  %-11s %6d triangles %6d corners" % (name, len(ix) // 3, len(uq)))
+    for name, s, uq, ix, sh in baked:
+        assert len(uq) < 65536, name; total += len(ix) // 3; a = len(accs); print("  %-11s %6d triangles (%5d in shadows) %6d corners" % (name, len(ix) // 3, sh, len(uq)))
         ix = ix.astype("<u2"); views += [{"buffer": 0, "byteOffset": len(buf), "byteLength": uq.nbytes, "byteStride": ROW.itemsize, "target": 34962}]; buf += uq.tobytes()
         views += [{"buffer": 0, "byteOffset": len(buf), "byteLength": ix.nbytes, "target": 34963}]; buf += ix.tobytes(); buf += b"\0" * (-len(buf) % 4); vw = len(views) - 2; c = len(uq)
         accs += [{"bufferView": vw, "byteOffset": 0, "componentType": 5122, "normalized": True, "count": c, "type": "VEC3", "min": uq["p"].min(0).tolist(), "max": uq["p"].max(0).tolist()}, {"bufferView": vw, "byteOffset": 8, "componentType": 5120, "normalized": True, "count": c, "type": "VEC3"},
                  {"bufferView": vw, "byteOffset": 12, "componentType": 5121, "normalized": True, "count": c, "type": "VEC4"}, {"bufferView": vw, "byteOffset": 16, "componentType": 5121, "normalized": True, "count": c, "type": "VEC4"}, {"bufferView": vw + 1, "componentType": 5123, "count": len(ix), "type": "SCALAR"}]
-        meshes.append({"primitives": [{"attributes": {"POSITION": a, "NORMAL": a + 1, "_COL": a + 2, "_MAT": a + 3}, "indices": a + 4}]}); nodes.append({"mesh": len(meshes) - 1, "name": name, "scale": [s] * 3})
+        meshes.append({"primitives": [{"attributes": {"POSITION": a, "NORMAL": a + 1, "_COL": a + 2, "_MAT": a + 3}, "indices": a + 4}]}); nodes.append({"mesh": len(meshes) - 1, "name": name, "scale": [s] * 3, "extras": {"sh": sh}})
     j = json.dumps({"asset": {"version": "2.0", "generator": "PEW tools/blender/venue-kit.py"}, "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"], "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}, separators=(",", ":")).encode()
     j += b" " * (-len(j) % 4)
     with open(path, "wb") as fh: fh.write(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + bytes(buf))
