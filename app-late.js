@@ -1,4 +1,4 @@
-/*pew-late 1.76.182.2*/
+/*pew-late 1.76.183.0*/
 
 
 
@@ -1495,7 +1495,7 @@ function tropLoad(id){const T=tropBook(),e=T.retired.find(x=>x.id===id);if(!e)re
 function tropFront(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;const [e]=T.retired.splice(i,1);T.retired.unshift(e);save();tropRefresh();setTimeout(()=>tropPick("E"+id),300);}
 function tropRemove(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;if(!confirm(`Take ${T.retired[i].name} out of the trophy room? The engine is gone from the room for good (your current build is untouched).`))return;T.retired.splice(i,1);save();tropRefresh();tropCard(null);tropCountSync();}
 
-const TR={open:false,sel:null,list:false,map:{},gl:false};
+const TR={open:false,sel:null,list:false,map:{},gl:false,hint:false};
 function tropCounts(){const T=tropBook();return{shelf:T.log.filter(e=>(e.slot||"shelf")==="shelf").length,eng:T.retired.length};}
 function tropCountSync(){if(!S||!S.mode||ff)return;try{const c=tropCounts(),t=c.shelf?`${c.shelf} on the shelf`:"empty shelf";document.querySelectorAll(".trN").forEach(b=>b.textContent=t);}catch(e){}}
 function tropOpen(){if(testing){toast("Let the run finish first");return;}if(typeof tdIsOpen!=="undefined"&&tdIsOpen)tdClose();
@@ -1504,6 +1504,7 @@ function tropOpen(){if(testing){toast("Let the run finish first");return;}if(typ
   try{ENGINE_VIS.resize();}catch(e){}
   tropRefresh();if(!TR.gl)tropListShow(true);else tropListShow(TR.list);
   setTimeout(()=>{if(TR.open)try{ENGINE_VIS.resize();}catch(e){}},60);
+  if(TR.gl&&!TR.list&&!TR.hint&&ENGINE_VIS.trophyState().walk){TR.hint=true;toast(tropCounts().eng?"Swipe along the shelves · swipe up for your engines":"Swipe along the shelves and round to the side walls");}
   $("trBack").focus({preventScroll:true});}
 function tropClose(){if(!TR.open)return;TR.open=false;$("troom").hidden=true;document.documentElement.classList.remove("troom");if(TR.gl)ENGINE_VIS.setTrophy({on:false});else try{ENGINE_VIS.resize();}catch(e){}}
 function tropRefresh(){const items=tropItems(),eng=tropEngines(),cr=career();TR.map={};items.forEach(i=>TR.map[i.id]=i);eng.forEach(e=>TR.map[e.id]={id:e.id,eng:e});

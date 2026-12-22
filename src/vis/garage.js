@@ -106,7 +106,7 @@ function buildMonitor(B, G){
 }
 /* the camera move, called from tick() after the orbit has placed the camera; returns the point to look at */
 function screenCam(dt, tgt){
-  var on=SCREEN.dolly && GFX==="ultra" && !SCREEN.skip && SCREEN.mesh && SCREEN.mesh.parent && !TD.on;
+  var on=SCREEN.dolly && !run.fail && GFX==="ultra" && !SCREEN.skip && SCREEN.mesh && SCREEN.mesh.parent && !TD.on;
   if(on && SCREEN.k===0){   /* starting: only when the monitor is ahead of the camera and beyond the engine (seen past it, not under the lens) */
     SCREEN.mesh.getWorldPosition(_scrV);
     _scrF.subVectors(tgt, camera.position);

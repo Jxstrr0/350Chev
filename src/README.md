@@ -75,7 +75,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/intake.js` | 7c intake, 7d aspiration (turbos, blowers, intercooler, blower belt) |
 | `vis/accessories.js` | 7e front accessory drive (`buildFAD`), 7f fidelity detail (lettering, tags, wiring, PCV) |
 | `vis/garage.js` | 8. the garage room, the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
-| `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX |
+| `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
@@ -90,6 +90,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/bog.js` | mud bog scene |
 | `vis/bog-pit.js` | mud bog pit: the sim's pit as a heightfield (depth, ridges, ruts, water), ruts, mud shader detail, berms |
 | `vis/road.js` | road course scene |
+| `vis/road-field.js` | the 24 Hours field: three race cars in code (`RF_CARS`), one instanced mesh a class, their shadows and lamp light |
+| `vis/road-flood.js` | the pit straight's floodlights after dark, worked out in the materials' shader |
 | `vis/salt.js` | salt flats scene |
 | `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, pines and boulders, summit house, thin-air sky, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |

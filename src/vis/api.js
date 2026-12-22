@@ -299,7 +299,7 @@ const ENGINE_VIS = {
   /* ROAD COURSE: fed every frame {on, track (ENGINE_SIM.roadTrack), s (m from the line), v (m/s), g, rpm, thr, brk, ax, ay (g), slip, ch (chassis id), ghost (s of your best lap's ghost, or null), night, cam:"auto"|"chase"|"side"|"onboard", pre (approaching the line)}; {on:false} leaves */
   setRoad: function(o){
     if(!renderer) return;
-    if(!o || o.on===false){ if(ROAD.on){ ROAD.on=false; ROAD.minMs=0; if(ROAD.W && ROAD.W.fx) ROAD.W.fx.clear(); if(ROAD.W){ roadFieldHide(ROAD.W); if(ROAD.W.ghost) ROAD.W.ghost.visible=false; } } return; }
+    if(!o || o.on===false){ if(ROAD.on){ ROAD.on=false; ROAD.minMs=0; if(ROAD.W) roadOff(ROAD.W); } return; }
     if(!scnNeed()) return;   /* the event scenes are still on their way (vis/scn.js): the app feeds this every frame, so the scene cuts in when they land */
     ROAD.minMs=+o.minMs||0;   // time-lapse: the app asks for a few frames a second
     var now=performance.now();
