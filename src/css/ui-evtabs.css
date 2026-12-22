@@ -20,7 +20,7 @@
 html.onevent:not(.desk) #tab-events.evbusy :is(#evPick,#evTabs){display:none}
 #tab-events.evbusy #evTabs{pointer-events:none;opacity:.6}
 /* panes */
-#evSlot :is(#chartwrap,#curveChips){display:none!important}
+#evSlot :is(#chartwrap,#curveChips,#runLog){display:none!important}
 #evSlot[data-evt=setup] :is(#peaks,#verdict,#setupJump,#testExtra,#stressSec,#dynoHint){display:none!important}
 #evSlot[data-evt=setup] #envBox>.advf{display:none}
 #evSlot[data-evt=adv] #testCore>:not(#envBox){display:none!important}

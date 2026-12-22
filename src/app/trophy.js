@@ -117,8 +117,8 @@ function tropRetire(){if(testing){toast("Let the run finish first");return;}
   if(career())logEvent(`Retired ${snap.name} to the trophy room: ${snap.hp.toLocaleString("en-CA")} hp`,"good");
   save();tropCountSync();if(TR.open){tropRefresh();setTimeout(()=>tropPick("E"+snap.id),300);}}
 function tropLoad(id){const T=tropBook(),e=T.retired.find(x=>x.id===id);if(!e)return;if(testing){toast("Let the run finish first");return;}
-  const put=()=>benchPut(e.cfg,{name:e.name,msg:`${e.name} is on the stand.`});
-  tropClose();showTab("build");if(!lockEngine(e.cfg,e.name,put))put();}
+  if(career()&&presetLocked(e.cfg)){toast(`Needs the ${presetLocked(e.cfg)} upgrade`);return;}
+  tropClose();showTab("build");benchPut(e.cfg,{name:e.name,msg:`${e.name} is on the stand.`});}
 function tropFront(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;const [e]=T.retired.splice(i,1);T.retired.unshift(e);save();tropRefresh();setTimeout(()=>tropPick("E"+id),300);}
 function tropRemove(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;if(!confirm(`Take ${T.retired[i].name} out of the trophy room? The engine is gone from the room for good (your current build is untouched).`))return;T.retired.splice(i,1);save();tropRefresh();tropCard(null);tropCountSync();}
 /* ---- the room UI ---- */

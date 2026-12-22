@@ -42,10 +42,3 @@ html.desk .prow:hover{border-color:var(--steel);background:var(--panel2)}
 #pfHint{margin:4px 0 0}
 .prow .pm b{display:block;font-family:var(--display);font-size:16px;color:var(--chalk)}
 .clsline [data-pfgo],#mkTeam .pcrules [data-pfgo]{display:flex;margin:8px 0 4px}
-/* the sheet a locked part opens (app/career.js) */
-.lkd{margin:0 0 10px;font-size:16px;line-height:1.45}
-.lkl{margin:0 0 10px}.lkl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--edge);font-size:16px}
-.lkh{margin:0 0 12px}.lkh b{color:var(--chalk)}
-.lks{margin:0 0 12px;color:var(--warn)}
-.lkgo{display:flex;width:100%;min-height:52px;margin:0 0 10px}
-.btn.lkb{flex:none;color:var(--muted)}

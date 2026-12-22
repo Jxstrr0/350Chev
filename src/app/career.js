@@ -248,37 +248,7 @@ $("repay").addEventListener("click",()=>{const amt=Math.min(C().loan,Math.max(0,
 function benchUnlock(){if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;}}   // a fresh career can't keep a locked build on the bench
 $("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept.")||!prevKeep("wipe",false,true))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
 $("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price,upWeek(u)))return;
-  upInstall([u]);});
-/* pay for upgrades and fit them in the shop. The caller has checked the cash */
-function upInstall(us){for(const u of us){const oh0=overhead();C().cash-=u.price;C().owned[u.id]=true;C().rep+=5;const dOh=overhead()-oh0;if(dOh>0)logEvent(`${u.name} raised weekly overhead by ${fmt$(dOh)} (plant is charged a share of its price each week)`,"");}
-  save();hud();renderShop();renderBuild();renderPresets();recompute();ENGINE_VIS.buildGarage(garageOwned());toast(`${us.map(u=>u.name.toUpperCase()).join(" + ")} · INSTALLED`);buzz(30);}
-/* a locked part (Build, a parts sheet) or a whole engine with locked parts (base engines, blueprints, recent builds, the trophy
-   room) opens a sheet with what it needs, the price, the weekly bill and a button that buys it and then fits it (1.76.220.0,
-   Kelbo, 22 December 2026; it was a toast that named the upgrade). An upgrade that stands on another brings that one along, so
-   the price is the whole price. The sheet says what is left in the bank, so it asks nothing more (bigSpend is the Shop's). */
-let LK=null;   // what the open sheet is for: the upgrades and what to do once they are in
-function upPath(ids){const out=[],add=id=>{const u=UPGRADES.find(x=>x.id===id);if(!u||C().owned[id]||out.includes(u))return;if(u.needs)add(u.needs);out.push(u);};ids.forEach(add);return out;}
-function lockSheet(ids,o){if(testing){toast("Let the run finish first");return;}const us=upPath(ids),n=us.length;if(!n)return;
-  const sum=us.reduce((a,u)=>a+u.price,0),wk=us.reduce((a,u)=>a+upWeek(u),0),cash=C().cash,short=sum-cash,rep=Math.max(...us.map(u=>u.rep||0)),ok=short<=0&&C().rep>=rep;
-  const rd=o.part&&RND.find(r=>r.unlock&&r.unlock.includes(o.part)),act=C().rndActive;LK={us,go:o.go};
-  $("toast").classList.remove("on");$("sheetTitle").textContent=n===1?us[0].name:"What it needs";
-  $("sheetBody").innerHTML=(n===1?`<p class="lkd">${us[0].desc}</p>`:`<div class="lkl">${us.map(u=>`<div><b>${u.name}</b><span>${fmt$(u.price)}</span></div>`).join("")}</div>`)
-    +`<p class="hint lkh"><b>${esc(o.name)}</b> needs ${n===1?"it":n===2?"both":`all ${n}`}. ${n===1?"It adds":"Together they add"} ${fmt$(wk)} a week to the bills${ok?` and leave${n===1?"s":""} you ${fmt$(-short)}`:""}.${o.does?" "+o.does:""}</p>`
-    +(C().rep<rep?`<p class="hint lkh">Opens at ${rep} rep.</p>`:short>0?`<p class="lks">${fmt$(sum)}. You have ${fmt$(cash)}, so you are ${fmt$(short)} short.</p>`:"")
-    +(rd?`<p class="hint lkh">${act&&act.id===rd.id?`Your ${esc(rd.name)} project unlocks this part without it, in ${wkN(Math.max(1,rndNeed(rd)-act.done))}.`:`R&D can unlock this part without it: ${esc(rd.name)}, ${fmt$(rd.cost)} and ${wkN(rndNeed(rd))}, in the Shop.`}</p>`:"")
-    +(ok?`<button class="btn pri lkgo" data-lkbuy>Buy ${n===1?"":n===2?"both ":`all ${n} `}and ${o.act} · ${fmt$(sum)}</button>`:"")+`<button class="btn lkgo" data-lkshop="${us[0].id}">See ${n===1?"it":"them"} in the Shop</button>`;
-  $("sheetBody").scrollTop=0;$("sheet").classList.add("on");$("scrim").classList.add("on");}
-const wkN=n=>`${n} week${n===1?"":"s"}`;
-function lockPart(k,v){const f=sliderField(k),o=OPT[(f&&f.optTable)||k][v];if(!locked(o))return;
-  const r=quick&&probe(k,v),d=r?Math.round(r.hp-quick.peakHp):0;   // what the money buys on this engine, said before it is spent
-  const does=!r?"":r.fails&&!quick.fails.length?"As this engine stands, fitting it would break something.":d?`On this engine it is worth ${d>0?"+":"−"}${Math.abs(d)} hp.`:"";
-  lockSheet([o.req],{name:o.name,part:o._id,does,act:"fit it",go:()=>applyOpt(k,v)});}
-/* true when the engine can't go on the stand yet, and the sheet is up; go() puts it there once the upgrades are bought */
-function lockEngine(cfg,name,go){const ids=career()?cfgReqs(cfg):[];if(!ids.length)return false;lockSheet(ids,{name,act:"load the engine",go});return true;}
-$("sheetBody").addEventListener("click",e=>{const p=e.target.closest("[data-lkk]");if(p){lockPart(p.dataset.lkk,p.dataset.lkv);return;}
-  const s=e.target.closest("[data-lkshop]");if(s){closeSheet();S.shopCat="all";showTab("shop");const b=document.querySelector(`#upgrades [data-buy="${s.dataset.lkshop}"]`);if(b)b.closest(".up").scrollIntoView({block:"center"});return;}
-  if(!e.target.closest("[data-lkbuy]")||!LK)return;if(testing){toast("Let the run finish first");return;}
-  const L=LK;LK=null;closeSheet();if(!career()||L.us.some(u=>C().owned[u.id])||C().cash<L.us.reduce((a,u)=>a+u.price,0))return;upInstall(L.us);L.go();});
+  const oh0=overhead();C().cash-=u.price;C().owned[u.id]=true;C().rep+=5;{const dOh=overhead()-oh0;if(dOh>0)logEvent(`${u.name} raised weekly overhead by ${fmt$(dOh)} (plant is charged a share of its price each week)`,"");}save();hud();renderShop();renderBuild();renderPresets();recompute();ENGINE_VIS.buildGarage(garageOwned());toast(`${u.name.toUpperCase()} · INSTALLED`);buzz(30);});
 $("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept. The old shop stays under Saves as Previous game.")&&prevKeep("wipe",false,true))
   {S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("Fresh start. $20,000 and a dream.");}});
 $("slots").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;

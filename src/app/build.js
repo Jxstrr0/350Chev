@@ -42,8 +42,7 @@ $("pFam").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(
 $("pCls").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;S.pCls=b.dataset.pc;renderPresets();save();});
 $("pReset").addEventListener("click",()=>{S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();save();toast("Filters reset");});
 function presetLocked(cfg){for(const k in OPT){if(k==="layout")continue;const o=OPT[k][cfg[k]];if(locked(o))return (UPGRADES.find(u=>u.id===o.req)||{}).name;}const L=OPT.layout[cfg.layout];if(locked(L))return (UPGRADES.find(u=>u.id===L.req)||{}).name;return null;}
-const cfgReqs=cfg=>[...new Set(Object.keys(OPT).map(k=>OPT[k][cfg[k]]).filter(locked).map(o=>o.req))];   // every upgrade a build is short of (presetLocked names the first)
-$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const put=()=>{benchPut(p.cfg,{name:p.name,prof:p.soundProfile,msg:`${p.name} is on the stand.`,sub:p.blurb});tourAdvance(1);};if(lockEngine(p.cfg,p.name,put))return;put();});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}benchPut(p.cfg,{name:p.name,prof:p.soundProfile,msg:`${p.name} is on the stand.`,sub:p.blurb});tourAdvance(1);});
 /* live deltas: what each option would do to hp / reliability / unit cost, from a real simulate() call (cached) */
 const deltaCache=new Map();
 function probe(k,v){const key=cfgHash(S.cfg)+"|"+envHash()+"|"+k+"="+v;let r=deltaCache.get(key);if(r)return r;
@@ -69,7 +68,7 @@ function segRow(f){
     h+=`<button data-k="${f.key}" data-v="${k}" class="${c[f.key]===k?"on":""}${lk?" lock":""}" ${lk?`data-req="${req?req.name:""}"`:""}>${o.name}<small class="d"></small></button>`;}
   return h+"</div>";
 }
-const fVal=(f,v)=>(f.fmt?f.fmt(v,S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it
+const fVal=(f,v,c)=>(f.fmt?f.fmt(v,c||S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it, on engine c (the one on the stand when left out)
 const fMin=(f,c)=>f.minIf?f.minIf(c||S.cfg):f.min;
 const fMax=(f,c)=>f.maxIf?f.maxIf(c||S.cfg):f.max;
 // pull every slider back inside the limits the fitted hardware allows
@@ -159,7 +158,7 @@ $("buildForm").addEventListener("click",e=>{
   const a=e.target.closest("[data-sec]");if(a){toggleSec(a);return;}
   const q=e.target.closest("[data-info]");if(q){openSheet(q.dataset.lbl,q.dataset.info,q.dataset.ckey);return;}
   const b=e.target.closest("button[data-k]");if(!b)return;autoFocus(b.dataset.k);
-  if(b.classList.contains("lock")){lockPart(b.dataset.k,b.dataset.v);return;}
+  if(b.classList.contains("lock")){toast(`Needs the ${b.dataset.req} upgrade`);return;}
   applyOpt(b.dataset.k,b.dataset.v);});
 /* ---- long-press compare (UI-GLASS-PLAN PR 5): hold a part option (Build segments, or an option in a parts sheet) for ~450 ms and a glass
    card shows it against the fitted part: peak power, reliability, build cost and weight, from the same probe() the delta line uses.
@@ -444,7 +443,7 @@ function openSheet(title,tbl,cfgKey){const opts=OPT[tbl]||tbl;const cur=cfgKey?S
   $("sheetBody").innerHTML=Object.keys(opts).map(k=>{const o=opts[k];const lk=locked(o);
     const req=lk?UPGRADES.find(u=>u.id===o.req):null;
     const tag=k===cur?`<span class="tag on">Fitted</span>`
-      :lk?(cfgKey&&typeof tbl==="string"?`<button class="btn sm lkb" data-lkk="${cfgKey}" data-lkv="${k}">Needs ${req?req.name:"an upgrade"}</button>`:`<span class="tag lk">Needs ${req?req.name:"an upgrade"}</span>`)
+      :lk?`<span class="tag lk">Needs ${req?req.name:"an upgrade"}</span>`
       :`<span class="tag">${priceOf(tbl,o)}</span>`;
     const chips=chipsFor(tbl,o).map(([l,v])=>`<i><em>${l}</em>${v}</i>`).join("");
     return `<div class="opt${k===cur?" cur":""}"${cfgKey&&typeof tbl==="string"?` data-ck="${cfgKey}" data-ov="${k}"`:""}><div class="oh"><b>${o.name}</b>${tag}</div>`
@@ -458,7 +457,7 @@ function bpSim(cfg,env){const key=cfgHash(cfg)+"|"+JSON.stringify(env);let r=bpC
 function renderBlueprints(){$("bpSum").textContent=S.blueprints.length?`${S.blueprints.length} saved`:"none saved";$("bpList").innerHTML=S.blueprints.map((b,i)=>{const cfg=Object.assign({},SIM.DEFAULT_CFG,b.cfg);const r=bpSim(cfg,simEnv({testType:"pull"}));
   return `<div class="bp" style="display:block;padding:6px">${engineCard(cfg,r,{name:b.title||b.name,cls:"mini inline"})}<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-load="${i}" style="flex:1">Load</button><button class="btn sm ghost" data-del="${i}">✕</button></div></div>`;}).join("")||`<p class="hint">Save designs here to come back to them or A/B them.</p>`;}
 $("bpList").addEventListener("click",e=>{const l=e.target.closest("[data-load]"),d=e.target.closest("[data-del]");
-  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];const put=()=>benchPut(bp.cfg,{name:bp.title,msg:`${bp.title||"The blueprint"} is on the stand.`});if(!lockEngine(bp.cfg,bp.title||"This blueprint",put))put();}
+  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];if(career()&&presetLocked(bp.cfg)){toast(`Needs the ${presetLocked(bp.cfg)} upgrade`);return;}benchPut(bp.cfg,{name:bp.title,msg:`${bp.title||"The blueprint"} is on the stand.`});}
   if(d)bpDrop(+d.dataset.del);});
 /* throw a blueprint out, with a way back (the Bench's list uses it too) */
 function bpDrop(i){const L=S.blueprints,b=L[i];if(!b)return;const show=()=>{renderBlueprints();save();if(curTab==="shop")renderSbShop();};L.splice(i,1);show();
