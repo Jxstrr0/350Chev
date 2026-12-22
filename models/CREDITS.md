@@ -34,6 +34,8 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-boxer.glb` | Engine castings: flat-engine crankcase, cylinders, bell flange, breather, plenum, carburettor manifold, throttle body, trumpet | Longlight Interactive | `tools/castings/boxer.py` | CC0 |
 | `cast-rotary.glb` | Engine castings: rotor housing, side housings, inlet flange, front cover | Longlight Interactive | `tools/castings/rotary.py` | CC0 |
 | `cast-two.glb` | Engine castings: two-stroke cases, covers, cylinders, fins, heads, cylinder block, reed block, carburettor, throttle body, trumpet | Longlight Interactive | `tools/castings/two.py` | CC0 |
+| `cast-detroit.glb` | Engine castings: two-stroke diesel block, front cover, heads, rocker covers, Roots blower | Longlight Interactive | `tools/castings/detroit.py` | CC0 |
+| `cast-deltic.glb` | Engine castings: Deltic crankcases, cylinder banks, gear case, scavenge blower | Longlight Interactive | `tools/castings/deltic.py` | CC0 |
 | `car-fox.glb`, `car-coupe.glb`, `car-gbody.glb`, `car-nova.glb`, `car-hatch.glb`, `car-truck.glb`, `car-roadster.glb`, `car-super.glb` | Car bodies: the skin, glass, lamps, bumpers and trim of the street cars | Longlight Interactive | `tools/cars/street.py` | CC0 |
 | `car-wheels.glb` | One slice of each wheel style: drag, five-spoke, bead lock, wire, road, steel, truck, rally | Longlight Interactive | `tools/cars/wheels.py` | CC0 |
 | `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
