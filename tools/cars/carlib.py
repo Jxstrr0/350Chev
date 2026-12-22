@@ -224,16 +224,16 @@ class Body:
             x = float(s.xface((y0 + y1) / 2, z, end)) - end * back
             s.part(key, lambda X, Y, Z, x=x, z=z: box(X, Y, Z, (x, (y0 + y1) / 2, z), (deep, (y1 - y0) / 2, t), 0.003), (x - deep - 0.01, x + deep + 0.01, y0 - 0.01, y1 + 0.01, max(0, z - t - 0.01), z + t + 0.01), tris, 0.006)
 
-    def round_lamp(s, y, z, R, end=1, bezel="chrome", key="head", glass="lens", out=0.004, tris=170):
+    def round_lamp(s, y, z, R, end=1, bezel="chrome", key="head", glass="lens", out=0.004, tris=170, fine=1):
         """A round lamp: chrome ring, dished reflector, domed cover."""
         x = float(s.xface(y, z, end)) + end * out
         q = lambda Y, Z: np.sqrt((Y - y) ** 2 + (Z - z) ** 2)
         L = lambda a, b: (min(x + a * end, x + b * end), max(x + a * end, x + b * end), y - R - 0.03, y + R + 0.03, max(0, z - R - 0.03), z + R + 0.03)
         if bezel:
             s.part(bezel, lambda X, Y, Z: np.sqrt((q(Y, Z) - R - 0.004) ** 2 + (X - x) ** 2 * 0.5) - 0.010, L(-0.02, 0.02), tris, 0.005)
-        s.part(key, lambda X, Y, Z: np.maximum(np.maximum(q(Y, Z) - R, end * (X - x) + 0.004 + 0.035 * (1 - np.clip(q(Y, Z) / R, 0, 1) ** 2)), -end * (X - x) - 0.06), L(-0.045, 0.004), 120, 0.006)
+        s.part(key, lambda X, Y, Z: np.maximum(np.maximum(q(Y, Z) - R, end * (X - x) + 0.004 + 0.035 * (1 - np.clip(q(Y, Z) / R, 0, 1) ** 2)), -end * (X - x) - 0.06), L(-0.045, 0.004), int(120 * fine), 0.006)
         if glass:
-            s.part(glass, lambda X, Y, Z: np.maximum(np.sqrt((end * (X - x) + 2.2 * R) ** 2 + q(Y, Z) ** 2) - 2.42 * R, -end * (X - x) - 0.002 + 0 * q(Y, Z)), L(-0.001, 0.035), 90, 0.006)
+            s.part(glass, lambda X, Y, Z: np.maximum(np.sqrt((end * (X - x) + 2.2 * R) ** 2 + q(Y, Z) ** 2) - 2.42 * R, -end * (X - x) - 0.002 + 0 * q(Y, Z)), L(-0.001, 0.035), int(90 * fine), 0.006)
 
     def handle(s, x, y, key="chrome", w=0.075):
         z = float(s.zside(np.float64(x), np.float64(y)))

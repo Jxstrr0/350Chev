@@ -296,8 +296,8 @@ function bogUpdate(o, dt){
   if(BOG.tier!==GFX || BOG.night!==!!o.night){ var tc=BOG.tier!==GFX; bogSetNight(!!o.night); if(tc){ BOG.mudKey=""; bogFxBuild(S3, GFX==="lite"); } }
   var ph=o.phase||"stage";
   if(ph==="stage" && BOG.prev.phase && BOG.prev.phase!=="stage") bogReset();
-  var cls=BOG_LOOK[o.cls]?o.cls:"street", ty=o.tyre||"mt", col=o.color!=null?o.color:BOG_LOOK[cls].col, hwk=bogTruckHw(), vk=cls+":"+ty+":"+col+":"+hwk+(GFX==="lite"?":l":"");
-  if(!BOG.veh[vk]){ BOG.veh[vk]=bogVehicle(cls, ty, col, hwk); S3.add(BOG.veh[vk]); }
+  var cls=BOG_LOOK[o.cls]?o.cls:"street", ty=o.tyre||"mt", col=o.color!=null?o.color:BOG_LOOK[cls].col, hwk=bogTruckHw(), vk=cls+":"+ty+":"+col+":"+hwk+(GFX==="lite"?":l":":"+SCB.n);
+  if(!BOG.veh[vk]){ wk_prune(BOG); BOG.veh[vk]=bogVehicle(cls, ty, col, hwk); S3.add(BOG.veh[vk]); }
   for(var kk in BOG.veh) BOG.veh[kk].visible=(kk===vk);
   var V=BOG.veh[vk], U=V.userData, k=U.k||1; if(BOG.cur!==V){ BOG.cur=V; } pullLivery(U);
   if(o.pit) bogMudBuild(o.pit, U.trR*k);   /* after the truck: the fine rut rows follow its track */

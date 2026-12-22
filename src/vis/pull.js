@@ -116,9 +116,9 @@ var PULL_UV={ ban:[[0,1-64/512,340/1024,1],[342/1024,1-64/512,682/1024,1],[684/1
 function pullDecalMat(num){
   var c=newCanvas(512,160), x=c.getContext("2d"), F="'Chakra Petch','Arial Narrow',Arial,sans-serif";
   x.clearRect(0,0,512,160); x.textAlign="left"; x.textBaseline="middle";
-  x.font="italic 700 92px "+F; x.lineWidth=10; x.strokeStyle="#111"; x.strokeText(num, 14, 66); x.fillStyle="#f4f1e8"; x.fillText(num, 14, 66);
+  x.font="italic 700 92px "+F; x.lineWidth=10; x.strokeStyle="#111"; x.strokeText(num, 14, 66); x.fillStyle="#f4f1e8"; x.fillText(num, 14, 66); var sx=Math.max(150, x.measureText(num).width+34);
   x.font="700 34px "+F; x.fillStyle="#d97757"; x.strokeStyle="#111"; x.lineWidth=6; x.strokeText("PRAIRIE ENGINE WORKS", 14, 132); x.fillText("PRAIRIE ENGINE WORKS", 14, 132);
-  x.fillStyle="#d97757"; x.fillRect(150,40,340,10); x.fillRect(150,62,300,10); x.fillRect(150,84,260,10);
+  x.fillStyle="#d97757"; x.fillRect(sx,40,490-sx,10); x.fillRect(sx,62,450-sx,10); x.fillRect(sx,84,410-sx,10);
   var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=MAXANISO;
   return new THREE.MeshStandardMaterial({map:t, transparent:true, depthWrite:false, roughness:0.45, metalness:0.1, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
 }
@@ -326,7 +326,7 @@ function pullMats(){
 /* merge a material-keyed bin into meshes under a parent */
 function pullBinTo(bin, parent, mats, shadow){
   for(var k in bin){ if(typeof bin[k]!=="object"||!bin[k].length) continue; var g=mergeGeos(bin[k]); g.__cached=true;
-    var m=new THREE.Mesh(g, mats[k]); m.castShadow=shadow!==false && k!=="glass" && k!=="decal"; m.receiveShadow=true; if(k==="decal") m.renderOrder=2; parent.add(m); }
+    var m=new THREE.Mesh(g, mats[k]); m.castShadow=shadow!==false && !WK_NOSHADOW[k]; m.receiveShadow=true; if(k==="decal") m.renderOrder=2; parent.add(m); }
 }
 /* the pull vehicle's door decal with the first side sponsor (or the primary) where the stripes go */
 function pullLivDecalMat(num){
@@ -357,8 +357,10 @@ function pullVehicle(kind, color){
   function prof(b,m,pts,d,bv,z){ b.add(m, sc_prof(pts,d,bv), mkM(0,0,z||0)); }
   function arc(b,m,x,y,z,r,w,t0,tl){ var a=new THREE.CylinderGeometry(r,r,w,18,1,true,t0,tl); a.rotateX(PI/2); b.add(m, a, mkM(x,y,z)); }
   var U={kind:kind, wheelsR:[], wheelsF:[], tips:[], dirs:[], flap:null, pitch:0, pv:0, spinR:0, spinF:0};
-  var rr, rf, wr, wf, trR, trF, wb;
-  if(kind!=="tractor"){
+  var rr, rf, wr, wf, trR, trF, wb, WF=wk_body(kind==="tractor"?"tractor":"truck"), WK=null;   /* WF: the real body, once its file is in (work-bodies.js, Full / Ultra) */
+  if(WF){ wk_mats(mats); WK=(kind==="tractor"?wk_tractor:wk_pullTruck)({bin:bin, U:U, box:box.bind(null,bin), rbox:rbox.bind(null,bin), cyl:cyl.bind(null,bin), rod:rod.bind(null,bin)}, WF);
+    rr=WK.rr; rf=WK.rf; wr=WK.wr; wf=WK.wf; trR=WK.trR; trF=WK.trF; wb=WK.wb; }
+  else if(kind!=="tractor"){
     /* ---- lifted 3/4-ton pickup on 43 inch cut tyres ---- */
     rr=rf=0.55; wr=wf=0.42; trR=trF=0.93; wb=3.65;
     var BY=1.12;
@@ -467,15 +469,18 @@ function pullVehicle(kind, color){
   pivot.position.set(0, rr, 0); body.position.set(0, -rr, 0);
   pullBinTo(bin, body, mats, true);
   if(U.flap) body.add(U.flap);
+  if(WK) wk_liner(body, paint, WK.cab[0], WK.cab[1], WK.cab[2]);
   var rimR=kind==="tractor"?P.cream:M.alu, rimF=kind==="tractor"?P.cream:M.alu, st=kind==="tractor"?"star":"bead";
   for(s=-1;s<=1;s+=2){
+    if(WK) [[0,trR,rr,wr,WK.rimR,WK.kR,g,U.wheelsR],[wb,trF,rf,wf,WK.rimF,WK.kF,body,U.wheelsF]].forEach(function(q){ var w=wk_wheel(q[2], q[3], q[4], q[5], s, M[WK.mat], WK.st); w.position.set(q[0], q[2], s*q[1]); q[6].add(w); q[7].push(w.userData.spin); });
+    if(WK) continue;
     var w1=pullWheel(rr, wr, kind==="tractor"?0.5:0.27, kind==="tractor"?"ag":"cut", s, rimR, st); w1.position.set(0, rr, s*trR); g.add(w1); U.wheelsR.push(w1.userData.spin);
     var w2=pullWheel(rf, wf, kind==="tractor"?0.26:0.27, kind==="tractor"?"rib":"cut", s, rimF, st); w2.position.set(wb, rf, s*trF); body.add(w2); U.wheelsF.push(w2.userData.spin);
   }
   U.rr=rr; U.rf=rf; U.wr=wr; U.trR=trR; U.wb=wb; U.pivot=pivot; U.body=body; U.mats=mats;
   /* sponsor livery: the door decal mesh (material swap) and logo spots in body space */
   U.livNum=kind==="tractor"?"4020":String(((color>>>0)%89)+11); U.livDecal=body.children.filter(function(c){ return c.material===mats.decal; })[0]||null;
-  U.livSpots=kind==="tractor"?[{role:"hood", w:0.76, h:0.28, p:[2.64,1.852,0], u:[0,0,-1], v:[-0.9992,0.04,0]}]
+  U.livSpots=WK?WK.liv:kind==="tractor"?[{role:"hood", w:0.76, h:0.28, p:[2.64,1.852,0], u:[0,0,-1], v:[-0.9992,0.04,0]}]
     :[{role:"hood", w:0.72, h:0.27, p:[3.55,1.976,0], u:[0,0,-1], v:[-1,0,0]},
       {role:"side", i:0, w:1.45, h:0.46, p:[-0.2,1.46,1.006], u:[1,0,0], v:[0,1,0]}, {role:"side", i:0, w:1.45, h:0.46, p:[-0.2,1.46,-1.006], u:[-1,0,0], v:[0,1,0]},
       {role:"side", i:1, w:0.9, h:0.34, p:[3.72,1.56,1.0], u:[1,0,0], v:[0,1,0]}, {role:"side", i:1, w:0.9, h:0.34, p:[3.72,1.56,-1.0], u:[-1,0,0], v:[0,1,0]}];
@@ -713,8 +718,8 @@ function pullUpdate(o, dt){
   if(!PULL.built) buildPullScene();
   var S3=PULL.scene; PULL.t+=dt;
   if(PULL.tier!==GFX || PULL.night!==!!o.night) pullSetNight(!!o.night);
-  var kind=o.vehicle==="tractor"?"tractor":"truck", col=o.color!=null?o.color:(kind==="tractor"?0xd9661c:0xa32a26), vk=kind+":"+col;
-  if(!PULL.veh[vk]){ PULL.veh[vk]=pullVehicle(kind, col); S3.add(PULL.veh[vk]); }
+  var kind=o.vehicle==="tractor"?"tractor":"truck", col=o.color!=null?o.color:(kind==="tractor"?0xd9661c:0xa32a26), vk=kind+":"+col+(GFX==="lite"?"":":"+SCB.n);   /* again when a real body lands */
+  if(!PULL.veh[vk]){ wk_prune(PULL); PULL.veh[vk]=pullVehicle(kind, col); S3.add(PULL.veh[vk]); }
   for(var k in PULL.veh) PULL.veh[k].visible=(k===vk);
   var V=PULL.veh[vk], U=V.userData; PULL.cur=V; pullLivery(U);
   var ph=o.phase||"stage", x=+o.x||0, v=Math.max(0,+o.v||0), slip=clamp(+o.slip||0,0,1), hop=clamp(+o.hop||0,0,1), bf=clamp(+o.boxFrac||0,0,1), i;

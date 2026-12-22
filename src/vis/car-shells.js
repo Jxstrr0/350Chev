@@ -46,9 +46,11 @@ function sc_skinMap(g){
     return true; };
 }
 /* the body for one car: raised and raked like the loft, and its wheel openings opened up or closed in to the tyre it is on.
-   o: {xr, xf, rr, fr (tyre radii), lift, rake, hang}. hang: a nose-high car, whose front wheels drop out of openings that stay with the body. Gives back {part key: geometry} for the right side */
+   o: {xr, xf, rr, fr (tyre radii), lift, rake, hang}. hang: a nose-high car, whose front wheels drop out of openings that stay with the body.
+   Or just {cut}: a truck on a lift, both openings stay with the body and are cut this much wider. Gives back {part key: geometry} for the right side */
 function sc_bodyFit(F, o){
-  var out={}, k, W=(F.meta.arch||[]).map(function(a, i){ var rear=!i, r=rear?o.rr:o.fr, cx=rear?o.xr:o.xf;
+  var out={}, k, up=o.lift||0, rake=o.rake||0, W=(F.meta.arch||[]).map(function(a, i){ var rear=!i, r=rear?o.rr:o.fr, cx=rear?o.xr:o.xf;
+    if(o.cut) return {x:a[0], y:a[1], R:a[2], dx:0, dy:0, dR:o.cut};
     if(o.hang && !rear) return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:0, dR:0};
     return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:r-a[1]-o.lift-(cx-o.xr)*o.rake, dR:r+(a[2]-a[1])-a[2]}; });
   var maps=F.maps||(F.maps=(F.skin||[]).map(sc_skinMap)), S0=[0,0,0,0], S1=[0,0,0,0];
@@ -61,7 +63,7 @@ function sc_bodyFit(F, o){
         if(maps[j] && maps[j](q[i], q[i+1], S0) && maps[j](x, y, S1) && Math.abs(z-S0[0])<0.05){ var w=clamp((Math.min(S0[3],S1[3])-0.35)/0.35,0,1); if(!w) continue;   /* where the panel turns over the top its depth says little: ease off */
           z+=(S1[0]-S0[0])*w; nn=nn||N.array.slice();
           var u0=nn[i]+(S1[1]-S0[1])*w, u1=nn[i+1]+(S1[2]-S0[2])*w, u2=nn[i+2]+(S1[3]-S0[3])*w, l=1/Math.sqrt(u0*u0+u1*u1+u2*u2); nn[i]=u0*l; nn[i+1]=u1*l; nn[i+2]=u2*l; } }
-      q[i]=x; q[i+1]=y+o.lift+(x-o.xr)*o.rake; q[i+2]=z; }
+      q[i]=x; q[i+1]=rake?y+up+(x-o.xr)*rake:y+up; q[i+2]=z; }
     var h=new THREE.BufferGeometry(); h.setAttribute("position", new THREE.BufferAttribute(q,3)); h.setAttribute("normal", nn?new THREE.BufferAttribute(nn,3):N);
     if(g.attributes.occ) h.setAttribute("occ", g.attributes.occ); if(g.attributes.uv) h.setAttribute("uv", g.attributes.uv); h.setIndex(g.index); return h;
   }
