@@ -95,10 +95,10 @@ def lathe(bm, prof, n, m=None, phase=0.0, sides=None, cap=True):
     add(bm, verts, faces, m)
 
 
-def hexprof(bm, prof, m=None):
+def hexprof(bm, prof, m=None, n=12, base=True):
     """A hex section: profile [(r across corners / 2, y, round)] where round 0..1 blends the hex toward a circle of the
-    hex's across-flats radius (the chamfer a turned bolt head has)."""
-    n = 12                                      # the six corners and the middle of each flat
+    hex's across-flats radius (the chamfer a turned bolt head has). n: 12 = the six corners and the middle of each flat,
+    6 = the corners only (the instanced fasteners, a few pixels wide and drawn by the hundred). base: close the bottom."""
     verts, faces = [], []
     for (r, y, rnd) in prof:
         for i in range(n):
@@ -112,7 +112,8 @@ def hexprof(bm, prof, m=None):
         for i in range(n):
             a0, a1 = j * n + i, j * n + (i + 1) % n
             faces.append([a0, a1, a1 + n, a0 + n])
-    faces.append([i for i in range(n)][::-1])
+    if base:
+        faces.append([i for i in range(n)][::-1])
     faces.append([(len(prof) - 1) * n + i for i in range(n)])
     add(bm, verts, faces, m)
 
@@ -134,25 +135,19 @@ def rbox(bm, sx, sy, sz, bev, m=None):
 
 
 # ---------------------------------------------------------------------------------------------- fasteners
+# The three below are drawn a hundred at a time, so they carry only what shows from an arm's length (about 90 triangles each, a third of
+# what they were): faces nobody can see are left open, and the screw thread and the dish in a bolt's head are gone.
 def hex_bolt():
     bm = bm_of("hex", "zinc")
-    # washer flange, a small fillet, then the head
-    lathe(bm, [(0.60, 0.0), (0.665, 0.012), (0.665, 0.05), (0.60, 0.082), (0.47, 0.095)], 14)
-    hexprof(bm, [(0.50, 0.085, 0.0), (0.50, 0.355, 0.0), (0.50, 0.385, 0.45), (0.47, 0.41, 1.0)])
-    # the dished top with a raised rim, as a forged head has
-    lathe(bm, [(0.34, 0.411), (0.30, 0.395), (0.0, 0.395)], 10)
+    lathe(bm, [(0.665, 0.0), (0.655, 0.05), (0.47, 0.095)], 10, cap=False)                          # washer flange
+    hexprof(bm, [(0.50, 0.075, 0.0), (0.50, 0.350, 0.0), (0.45, 0.405, 0.6)], n=6, base=False)
 
 
 def stud_nut():
     bm = bm_of("stud", "steel")
-    lathe(bm, [(0.60, 0.0), (0.62, 0.012), (0.62, 0.068), (0.60, 0.08)], 14)                      # washer
-    hexprof(bm, [(0.47, 0.08, 1.0), (0.50, 0.105, 0.45), (0.50, 0.44, 0.45), (0.47, 0.48, 1.0)])     # nut, chamfered both ends
-    prof = [(0.25, 0.47)]
-    for i in range(3):                                                                             # the thread showing above the nut
-        y = 0.50 + i * 0.08
-        prof += [(0.25, y), (0.215, y + 0.04)]
-    prof += [(0.25, 0.75), (0.19, 0.785), (0.0, 0.785)]
-    lathe(bm, prof, 8)
+    lathe(bm, [(0.62, 0.0), (0.62, 0.075), (0.44, 0.080)], 10, cap=False)                           # washer
+    hexprof(bm, [(0.50, 0.075, 0.0), (0.50, 0.425, 0.0), (0.45, 0.475, 0.6)], n=6, base=False)      # nut
+    lathe(bm, [(0.24, 0.46), (0.24, 0.73), (0.17, 0.785), (0.0, 0.785)], 6)                         # the stud's end
 
 
 def pulley_bolt():
@@ -166,10 +161,10 @@ def pulley_bolt():
 def rivet():
     bm = bm_of("rivet", "palu")
     prof = [(0.50, 0.0)]
-    for i in range(1, 6):
-        a = i / 5 * math.pi / 2
+    for i in range(1, 4):
+        a = i / 3 * math.pi / 2
         prof.append((0.50 * math.cos(a), 0.30 * math.sin(a) + 0.02))
-    lathe(bm, prof, 10)
+    lathe(bm, prof, 8)
 
 
 def an_nut():
@@ -181,18 +176,12 @@ def an_nut():
 
 def hose_clamp():
     bm = bm_of("clamp", "chrome")
-    # the band: a flat strip round +Z, a hair proud of the hose, with a rolled edge each side
-    R, w, t = 1.035, 0.36, 0.035
-    lathe(bm, [(R + t, -w / 2), (R + t * 1.6, -w / 2 + 0.03), (R + t, -w / 2 + 0.06), (R + t, w / 2 - 0.06), (R + t * 1.6, w / 2 - 0.03), (R + t, w / 2)], 28, T(rx=math.pi / 2), cap=False)
-    # the band's free tail lying over the top toward -X
-    rbox(bm, 0.75, 0.03, w * 0.92, 0.006, T(-0.42, R + 0.11, 0, rz=0.30))
-    # screw housing: a saddle with a raised bridge
-    rbox(bm, 0.46, 0.22, 0.40, 0.03, T(0, R + 0.13, 0))
-    rbox(bm, 0.30, 0.10, 0.44, 0.02, T(0.02, R + 0.27, 0))
-    # the worm screw along X: shank, slotted hex head
-    lathe(bm, [(0.085, -0.30), (0.085, 0.30)], 10, T(0.02, R + 0.19, 0, rz=-math.pi / 2))
-    hexprof(bm, [(0.15, 0.0, 0.3), (0.15, 0.13, 0.3), (0.13, 0.155, 1.0)], T(0.30, R + 0.19, 0, rz=-math.pi / 2))
-    rbox(bm, 0.03, 0.035, 0.27, 0.0, T(0.462, R + 0.19, 0))                                         # the screwdriver slot (a dark bar)
+    # the band: a flat strip round +Z, a hair proud of the hose, its edges turned in
+    R, w = 1.035, 0.36
+    lathe(bm, [(R, -w / 2), (R + 0.05, -w / 2 + 0.04), (R + 0.05, w / 2 - 0.04), (R, w / 2)], 20, T(rx=math.pi / 2), cap=False)
+    # the screw housing on its saddle, the worm screw through it along X
+    rbox(bm, 0.46, 0.30, 0.40, 0.03, T(0, R + 0.15, 0))
+    hexprof(bm, [(0.15, 0.0, 0.0), (0.15, 0.13, 0.0), (0.12, 0.155, 0.6)], T(0.28, R + 0.19, 0, rz=-math.pi / 2), n=6, base=False)
 
 
 # ---------------------------------------------------------------------------------------------- ignition and wiring

@@ -223,7 +223,8 @@ function stripTiming(o, rdt){
 function stripEnv(night, dusk){
   var key=dusk?"k":night?"n":"d"; if(STRIP.env[key]) return STRIP.env[key];
   try{
-    var s=new THREE.Scene(), mat=stripSkyMat(); mat.uniforms.uNight.value=night?1:0; mat.uniforms.uDusk.value=dusk?1:0; mat.uniforms.uGain.value=night?1:0.45; var sky=new THREE.Mesh(new THREE.SphereGeometry(100,32,16), mat); s.add(sky);
+    var s=new THREE.Scene(), mat=stripSkyMat(); mat.uniforms.uNight.value=night?1:0; mat.uniforms.uDusk.value=dusk?1:0; mat.uniforms.uGain.value=night?1:0.45; mat.uniforms.uSat.value=night?1:0.6;   /* the light the sky throws into the shade: less blue than the sky itself, as the lit ground around warms it */
+    var sky=new THREE.Mesh(new THREE.SphereGeometry(100,32,16), mat); s.add(sky);
     var gm=new THREE.MeshBasicMaterial({color:night?0x040404:0x4a4330}), gd=new THREE.Mesh(new THREE.CircleGeometry(100,24), gm); gd.rotation.x=-PI/2; gd.position.y=-4; s.add(gd);
     var pm=new THREE.PMREMGenerator(renderer); var rt=pm.fromScene(s, 0.02, 0.1, 400); pm.dispose();
     sky.geometry.dispose(); mat.dispose(); gd.geometry.dispose(); gm.dispose();
@@ -236,7 +237,7 @@ function stripSetNight(on){
   STRIP.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; STRIP.horLin=new THREE.Color(h[0],h[1],h[2]);
   STRIP.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  STRIP.sun.color.set(on?0x9fb2d6:0xffe2bc); STRIP.sun.intensity=on?0.14:1.45;
+  STRIP.sun.color.set(on?0x9fb2d6:0xffe6c6); STRIP.sun.intensity=on?0.14:1.95;
   STRIP.hemi.intensity=on?0.10:0.18; STRIP.hemi.color.set(on?0x3a4764:0xcfdcf0); STRIP.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   STRIP.flood.intensity=on?(lite?0.6:0.36):0;   /* a soft key from above the near stands so the cars read between the spots (no shadow, no cost) */
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
