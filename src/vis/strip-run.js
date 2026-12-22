@@ -694,11 +694,11 @@ function stripBlur(P, dt){
 function stripComposer(){
   if(STRIP.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(STRIP.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(STRIP.scene, STRIP.cam, "strip"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
+  if(!C){ try{ var rp0=ultraRenderPass(STRIP.scene, STRIP.cam, "strip"); C=ultraComposerMark(fxComposer(rp0));
       var hp=new THREE.ShaderPass(STRIP_HEAT_SHADER); hp.enabled=false; C.addPass(hp); STRIP.heatPass=hp;
       var mb=new THREE.ShaderPass(STRIP_BLUR_SHADER); mb.enabled=false; C.addPass(mb); STRIP.blurPass=mb;
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); STRIP.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); STRIP.bloom=bp;
+      fxFinish(C, bp);
       STRIP.composer=C; STRIP.cSize=""; }catch(e){ STRIP.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(STRIP.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); STRIP.cSize=key; }
   var n=!!STRIP.night, bp2=STRIP.bloom; bp2.strength=n?0.6:0.3; bp2.threshold=n?0.72:0.9; bp2.radius=n?0.5:0.4;

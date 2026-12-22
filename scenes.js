@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.187.0*/
+/*pew-scenes 1.76.188.0*/
 
 
 
@@ -3456,11 +3456,11 @@ function stripBlur(P, dt){
 function stripComposer(){
   if(STRIP.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(STRIP.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(STRIP.scene, STRIP.cam, "strip"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
+  if(!C){ try{ var rp0=ultraRenderPass(STRIP.scene, STRIP.cam, "strip"); C=ultraComposerMark(fxComposer(rp0));
       var hp=new THREE.ShaderPass(STRIP_HEAT_SHADER); hp.enabled=false; C.addPass(hp); STRIP.heatPass=hp;
       var mb=new THREE.ShaderPass(STRIP_BLUR_SHADER); mb.enabled=false; C.addPass(mb); STRIP.blurPass=mb;
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); STRIP.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); STRIP.bloom=bp;
+      fxFinish(C, bp);
       STRIP.composer=C; STRIP.cSize=""; }catch(e){ STRIP.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(STRIP.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); STRIP.cSize=key; }
   var n=!!STRIP.night, bp2=STRIP.bloom; bp2.strength=n?0.6:0.3; bp2.threshold=n?0.72:0.9; bp2.radius=n?0.5:0.4;
@@ -4695,9 +4695,9 @@ function pullDirect(o, dt, V){
 function pullComposer(){
   if(PULL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(PULL.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(PULL.scene, PULL.cam, "pull"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); PULL.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(PULL.scene, PULL.cam, "pull"); C=ultraComposerMark(fxComposer(rp0));
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); PULL.bloom=bp;
+      fxFinish(C, bp);
       PULL.composer=C; PULL.cSize=""; }catch(e){ PULL.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(PULL.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); PULL.cSize=key; }
   var n=!!PULL.night, b=PULL.bloom; b.strength=n?0.6:0.25; b.threshold=n?0.72:0.92; b.radius=n?0.5:0.4;
@@ -5046,9 +5046,9 @@ function bogDirect(o, dt, V){
 function bogComposer(){
   if(BOG.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOG.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(BOG.scene, BOG.cam, "bog"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); BOG.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(BOG.scene, BOG.cam, "bog"); C=ultraComposerMark(fxComposer(rp0));
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); BOG.bloom=bp;
+      fxFinish(C, bp);
       BOG.composer=C; BOG.cSize=""; }catch(e){ BOG.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOG.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOG.cSize=key; }
   var n=!!BOG.night, b=BOG.bloom; b.strength=n?0.6:0.22; b.threshold=n?0.72:0.92; b.radius=n?0.5:0.4;
@@ -6472,8 +6472,8 @@ function boatDirect(o, dt){
 }
 function boatComposer(){
   if(BOAT.composer===false) return null; var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOAT.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(BOAT.scene, BOAT.cam, "boat"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0); var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); BOAT.composer=C; BOAT.cSize=""; }catch(e){ BOAT.composer=false; return null; } }
+  if(!C){ try{ var rp0=ultraRenderPass(BOAT.scene, BOAT.cam, "boat"); C=ultraComposerMark(fxComposer(rp0)); var bp=fxBloom(0.25, 0.4, 0.92); C.addPass(bp); BOAT.bloom=bp;
+      fxFinish(C, bp); BOAT.composer=C; BOAT.cSize=""; }catch(e){ BOAT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOAT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOAT.cSize=key; } return C;
 }
 function boatRender(){
@@ -6836,9 +6836,9 @@ function roadDirect(o, dt, W, car){
 function roadComposer(){
   if(ROAD.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(ROAD.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(ROAD.W.scene, ROAD.cam, "road"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.rp=rp0; C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.25, 0.4, 0.92); C.addPass(bp); ROAD.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(ROAD.W.scene, ROAD.cam, "road"); C=ultraComposerMark(fxComposer(rp0)); C.rp=rp0;
+      var bp=fxBloom(0.25, 0.4, 0.92); C.addPass(bp); ROAD.bloom=bp;
+      fxFinish(C, bp);
       ROAD.composer=C; ROAD.cSize=""; }catch(e){ ROAD.composer=false; return null; } }
   C.rp.scene=ROAD.W.scene;
   var key=sz.x+"x"+sz.y+"@"+pr; if(ROAD.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); ROAD.cSize=key; }
@@ -7394,14 +7394,14 @@ function rng01(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t)
 function saltComposer(){
   if(SALT.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=SALT.composer;
-  if(!C){ try{ C=new THREE.EffectComposer(renderer); C.addPass(new THREE.RenderPass(SALT.scene, SALT.cam));
+  if(!C){ try{ C=fxComposer(new THREE.RenderPass(SALT.scene, SALT.cam));
       
       SALT.hasDepth=false;
       if(THREE.DepthTexture && (renderer.capabilities.isWebGL2 || renderer.extensions.has("WEBGL_depth_texture"))){
-        [C.renderTarget1, C.renderTarget2].forEach(function(rt){ var dt=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; rt.depthTexture=dt; rt.depthBuffer=true; }); SALT.hasDepth=true; }
+        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; SALT.hasDepth=true; }
       var hp=new THREE.ShaderPass(SALT_SHIMMER_SHADER); C.addPass(hp); SALT.shimmer=hp;
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      var bp=fxBloom(0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
+      fxFinish(C, bp);
       SALT.composer=C; SALT.cSize=""; }catch(e){ SALT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(SALT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); SALT.cSize=key; }
   return C;
@@ -7418,7 +7418,7 @@ function saltRender(){
     _sA.addScaledVector(_sB, 20000); _sA.project(cam); var hy=clamp(_sA.y*0.5+0.5, -0.5, 1.5);
     var U2=SALT.shimmer.uniforms, dep=!!SALT.hasDepth, me=V?V.userData.me:null, carD=0;
     if(V){ _sC.set(V.position.x+(me.tail+me.nose)/2, 0.6, V.position.z); carD=_sC.distanceTo(cam.position); }
-    U2.tDepth.value=dep?C.readBuffer.depthTexture:null; U2.uCN.value=cam.near; U2.uCF.value=cam.far;
+    U2.tDepth.value=dep?C.renderTarget2.depthTexture:null; U2.uCN.value=cam.near; U2.uCF.value=cam.far;
     U2.uHorY.value=hy; U2.uT.value=SALT.t; U2.uAmt.value=dep?(GFX==="ultra"?1.25:1):0; U2.uMir.value=dep?(cam.position.y<6?(GFX==="ultra"?1:0.8):0.25):0; U2.uAsp.value=cam.aspect;
     U2.uZoom.value=clamp(46/Math.max(1,cam.fov),0.6,12);
     U2.uWarpN.value=Math.max(300, carD+60); U2.uMirN.value=Math.max(1000, carD+250);   
@@ -8719,10 +8719,10 @@ function hillSkyMat(){
     fragmentShader:["uniform vec3 uSun; uniform float uAlt; varying vec3 vDir;",
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
       
-      " vec3 zen=mix(vec3(0.07,0.18,0.46),vec3(0.018,0.07,0.30),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt);",
+      " vec3 zen=mix(vec3(0.024,0.085,0.30),vec3(0.008,0.034,0.17),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt);",
       " vec3 col=mix(hor,zen,pow(up,mix(0.5,0.38,uAlt))); col=mix(col,hor*0.85,smoothstep(0.0,-0.08,h));",
       " float sd=max(dot(d,uSun),0.0); col+=vec3(1.0,0.86,0.62)*(pow(sd,6.0)*mix(0.18,0.08,uAlt)+pow(sd,60.0)*0.3); col+=vec3(1.0,0.95,0.85)*smoothstep(0.9996,0.9999,sd)*6.0;",
-      " gl_FragColor=vec4(col,1.0); }"].join("\n"), side:THREE.BackSide, depthWrite:false });
+      " gl_FragColor=linearToOutputTexel(vec4(col,1.0)); }"].join("\n"), side:THREE.BackSide, depthWrite:false });
 }
 var HILL_GLSL_TERR=[
   "vec3 stripSurf(vec3 w, out float rough){",
@@ -8981,14 +8981,23 @@ function hillDirect(o, dt, W, car){
   if(HILL.snap){ HILL.fov=fov; HILL.snap=false; } else HILL.fov+=(fov-HILL.fov)*(1-Math.exp(-dt*6));
   var cam=HILL.cam; cam.position.copy(HILL.camPos); cam.lookAt(HILL.camTgt); cam.fov=HILL.fov; cam.updateProjectionMatrix(); bandLens(cam);
 }
+
+function hillComposer(){
+  if(HILL.composer===false) return null;
+  var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), C=HILL.composer, key=ds.x+"x"+ds.y;
+  if(!C){ try{ C=fxComposer(new THREE.RenderPass(HILL.W.scene, HILL.cam)); fxFinish(C, null); HILL.composer=C; HILL.cSize=key; }catch(e){ HILL.composer=false; return null; } }
+  if(HILL.cSize!==key){ C.setSize(ds.x, ds.y); HILL.cSize=key; }
+  C.passes[0].scene=HILL.W.scene; return C;
+}
 function hillRender(){
   var W=HILL.W, cam=HILL.cam; if(!W||!cam) return;
-  W.fog.color.copy(W.horLin).convertLinearToSRGB();
+  var C=(GFX!=="lite" && THREE.EffectComposer && THREE.RenderPass && THREE.ShaderPass) ? hillComposer() : null;
+  if(C) W.fog.color.copy(W.horLin); else W.fog.color.copy(W.horLin).convertLinearToSRGB();
   W.sky.position.copy(cam.position); if(W.fx) W.fx.mat.uniforms.uFog.value.copy(W.horLin);
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=0.95;
   if(W.lod) hillLodUpdate(W, cam);
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
-  renderer.render(W.scene, cam);
+  if(C) C.render(); else renderer.render(W.scene, cam);
   HILL.stats={calls:inf.render.calls, tris:inf.render.triangles, tier:GFX, shot:HILL.shot, trees:W.trees||0, rocks:W.rocks||0, grid:W.G}; inf.autoReset=ar;
   renderer.toneMappingExposure=ex;
 }
@@ -9360,9 +9369,9 @@ function ovalDirect(o, dt, me, V){
 function ovalComposer(){
   if(OVAL.composer===false) return null;
   var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(OVAL.composer);
-  if(!C){ try{ var rp0=ultraRenderPass(OVAL.scene, OVAL.cam, "oval"); C=ultraComposerMark(new THREE.EffectComposer(renderer, ultraRT(rp0))); C.addPass(rp0);
-      var bp=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,sz.x*pr/2), Math.max(1,sz.y*pr/2)), 0.3, 0.4, 0.9); C.addPass(bp); OVAL.bloom=bp;
-      if(THREE.GammaCorrectionShader) C.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  if(!C){ try{ var rp0=ultraRenderPass(OVAL.scene, OVAL.cam, "oval"); C=ultraComposerMark(fxComposer(rp0));
+      var bp=fxBloom(0.3, 0.4, 0.9); C.addPass(bp); OVAL.bloom=bp;
+      fxFinish(C, bp);
       OVAL.composer=C; OVAL.cSize=""; }catch(e){ OVAL.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(OVAL.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); OVAL.cSize=key; }
   var n=!!OVAL.night, b=OVAL.bloom; b.strength=n?0.6:0.22; b.threshold=n?0.72:0.92; b.radius=n?0.5:0.4;
