@@ -125,7 +125,7 @@ function stripBuildCrowd(S2, ppl, rng, o){
    a box body and a box head each): pts [[x, y, z]], y the seat (stand: the ground). crowdTick (core.js) drives its clock */
 function venueCrowd(S3, pts, rng, stand, lit){
   var ppl=pts.map(function(p,i){ return {p:[p[0], p[1]+(stand?0.13:0), p[2]], r:i/pts.length, xx:p[0], card:0, stand:true}; });
-  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:{value:lit||0}, stand:stand, faceCam:true});
+  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:lit&&lit.value!==undefined?lit:{value:lit||0}, stand:stand, faceCam:true});
   return C;
 }
 

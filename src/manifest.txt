@@ -84,7 +84,9 @@ vis/cast-deltic.js
 vis/cast-pan.js
 vis/cast-exh.js
 vis/cast-blow.js
+vis/room.js
 vis/garage.js
+vis/fx.js
 vis/particles.js
 vis/loop.js
 vis/scn.js
@@ -96,6 +98,7 @@ scenes.js: vis/strip-cars.js
 scenes.js: vis/strip-cars-shells.js
 scenes.js: vis/car-shells.js
 scenes.js: vis/car-wheels.js
+scenes.js: vis/car-gear.js
 scenes.js: vis/strip-cars-classes.js
 scenes.js: vis/strip-ground.js
 scenes.js: vis/strip-run.js

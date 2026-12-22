@@ -36,7 +36,8 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-detroit.glb` | Engine castings: two-stroke diesel block, front cover, heads, rocker covers, Roots blower | Longlight Interactive | `tools/castings/detroit.py` | CC0 |
 | `cast-deltic.glb` | Engine castings: Deltic crankcases, cylinder banks, gear case, scavenge blower | Longlight Interactive | `tools/castings/deltic.py` | CC0 |
 | `car-fox.glb`, `car-coupe.glb`, `car-gbody.glb`, `car-nova.glb`, `car-hatch.glb`, `car-truck.glb`, `car-roadster.glb`, `car-super.glb` | Car bodies: the skin, glass, lamps, bumpers and trim of the street cars | Longlight Interactive | `tools/cars/street.py` | CC0 |
-| `car-modern.glb`, `car-camaro69.glb`, `car-c7.glb`, `car-willys.glb`, `car-prostock.glb`, `car-tri55.glb`, `car-funny.glb` | Car bodies: the Pro Mod, Pro Stock, gasser and funny car shells | Longlight Interactive | `tools/cars/race.py` | CC0 |
+| `car-modern.glb`, `car-camaro69.glb`, `car-c7.glb`, `car-willys.glb`, `car-prostock.glb`, `car-tri55.glb`, `car-funny.glb`, `car-rail.glb` | Car bodies: the Pro Mod, Pro Stock, gasser, funny car and dragster shells | Longlight Interactive | `tools/cars/race.py` | CC0 |
+| `car-gear.glb` | What bolts on to a race car: injector hats, scoops, blower, chute pack, driver, turbo wheel | Longlight Interactive | `tools/cars/gear.py` | CC0 |
 | `car-wheels.glb` | One slice of each wheel style: drag, five-spoke, bead lock, wire, road, steel, truck, rally | Longlight Interactive | `tools/cars/wheels.py` | CC0 |
 | `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
 | `cast-exh.glb` | Engine castings: exhaust manifolds, outlets, heat shield, header flange | Longlight Interactive | `tools/castings/exh.py` | CC0 |
@@ -46,3 +47,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `venue-kit.glb` | The things round a track: grandstand bay, press box, light tower and mast, tyre wall, barn, grain elevator, dock, boathouse, reeds, timing tower, floodlight pole, gantry, transporter, trailers, parked race car, pickup, ambulance, bleacher, pit garage, concession, canopy, golf cart, toilet, flag, speaker, tyre stack, bin, table | Longlight Interactive | `tools/blender/venue-kit.py` | CC0 |
 
 CC0 needs no credit, but we give it anyway. A CC-BY model must be listed here with its author and a link, and the same line goes in the game's credits.
+
+## The rooms (our own)
+
+`room-shop0.bin`, `room-shop1.bin`, `room-shop2.bin` (the garage in its three sizes, with every machine it can hold), `room-cell.bin` (the test cell) and `room-trophy.bin` (the trophy room): modelled and lit in Blender by `tools/blender/rooms.py`, our own work (Longlight Interactive, CC0). Shapes whose corners carry their paint and the light on them, packed with gzip; read by `src/vis/room.js` on every tier, Lite included.

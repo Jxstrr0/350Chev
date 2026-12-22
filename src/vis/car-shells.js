@@ -10,7 +10,7 @@
 var SCB={ b:{}, n:0 };
 /* the body a class and style wear (_ is the class's own when no style is named); a class that is not here keeps its loft */
 var SCB_FOR={ street:{_:"coupe", fox:"fox", coupe:"coupe", gbody:"gbody", nova:"nova", hatch:"hatch", truck:"truck", roadster:"roadster", "super":"super"},
-  promod:{_:"modern", camaro69:"camaro69", c7:"c7", willys41:"willys"}, prostock:{_:"prostock"}, gasser:{_:"tri55", willys:"willys"}, funny:{_:"funny"} };
+  promod:{_:"modern", camaro69:"camaro69", c7:"c7", willys41:"willys"}, prostock:{_:"prostock"}, gasser:{_:"tri55", willys:"willys"}, funny:{_:"funny"}, rail:{_:"rail"} };
 SCB_FOR.outlaw=SCB_FOR.street;
 function sc_bodyName(body, st){ var m=SCB_FOR[body]; return GFX!=="lite" && m && (m[st]||m._) || ""; }
 function sc_body2(body, st){ var nm=sc_bodyName(body, st); return nm?sc_body(nm):null; }
@@ -21,7 +21,7 @@ function sc_body(name){
     var parts={}, decals={};
     list.forEach(function(o){ var k=o.userData.name||o.name, g=sc_bodyGeo(o);
       if(o.userData.rows){ F.rows=o.userData.rows; F.meta=o.userData.meta||{}; }
-      if(k.indexOf("decal_")===0) decals[k.slice(6)]=g; else parts[k]=g; });
+      if(k.indexOf("decal_")===0) decals[k.slice(6)]=g; else if(k.indexOf("skin")===0) (F.skin=F.skin||[])[+k.slice(4)]=g; else parts[k]=g; });
     F.decals=decals; F.parts=parts; SCB.n++;
   }, function(){});
   return null;
@@ -35,19 +35,34 @@ function sc_bodyGeo(o){
   if(A.uv){ var uv=new Float32Array(n*2); for(i=0;i<n;i++){ uv[i*2]=A.uv.getX(i)/65535; uv[i*2+1]=A.uv.getY(i)/65535; } g.setAttribute("uv", new THREE.BufferAttribute(uv,2)); }
   g.setIndex(o.geometry.index); return g;
 }
+/* the panel round a wheel as the file has it, carried on over the opening: 35 points along by 21 up, 4 cm apart (SKIN in tools/cars/carlib.py).
+   Gives a function (x, y, out) -> false off the panel, else out = [z, nx, ny, nz] */
+function sc_skinMap(g){
+  var P=g.attributes.position.array, N=g.attributes.normal.array, w=35, h=21, e=0.04, x0=P[0], y0=P[1];
+  return function(x, y, out){ var fx=(x-x0)/e, fy=(y-y0)/e, i=Math.floor(fx), j=Math.floor(fy); if(i<0||j<0||i>=w-1||j>=h-1) return false; fx-=i; fy-=j;
+    var a=(j*w+i)*3, b=a+3, c=a+w*3, d=c+3; if(!P[a+2]||!P[b+2]||!P[c+2]||!P[d+2]) return false;
+    out[0]=lerp(lerp(P[a+2],P[b+2],fx), lerp(P[c+2],P[d+2],fx), fy);
+    for(var q=0;q<3;q++) out[q+1]=lerp(lerp(N[a+q],N[b+q],fx), lerp(N[c+q],N[d+q],fx), fy);
+    return true; };
+}
 /* the body for one car: raised and raked like the loft, and its wheel openings opened up or closed in to the tyre it is on.
    o: {xr, xf, rr, fr (tyre radii), lift, rake, hang}. hang: a nose-high car, whose front wheels drop out of openings that stay with the body. Gives back {part key: geometry} for the right side */
 function sc_bodyFit(F, o){
   var out={}, k, W=(F.meta.arch||[]).map(function(a, i){ var rear=!i, r=rear?o.rr:o.fr, cx=rear?o.xr:o.xf;
     if(o.hang && !rear) return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:0, dR:0};
     return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:r-a[1]-o.lift-(cx-o.xr)*o.rake, dR:r+(a[2]-a[1])-a[2]}; });
+  var maps=F.maps||(F.maps=(F.skin||[]).map(sc_skinMap)), S0=[0,0,0,0], S1=[0,0,0,0];
   function fit(g){
-    var P=g.attributes.position, q=P.array.slice(), i, j;
+    var P=g.attributes.position, N=g.attributes.normal, q=P.array.slice(), nn=null, i, j;
     for(i=0;i<q.length;i+=3){ var x=q[i], y=q[i+1], z=q[i+2];
       for(j=0;j<W.length;j++){ var a=W[j], ex=x-a.x, ey=y-a.y, d=Math.sqrt(ex*ex+ey*ey); if(d>a.R+0.24 || z<0.42) continue;
-        var f=1-clamp((d-a.R)/0.24,0,1); f=f*f*(3-2*f); x+=(a.dx+ex/d*a.dR)*f; y+=(a.dy+ey/d*a.dR)*f*(y>a.y-0.1?1:clamp((y-a.y+0.3)/0.2,0,1)); }
-      q[i]=x; q[i+1]=y+o.lift+(x-o.xr)*o.rake; }
-    var h=new THREE.BufferGeometry(); h.setAttribute("position", new THREE.BufferAttribute(q,3)); h.setAttribute("normal", g.attributes.normal);
+        var f=1-clamp((d-a.R)/0.24,0,1); f=f*f*(3-2*f); x+=(a.dx+ex/d*a.dR)*f; y+=(a.dy+ey/d*a.dR)*f*clamp((y-a.y+0.12)/0.2,0,1);
+        /* a point slid along the panel takes the panel's own depth and slope where it lands, or the paint shows dents round the wheel */
+        if(maps[j] && maps[j](q[i], q[i+1], S0) && maps[j](x, y, S1) && Math.abs(z-S0[0])<0.05){ var w=clamp((Math.min(S0[3],S1[3])-0.35)/0.35,0,1); if(!w) continue;   /* where the panel turns over the top its depth says little: ease off */
+          z+=(S1[0]-S0[0])*w; nn=nn||N.array.slice();
+          var u0=nn[i]+(S1[1]-S0[1])*w, u1=nn[i+1]+(S1[2]-S0[2])*w, u2=nn[i+2]+(S1[3]-S0[3])*w, l=1/Math.sqrt(u0*u0+u1*u1+u2*u2); nn[i]=u0*l; nn[i+1]=u1*l; nn[i+2]=u2*l; } }
+      q[i]=x; q[i+1]=y+o.lift+(x-o.xr)*o.rake; q[i+2]=z; }
+    var h=new THREE.BufferGeometry(); h.setAttribute("position", new THREE.BufferAttribute(q,3)); h.setAttribute("normal", nn?new THREE.BufferAttribute(nn,3):N);
     if(g.attributes.occ) h.setAttribute("occ", g.attributes.occ); if(g.attributes.uv) h.setAttribute("uv", g.attributes.uv); h.setIndex(g.index); return h;
   }
   for(k in F.parts) out[k]=fit(F.parts[k]);

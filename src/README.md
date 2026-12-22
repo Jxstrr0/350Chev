@@ -79,8 +79,10 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/drive.js` | 7e2. front drive for Full / Ultra (`buildDriveHi`): belts, pulleys, damper, alternator, water and steering pumps, tensioner and the brackets that hold them; `drvLathe` and `drvPlate` turn and cast small parts for anyone |
 | `vis/ignition.js` | 7e3. ignition for Full / Ultra: distributors, plug leads, coils and their looms, the harness across the back, rotary and two-stroke leads |
 | `vis/plumbing.js` | 7e4. plumbing for Full / Ultra: coolant hoses, fuel lines, carburettor fuel pump and filter, braided race lines, the battery cable (`plLine`: a line with the right fitting at both ends) |
-| `vis/garage.js` | 8. the garage room, the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
-| `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX and the damage camera (`failCam`) |
+| `vis/room.js` | 8a. the rooms: loads `models/room-*.bin` (`roomLoad`, `roomParse`), their two materials and the floor's (`roomMats`, `roomFloor`), which machines show (`roomShow`) |
+| `vis/garage.js` | 8. the garage round the room (floor, sign, posters, dyno screen, trophies), the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
+| `vis/fx.js` | 9. the particle system every scene shares (`StripFx`: smoke, dust, flame, sparks, one draw a system), the smoke flipbook (`stripFlipUse`) and the drawn puff and flame |
+| `vis/particles.js` | 9. the garage's particles (`emit` / `PKIND`), the flash of a bang (`flashAt`), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
@@ -90,9 +92,10 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/strip-cars.js` | drag cars: materials, sponsor livery, body loft, wheels, chute, body packs |
 | `vis/strip-cars-shells.js` | drag car shells per class (street Fox / G-body / Nova / F-body / hatch / diesel pickup, pro-mod Camaro / C7 / Willys, pro stock, gassers): loft rows, stance, fascia, mirrors |
 | `vis/car-shells.js` | real car bodies for Full / Ultra: loads `models/car-<name>.glb`, fits a body to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`); the loft stands in until the file lands (`docs/CARS.md`) |
+| `vis/car-gear.js` | Full / Ultra bolt-on parts from `models/car-gear.glb` (injector hats, scoops, blower, chute packs, driver, turbo wheel) and the race classes' two-colour paint (`SC_LIV`) |
 | `vis/car-wheels.js` | Full / Ultra wheels: spokes from `models/car-wheels.glb` repeated round, rim lip, barrel, bead lock and tyre turned in code |
 | `vis/strip-cars-classes.js` | the nitro classes: Top Fuel-scale rail, funny car with its flip-up body; header flame anchors |
-| `vis/strip-run.js` | strip particles, rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |
+| `vis/strip-run.js` | burnout smoke and rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |
 | `vis/pits.js` | race-night pits vignette (`PITS_MODELS` and `pitsModels`, the glTF props round the pit space on Full / Ultra) |
 | `vis/pull.js` | pull track scene (fairground, sled, chain, camera; `PULL_PROPS` and `pullProps`, the glTF trackside props on Full / Ultra) |
 | `vis/bog.js` | mud bog scene |
@@ -175,7 +178,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
-| `vis/boat.js` | boat drags scene: the river course, water shader, both boats |
+| `vis/boat.js` | boat drags scene: the river course, water shader, the shoreline (`boatShore`, the same sum in the shader; `boatBankY`), docks and boathouses, both boats |
 | `vis/salt-cars.js` | the Bitterwater cars (altered, roadster, lakester, streamliner) |
 | `vis/salt-look.js` | salt flats light, mountains, heat shimmer / mirage post pass |
 | `vis/salt-event.js` | Speed Week: the pit town, return road, spectators |
@@ -198,7 +201,7 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
-| `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |
+| `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, light colours |
 | `vis/models.js` | 8c. glTF model props from `models/` dressed into the polish layer on Full / Ultra (`MODEL_FILES`, `modelSpots`, `modelGet`, also used by the pull track, the pits and Cloudsplitter Peak; the `hill-*` files come from `tools/blender/hill-props.py`) |
 | `vis/trophy.js` | the trophy room scene (`ENGINE_VIS.setTrophy`) |
 | `vis/photo.js` | photo mode camera, lighting and backdrop presets, still frame out |

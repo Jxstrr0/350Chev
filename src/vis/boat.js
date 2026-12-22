@@ -2,24 +2,30 @@
    BOAT DRAGS SCENE — a river course the view cuts to while ENGINE_VIS.setBoat({on:true, ...}) is fed every frame.
    Units metres, +x down the course: the start buoys at x = 0, the finish buoys at 304.8 m (1,000 ft), the shutdown past
    them. Your boat runs the right lane (+z), the rival the left. The water is one plane with its own shader: on Lite a
-   cheap animated tint, on Full/Ultra rolling normals, a fresnel sky and a sun glint. Grass banks with a crowd, a tree on a
-   float between the lanes, timing towers at the finish, buoys that bob. Each boat sits in the water, climbs the hump and
+   cheap animated tint, on Full/Ultra rolling normals, a fresnel sky and a sun glint. A shoreline that wanders in and out, with reeds,
+   docks and boathouses, the crowd and the stands on the right bank, a tree on a float between the lanes, buoys that bob. Each boat sits in the water, climbs the hump and
    planes (a hydro props-rides and skips on its sponsons); rooster tails, hull spray and a foam wake behind it.
    ==========================================================================*/
-/* night: light poles along both banks (built the first night only, vis/boat.js boatNightKit); the water mirrors them */
-var BOAT_POLES=[[20,71],[105,71],[190,71],[262,73],[-8,-66],[80,-66],[170,-66],[258,-66]], BOAT_POLE_H=15, BOAT_FLOOD=new THREE.Vector3(0.18,1,0.42).normalize();
+/* light poles along both banks; at night the water mirrors them */
+var BOAT_POLES=[[20,70],[112,70],[196,70],[292,70],[-8,-68],[82,-68],[172,-68],[262,-68]], BOAT_POLE_H=15, BOAT_FLOOD=new THREE.Vector3(0.18,1,0.42).normalize();
+/* how far from the middle of the river the water stops, on the bank sd (1 right, -1 left): the same sum in the water's shader. BOAT_GY: the level ground behind it */
+var BOAT_GY=0.9, BOAT_GLSL_SHORE="float shoreZ(vec2 p){ float x=p.x+(p.y<0.0?70.0:0.0); return 59.0+1.1*sin(x*0.047)+0.7*sin(x*0.113+1.0)+0.4*sin(x*0.31); }";
+function boatShore(x, sd){ if(sd<0) x+=70; return 59+1.1*Math.sin(x*0.047)+0.7*Math.sin(x*0.113+1)+0.4*Math.sin(x*0.31); }
+/* the bank u metres in from the waterline: a strip of beach, then a grass slope up to the level */
+function boatBankRise(u){ return u<0 ? u*0.16 : u<1.6 ? u*0.17 : 0.272+(BOAT_GY-0.272)*smoothstep(1.4,6.4,u); }
+function boatBankY(x, z){ return boatBankRise(Math.abs(z)-boatShore(x, z<0?-1:1)); }
 var BOAT_LZ=6, BOAT_FIN=304.8, BOAT_WIND=new THREE.Vector3(-1.2,0,0.5), _btA=new THREE.Vector3(), _btw=new THREE.Vector3(), _btt=new THREE.Vector3(), _btr=new THREE.Vector3(), _btrt=new THREE.Vector3(), _btM=new THREE.Matrix4(), _btQ=new THREE.Quaternion(), _btS=new THREE.Vector3(1,1,1), _btE=new THREE.Euler();
 /* the river: Lite gets two drifting ripple bands and a fresnel tint; Full/Ultra a sum of travelling waves for the normal,
    the sky reflected by it, a sun glint and the far water fading into the haze */
 function boatWaterMat(lite){
-  return new THREE.ShaderMaterial({ uniforms:{ uT:{value:0}, uSun:{value:STRIP_SUN_DAY.clone()}, uHor:{value:new THREE.Color(0.55,0.62,0.7)}, uZen:{value:new THREE.Color(0.08,0.2,0.46)}, uDeep:{value:new THREE.Color(0.02,0.075,0.085)},
+  return new THREE.ShaderMaterial({ uniforms:{ uT:{value:0}, uSun:{value:STRIP_SUN_DAY.clone()}, uHor:{value:new THREE.Color(0.55,0.62,0.7)}, uZen:{value:new THREE.Color(0.08,0.2,0.46)}, uDeep:{value:new THREE.Color(0.03,0.075,0.075)},
       uFog:{value:new THREE.Color(0.55,0.62,0.7)}, uFogN:{value:200}, uFogF:{value:2600}, uChop:{value:0.2}, uNight:{value:0},
       uLmp:{value:BOAT_POLES.map(function(q){ return new THREE.Vector3(q[0], BOAT_POLE_H+1.5, q[1]); })} },
     vertexShader:"varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }",
-    fragmentShader:["uniform float uT; uniform vec3 uSun; uniform vec3 uHor; uniform vec3 uZen; uniform vec3 uDeep; uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform float uChop; uniform float uNight; uniform vec3 uLmp[8]; varying vec3 vW;", STRIP_GLSL_NOISE,
-      "void main(){ vec2 p=vW.xz; vec3 V=normalize(cameraPosition-vW); float d=length(cameraPosition-vW);",
-      lite?" float r=sin(p.x*0.35+p.y*0.12-uT*1.6)*0.5+sin(p.x*0.11-p.y*0.31+uT*1.1)*0.5; vec3 N=normalize(vec3(r*0.06*(0.6+uChop),1.0,r*0.04));"
-          :" float a=0.0; vec2 g=vec2(0.0); float k=0.6+1.6*uChop; vec2 D[4]; D[0]=vec2(0.94,0.34); D[1]=vec2(0.6,-0.8); D[2]=vec2(-0.3,0.95); D[3]=vec2(0.85,-0.52); float F[4]; F[0]=0.31; F[1]=0.53; F[2]=0.87; F[3]=1.9;"+
+    fragmentShader:["uniform float uT; uniform vec3 uSun; uniform vec3 uHor; uniform vec3 uZen; uniform vec3 uDeep; uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform float uChop; uniform float uNight; uniform vec3 uLmp[8]; varying vec3 vW;", STRIP_GLSL_NOISE, BOAT_GLSL_SHORE,
+      "void main(){ vec2 p=vW.xz; vec3 V=normalize(cameraPosition-vW); float d=length(cameraPosition-vW), gust=smoothstep(0.3,0.75,sn(p*vec2(0.011,0.03)+vec2(-uT*0.05,0.0)));",   /* gust: the wind ruffles the water in patches */
+      lite?" float r=sin(p.x*0.35+p.y*0.12-uT*1.6)*0.5+sin(p.x*0.11-p.y*0.31+uT*1.1)*0.5; vec2 g=vec2(sn(p*vec2(0.9,1.3)+vec2(uT*0.6,uT*0.4)),sn(p*vec2(1.2,0.8)-vec2(uT*0.5,-uT*0.3)))-0.5; g*=0.13*(1.0-smoothstep(30.0,160.0,d)); vec3 N=normalize(vec3((r*0.045+g.x)*(0.6+uChop)*(0.5+gust),1.0,r*0.03+g.y*(0.5+gust)));"
+          :" float a=0.0; vec2 g=vec2(0.0); float k=(0.6+1.6*uChop)*(0.45+0.85*gust); vec2 D[4]; D[0]=vec2(0.94,0.34); D[1]=vec2(0.6,-0.8); D[2]=vec2(-0.3,0.95); D[3]=vec2(0.85,-0.52); float F[4]; F[0]=0.31; F[1]=0.53; F[2]=0.87; F[3]=1.9;"+
            " for(int i=0;i<4;i++){ float ph=dot(D[i],p)*F[i]-uT*sqrt(9.8*F[i]); g+=D[i]*cos(ph)*F[i]*0.04*k/(1.0+float(i)); }"+
            " vec2 q=p*1.7+vec2(uT*0.5,uT*0.3); g+=vec2(sn(q)-0.5,sn(q+7.3)-0.5)*0.22*k*(1.0-smoothstep(10.0,80.0,d));"+
            /* finer capillary ripples near the camera (a second on Ultra) so the glint breaks up instead of sliding as one smooth sheet */
@@ -27,22 +33,28 @@ function boatWaterMat(lite){
            " vec2 q3=p*14.0+vec2(uT*1.3,-uT*0.8); g+=vec2(sn(q3)-0.5,sn(q3+5.7)-0.5)*0.07*k*(1.0-smoothstep(3.0,22.0,d));":"")+
            " vec3 N=normalize(vec3(-g.x,1.0,-g.y));",
       " float fr=0.03+0.97*pow(1.0-max(dot(N,V),0.0),5.0); vec3 R=reflect(-V,N); float up=clamp(R.y,0.0,1.0);",
-      " vec3 sky=mix(uHor,uZen,pow(up,0.6)); vec3 c=mix(uDeep*(0.8+0.4*sn(p*0.02)),sky*vec3(0.85,0.95,1.0),clamp(fr,0.0,0.85));",
+      " vec3 sky=mix(uHor,uZen,pow(up,0.6));",
+      /* the far bank in the water: grass at its foot, the tree line behind it (Ultra mirrors the real one instead, ultraWaterPatch) */
+      GFX==="ultra"?"":" { vec3 Q=reflect(-V,normalize(vec3(N.x*0.35,1.0,N.z*0.35))); float qy=abs(Q.y), rz=Q.z<0.0?min(Q.z,-0.02):max(Q.z,0.02), sd=sign(rz), t1=(62.0*sd-p.y)/rz, t2=(104.0*sd-p.y)/rz, x2=p.x+Q.x*t2; if(qy*t2<18.0){ float th=1.5+9.0*sn(vec2(x2*0.07,sd))*smoothstep(0.2,0.6,sn(vec2(x2*0.021,sd+4.0)));"+
+        " vec3 tr=mix(vec3(0.04,0.06,0.025),uHor,smoothstep(150.0,1500.0,t2))*(1.0-0.93*uNight); sky=mix(sky,tr,(1.0-smoothstep(th*0.4,th*1.5+1.0,qy*t2))*0.8); sky=mix(sky,mix(vec3(0.085,0.10,0.045),uHor,smoothstep(150.0,1500.0,t1))*(1.0-0.93*uNight),0.7*(1.0-smoothstep(0.0,2.6,qy*t1))); } }",
+      " float sh0=shoreZ(p)-abs(p.y), shal=exp(-max(sh0,0.0)*0.55);",   /* the shallows: the bottom shows through, then a line of foam where it laps */
+      " vec3 deep=mix(uDeep*(0.8+0.4*sn(p*0.02)),vec3(0.13,0.115,0.065)*(1.0-0.9*uNight),shal*0.85); vec3 c=mix(deep,sky*vec3(0.85,0.95,1.0),clamp(fr,0.0,0.85));",
       lite?" c+=vec3(1.0,0.9,0.75)*pow(max(dot(R,uSun),0.0),60.0)*0.6*(1.0-uNight);"
           :" c+=vec3(1.0,0.92,0.78)*(pow(max(dot(R,uSun),0.0),220.0)*2.2+pow(max(dot(R,uSun),0.0),24.0)*0.12)*(1.0-uNight);",
       /* night: each bank light laid on the water as a long streak toward the camera (narrow across, long along the view) */
       " if(uNight>0.5){ for(int i=0;i<8;i++){ vec3 L=normalize(uLmp[i]-vW); float ah=1.0-dot(normalize(R.xz+vec2(1e-4)),normalize(L.xz)); float av=R.y-L.y;",
       "   c+=vec3(1.0,0.78,0.5)*exp(-ah*"+(lite?"12000.0":"9000.0")+"-av*av*"+(lite?"60.0":"38.0")+")*"+(lite?"0.7":"1.25")+"; } }",
+      " if(sh0<1.2) c=mix(c,vec3(0.75,0.78,0.76)*(1.0-0.85*uNight),(1.0-smoothstep(0.02,0.3,abs(sh0-0.22-0.16*sin(uT*0.9+p.x*0.21)-0.3*sn(p*0.8))))*0.45*(1.0-smoothstep(60.0,220.0,d)));",
       " c=mix(c,uFog,smoothstep(uFogN,uFogF,d));",
       " gl_FragColor=linearToOutputTexel(vec4(c,1.0)); }"].join("\n") });
 }
-/* the banks: mown grass by the river, mud and sand at the waterline, fields beyond */
+/* the banks: mown grass by the river, sand at the waterline (wet and dark where it meets it), a gravel lot, fields beyond */
 var BOAT_GLSL_GROUND=[
   "vec3 stripSurf(vec3 w, out float rough){",
   "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(20.0,140.0,d), mid=1.0-smoothstep(100.0,900.0,d);",
   "  vec3 grass=vec3(0.12,0.17,0.06)*(0.8+0.35*sn(p*0.07))*(0.9+0.2*sn(p*1.7)*fine);",
   "  grass*=bkGrass(p,0.85);",
-  "  float edge=1.0-smoothstep(58.0,63.0,abs(p.y)); vec3 sand=vec3(0.36,0.31,0.22)*(0.85+0.3*sn(p*0.9));",
+  "  float lv=w.y+0.22*(sn(p*0.9)-0.5)+0.1*(sn(p*4.0)-0.5), edge=1.0-smoothstep(0.26,0.46,lv), wet=1.0-smoothstep(0.03,0.16,lv); vec3 sand=vec3(0.36,0.31,0.22)*(0.85+0.3*sn(p*0.9));",
   "  vec3 c=mix(grass,sand,edge);",
   "  float lot=smoothstep(80.0,81.0,p.y)*(1.0-smoothstep(110.0,111.0,p.y))*smoothstep(-60.0,-59.0,p.x)*(1.0-smoothstep(380.0,381.0,p.x));",
   "  c=mix(c,vec3(0.3,0.28,0.24)*(0.8+0.3*sn(p*0.8)),lot);",
@@ -56,8 +68,8 @@ var BOAT_GLSL_GROUND=[
   "  gH=mix(mix(gh,dh+0.008*rip,edge),gvH,lot); gHK=1.0;",
   "  float fa=1.0-smoothstep(150.0,190.0,abs(p.y)); gH*=fa;",
   "#endif",
-  "  c=mix(fc,c,1.0-smoothstep(150.0,190.0,abs(p.y)));",
-  "  rough=mix(0.95,0.6,edge); return c; }"].join("\n");
+  "  c*=1.0-0.5*wet*edge; c=mix(fc,c,1.0-smoothstep(150.0,190.0,abs(p.y)));",
+  "  rough=mix(0.95,mix(0.9,0.35,wet),edge); return c; }"].join("\n");
 /* a hull lofted through cross-sections: secs = [{x, p:[[z,y]...]}] keel to gunwale on one side, mirrored; the deck is closed between the gunwales */
 function boatLoft(secs, col){
   var pos=[], cols=[], idx=[], n=secs[0].p.length, c=sc(col), i, j, s, base;
@@ -156,7 +168,28 @@ function boatWakeStep(V, wm, x, z, v, beam, live){
 function boatBoardTex(lane){ var c=newCanvas(256,128), t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.userData={cv:c, lane:lane}; boatBoardDraw(t,null,null); return t; }
 function boatBoardDraw(t, et, mph){ var c=t.userData.cv, x=c.getContext("2d"); x.fillStyle="#0b0c0e"; x.fillRect(0,0,256,128); x.font="700 22px 'Chakra Petch','Arial Narrow',sans-serif"; x.textAlign="center"; x.fillStyle="#8a8f96"; x.fillText(t.userData.lane,128,24);
   x.font="700 54px 'IBM Plex Mono',monospace"; x.fillStyle="#e8956f"; x.fillText(et!=null?(+et).toFixed(3):"-.---",128,78); x.font="700 30px 'IBM Plex Mono',monospace"; x.fillStyle="#f2c22c"; x.fillText(mph!=null?(+mph).toFixed(1)+" mph":"",128,116); t.needsUpdate=true; }
-function boatBuild(B,key,mat,shadow){ var keep=STRIP.scene; STRIP.scene=BOAT.scene; var m=B.build(key,mat,shadow); STRIP.scene=keep; return m; }
+/* what stands on the shore, [x, bank (1 right, -1 left), paint]; and where the river is closed off, up and down the course */
+var BOAT_DOCKS=[[42,-1],[100,-1],[150,-1],[226,-1],[36,1],[118,1],[184,1]], BOAT_HOUSES=[[24,-1,0x9a2e22],[62,-1,0xe7e2d6],[128,-1,0x35566b],[206,-1,0x9a2e22],[246,-1,0x5d6b4a],[330,-1,0xe7e2d6]], BOAT_ENDS=[-420,1000];
+/* one bank as a strip that follows the waterline: each row u metres in from it, the last one on the level ground's edge */
+function boatBankGeo(sd, step){
+  var U=[-7,-2,0,0.8,1.6,2.6,3.6,5,6.6], pos=[], idx=[], n=U.length+1, k=0, x, i;
+  for(x=-1700; x<=2300; x+=(x>=-160&&x<520)?step:20, k++){ var s0=boatShore(x,sd); for(i=0;i<n;i++){ var last=i===n-1; pos.push(x, last?BOAT_GY:boatBankRise(U[i]), sd*(last?68:s0+U[i])); }
+    if(k) for(i=0;i<n-1;i++){ var a=(k-1)*n+i, b=k*n+i; if(sd>0) idx.push(a,a+1,b+1, a,b+1,b); else idx.push(a,b+1,a+1, a,b,b+1); } }
+  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+/* the open aluminium and fibreglass boats tied up at the docks, one mesh */
+function boatMoored(lite){
+  var pos=[], nor=[], col=[], cols=[0xd8dadd,0x9e2a22,0xe9e6dc,0x22488f,0x2c6b3a], put=function(g, m){ g.applyMatrix4(m); var A=g.attributes; pos.push(A.position.array); nor.push(A.normal.array); col.push(A.color.array); };
+  BOAT_DOCKS.forEach(function(q,i){ if(i%3===2) return; var sd=q[1], m=new THREE.Matrix4().makeRotationY(sd>0?PI/2:-PI/2).setPosition(q[0]+(i%2?2.3:-2.3), -0.12, sd*(boatShore(q[0],sd)-3.2));
+    var hull=[{x:0,p:[[0,0],[0.6,0.05],[0.82,0.25],[0.86,0.62]]},{x:2.6,p:[[0,0],[0.6,0.06],[0.86,0.27],[0.9,0.66]]},{x:4.0,p:[[0,0.12],[0.35,0.22],[0.62,0.42],[0.66,0.72]]},{x:4.9,p:[[0,0.55],[0.03,0.6],[0.05,0.72],[0.06,0.8]]}];
+    put(boatLoft(hull, cols[i%5]), m);
+    [[2.0,0.665,0,3.6,0.02,1.35,0x2b2d2c],[0.9,0.69,0,0.3,0.05,1.5,0xb9a98a],[2.3,0.69,0,0.3,0.05,1.5,0xb9a98a],[-0.18,0.85,0,0.34,0.5,0.32,0x17191b],[-0.2,0.3,0,0.1,0.8,0.1,0x17191b]].forEach(function(b){
+      var g=new THREE.BoxGeometry(b[3],b[4],b[5]).toNonIndexed(), c=sc(b[6]), a=[], j; for(j=0;j<g.attributes.position.count;j++) a.push(c.r,c.g,c.b);
+      g.setAttribute("color",new THREE.Float32BufferAttribute(a,3)); g.translate(b[0],b[1],b[2]); put(g, m); }); });
+  var cat=function(L){ var n=0, o=0; L.forEach(function(a){ n+=a.length; }); var A=new Float32Array(n); L.forEach(function(a){ A.set(a,o); o+=a.length; }); return new THREE.BufferAttribute(A,3); };
+  var G=new THREE.BufferGeometry(); G.setAttribute("position",cat(pos)); G.setAttribute("normal",cat(nor)); G.setAttribute("color",cat(col));
+  var mesh=new THREE.Mesh(G, new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.4, metalness:0.15})); mesh.castShadow=!lite; mesh.receiveShadow=true; return mesh;
+}
 function buildBoatScene(){
   var S3=new THREE.Scene(); BOAT.scene=S3; BOAT.tier=GFX; var lite=GFX==="lite", M=BOAT.mats, i, k, x, z;
   var rng=function(s){ var t=Math.sin(s*127.1+3.7)*43758.5453; return t-Math.floor(t); };
@@ -166,43 +199,65 @@ function buildBoatScene(){
   var sky=new THREE.Mesh(new THREE.SphereGeometry(2600,40,20), stripSkyMat()); sky.frustumCulled=false; stripSkyLate(sky); S3.add(sky); BOAT.sky=sky;
   S3.fog=new THREE.Fog(0xffffff, 200, 2700); BOAT.fog=S3.fog;
   BOAT.wMat=boatWaterMat(lite); var water=new THREE.Mesh(new THREE.PlaneGeometry(4000,130), BOAT.wMat); water.rotation.x=-PI/2; water.position.set(300,0,0); S3.add(water); BOAT.water=water;
-  var gm=stripSurfMat(BOAT_GLSL_GROUND); gm.customProgramCacheKey=function(){ return "boat_ground"; };
-  [-1,1].forEach(function(sd){ var g=new THREE.Mesh(new THREE.PlaneGeometry(4000,3000), gm); g.rotation.x=-PI/2; g.position.set(300,0.9,sd*(63+1500)); g.receiveShadow=true; S3.add(g);
-    var bank=new THREE.Mesh(new THREE.PlaneGeometry(4000,8.2), gm); bank.rotation.x=-PI/2-sd*Math.atan(1.3/8); bank.position.set(300,0.25,sd*59); bank.receiveShadow=true; S3.add(bank); });
+  var gm=stripSurfMat(BOAT_GLSL_GROUND); gm.customProgramCacheKey=function(){ return "boat_ground"+gm.defines.STRIP_TIER; };
+  [-1,1].forEach(function(sd){ var g=new THREE.Mesh(new THREE.PlaneGeometry(4000,3000,24,24), gm); g.rotation.x=-PI/2; g.position.set(300,BOAT_GY,sd*(68+1500)); g.receiveShadow=true; S3.add(g);
+    var bank=new THREE.Mesh(boatBankGeo(sd, lite?4:2), gm); bank.receiveShadow=true; S3.add(bank);
+    var end=new THREE.Mesh(new THREE.PlaneGeometry(1300,136), gm); end.rotation.x=-PI/2; end.position.set(sd>0?BOAT_ENDS[1]+650:BOAT_ENDS[0]-650,BOAT_GY,0); S3.add(end); });   /* the river bends away: land closes both ends */
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.85}); M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.4, metalness:0.6});
-  var B=new StripBatch(), STEEL=0x8d9296;
-  /* timing towers at the finish (one each bank, facing the river) and the start tower */
-  BOAT.boards=[]; [[1,"RIGHT LANE"],[-1,"LEFT LANE"]].forEach(function(q){ var sd=q[0], tz=sd*70;
-    B.box("solid", BOAT_FIN, 6, tz, 3.2, 12, 3.2, 0xe7e2d6); B.box("solid", BOAT_FIN, 12.2, tz, 3.8, 0.4, 3.8, 0x2a2c2f); B.box("metal", BOAT_FIN, 13.6, tz, 0.25, 2.6, 0.25, STEEL);
-    var tex=boatBoardTex(q[1]), bd=new THREE.Mesh(new THREE.PlaneGeometry(6,3), new THREE.MeshBasicMaterial({map:tex, toneMapped:false})); bd.position.set(BOAT_FIN-0.5, 15.5, tz-sd*1.7); bd.rotation.y=sd>0?PI:0; S3.add(bd);
-    B.box("solid", BOAT_FIN, 15.5, tz-sd*1.55, 6.4, 3.4, 0.25, 0x15171b); BOAT.boards.push({tex:tex, lane:sd>0?"me":"opp"}); });
-  B.box("solid", -12, 4, 72, 4, 8, 4, 0xe7e2d6); B.box("solid", -12, 8.3, 72, 5, 0.5, 5, 0x9e2a22);
-  /* bleachers and pickups on the right bank by the finish, a few trailers on the left */
-  for(i=0;i<5;i++){ B.box("solid", 220+i*16, 1.4, 66, 14, 0.3, 1.2, 0x9aa0a6); B.box("solid", 220+i*16, 2.0, 67.3, 14, 0.3, 1.2, 0x9aa0a6); B.box("solid", 220+i*16, 2.6, 68.6, 14, 0.3, 1.2, 0x9aa0a6); }
+  M.lamp=new THREE.MeshBasicMaterial({vertexColors:true, toneMapped:false, color:0x5e5e5e});
+  var B=new StripBatch(), V=BOAT.kit=new VenueSet(S3), STEEL=0x8d9296, seats; V.gy=BOAT_GY;
+  /* a scoreboard on each bank at the finish, turned a little up the course, and the towers: the timing one at the finish, a small one at the start */
+  BOAT.boards=[]; [[1,"RIGHT LANE"],[-1,"LEFT LANE"]].forEach(function(q){ var sd=q[0], ry=sd>0?PI+0.64:-0.64, sx=Math.sin(ry), cz=Math.cos(ry), bz=sd*64.5;
+    [-2.4,2.4].forEach(function(k){ B.box("metal", BOAT_FIN+cz*k, 3.6, bz-sx*k, 0.24, 7.2, 0.24, STEEL, ry); });
+    B.box("solid", BOAT_FIN, 6.6, bz, 6.5, 3.5, 0.3, 0x15171b, ry); B.box("solid", BOAT_FIN, 8.7, bz, 6.5, 0.6, 0.32, sd>0?0x9e2a22:0x22488f, ry);
+    var tex=boatBoardTex(q[1]), bd=new THREE.Mesh(new THREE.PlaneGeometry(6,3), new THREE.MeshBasicMaterial({map:tex, toneMapped:false})); bd.position.set(BOAT_FIN+sx*0.18, 6.6, bz+cz*0.18); bd.rotation.y=ry; S3.add(bd);
+    BOAT.boards.push({tex:tex, lane:sd>0?"me":"opp"}); });
+  V.place("tower", BOAT_FIN+10, BOAT_GY, 77, PI, {}); V.place("tower", -16, BOAT_GY, 76, PI, {s:[0.7,0.8,0.8]});
+  BOAT_POLES.forEach(function(q){ vkLight(V, "pole", q[0], q[1], q[1]>0?PI:0, BOAT_POLE_H); });
+  /* the right bank: two bleachers, a covered stand by the finish, food and washrooms, then the lot with everyone's trucks and the race teams at the start end */
+  seats=vkBleachers(V, 60, 70, 6, rng, lite?0.5:0.25, -1).concat(vkBleachers(V, 130, 70, 6, rng, lite?0.5:0.25, -1), vkStand(V, {x:222+3*VK_BAY, z:71, ry:PI, y:BOAT_GY, n:3, rng:rng, empty:lite?0.5:0.25}));
+  V.place("concession", 104, BOAT_GY, 81, PI, {c1:0x9e2a22, c2:0xf1ede2}); V.place("concession", 118, BOAT_GY, 82, PI, {c1:0x22488f, c2:0xf1ede2}); vkLoos(V, 178, 80); V.place("ambulance", 208, BOAT_GY, 78, PI, {});
   var hcol=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xff7a1a];
-  for(i=0;i<16;i++){ var hx=-40+i*24+rng(i)*6, hz=88+rng(i+3)*12, cc=hcol[i%hcol.length]; B.box("solid", hx, 1.95, hz, 5.2, 0.9, 2.0, cc, 0.3*(rng(i+7)-0.5)); B.box("solid", hx+0.9, 2.65, hz, 2.0, 0.7, 1.85, 0x22262b, 0.3*(rng(i+7)-0.5)); }
-  for(i=0;i<6;i++){ B.box("solid", 40+i*45, 2.3, -82-rng(i)*6, 9, 2.8, 2.6, i%2?0xe7e2d6:0x9e2a22, 0.1); }
-  boatBuild(B,"solid",M.solid,!lite); boatBuild(B,"metal",M.metal,!lite);
+  for(i=0;i<22;i++) V.place("truck", 48+i*13+rng(i)*5, BOAT_GY, 92+(i%2)*9+rng(i+3)*2, (i%3?0:PI)+0.16*(rng(i+7)-0.5), {c1:hcol[i%hcol.length]});
+  for(i=0;i<5;i++){ x=-52+i*18; V.place(i%2?"trailer":"rig", x, BOAT_GY, 97, -PI/2+0.1*(rng(i)-0.5), {c1:hcol[(i+2)%hcol.length], c2:hcol[(i+5)%hcol.length]}); V.place("canopy", x+7, BOAT_GY, 90, 0, {c1:hcol[(i*3+1)%hcol.length]}); }
+  /* the left bank: boathouses, a few campers behind them, a farm further off */
+  BOAT_HOUSES.forEach(function(q){ V.put("boathouse", q[0], 0.5, q[1]*66.5, q[1]>0?PI:0, {c1:q[2], cast:true}); V.B.box("solid", q[0], 2, q[1]*66.5, 6, 3, 9, q[2]); V.B.add("solid","prism",[q[0],3.5,q[1]*66.5],[7,2.2,10],0x4a4644); });
+  for(i=0;i<7;i++){ x=8+i*47+rng(i+2)*10; z=-80-rng(i)*6; V.place(i%3===1?"trailer":"truck", x, BOAT_GY, z, 0.5*(rng(i+4)-0.5), {c1:hcol[(i*2+1)%hcol.length]}); if(i%2) V.place("canopy", x+9, BOAT_GY, z+3, 0.2, {c1:hcol[(i+3)%hcol.length]}); }
+  V.place("barn", 130, BOAT_GY, -170, 0.3, {c1:0x9a2e22}); V.place("elevator", 520, BOAT_GY, -230, 0.4, {c1:0x8e2f23}); V.place("elevator", 552, BOAT_GY, -238, 0.4, {c1:0xd9d4c6, s:[0.9,0.9,0.9]});
+  /* docks with a boat or two tied up, and reeds along whatever shore is left */
+  BOAT_DOCKS.forEach(function(q){ var sd=q[1], z0=sd*(boatShore(q[0],sd)+1.2); V.put("dock", q[0], 0, z0, sd>0?PI:0, {cast:true}); V.B.box("solid", q[0], 0.36, z0-sd*6, 2.4, 0.18, 12, 0x8a7355); });
+  S3.add(boatMoored(lite));
+  if(!lite) for(i=0;i<230;i++){ var sd=i%2?-1:1, xr=-120+i*2.6+rng(i)*3; if(rng(i+0.5)<0.25 || Math.sin(xr*0.06+sd*2)<(sd>0?0.45:-0.35)) continue;
+    if(BOAT_DOCKS.concat(BOAT_HOUSES).some(function(q){ return q[1]===sd && Math.abs(q[0]-xr)<6; })) continue;
+    var ks=0.8+rng(i+9)*0.5; V.put("reeds", xr, -0.05, sd*(boatShore(xr,sd)+0.6-rng(i+2)*2), rng(i)*6, {s:[ks*1.3,ks,ks], c1:0x66752f, c2:0x9a8748}); }
+  V.close(M, !lite);
+  B.build("solid",M.solid,!lite,BOAT.scene); B.build("metal",M.metal,!lite,BOAT.scene);
   /* the tree: a float between the lanes just past the start, a mast, lamps for each lane facing back up the course */
-  (function(){ var T=new THREE.Group(), pl=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.5,2.4), new THREE.MeshStandardMaterial({color:sc(0x2a2c2f), roughness:0.7})); pl.position.y=0.1; T.add(pl);
-    var mast=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.4,0.5), new THREE.MeshStandardMaterial({color:sc(0x1b1d20), roughness:0.6})); mast.position.y=2.4; T.add(mast);
+  (function(){ var T=new THREE.Group(), W=new StripBatch(), k;
+    for(k=-1;k<=1;k+=2){ W.add("solid","cyl",[0,0.02,k*0.95],[0.62,3.0,0.62],0xd9a21c,[0,0,PI/2]); W.box("solid", 0.12, 2.95, k*0.36, 0.2, 3.5, 0.6, 0x17191c); W.box("solid", 0.05, 4.74, k*0.36, 0.42, 0.06, 0.64, 0xf2c22c); }   /* two drums, a black board for each lane with a yellow cap */
+    W.box("solid", 0, 0.36, 0, 2.8, 0.1, 2.5, 0x8a7355); W.box("solid", 0.4, 2.5, 0, 0.22, 4.3, 0.22, 0x8d9296); W.box("solid", 0.75, 0.75, 0, 0.8, 0.7, 0.7, 0x2f5f8c);
+    for(k=0;k<4;k++) W.box("solid", k<2?-1.3:1.3, 0.8, k%2?-1.15:1.15, 0.06, 0.9, 0.06, 0xd0d3d6);
+    var raft=W.build("solid", M.solid, !lite, S3); S3.remove(raft); T.add(raft);
     var L={me:[], opp:[]}, kinds=["pre","stage","a1","a2","a3","green","red"], ys=[4.35,4.05,3.55,3.05,2.55,2.0,1.5], cols={pre:0xfff0c0,stage:0xfff0c0,a1:0xffa020,a2:0xffa020,a3:0xffa020,green:0x30ff60,red:0xff2a1a};
-    [["me",0.33],["opp",-0.33]].forEach(function(q){ kinds.forEach(function(kd,j){ var big=j>=2, m=new THREE.MeshBasicMaterial({color:0x222222, toneMapped:false}), b=new THREE.Mesh(new THREE.CylinderGeometry(big?0.17:0.09,big?0.17:0.09,0.08,12), m);
-      b.rotation.z=PI/2; b.position.set(-0.3, ys[j], q[1]); b.userData={on:sc(cols[kd]).multiplyScalar(2.2), off:new THREE.Color(0x151515)}; T.add(b); L[q[0]].push(b); }); });
+    [["me",0.36],["opp",-0.36]].forEach(function(q){ kinds.forEach(function(kd,j){ var big=j>=2, m=new THREE.MeshBasicMaterial({color:0x222222, toneMapped:false}), b=new THREE.Mesh(new THREE.CylinderGeometry(big?0.19:0.09,big?0.19:0.09,0.08,18), m);
+      b.rotation.z=PI/2; b.position.set(-0.02, ys[j], q[1]); b.userData={on:sc(cols[kd]).multiplyScalar(2.2), off:new THREE.Color(0x151515)}; T.add(b); L[q[0]].push(b); }); });
     T.position.set(8,0,0); S3.add(T); BOAT.tree=T; BOAT.lamps=L; })();
   /* buoys: orange at the start and finish across the course, yellow down the lane lines every 100 ft — they bob */
   (function(){ var pts=[]; [-12,0,12].forEach(function(zz){ pts.push([0,zz,1.2,0xff6a1a]); pts.push([BOAT_FIN,zz,1.2,0xff6a1a]); for(var f=100; f<1000; f+=100) pts.push([f/3.28084,zz,0.55,0xf2c22c]); });
     [-18,18].forEach(function(zz){ pts.push([0,zz,1.0,0xf4efe2]); pts.push([BOAT_FIN,zz,1.0,0xf4efe2]); });
-    var im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.5,12,8), new THREE.MeshStandardMaterial({roughness:0.45}), pts.length), cc=new THREE.Color();
+    var im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.5,lite?12:20,lite?8:14), new THREE.MeshStandardMaterial({roughness:0.45}), pts.length), cc=new THREE.Color();
     pts.forEach(function(p,q){ cc.set(p[3]).convertSRGBToLinear(); im.setColorAt(q,cc); }); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S3.add(im); BOAT.buoys={mesh:im, pts:pts}; boatBuoys(0); instCull(im, 1); })();
-  /* trees behind the banks (vis/trees.js) */
-  (function(){ var pts=[], s; for(s=0;s<(lite?140:340);s++){ var sd=s%2?1:-1, xx=-200+rng(s)*900, zz=sd*(100+rng(s+5)*120); if(sd>0&&xx>-60&&xx<380&&zz<115) continue; pts.push([xx,zz,3.6+rng(s+3)*3,0.9]); }
+  /* trees behind the banks, in clumps, and across the far ends (vis/trees.js) */
+  (function(){ var pts=[], s, j; for(s=0;s<(lite?36:92);s++){ var sd=s%2?1:-1, xx=-240+rng(s)*1000, zz=(sd>0?122:88)+rng(s+5)*70, m=2+Math.floor(rng(s+8)*6);
+      for(j=0;j<m;j++) pts.push([xx+(rng(s*3+j)-0.5)*26, sd*(zz+(rng(s*5+j)-0.5)*14), 3.8+rng(s+j*3)*3.2, BOAT_GY]); }
+    for(s=0;s<(lite?30:70);s++){ var e=s%2; pts.push([BOAT_ENDS[e]+(e?1:-1)*(8+rng(s+2)*40), -75+rng(s+6)*150, 5+rng(s)*4, BOAT_GY]); }
     sceneTrees(S3, pts, rng); })();
-  /* the crowd on the right bank and in the bleachers; thinner on Lite */
-  (function(){ var ppl=[], occ=lite?0.3:0.6;
-    for(var r=0;r<6;r++){ var rz=62+r*1.1, ry=0.6+Math.min(0.3,r*0.06); for(var xx=-30; xx<360; xx+=0.65){ if(xx>214&&xx<300) continue; if(rng(xx*3.1+r*17.7)>occ*(xx>180?1:0.55)*(1-r*0.08)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.4]); } }
-    for(r=0;r<3;r++) for(xx=214; xx<298; xx+=0.62){ if(rng(xx*5.3+r)>(lite?0.45:0.8)) continue; ppl.push([xx, 1.55+r*0.6, 66+r*1.3]); }
-    BOAT.crowd=venueCrowd(S3, ppl, rng, true);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
+  /* the crowd: in the seats, standing on the right bank between them, a few on the left bank and out on the docks; thinner on Lite */
+  (function(){ var ppl=seats, occ=lite?0.3:0.6, xx, r, rz;
+    for(r=0;r<5;r++) for(xx=-34; xx<214; xx+=0.65){ if((xx>58&&xx<98)||(xx>128&&xx<168)) continue; if(rng(xx*3.1+r*17.7)>occ*(1-r*0.1)) continue; rz=63+r*1.15+(rng(xx*1.7+r)-0.5)*0.5; ppl.push([xx+(rng(xx+r)-0.5)*0.3, boatBankY(xx,rz), rz]); }
+    for(r=0;r<(lite?30:90);r++){ xx=-10+rng(r+0.3)*320; rz=-64-rng(r+0.7)*9; if(BOAT_HOUSES.some(function(q){ return q[1]<0&&Math.abs(q[0]-xx)<4; })) continue; ppl.push([xx, boatBankY(xx,rz), rz]); }
+    BOAT_DOCKS.forEach(function(q,i){ for(r=0;r<4;r++) ppl.push([q[0]+(rng(i*7+r)-0.5)*1.6, 0.45, q[1]*(boatShore(q[0],q[1])-1-rng(i+r*3)*8)]); });
+    BOAT.crowd=venueCrowd(S3, ppl, rng, true, BOAT.crowdLit={value:0});   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
   /* spray: droplets (unlit, sharp) on every tier, a soft lit mist on Full/Ultra; wakes for both lanes */
   BOAT.fx=new StripFx(lite?220:900, "fire", stripPuffTex()); BOAT.fx.mat.blending=THREE.NormalBlending; S3.add(BOAT.fx.mesh);
   BOAT.fxMist=lite?null:new StripFx(GFX==="ultra"?500:300, "smoke", stripPuffTex(), {flip:1}); if(BOAT.fxMist) S3.add(BOAT.fxMist.mesh);
@@ -221,29 +276,19 @@ function boatSetLight(night){
   BOAT.hemi.intensity=night?0.16:0.3; BOAT.hemi.color.set(night?0x3a4764:0xcfdcf0); BOAT.hemi.groundColor.set(night?0x16130e:0x5a6a44);
   BOAT.scene.environment=stripEnv(night); BOAT.exposure=night?1.0:0.9;
   var U=BOAT.wMat.uniforms; U.uSun.value.copy(night?STRIP_MOON:STRIP_SUN_DAY); U.uHor.value.copy(BOAT.horLin); U.uZen.value.set(night?0.006:0.075, night?0.009:0.19, night?0.022:0.48);
-  U.uDeep.value.setRGB(night?0.004:0.02, night?0.01:0.075, night?0.014:0.085); U.uNight.value=night?1:0;
+  U.uDeep.value.setRGB(night?0.004:0.03, night?0.01:0.075, night?0.014:0.075); U.uNight.value=night?1:0;
   [BOAT.fx, BOAT.fxMist].forEach(function(F){ if(F){ F.mat.uniforms.uAmb.value=night?0.5:1; F.mat.uniforms.uFogN.value=BOAT.fog.near; F.mat.uniforms.uFogF.value=BOAT.fog.far; } });
   [BOAT.wakeMe, BOAT.wakeOpp].forEach(function(w){ if(w) w.material.uniforms.uAmb.value=night?0.45:1; });
   if(tc && BOAT.sun.shadow.map){ BOAT.sun.shadow.map.dispose(); BOAT.sun.shadow.map=null; }
-  boatNightKit(night, tc);
+  BOAT.mats.lamp.color.set(night?0xffffff:0x5e5e5e); BOAT.crowdLit.value=night?0.12:0.3;   /* the right bank stands with the sun behind it: light off the water fills their fronts */
+  BOAT.kit.night(night); boatBeams(night && !lite);
 }
-/* the bank light poles and the towers' lamps: built the first night (a day meet never pays for them); beams on Full/Ultra */
-function boatNightKit(on, rebuild){
-  var K=BOAT.nightKit, S3=BOAT.scene;
-  if(K && rebuild){ K.forEach(function(m){ S3.remove(m); m.geometry.dispose(); }); K=BOAT.nightKit=null; }
-  if(on && !K){ var B=new StripBatch(), M=BOAT.mats, lite=GFX==="lite", H=BOAT_POLE_H, G=0.9;
-    M.lamp=M.lamp||new THREE.MeshBasicMaterial({vertexColors:true, toneMapped:false});
-    M.beam=M.beam||new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.016, depthWrite:false, blending:THREE.AdditiveBlending, fog:true, side:THREE.DoubleSide});
-    BOAT_POLES.forEach(function(q){ var px=q[0], pz=q[1], s=pz>0?-1:1;   /* s: toward the river */
-      B.add("metal","cyl",[px, G+H/2, pz],[0.32,H,0.32],0x9aa0a6); B.box("metal", px, G+H+0.2, pz, 3.0, 0.22, 0.28, 0x80868c);
-      for(var k=0;k<3;k++){ var lx=px-1.0+k; B.box("metal", lx, G+H+0.6, pz+s*0.1, 0.7, 0.6, 0.34, 0x5a5f65); B.box("lamp", lx, G+H+0.6, pz+s*0.29, 0.58, 0.48, 0.02, 0xfff0d0); }
-      if(!lite) B.add("beam","beam",[px, G+H/2, pz+s*H*0.18],[6,H,6],0xffe8c0,[-s*0.36,0,0]); });
-    [1,-1].forEach(function(sd){ for(var k=0;k<2;k++) B.box("lamp", BOAT_FIN-0.8+k*1.6, 11.7, sd*70-sd*1.62, 1.1, 0.4, 0.02, 0xfff0d0); });   /* lamps under the finish towers' decks */
-    B.box("lamp", -12, 7.6, 69.95, 3.0, 0.35, 0.02, 0xfff0d0);   /* the start tower */
-    K=[boatBuild(B,"metal",M.metal,false), boatBuild(B,"lamp",M.lamp,false)];
-    var bm=boatBuild(B,"beam",M.beam,false); if(bm){ bm.receiveShadow=false; bm.renderOrder=4; K.push(bm); }
-    K=BOAT.nightKit=K.filter(function(m){ return !!m; }); }
-  if(K) K.forEach(function(m){ m.visible=!!on; });
+/* the beams under the bank lights, Full / Ultra: built the first night (a day meet never pays for them) */
+function boatBeams(on){
+  if(on && !BOAT.beams){ var B=new StripBatch(), H=BOAT_POLE_H;
+    BOAT_POLES.forEach(function(q){ var s=q[1]>0?-1:1; B.add("beam","beam",[q[0], BOAT_GY+H/2, q[1]+s*H*0.18],[6,H,6],0xffe8c0,[-s*0.36,0,0]); });   /* s: toward the river */
+    BOAT.beams=B.build("beam",new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.016, depthWrite:false, blending:THREE.AdditiveBlending, fog:true, side:THREE.DoubleSide}),false,BOAT.scene); BOAT.beams.receiveShadow=false; BOAT.beams.renderOrder=4; }
+  if(BOAT.beams) BOAT.beams.visible=on;
 }
 /* one boat's attitude for this frame: sitting in the water, the bow up over the hump, the running angle, porpoising, chine walk, a hop off the chop, a blowover */
 function boatPose(V, s, z, dt, live){
@@ -318,6 +363,8 @@ function boatComposer(){
       fxFinish(C, bp); BOAT.composer=C; BOAT.cSize=""; }catch(e){ BOAT.composer=false; return null; } }
   var key=sz.x+"x"+sz.y+"@"+pr; if(BOAT.cSize!==key){ if(C.setPixelRatio) C.setPixelRatio(pr); C.setSize(sz.x, sz.y); BOAT.cSize=key; } return C;
 }
+/* parked behind the crowd and the reeds: left out of Ultra's mirror, where nobody would find them */
+var BOAT_UNSEEN={truck:1, trailer:1, rig:1, canopy:1, concession:1, loo:1, ambulance:1, elevator:1, reeds:1};
 function boatRender(){
   var S3=BOAT.scene, cam=BOAT.cam; if(!S3||!cam) return;
   var C=(GFX!=="lite" && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass) ? boatComposer() : null;
@@ -325,7 +372,7 @@ function boatRender(){
   BOAT.wMat.uniforms.uFog.value.copy(BOAT.horLin); [BOAT.fx, BOAT.fxMist].forEach(function(F){ if(F) F.mat.uniforms.uFog.value.copy(BOAT.horLin); });
   [BOAT.wakeMe, BOAT.wakeOpp].forEach(function(w){ w.material.uniforms.uFog.value.copy(BOAT.horLin); });
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=BOAT.exposure; var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
-  if(ULT()) ultraBoatReflect(S3, cam, BOAT.water, [BOAT.wakeMe, BOAT.wakeOpp]);
+  if(ULT()) ultraBoatReflect(S3, cam, BOAT.water, [BOAT.wakeMe, BOAT.wakeOpp].concat(BOAT.kit.kit.filter(function(m){ return BOAT_UNSEEN[m.userData.part]; })));
   if(C) C.render(); else renderer.render(S3, cam);
   BOAT.stats={calls:inf.render.calls, tris:inf.render.triangles, tier:GFX, shot:BOAT.shot, parts:BOAT.fx.P.length+(BOAT.fxMist?BOAT.fxMist.P.length:0)}; inf.autoReset=ar; renderer.toneMappingExposure=ex;
 }

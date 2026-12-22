@@ -1,6 +1,6 @@
 # Car bodies and wheels
 
-On Full and Ultra the cars wear real bodies (since 1.76.194.0). Each one is a small file, `models/car-<name>.glb` (about 120 to 155 KB), fetched the
+On Full and Ultra the cars wear real bodies (since 1.76.194.0). Each one is a small file, `models/car-<name>.glb` (about 150 to 200 KB), fetched the
 first time a car asks for it. Until it lands the old lofted shell is drawn, then the car is built again once. Lite never loads one and looks as it did.
 
 Everything is ours: written as solids in Python and baked, no outside models.
@@ -11,10 +11,12 @@ Everything is ours: written as solids in Python and baked, no outside models.
 |---|---|
 | `tools/cars/carlib.py` | The kit: side view, plan view and section in, one body out. Bumpers, lamps, grilles, mirrors and handles are ready-made |
 | `tools/cars/street.py` | fox, coupe (90s F-body), gbody, nova, hatch, truck, roadster, super |
-| `tools/cars/race.py` | The race classes: modern, camaro69, c7 and willys (Pro Mod), prostock, tri55 and willys (gasser), funny. The Willys passes `wz` and `pipe`, how far out its wheels and headers sit, because its fenders stand clear of the body |
+| `tools/cars/race.py` | The race classes: modern, camaro69, c7 and willys (Pro Mod), prostock, tri55 and willys (gasser), funny, and rail (the dragster). The Willys passes `wz` and `pipe`, how far out its wheels and headers sit, because its fenders stand clear of the body |
+| `tools/cars/gear.py` | What bolts on, all in `models/car-gear.glb`: injector hats, scoops, the blower, the chute pack, the driver, a turbo's wheel |
 | `tools/cars/wheels.py` | One slice of each wheel style, all in `models/car-wheels.glb` |
 | `tools/cars/preview.py` | A quick studio picture without the game |
 | `src/vis/car-shells.js` | Loads a body, fits it to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`) |
+| `src/vis/car-gear.js` | Puts the bolt-on pieces on a car, and paints the race classes' second colour (`SC_LIV`, in the paint's shader) |
 | `src/vis/car-wheels.js` | Repeats the slices round the wheel, turns the rim lip, barrel, bead lock and tyre |
 
 ## Making one
@@ -35,6 +37,16 @@ cage, scoops, blowers, pipes and wings hang on those and on the body's own measu
 Piece names are material names in `sc_mats` (`src/vis/strip-cars.js`): paint, pane, seal, lens, head, tail, grille, black, chrome, satin, seam, well, amber.
 
 To put a new body in the game, add its name to `SCB_FOR` in `src/vis/car-shells.js`, and to `SC_ROAD` if a road, hill or oval class should drive it.
+
+## Smooth paint
+
+Paint shows every bend as a dent, so:
+
+- `flow` for the panel curves (belt, half width, side section, nose, tail): it spreads each bend out and carries on straight past its ends. `curve`
+  keeps corners and is for the roof and hood lines. A `curve` that goes flat past its last point leaves a hard crease where the next panel starts.
+- The panel's swell over a wheel (`flare`) runs along the car only. One that fades with the distance from the opening shows as dents.
+- Each body file carries a table of its panel round each wheel as if it had no opening (`skin0`, `skin1`). `sc_bodyFit` slides the opening to suit the
+  tyre and reads from it how deep the panel is, and which way it faces, where each point lands.
 
 ## Things that went wrong once
 

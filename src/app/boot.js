@@ -504,8 +504,9 @@ function start(hot){
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);   // perf: the salt class records for this build, while idle. Not on Lite: each blocks a phone for a few hundred ms just as the garage opens, and Analysis and the salt look them up when they need them
   ENGINE_VIS.resize();   // the observer on #view fired before boot, while there was no renderer to size
-  if(window.__ldDone)__ldDone();
-  anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});   // app/analytics.js: the garage is up, and how long the load took
+  ENGINE_VIS.roomReady(()=>{   // the loading screen lifts on the finished garage, or after 2.5 s on a slow connection
+    if(window.__ldDone)__ldDone();
+    anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});},2500);   // app/analytics.js: the garage is up, and how long the load took
   simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first
   lateSoon();   // the glossary and lessons (app-late.js, app/late.js): smaller than the scenes, so asked for before them
   scenesFetch();
