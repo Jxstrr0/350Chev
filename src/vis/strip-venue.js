@@ -97,7 +97,7 @@ function stripCrowdMat(o){
   return m;
 }
 var STRIP_VU={ uCrowd:{value:new THREE.Vector4(0,0,0,0)}, cards:[0x1d4787,0xd9a52b,0xf3efe4].map(function(h){ return new THREE.Color(h).convertSRGBToLinear(); }) };
-var STRIP_SHIRTS=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xb7652a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0xd8d4ca,0x1d4787,0xb7261d],
+var STRIP_SHIRTS=[0xd6d2c8,0xc9c6bd,0xe2dfd6,0x8b8f94,0x6d7177,0x2a2c30,0x1f2023,0x3a3f47,0x2f3d57,0x3f5674,0x6f87a3,0x5a6f86,0x7c2f2a,0x94443a,0x4b5a44,0x6a7358,0xa88a5a,0x8c6a48,0xb59a3e,0xa85a2c,0x5e4a5a,0x9fb0bd],
     STRIP_SKIN=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], STRIP_HATS=[0x1d4787,0xb7261d,0x222222,0xe9e6dc,0x2c6b3a,0xe5701f], STRIP_HAIR=[0x1a1410,0x3a2616,0x6b4a2a,0x8c8a86,0xb08a50,0x120f0d];
 /* people: [{p:[x,refY,z], r:rank, xx:wave x, card:0..2 or -1 (pits/staging: standing, no bounce/wave), stand:bool}] */
 function stripBuildCrowd(S2, ppl, rng, o){
@@ -200,7 +200,7 @@ function stripKitTrailer(){
   return K;
 }
 /* the pits: rows of pit spaces on the near side (x −150…330, z 19…64), crews standing about in each */
-function stripBuildPits(S2, B, ppl, rng){
+function stripBuildPits(S2, B, ppl, rng, V){
   var A=[], T=[], hcol=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xe5701f,0x5b2a86,0xc8a640,0x2a2c30],
       acc=[0xd9a52b,0xe9e6dc,0xb7261d,0x1d4787,0x141414,0xe5701f], rows=[24,41,58], ri, slot=0;
   for(ri=0;ri<rows.length;ri++){ var cx=-150+rng(ri*7.7)*6;
@@ -210,8 +210,11 @@ function stripBuildPits(S2, B, ppl, rng){
       var r=0.62*rng(slot*5.9+0.4)+0.38*clamp(Math.abs(sx-40)/320+ri*0.12,0,1);
       var q={x:sx, z:z, ry:ry, c1:hcol[Math.floor(rng(slot*1.7)*hcol.length)], c2:acc[Math.floor(rng(slot*2.7)*acc.length)], r:r};
       (big?A:T).push(q);
+      /* the spaces near the line are the modelled ones: lvl 1 on Full and Ultra, 2 on Ultra only, 0 always the plain kit */
+      var nr=sx>-75 && sx<110; q.lvl=ri===0 && nr?1:(ri===1 && nr) || (ri===0 && sx>-150 && sx<230)?2:0;
+      if(q.lvl) V.put(big?"hauler":"trailer", sx, 0, z, ry, {c1:q.c1, c2:q.c2, ultra:q.lvl>1});
       /* livery on the haulers every tier keeps (signs ride the static batch, so only where the hauler is always drawn) */
-      if(big && r<STRIP_PITS_KEEP.lite && slot%2===0){ var cs=Math.cos(ry), sn2=Math.sin(ry), lz=1.29;
+      if(big && r<STRIP_PITS_KEEP.lite && slot%2===0){ var cs=Math.cos(ry), sn2=Math.sin(ry), lz=1.33;
         B.add("sign","plane",[sx-lz*sn2, 2.45, z+lz*cs],[9,2.1,1],0xffffff,[0,ry,0],STRIP_UV.haul[slot%4<2?0:1]); }
       /* crew: 2-4 people on the work side */
       var nc=2+Math.floor(rng(slot*3.9)*3), cs2=Math.cos(ry), sn3=Math.sin(ry);
@@ -220,13 +223,16 @@ function stripBuildPits(S2, B, ppl, rng){
   /* a few walking the return road / pit lane */
   for(var w=0;w<26;w++){ var wr=rng(w*7.3+40); ppl.push({p:[-130+rng(w*3.1+9)*440, 0.12, 17.6+rng(w*5.7+3)*1.6], r:wr, card:-1}); }
   var mat=stripKitMat();
-  var KA=stripKitMesh(S2, stripKitHauler(), A, mat), KT=stripKitMesh(S2, stripKitTrailer(), T, mat);
-  return [KA, KT];
+  var K=[]; V.onTier=stripPitsTier;
+  [[stripKitHauler(),A],[stripKitTrailer(),T]].forEach(function(k){ for(var l=0;l<3;l++){ var L=k[1].filter(function(q){ return q.lvl===l; }); if(!L.length) continue; var m=stripKitMesh(S2, k[0], L, mat); m.lvl=l; K.push(m); } });
+  return K;
 }
 /* staging lanes behind the tree (inside the walls, x −76…−31) and the holding apron behind the strip: cars waiting, crews with them */
-function stripBuildStaging(B, ppl, rng){
+function stripBuildStaging(V, ppl, rng){
+  var B=V.B;
   var cols=[0xb3261e,0x1f4fa8,0xe2b21b,0xe6e4de,0x16181b,0xd85f14,0x5b2a86,0x1e6a3b,0xa9aeb5,0x7a1f2a,0x2b7fae];
   function car(x, z, col, k){ var GL=0x2b3742, DK=0x161617;
+    V.put(k===2?"truck":"racer", x, 0, z, 0, {c1:col, c2:k===1?0x161617:0xe6e4de, cast:true});
     var lo=k===1?0.5:0.62, L=k===1?5.2:4.5;
     B.box("solid", x, lo, z, L, 0.55, 1.85, col); B.box("solid", x-0.35, lo+0.44, z, 1.5, 0.34, 1.36, GL); B.box("solid", x-0.45, lo+0.63, z, 1.1, 0.05, 1.3, col); B.box("solid", x+0.6, lo+0.3, z, 1.3, 0.06, 1.7, col);
     if(k===1){ B.box("solid", x-L/2+0.25, lo+0.75, z, 0.45, 0.06, 1.7, col); B.box("solid", x-L/2+0.3, lo+0.45, z, 0.06, 0.55, 1.1, DK); }
@@ -259,6 +265,11 @@ function stripVenueTier(){
   var C=STRIP.crowd, k;
   if(C){ C.tier=GFX; k=stripKeep(STRIP_VENUE_KEEP); var n=0; while(n<C.ranks.length && C.ranks[n]<k) n++; C.mesh.count=n;
     var ns=0; while(ns<C.standRanks.length && C.standRanks[ns]<k) ns++; C.n=Math.max(1,ns); }
-  (STRIP.kits||[]).forEach(function(K){ var kk=stripKeep(STRIP_PITS_KEEP), n=0; while(n<K.ranks.length && K.ranks[n]<kk) n++;
-    K.mesh.count=n; K.mesh.visible=n>0; });
+  if(STRIP.kit) STRIP.kit.tier();
+}
+/* the plain pit spaces: thinned per tier, and stepping aside where the modelled ones stand */
+function stripPitsTier(){
+  var on=STRIP.kit.on, kk=stripKeep(STRIP_PITS_KEEP);
+  (STRIP.kits||[]).forEach(function(K){ var n=0; while(n<K.ranks.length && K.ranks[n]<kk) n++;
+    K.mesh.count=n; K.mesh.visible=n>0 && !(on && (K.lvl===1 || (K.lvl===2 && GFX==="ultra"))); });
 }

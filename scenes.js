@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.193.0*/
+/*pew-scenes 1.76.194.0*/
 
 
 
@@ -39,7 +39,7 @@ StripBatch.prototype.add=function(key, gname, p, s, col, r, uvr){
   (this.b[key]||(this.b[key]=[])).push({g:sbGeo()[gname], m:m, c:col, uv:uvr});
 };
 StripBatch.prototype.box=function(key, x,y,z, w,h,d, col, ry){ this.add(key,"box",[x,y,z],[w,h,d],col,ry?[0,ry,0]:null); };
-StripBatch.prototype.build=function(key, mat, shadow){
+StripBatch.prototype.build=function(key, mat, shadow, scene){
   var items=this.b[key]; if(!items||!items.length) return null;
   var n=0,i,j; for(i=0;i<items.length;i++) n+=items[i].g.attributes.position.count;
   var pos=new Float32Array(n*3), nor=new Float32Array(n*3), uv=new Float32Array(n*2), col=new Float32Array(n*3);
@@ -51,7 +51,7 @@ StripBatch.prototype.build=function(key, mat, shadow){
       col[o*3]=c.r; col[o*3+1]=c.g; col[o*3+2]=c.b; } }
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.BufferAttribute(nor,3));
   g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); g.setAttribute("color",new THREE.BufferAttribute(col,3)); g.computeBoundingSphere();
-  var mesh=new THREE.Mesh(g, mat); mesh.castShadow=!!shadow; mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; STRIP.scene.add(mesh); return mesh;
+  var mesh=new THREE.Mesh(g, mat); mesh.castShadow=!!shadow; mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; (scene||STRIP.scene).add(mesh); return mesh;
 };
 
 
@@ -157,7 +157,7 @@ var STRIP_GLSL_GROUND=[ STRIP_GLSL_DECAL,
   "  float inf=(1.0-smoothstep(70.0,80.0,abs(p.y)))*smoothstep(-300.0,-290.0,p.x)*(1.0-smoothstep(1020.0,1030.0,p.x));",
   "  float mow=step(0.5,fract(p.x/8.0));",
   "  vec3 grass=vec3(0.105,0.15,0.05)*(0.82+0.35*sn(p*0.06))*(1.0+(mow-0.5)*0.16*mid)*(0.9+0.2*sn(p*1.7)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  vec2 q=(p+vec2(402.0,402.0))/805.0; vec2 cell=floor(q); float h=sh(cell+17.0);",
   "  vec3 fc= h<0.22?vec3(0.40,0.30,0.11): h<0.40?vec3(0.50,0.42,0.03): h<0.56?vec3(0.11,0.17,0.05): h<0.72?vec3(0.30,0.23,0.12): h<0.86?vec3(0.18,0.13,0.08):vec3(0.16,0.19,0.08);",
   "  float dir=step(0.5,sh(cell+3.0)); float co=mix(p.x,p.y,dir);",
@@ -229,11 +229,11 @@ var STRIP_GLSL_DETAIL=[
   "float sfBlot(vec2 p, float f, float lo, float hi, float s){ return smoothstep(lo,hi,sn(p*f+s)); }",
   
   "vec3 sfGrassFx(vec2 p, out float h){ float tuft=sn(p*7.0), blade=sn(p*29.0), clump=sn(p*0.9+5.0), dry=sn(p*0.17+11.0), fa=aaf(0.14), fb=aaf(0.034);",
-  "  h=0.06*tuft*fa+0.025*blade*fb; float v=1.0+0.2*(clump-0.5)+0.24*(tuft-0.5)*fa+0.22*(blade-0.5)*fb;",
+  "  h=0.012*tuft*fa+0.006*blade*fb; float v=1.0+0.3*(clump-0.5)+0.14*(tuft-0.5)*fa+0.2*(blade-0.5)*fb;",
   "  return mix(vec3(v), v*vec3(1.5,1.32,0.6), smoothstep(0.62,0.86,dry)*0.4); }",
   
   "vec3 sfDirtFx(vec2 p, float k, out float h){ float cl=sn(p*vec2(5.0,6.5)+2.0), cr=sn(p*17.0), gr=sn(p*61.0), fa=aaf(0.06), fb=aaf(0.0165);",
-  "  float lump=smoothstep(0.38,0.8,cl); h=k*(0.085*lump+0.03*cr*fa)+0.006*gr*fb; float v=1.0+0.28*k*(lump-0.4)+0.16*(cr-0.5)*fa+0.12*(gr-0.5)*fb;",
+  "  float lump=smoothstep(0.38,0.8,cl); h=k*(0.028*lump+0.012*cr*fa)+0.003*gr*fb; float v=1.0+0.28*k*(lump-0.4)+0.16*(cr-0.5)*fa+0.12*(gr-0.5)*fb;",
   "  return vec3(v, v*(1.0+0.05*(cl-0.5)), v*(1.0-0.06*(cl-0.5))); }",
   
   "vec3 sfGravelFx(vec2 p, out float h){ float s1=sn(p*26.0), s2=sn(p*71.0+4.0), fa=aaf(0.038), fb=aaf(0.014); h=0.02*smoothstep(0.35,0.85,s1)*fa+0.008*smoothstep(0.4,0.9,s2)*fb;",
@@ -457,7 +457,9 @@ function buildStripScene(){
   M.beam=new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.0, depthWrite:false, blending:THREE.AdditiveBlending, fog:true, side:THREE.DoubleSide});
   M.sign=new THREE.MeshStandardMaterial({map:stripAtlas(), roughness:0.72});
   M.fence=new THREE.MeshBasicMaterial({map:stripFenceTex(), transparent:true, opacity:0.55, depthWrite:false, side:THREE.DoubleSide, color:0x9aa0a6});
-  var B=new StripBatch();
+  M.wall=lite?M.solid:vkWallMat();
+  var rng=function(s){ var t=Math.sin(s*127.1)*43758.5453; return t-Math.floor(t); };
+  var B=new StripBatch(), V=STRIP.kit=new VenueSet(S2);   
   var CONC=0xc9c4b6, CONC2=0xb4ae9f, STEEL=0x8d9296, DARK=0x2a2c2f;
 
   
@@ -467,8 +469,8 @@ function buildStripScene(){
   for(side=-1; side<=1; side+=2){
     var wz=side*7.78, x0=-75, x1=STRIP_TRACK_END;
     (side>0?[[x0,TO0],[TO1,x1]]:[[x0,x1]]).forEach(function(sg){
-      B.box("solid", (sg[0]+sg[1])/2, 0.53, wz, sg[1]-sg[0], 1.06, 0.56, CONC);
-      B.box("solid", (sg[0]+sg[1])/2, 1.075, wz, sg[1]-sg[0], 0.05, 0.4, CONC2); });
+      B.box("wall", (sg[0]+sg[1])/2, 0.53, wz, sg[1]-sg[0], 1.06, 0.56, CONC);
+      B.box("wall", (sg[0]+sg[1])/2, 1.075, wz, sg[1]-sg[0], 0.05, 0.4, CONC2); });
     for(x=-60, k=0; x<x1-10; x+=8.5, k++){ if(side>0 && x>TO0-4 && x<TO1+4) continue;
       var pick=((k*7+(side>0?1:0)*3)%5); var uvr=STRIP_UV.ban[pick];
       B.add("sign","plane",[x, 0.56, side*7.495],[5.4,0.82,1],0xffffff,[0, side>0?PI:0, 0],uvr); }
@@ -515,35 +517,31 @@ function buildStripScene(){
   B.box("solid", TX+0.15, 3.25, 0.2, 0.012, 0.1, 0.14, 0xe9e5da); B.box("solid", TX+0.15, 3.25, -0.2, 0.012, 0.1, 0.14, 0xe9e5da);
   
   var TWX=-24, TWZ=-15;
-  B.box("solid", TWX, 3.2, TWZ, 10, 6.4, 6, 0xd8d2c2); B.box("solid", TWX, 6.65, TWZ, 10.8, 0.5, 6.8, 0x2a2c2f);
-  B.box("solid", TWX, 8.2, TWZ, 7, 2.6, 4.6, 0xe7e2d6); B.box("solid", TWX, 9.65, TWZ, 7.8, 0.35, 5.4, 0x2a2c2f);
-  B.add("sign","plane",[TWX, 8.25, TWZ+2.31],[6.6,1.6,1],0xffffff,null,[0,1-510/512,0.45,1-446/512]);
-  B.add("sign","plane",[TWX+3.51, 8.25, TWZ],[4.2,1.6,1],0xffffff,[0,PI/2,0],[0,1-510/512,0.3,1-446/512]);
-  B.add("sign","plane",[TWX, 5.2, TWZ+3.01],[9.6,0.9,1],0xffffff,null,STRIP_UV.raceway);
-  B.box("lamp", TWX, 8.25, TWZ+2.33, 6.4, 0.3, 0.01, 0xffd79a);
-  B.add("metal","cyl6",[TWX-3.5, 13.5, TWZ-1.5],[0.08,7,0.08],STEEL);
+  V.B.box("solid", TWX, 3.2, TWZ, 10, 6.4, 6, 0xd8d2c2); V.B.box("solid", TWX, 6.65, TWZ, 10.8, 0.5, 6.8, 0x2a2c2f);
+  V.B.box("solid", TWX, 8.2, TWZ, 7, 2.6, 4.6, 0xe7e2d6); V.B.box("solid", TWX, 9.65, TWZ, 7.8, 0.35, 5.4, 0x2a2c2f);
+  V.B.add("sign","plane",[TWX, 8.25, TWZ+2.31],[6.6,1.6,1],0xffffff,null,[0,1-510/512,0.45,1-446/512]);
+  V.B.add("sign","plane",[TWX+3.51, 8.25, TWZ],[4.2,1.6,1],0xffffff,[0,PI/2,0],[0,1-510/512,0.3,1-446/512]);
+  B.add("sign","plane",[TWX, 5.2, TWZ+3.06],[9.6,0.9,1],0xffffff,null,STRIP_UV.raceway);
+  V.B.box("lamp", TWX, 8.25, TWZ+2.33, 6.4, 0.3, 0.01, 0xffd79a);
+  V.B.add("metal","cyl6",[TWX-3.5, 13.5, TWZ-1.5],[0.08,7,0.08],STEEL);
+  V.put("tower", TWX, 0, TWZ, 0, {cast:true});
   
-  function gantry(gx, uv, h){ B.box("metal", gx, h/2, -8.6, 0.35, h, 0.35, STEEL); B.box("metal", gx, h/2, 8.6, 0.35, h, 0.35, STEEL); B.box("metal", gx, h+0.2, 0, 0.4, 0.4, 17.6, STEEL);
-    B.add("sign","plane",[gx-0.22, h-0.55, 0],[14,1.2,1],0xffffff,[0,-PI/2,0],uv); B.add("solid","plane",[gx+0.22, h-0.55, 0],[14,1.2,1],0x222428,[0,PI/2,0]); }
+  function gantry(gx, uv, h){ V.B.box("metal", gx, h/2, -8.6, 0.35, h, 0.35, STEEL); V.B.box("metal", gx, h/2, 8.6, 0.35, h, 0.35, STEEL); V.B.box("metal", gx, h+0.2, 0, 0.4, 0.4, 17.6, STEEL);
+    V.put("gantry", gx, 0, 0, 0, {s:[1,(h+0.15)/7.6,1], cast:true});
+    B.add("sign","plane",[gx-0.29, h-0.55, 0],[14,1.2,1],0xffffff,[0,-PI/2,0],uv); B.add("solid","plane",[gx-0.27, h-0.55, 0],[14,1.2,1],0x222428,[0,PI/2,0]); }
   gantry(122, STRIP_UV.raceway, 7.6); gantry(STRIP_Q+0.3, STRIP_UV.finish, 7.2);
   
-  var GX0=-8, GX1=140, rows=11;
-  for(i=0;i<rows;i++){ var rz=-9.6-i*0.9, ry=0.45+i*0.46; B.box("solid", (GX0+GX1)/2, ry/2, rz, GX1-GX0, ry, 0.9, i%2?0xb8b2a4:0xc4beb0);
-    B.box("solid", (GX0+GX1)/2, ry+0.08, rz+0.1, GX1-GX0, 0.08, 0.34, 0x2e5a9a); }
-  var gzB=-9.6-rows*0.9; B.box("solid", (GX0+GX1)/2, 3.4, gzB, GX1-GX0, 6.8, 0.4, 0xa8a293);
-  for(x=GX0; x<=GX1; x+=18.5){ B.box("metal", x, 5.6, gzB+0.4, 0.3, 11.2, 0.3, STEEL); B.box("metal", x, 11.0, gzB+3.2, 0.25, 0.25, 6.6, STEEL); }
-  B.box("metal", (GX0+GX1)/2, 11.2, gzB+3.4, GX1-GX0+1, 0.25, 7.6, 0x5d6268);
-  B.add("sign","plane",[(GX0+GX1)/2, 10.4, gzB+7.21],[40,1.9,1],0xffffff,null,STRIP_UV.raceway);
-  for(x=GX0+4; x<GX1; x+=9) B.box("lamp", x, 11.06, gzB+4.2, 1.6, 0.04, 0.5, 0xfff2d8);   
+  var GX0=-8, GX1=140, seats=vkStand(V, {x:GX0, z:-9.6, ry:0, n:8, rng:rng, empty:0.24});
+  V.B.add("sign","plane",[(GX0+GX1)/2, 10.4, -12.29],[40,1.9,1],0xffffff,null,STRIP_UV.raceway);
+  V.N.add("sign","plane",[(GX0+GX1)/2, 12.05, -11.2],[40,1.9,1],0xffffff,null,STRIP_UV.raceway); V.N.add("solid","plane",[(GX0+GX1)/2, 12.05, -11.24],[40,1.9,1],0x222428,[0,PI,0]);
   
   STRIP.poles=[];
   for(x=-45; x<=STRIP_TRACK_END-20; x+=55){ for(side=-1; side<=1; side+=2){ var plz=side*(side<0 && x>=GX0-6 && x<=GX1+6 ? 9.0 : 10.6);
-    B.add("metal","cyl",[x, 9, plz],[0.34,18,0.34],0x9aa0a6); B.box("metal", x, 18.2, plz-side*0.2, 0.3, 0.3, 3.2, 0x80868c);
-    for(k=-1;k<=1;k+=2){ B.box("metal", x, 18.55, plz-side*0.2+k*0.8, 0.7, 0.5, 0.6, 0x5a5f65); B.box("lamp", x, 18.29, plz-side*0.2+k*0.8, 0.62, 0.02, 0.52, 0xfff0d0);
+    V.put("pole", x, 0, plz, side<0?0:PI, {cast:true}); V.B.add("metal","cyl",[x, 9, plz],[0.34,18,0.34],0x9aa0a6); V.B.box("metal", x, 18.2, plz-side*0.2, 0.3, 0.3, 3.2, 0x80868c);
+    for(k=-1;k<=1;k+=2){ V.B.box("metal", x, 18.55, plz-side*0.2+k*0.8, 0.7, 0.5, 0.6, 0x5a5f65); V.B.box("lamp", x, 18.29, plz-side*0.2+k*0.8, 0.62, 0.02, 0.52, 0xfff0d0);
       B.add("beam","beam",[x, 9.2, plz-side*(0.2+2.4)+k*0.8],[5.2,18,5.2],0xffe8c0,[side*0.26,0,0]); }
     STRIP.poles.push(new THREE.Vector3(x, 18.3, plz)); } }
   
-  var rng=function(s){ var t=Math.sin(s*127.1)*43758.5453; return t-Math.floor(t); };
   for(side=-1; side<=1; side+=2) B.box("solid", 820, 0.22, side*9.3, 74, 0.44, 0.45, CONC);
   B.box("solid", 781.5, 0.08, 0, 3, 0.16, 15, CONC2);
   for(z=-9; z<=9.01; z+=3) B.add("metal","cyl6",[851, 2.35, z],[0.16,4.7,0.16],STEEL);
@@ -552,10 +550,19 @@ function buildStripScene(){
   for(i=0;i<5;i++) B.box("solid", 760+i*1.2, 0.5, 0, 0.9, 1.0, 0.9, i%2?0xe8641a:0xf3f1ea);   
   
   var ppl=[];
-  STRIP.kits=stripBuildPits(S2, B, ppl, rng);
-  stripBuildStaging(B, ppl, rng);
+  STRIP.kits=stripBuildPits(S2, B, ppl, rng, V);
+  stripBuildStaging(V, ppl, rng);
   
-  for(i=0;i<5;i++){ B.box("solid", 300, 0.25+i*0.28, 10.5+i*0.75, 60, 0.5+i*0.56, 0.75, i%2?0xb8b2a4:0xc4beb0); }
+  for(x=276;x<=330;x+=6) V.put("bleacher", x, 0, 10.5, PI);
+  for(i=0;i<5;i++){ V.B.box("solid", 300, 0.25+i*0.28, 10.5+i*0.75, 60, 0.5+i*0.56, 0.75, i%2?0xb8b2a4:0xc4beb0); }
+  
+  V.put("ambulance", -40, 0, -12.6, 0, {cast:true}); V.put("cart", -33.4, 0, -11.4, 0.5, {cast:true}); V.put("canopy", -50, 0, -13.5, 0.05, {c1:0x1d4787, cast:true});
+  for(i=0;i<8;i++) V.put("tyres", -76-(i%4)*0.74, 0, (i<4?-1:1)*7.78, i, {c1:i%2?0xb7261d:0xe6e3da, cast:true});
+  for(x=48;x<=270;x+=55) V.put("speaker", x, 0, 9.5, 0, {});
+  for(i=0;i<6;i++) V.put("flag", 143+i*4.2, 0, -9.1, 0.15*i, {c1:[0x1d4787,0xe5701f,0xb7261d,0x2c6b3a,0xd9a52b,0x1b1d20][i]});
+  [[151,-15,0xc8a640,0xb7261d],[160,-15.4,0xe6e3da,0x1d4787],[169,-15,0x2c6b3a,0xe6e3da]].forEach(function(q,n){ V.put("concession", q[0], 0, q[1], (n-1)*-0.05, {c1:q[2], c2:q[3], cast:true}); });
+  for(i=0;i<7;i++) V.put("loo", 176+i*1.35, 0, -17, 0, {c1:i%3?0x2f5f8c:0x3f7a52, cast:true});
+  for(i=0;i<6;i++){ V.put("table", 149+i*4.1, 0, -10.9-(i%2)*0.7, rng(i+3)*0.6-0.3, {cast:true}); if(i%2) V.put("bin", 147.4+i*4.1, 0, -12.6, 0, {c1:0x2c6b3a}); }
   
   for(side=-1; side<=1; side+=2){ var sbx=STRIP_Q+26, sbz=side*10.8, ry2=side<0?-PI/2+0.55:-PI/2-0.55;
     for(var sp2=-1; sp2<=1; sp2+=2) B.box("metal", sbx-Math.sin(ry2)*0.75+Math.cos(ry2)*sp2*2.6, 3.3, sbz-Math.cos(ry2)*0.75-Math.sin(ry2)*sp2*2.6, 0.35, 6.6, 0.35, STEEL);   
@@ -589,16 +596,16 @@ function buildStripScene(){
     for(s=0;s<60;s++){ pts.push([-600+s*32+rng(s)*10, -1207+rng(s+3)*6, 3+rng(s+5)*2.5]); pts.push([-400+s*30, 1210+rng(s+8)*6, 3+rng(s+2)*2.5]); }
     sceneTrees(S2, pts, rng); })();
   
-  B.build("solid", M.solid, true); B.build("metal", M.metal, true); STRIP.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, true);
+  V.close(M); B.build("wall", M.wall, true); B.build("solid", M.solid, true); B.build("metal", M.metal, true); STRIP.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, true);
   STRIP.beamMesh=B.build("beam", M.beam, false); if(STRIP.beamMesh){ STRIP.beamMesh.receiveShadow=false; STRIP.beamMesh.visible=false; STRIP.beamMesh.renderOrder=4; }
 
 
 
   (function(){ var s2, r2;
-    for(r2=0;r2<rows;r2++){ for(x=GX0+0.6; x<GX1-0.5; x+=0.62){ if(rng(x*3.1+r2*17.7)<0.24) continue; var xx=x+(rng(x+r2)-0.5)*0.2;
-      ppl.push({p:[xx, 0.45+r2*0.46+0.12, -9.6-r2*0.9-0.1], r:rng(x*7.3+r2*3.9+0.5), xx:xx, card:(r2+(xx>60?1:0))%3, stand:true}); } }
+    seats.forEach(function(q,n){ ppl.push({p:q, r:rng(n*7.3+0.5), xx:q[0], card:(q[3]+(q[0]>60?1:0))%3, stand:true}); });
     for(r2=0;r2<5;r2++){ for(x=272; x<328; x+=0.7){ if(rng(x*1.7+r2*5.3)<0.4) continue; var wx=(x-272)*2.6-8;
-      ppl.push({p:[x, 0.25+r2*0.56+0.12, 10.5+r2*0.75], r:rng(x*5.1+r2*2.3+0.9), xx:wx, card:(r2+(wx>60?1:0))%3, stand:true}); } }
+      ppl.push({p:[x, 0.5+r2*0.56+0.12, 10.5+r2*0.75], r:rng(x*5.1+r2*2.3+0.9), xx:wx, card:(r2+(wx>60?1:0))%3, stand:true}); } }
+    if(!lite) for(s2=0;s2<26;s2++) ppl.push({p:[148+rng(s2*3.7)*27, 0.12, -12.3+rng(s2*5.9)*2.6], r:rng(s2*2.3), card:-1});   
     STRIP.crowd=stripBuildCrowd(S2, ppl, rng); })();
 
   
@@ -747,7 +754,7 @@ function stripCrowdMat(o){
   return m;
 }
 var STRIP_VU={ uCrowd:{value:new THREE.Vector4(0,0,0,0)}, cards:[0x1d4787,0xd9a52b,0xf3efe4].map(function(h){ return new THREE.Color(h).convertSRGBToLinear(); }) };
-var STRIP_SHIRTS=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0x2a2c30,0xb7652a,0x44684a,0xc8a640,0x5d5f66,0x7a7f86,0x3a3d44,0x8f4a5e,0xd8d4ca,0x1d4787,0xb7261d],
+var STRIP_SHIRTS=[0xd6d2c8,0xc9c6bd,0xe2dfd6,0x8b8f94,0x6d7177,0x2a2c30,0x1f2023,0x3a3f47,0x2f3d57,0x3f5674,0x6f87a3,0x5a6f86,0x7c2f2a,0x94443a,0x4b5a44,0x6a7358,0xa88a5a,0x8c6a48,0xb59a3e,0xa85a2c,0x5e4a5a,0x9fb0bd],
     STRIP_SKIN=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], STRIP_HATS=[0x1d4787,0xb7261d,0x222222,0xe9e6dc,0x2c6b3a,0xe5701f], STRIP_HAIR=[0x1a1410,0x3a2616,0x6b4a2a,0x8c8a86,0xb08a50,0x120f0d];
 
 function stripBuildCrowd(S2, ppl, rng, o){
@@ -850,7 +857,7 @@ function stripKitTrailer(){
   return K;
 }
 
-function stripBuildPits(S2, B, ppl, rng){
+function stripBuildPits(S2, B, ppl, rng, V){
   var A=[], T=[], hcol=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xe5701f,0x5b2a86,0xc8a640,0x2a2c30],
       acc=[0xd9a52b,0xe9e6dc,0xb7261d,0x1d4787,0x141414,0xe5701f], rows=[24,41,58], ri, slot=0;
   for(ri=0;ri<rows.length;ri++){ var cx=-150+rng(ri*7.7)*6;
@@ -861,7 +868,10 @@ function stripBuildPits(S2, B, ppl, rng){
       var q={x:sx, z:z, ry:ry, c1:hcol[Math.floor(rng(slot*1.7)*hcol.length)], c2:acc[Math.floor(rng(slot*2.7)*acc.length)], r:r};
       (big?A:T).push(q);
       
-      if(big && r<STRIP_PITS_KEEP.lite && slot%2===0){ var cs=Math.cos(ry), sn2=Math.sin(ry), lz=1.29;
+      var nr=sx>-75 && sx<110; q.lvl=ri===0 && nr?1:(ri===1 && nr) || (ri===0 && sx>-150 && sx<230)?2:0;
+      if(q.lvl) V.put(big?"hauler":"trailer", sx, 0, z, ry, {c1:q.c1, c2:q.c2, ultra:q.lvl>1});
+      
+      if(big && r<STRIP_PITS_KEEP.lite && slot%2===0){ var cs=Math.cos(ry), sn2=Math.sin(ry), lz=1.33;
         B.add("sign","plane",[sx-lz*sn2, 2.45, z+lz*cs],[9,2.1,1],0xffffff,[0,ry,0],STRIP_UV.haul[slot%4<2?0:1]); }
       
       var nc=2+Math.floor(rng(slot*3.9)*3), cs2=Math.cos(ry), sn3=Math.sin(ry);
@@ -870,13 +880,16 @@ function stripBuildPits(S2, B, ppl, rng){
   
   for(var w=0;w<26;w++){ var wr=rng(w*7.3+40); ppl.push({p:[-130+rng(w*3.1+9)*440, 0.12, 17.6+rng(w*5.7+3)*1.6], r:wr, card:-1}); }
   var mat=stripKitMat();
-  var KA=stripKitMesh(S2, stripKitHauler(), A, mat), KT=stripKitMesh(S2, stripKitTrailer(), T, mat);
-  return [KA, KT];
+  var K=[]; V.onTier=stripPitsTier;
+  [[stripKitHauler(),A],[stripKitTrailer(),T]].forEach(function(k){ for(var l=0;l<3;l++){ var L=k[1].filter(function(q){ return q.lvl===l; }); if(!L.length) continue; var m=stripKitMesh(S2, k[0], L, mat); m.lvl=l; K.push(m); } });
+  return K;
 }
 
-function stripBuildStaging(B, ppl, rng){
+function stripBuildStaging(V, ppl, rng){
+  var B=V.B;
   var cols=[0xb3261e,0x1f4fa8,0xe2b21b,0xe6e4de,0x16181b,0xd85f14,0x5b2a86,0x1e6a3b,0xa9aeb5,0x7a1f2a,0x2b7fae];
   function car(x, z, col, k){ var GL=0x2b3742, DK=0x161617;
+    V.put(k===2?"truck":"racer", x, 0, z, 0, {c1:col, c2:k===1?0x161617:0xe6e4de, cast:true});
     var lo=k===1?0.5:0.62, L=k===1?5.2:4.5;
     B.box("solid", x, lo, z, L, 0.55, 1.85, col); B.box("solid", x-0.35, lo+0.44, z, 1.5, 0.34, 1.36, GL); B.box("solid", x-0.45, lo+0.63, z, 1.1, 0.05, 1.3, col); B.box("solid", x+0.6, lo+0.3, z, 1.3, 0.06, 1.7, col);
     if(k===1){ B.box("solid", x-L/2+0.25, lo+0.75, z, 0.45, 0.06, 1.7, col); B.box("solid", x-L/2+0.3, lo+0.45, z, 0.06, 0.55, 1.1, DK); }
@@ -909,8 +922,112 @@ function stripVenueTier(){
   var C=STRIP.crowd, k;
   if(C){ C.tier=GFX; k=stripKeep(STRIP_VENUE_KEEP); var n=0; while(n<C.ranks.length && C.ranks[n]<k) n++; C.mesh.count=n;
     var ns=0; while(ns<C.standRanks.length && C.standRanks[ns]<k) ns++; C.n=Math.max(1,ns); }
-  (STRIP.kits||[]).forEach(function(K){ var kk=stripKeep(STRIP_PITS_KEEP), n=0; while(n<K.ranks.length && K.ranks[n]<kk) n++;
-    K.mesh.count=n; K.mesh.visible=n>0; });
+  if(STRIP.kit) STRIP.kit.tier();
+}
+
+function stripPitsTier(){
+  var on=STRIP.kit.on, kk=stripKeep(STRIP_PITS_KEEP);
+  (STRIP.kits||[]).forEach(function(K){ var n=0; while(n<K.ranks.length && K.ranks[n]<kk) n++;
+    K.mesh.count=n; K.mesh.visible=n>0 && !(on && (K.lvl===1 || (K.lvl===2 && GFX==="ultra"))); });
+}
+
+
+
+
+
+
+
+
+
+var VKIT={ file:"models/venue-kit.glb", parts:null, asked:false, wait:[] };   
+function vkLoad(){
+  if(VKIT.asked) return;
+  VKIT.asked=true;
+  engFile(VKIT.file, function(meshes){
+    var P={}, W=VKIT.wait;
+    meshes.forEach(function(o){ var A=o.geometry.attributes, g=new THREE.BufferGeometry();
+      g.setAttribute("position",A.position); g.setAttribute("normal",A.normal); g.setAttribute("aCol",A._col); g.setAttribute("aMat",A._mat); g.setIndex(o.geometry.index);
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(), 1.8);   
+      P[String(o.userData.name||o.name)]={g:g, s:o.scale.x}; });
+    VKIT.parts=P; VKIT.wait=[]; W.forEach(function(V){ V.tier(); });
+  }, function(){ VKIT.wait=[]; });
+}
+if(GFX!=="lite") vkLoad();   
+
+function vkMat(glow){
+  var m=new THREE.MeshStandardMaterial({roughness:1, metalness:1});
+  m.onBeforeCompile=function(sh){ sh.uniforms.uVk=glow;
+    sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aCol; attribute vec4 aMat; attribute vec3 iT1; attribute vec3 iT2; varying vec3 vKc; varying vec3 vKm;")
+      .replace("#include <color_vertex>", "vKc=aCol.rgb*aCol.rgb*1.024*(aMat.x>0.6?iT2:(aMat.x>0.2?iT1:vec3(1.0))); vKm=aMat.yzw;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uVk; varying vec3 vKc; varying vec3 vKm;")
+      .replace("#include <color_fragment>", "diffuseColor.rgb=vKc;")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(vKm.x,0.05,1.0);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vKm.y;")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=vKm.z*uVk*(vKm.z>0.9?vec3(2.6,2.45,2.1):(vKm.z>0.4?vec3(0.95,0.68,0.36):vKc*4.0));"); };
+  m.customProgramCacheKey=function(){ return "venueKit"; };
+  return m;
+}
+function VenueSet(S3){ this.S=S3; this.B=new StripBatch(); this.N=new StripBatch(); this.q={}; this.old=[]; this.add=[]; this.kit=[]; this.on=false; this.glow={value:0}; this.onTier=null; this.dark=false; }
+VenueSet.prototype.put=function(part, x, y, z, ry, o){ o=o||{}; (this.q[part]||(this.q[part]=[])).push({x:x, y:y, z:z, ry:ry||0, s:o.s, c1:o.c1, c2:o.c2, cast:!!o.cast, ultra:!!o.ultra}); };
+
+VenueSet.prototype.close=function(M, shadow){
+  var V=this; [[V.B,V.old],[V.N,V.add]].forEach(function(p){ for(var k in p[0].b){ var m=p[0].build(k, M[k], shadow!==false && k!=="lamp", V.S); if(m) p[1].push(m); } });
+  V.B=V.N=null; V.tier();
+};
+VenueSet.prototype.make=function(){
+  var V=this, mat=vkMat(V.glow), mm=new THREE.Matrix4(), c=new THREE.Color(), part;
+  for(part in V.q){ var P=VKIT.parts[part], bins={}; if(!P) continue;
+    V.q[part].forEach(function(q){ var k=Math.floor(q.x/110)+"|"+Math.round(q.z/110)+(q.cast?"c":"")+(q.ultra?"u":""); (bins[k]||(bins[k]=[])).push(q); });
+    for(var k in bins){ var L=bins[k], n=L.length, g=instGeo(P.g), t1=new Float32Array(n*3), t2=new Float32Array(n*3), mesh=new THREE.InstancedMesh(g, mat, n), i;
+      for(i=0;i<n;i++){ var q=L[i], s=q.s||[1,1,1];
+        _sbE.set(0,q.ry,0); _sbQ.setFromEuler(_sbE); mm.compose(_sbP.set(q.x,q.y,q.z), _sbQ, _sbS.set(P.s*s[0],P.s*s[1],P.s*s[2])); mesh.setMatrixAt(i,mm);
+        c.set(q.c1===undefined?0xe6e3da:q.c1).convertSRGBToLinear().toArray(t1,i*3); c.set(q.c2===undefined?0x1d4787:q.c2).convertSRGBToLinear().toArray(t2,i*3); }
+      g.setAttribute("iT1",new THREE.InstancedBufferAttribute(t1,3)); g.setAttribute("iT2",new THREE.InstancedBufferAttribute(t2,3));
+      instCull(mesh, 0, P.g); mesh.castShadow=L[0].cast && !V.dark; mesh.userData.cast=L[0].cast; mesh.receiveShadow=true; mesh.matrixAutoUpdate=false; mesh.userData.ultra=L[0].ultra; V.S.add(mesh); V.kit.push(mesh); } }
+};
+
+VenueSet.prototype.tier=function(){
+  if(this.B) return; var V=this, on=GFX!=="lite";
+  if(on && !VKIT.parts){ vkLoad(); if(VKIT.wait.indexOf(V)<0) VKIT.wait.push(V); on=false; }
+  if(on && !V.kit.length) V.make();
+  V.on=on; V.old.forEach(function(m){ m.visible=!on; }); V.add.forEach(function(m){ m.visible=on; });
+  V.kit.forEach(function(m){ m.visible=on && (!m.userData.ultra || GFX==="ultra"); });
+  if(V.onTier) V.onTier();
+};
+
+VenueSet.prototype.night=function(on){ this.dark=on; this.glow.value=on?1:0; this.kit.forEach(function(m){ m.castShadow=m.userData.cast && !on; }); };
+
+
+
+var VK_BAY=18.5, VK_ROWS=11;
+function vkStand(V, o){
+  var L=o.n*VK_BAY, Y=o.y||0, cs=Math.cos(o.ry), sn=Math.sin(o.ry), R=[0,o.ry,0], pts=[], i, x;
+  function P(lx, y, lz){ return [o.x+lx*cs+lz*sn, Y+y, o.z-lx*sn+lz*cs]; }
+  function box(key, lx, y, lz, w, h, d, col){ V.B.add(key,"box",P(lx,y,lz),[w,h,d],col,R); }
+  for(i=0;i<VK_ROWS;i++){ var rz=-i*0.9, ry=0.45+i*0.46; box("solid", L/2, ry/2, rz, L, ry, 0.9, i%2?0xb8b2a4:0xc4beb0); box("solid", L/2, ry+0.08, rz+0.1, L, 0.08, 0.34, 0x2e5a9a);
+    for(x=0.6; x<L-0.5; x+=0.62){ if(x%VK_BAY<1.75 || o.rng(x*3.1+i*17.7)<o.empty) continue; var q=P(x+(o.rng(x+i)-0.5)*0.2, ry+0.12, rz-0.1); q.push(i); pts.push(q); } }
+  var zb=-VK_ROWS*0.9; box("solid", L/2, 3.4, zb, L, 6.8, 0.4, 0xa8a293); box("metal", L/2, 11.2, zb+3.4, L+1, 0.25, 7.6, 0x5d6268);
+  for(x=0; x<=L; x+=VK_BAY){ box("metal", x, 5.6, zb+0.4, 0.3, 11.2, 0.3, 0x8d9296); box("metal", x, 11.0, zb+3.2, 0.25, 0.25, 6.6, 0x8d9296); }
+  for(x=4; x<L; x+=9) box("lamp", x, 11.06, zb+4.2, 1.6, 0.04, 0.5, 0xfff2d8);
+  function kit(part, lx){ var p=P(lx,0,0); V.put(part, p[0], p[1], p[2], o.ry, {cast:true}); }
+  for(i=0;i<o.n;i++) kit("stand", i*VK_BAY); kit("standend", 0); kit("standend", L);
+  return pts;
+}
+
+function vkWallMat(){
+  var m=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.9});
+  m.onBeforeCompile=function(sh){
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWw; varying vec2 vWt;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWw=(modelMatrix*vec4(position,1.0)).xyz; vWt=abs(normal.y)>0.5?vec2(0.0):vec2(normal.z,-normal.x);");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vWw; varying vec2 vWt;\n"+STRIP_GLSL_NOISE)
+      .replace("#include <color_fragment>", ["#include <color_fragment>",
+        "{ vec3 w=vWw; if(dot(vWt,vWt)>0.5) w.x=dot(w.xz,vWt); float d=length(w-cameraPosition), near=1.0-smoothstep(25.0,110.0,d), s=floor(w.x/6.0), jx=abs(fract(w.x/6.0)-0.5)*6.0;",
+        "  float k=0.86+0.2*sh(vec2(s,floor(w.z*0.1)))+0.16*(sfbm(vec2(w.x*0.7,w.y*2.2+w.z))-0.5);",
+        "  k*=1.0-0.3*smoothstep(0.35,0.75,sn(vec2(w.x*3.1,w.y*0.35)))*smoothstep(0.2,1.0,w.y)*near;",
+        "  k*=mix(0.55,1.0,smoothstep(0.0,0.3,w.y+0.12*sn(vec2(w.x*1.7,3.0))));",
+        "  k*=1.0-0.65*smoothstep(2.965,2.985,jx)*near; k*=1.0+(sh(floor(w.xy*90.0))-0.5)*0.12*(1.0-smoothstep(5.0,16.0,d));",
+        "  float sc=smoothstep(0.62,0.8,sn(vec2(w.x*0.11,w.z)))*smoothstep(0.45,0.7,sn(vec2(w.x*0.9,w.y*14.0)))*smoothstep(0.12,0.3,w.y)*(1.0-smoothstep(0.6,0.85,w.y));",
+        "  diffuseColor.rgb*=k*mix(vec3(1.0),vec3(0.96,0.93,0.86),smoothstep(0.5,0.0,w.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.02),sc*0.7); }"].join("\n")); };
+  m.customProgramCacheKey=function(){ return "vkWall"; };
+  return m;
 }
 
 
@@ -3164,7 +3281,7 @@ function stripSetNight(on){
   STRIP.sun.color.set(on?0x9fb2d6:0xffe6c6); STRIP.sun.intensity=on?0.14:1.95;
   STRIP.hemi.intensity=on?0.10:0.18; STRIP.hemi.color.set(on?0x3a4764:0xcfdcf0); STRIP.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   STRIP.flood.intensity=on?(lite?0.6:0.36):0;   
-  M.lamp.color.set(on?0xffffff:0x5e5e5e);
+  M.lamp.color.set(on?0xffffff:0x5e5e5e); if(STRIP.kit) STRIP.kit.night(on);
   if(STRIP.beamMesh){ STRIP.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(STRIP.beamMesh, M.beam); }
   var env=stripEnv(on); S2.environment=env;
   STRIP.exposure=on?0.95:0.9;
@@ -4231,7 +4348,7 @@ var PULL_GLSL_GROUND=[
   "vec3 stripSurf(vec3 w, out float rough){",
   "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(20.0,120.0,d), mid=1.0-smoothstep(100.0,900.0,d);",
   "  vec3 grass=vec3(0.11,0.155,0.055)*(0.8+0.35*sn(p*0.08))*(0.9+0.2*sn(p*1.9)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  float worn=smoothstep(0.5,0.8,sn(p*0.06+3.0))*0.6;",
   "  vec3 c=mix(grass,vec3(0.27,0.21,0.14)*(0.85+0.3*sn(p*0.7))*bkDirt(p,0.8),worn);",
   "#if STRIP_TIER>=1",
@@ -4966,7 +5083,7 @@ var BOG_GLSL_GROUND=[
   "  vec2 p=w.xz; if(p.x>0.0 && p.x<uLen && abs(p.y)<5.0) discard;",
   "  float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(20.0,120.0,d), mid=1.0-smoothstep(100.0,900.0,d);",
   "  vec3 grass=vec3(0.11,0.155,0.055)*(0.8+0.35*sn(p*0.08))*(0.9+0.2*sn(p*1.9)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  float worn=smoothstep(0.5,0.8,sn(p*0.06+3.0))*0.6;",
   "  vec3 c=mix(grass,vec3(0.27,0.21,0.14)*(0.85+0.3*sn(p*0.7)),worn);",
   "  float lane=(1.0-smoothstep(5.0,6.5,abs(p.y)))*smoothstep(-58.0,-55.0,p.x)*(1.0-smoothstep(uLen+26.0,uLen+30.0,p.x));",
@@ -6361,7 +6478,7 @@ var BOAT_GLSL_GROUND=[
   "vec3 stripSurf(vec3 w, out float rough){",
   "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(20.0,140.0,d), mid=1.0-smoothstep(100.0,900.0,d);",
   "  vec3 grass=vec3(0.12,0.17,0.06)*(0.8+0.35*sn(p*0.07))*(0.9+0.2*sn(p*1.7)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  float edge=1.0-smoothstep(58.0,63.0,abs(p.y)); vec3 sand=vec3(0.36,0.31,0.22)*(0.85+0.3*sn(p*0.9));",
   "  vec3 c=mix(grass,sand,edge);",
   "  float lot=smoothstep(80.0,81.0,p.y)*(1.0-smoothstep(110.0,111.0,p.y))*smoothstep(-60.0,-59.0,p.x)*(1.0-smoothstep(380.0,381.0,p.x));",
@@ -6702,7 +6819,7 @@ var ROAD_GLSL_GROUND=[
   "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(30.0,160.0,d), mid=1.0-smoothstep(150.0,1100.0,d);",
   "  float mow=step(0.5,fract((p.x*0.7+p.y*0.7)/9.0));",
   "  vec3 grass=vec3(0.10,0.155,0.052)*(0.82+0.32*sn(p*0.05))*(1.0+(mow-0.5)*0.18*mid)*(0.9+0.2*sn(p*1.9)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  float inf=1.0-smoothstep(uR,uR+60.0,max(abs(p.x)-uHx,abs(p.y)-uHy)+uR);",
   "  vec2 q=(p+vec2(402.0,402.0))/805.0; vec2 cell=floor(q); float h=sh(cell+23.0);",
   "  vec3 fc= h<0.22?vec3(0.40,0.30,0.11): h<0.40?vec3(0.50,0.42,0.03): h<0.56?vec3(0.11,0.17,0.05): h<0.72?vec3(0.30,0.23,0.12): h<0.86?vec3(0.18,0.13,0.08):vec3(0.16,0.19,0.08);",
@@ -9091,7 +9208,7 @@ function hillModels(W){
       var o=src.clone(); o.position.set(_hA.x, W.gH(_hA.x+W.ox, -_hA.z+W.oy)-W.z0, _hA.z); o.rotation.y=hillHd(T, ii)+(cn.side>0?0:PI); o.name="model:hillMarshal"; W.scene.add(o); }); });
   
   var geoOf=function(src, name){ var g=null; src.traverse(function(o){ if(o.isMesh && o.name===name) g=o.geometry; }); return g; };
-  var swap=function(m, g){ if(!m || !g) return; var sph=m.geometry.boundingSphere; m.geometry=hillCellGeo(g, sph); };
+  var swap=function(m, g){ if(!m || !g) return; var sph=m.geometry.boundingSphere; m.geometry=instGeo(g, sph); };
   var cells=W.lod?W.lod.cells:null, I=W.inst||{};
   modelGet("hillRock", function(src){ if(!live()) return; var g=geoOf(src, "Rock"); if(!g) return;
     if(cells) cells.forEach(function(c){ if(c.kind==="rock") swap(c.lo, g); }); else swap(I.rocks, g); });
@@ -9259,13 +9376,12 @@ function hillUltraFir(){
     if(r>0.3){ var a=Math.atan2(z,x), k=0.86+0.22*Math.abs(Math.sin(a*5+j*1.7)); P.setXYZ(q, x*k, y-0.35*(k-0.86)*3, z*k); } } g.computeVertexNormals(); });
   return mergeHillGeos(parts);
 }
-function hillCellGeo(base, sph){ var g=new THREE.BufferGeometry(); for(var k in base.attributes) g.setAttribute(k, base.attributes[k]); if(base.index) g.setIndex(base.index); g.boundingSphere=sph; return g; }
 function hillTreeCells(W, S, tp, rp, foliage, trunk, rocks, ultra){
   var L=hillLodInit(W), cs=L.cfg.cell, bx=W.box, x0=bx[0]-W.ox, z1=-(bx[1]-W.oy), nx=Math.ceil((bx[2]-bx[0])/cs), ny=Math.ceil((bx[3]-bx[1])/cs);
   var hiF=ultra?hillUltraFir():null, hiT=null; if(ultra){ hiT=new THREE.CylinderGeometry(0.2,0.32,4.2,6); hiT.translate(0,2.1,0); }
   var bin=function(list){ var B={}; list.forEach(function(p, j){ var cx=Math.floor((p[0]-x0)/cs), cz=Math.floor((z1-p[2])/cs); cx=clamp(cx,0,nx-1); cz=clamp(cz,0,ny-1); var k=cz*nx+cx; (B[k]||(B[k]=[])).push(j); }); return B; };
   var mm=new THREE.Matrix4(), cc=new THREE.Color();
-  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(hillCellGeo(base, sph), src.material, ids.length);
+  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(instGeo(base, sph), src.material, ids.length);
     ids.forEach(function(j, q){ src.getMatrixAt(j, mm); m.setMatrixAt(q, mm); if(src.instanceColor){ src.getColorAt(j, cc); m.setColorAt(q, cc); } });
     m.castShadow=cast; m.receiveShadow=src.receiveShadow; instCull(m, 0, base); S.add(m); return m; };
   var sphOf=function(list, ids, up){ var a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=list[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
@@ -9319,7 +9435,7 @@ var OVAL_GLSL=[
   "  vec2 p=w.xz; float dc=length(p-cameraPosition.xz); float fine=1.0-smoothstep(18.0,110.0,dc), mid=1.0-smoothstep(100.0,900.0,dc);",
   "  float rho=uR-length(vec2(max(abs(p.x)-uLs*0.5,0.0),p.y));",
   "  vec3 grass=vec3(0.10,0.15,0.05)*(0.8+0.35*sn(p*0.07))*(0.9+0.2*sn(p*1.7)*fine);",
-  "  grass*=bkGrass(p,0.55);",
+  "  grass*=bkGrass(p,0.85);",
   "  float mow=smoothstep(0.5,0.8,sn(p*0.045+2.0)); grass=mix(grass,vec3(0.13,0.19,0.065),mow*0.5);",
   "  vec3 clay=vec3(0.30,0.20,0.125)*(0.78+0.4*sn(p*0.35))+vec3(0.035,0.025,0.015)*(sn(p*5.0)-0.5)*fine;",
   "  float groove=exp(-pow((rho+1.5)/2.6,2.0)), cush=exp(-pow((rho+uW*0.4)/1.8,2.0));",

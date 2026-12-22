@@ -1783,6 +1783,8 @@ function instCull(im, pad, base){
   for(i=0;i<n;i++){ im.getMatrixAt(i,_icM); _icS.copy(gs).applyMatrix4(_icM); r=Math.max(r, c.distanceTo(_icS.center)+_icS.radius); }
   g.boundingSphere=new THREE.Sphere(c, r+(pad||0)); im.frustumCulled=true; return im;
 }
+/* a geometry of its own for one group of copies: the shape is shared, the sphere (and any per-copy attribute) is not */
+function instGeo(base, sph){ var g=new THREE.BufferGeometry(); for(var k in base.attributes) g.setAttribute(k, base.attributes[k]); if(base.index) g.setIndex(base.index); g.boundingSphere=sph; return g; }
 
 /* world-space point of a local point (for belt paths, pipe routing) */
 Builder.prototype.pt=function(x,y,z){ return new THREE.Vector3(x,y,z).applyMatrix4(this.top()); };

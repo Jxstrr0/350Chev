@@ -80,6 +80,7 @@ vis/loop.js
 vis/scn.js
 scenes.js: vis/strip.js
 scenes.js: vis/strip-venue.js
+scenes.js: vis/venue-kit.js
 scenes.js: vis/trees.js
 scenes.js: vis/strip-cars.js
 scenes.js: vis/strip-cars-shells.js
