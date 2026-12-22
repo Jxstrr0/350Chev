@@ -142,16 +142,34 @@ function turboPoint(){
 function burst(kind, pos, n, spread){
   for(var i=0;i<n;i++){ _tmpV2.copy(pos); _tmpV2.x+=(Math.random()-0.5)*spread; _tmpV2.y+=(Math.random()-0.5)*spread*0.6; _tmpV2.z+=(Math.random()-0.5)*spread; emit(kind,_tmpV2); }
 }
+/* a flat, upright patch low on the block for a rod to come through, on the side the camera is looking at: rays in from
+   that side, keeping the first spot where four corners agree. The engine's box alone won't do: on a vee the heads and
+   headers stand well outside the block, and the hole hung in the air beside it. */
+function rodHole(side){
+  var x0=engBox.min.x, y0=engBox.min.y, lx=engBox.max.x-x0, ly=engBox.max.y-y0, zo=side>0?engBox.max.z+1:engBox.min.z-1;
+  var rc=new THREE.Raycaster(), dir=new THREE.Vector3(0,0,-side), at=new THREE.Vector3(), out=null, i, x, y, a, z;
+  var sp=engineShake.position.clone(), sr=engineShake.rotation.clone();   /* measured with the engine at rest, not mid-shake */
+  engineShake.position.set(0,0,0); engineShake.rotation.set(0,0,0); engineRoot.updateMatrixWorld(true); rc.camera=camera;
+  var dz=function(dx,dy){ rc.set(at.set(x+dx,y+dy,zo), dir); var h=rc.intersectObject(engineRoot,true)[0]; return h?h.point.z:1e9; };
+  for(i=0;i<21&&!out;i++){ x=x0+lx*[0.5,0.42,0.58,0.34,0.66,0.26,0.74][i%7]; y=y0+ly*[0.24,0.30,0.18][Math.floor(i/7)];
+    a=dz(-0.42,-0.2); if(a===1e9) continue;
+    z=[a, dz(0.42,0.2)]; if(Math.abs(z[1]-a)>0.08) continue; z.push(dz(-0.42,0.2), dz(0.42,-0.2));
+    if(z.every(function(q){ return Math.abs(q-a)<0.08; })) out=new THREE.Vector3(x, y, side*Math.max.apply(null, z.map(function(q){ return q*side; }))); }
+  engineShake.position.copy(sp); engineShake.rotation.copy(sr); engineRoot.updateMatrixWorld(true);
+  return out||enginePoint(0.5, 0.24, side>0?0.8:0.2).clone();
+}
 function startFail(kind){
   cleanupFail();
   failFx.kind = kind||"rod"; failFx.t=0; failFx.started=true; failFx.glow=0; failFx.rattle=0;
-  var side = Math.random()<0.5?1:-1, p, v, i;
+  var side = camera.position.z>=engineRoot.position.z?1:-1, p, v, i;
   camState.shake=Math.max(camState.shake, 0.32);
   if(kind==="rod"){
     /* a rod through the side of the block: window, shrapnel, oil */
-    p=enginePoint(0.35+Math.random()*0.3, 0.30, side>0?1.0:0.0).clone();
-    var dec=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.48), new THREE.MeshBasicMaterial({color:0x07080a}));
-    dec.position.copy(p); dec.position.z += side*0.012; dec.rotation.y = side>0?0:PI; fxRoot.add(dec); failFx.decal=dec;
+    p=rodHole(side);
+    var hs=new THREE.Shape(); for(i=0;i<11;i++){ var ha=(i+Math.random()*0.6)/11*TAU, hr=0.26+Math.random()*0.2; hs[i?"lineTo":"moveTo"](hr*Math.cos(ha), hr*0.8*Math.sin(ha)); }
+    var dec=new THREE.Mesh(new THREE.ShapeGeometry(hs), new THREE.MeshBasicMaterial({color:0x07080a}));
+    dec.position.copy(p); dec.position.z += side*0.065; dec.rotation.y = side>0?0:PI; engineShake.add(dec);   /* proud of the block's ribs, and it shakes with the block */
+    failFx.decal=dec;
     for(i=0;i<7;i++){ v=new THREE.Vector3((Math.random()-0.5)*6, 5+Math.random()*9, side*(9+Math.random()*10)); debrisChunk(p, v, 0.22+Math.random()*0.25, i<2?"steel":"iron"); }
     burst("spark", p, 26, 0.6); burst("oil", p, 18, 0.5); burst("smokeGrey", p, 5, 0.6); burst("flame", p, 10, 0.9); flashAt(p, 0xffb060, 14); oilPoolStart();
   } else if(kind==="crank"){
@@ -222,7 +240,7 @@ function startCrack(){
 }
 function stepFail(dt){
   var t = failFx.t += dt, k=failFx.kind, p, i;
-  if(oilPool){ oilPool.userData.t+=dt; var sp=Math.min(2.6, 0.05+oilPool.userData.t*0.9); oilPool.scale.set(sp, sp*0.8, sp); }
+  if(oilPool){ oilPool.userData.t+=dt; var sp=Math.min(2.6, STAND.tray.r, 0.05+oilPool.userData.t*0.9); oilPool.scale.set(sp, sp*0.8, sp); }
   if(flashLight && flashLight.intensity>0.01) flashLight.intensity*=Math.max(0, 1-dt*9);
   var ch=function(rate){ return Math.random() < Math.min(0.95, rate*dt); };   /* frame-rate independent emission */
   var cool = Math.max(0, 1-t*0.35);          /* everything calms down over ~3 s */
@@ -300,7 +318,7 @@ function cleanupFail(){
   var i;
   for(i=0;i<failFx.debris.length;i++){ var m=failFx.debris[i]; if(failFx.ejected && m===failFx.ejected.o) continue; fxRoot.remove(m); }
   failFx.debris=[];
-  if(failFx.decal){ fxRoot.remove(failFx.decal); failFx.decal.geometry.dispose(); failFx.decal.material.dispose(); failFx.decal=null; }
+  if(failFx.decal){ engineShake.remove(failFx.decal); failFx.decal.geometry.dispose(); failFx.decal.material.dispose(); failFx.decal=null; }
   if(failFx.ejected){ var e=failFx.ejected; fxRoot.remove(e.o); if(e.parent){ e.parent.add(e.o); e.o.position.copy(e.pos); e.o.rotation.copy(e.rot); } failFx.ejected=null; }
   if(failFx.crack){ var CK=failFx.crack; [CK.core, CK.halo, CK.soot].forEach(function(m){ if(m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }); CK.tex.dispose(); failFx.crack=null; }
   failFx.kind=null; failFx.started=false; failFx.banged=false; failFx.glow=0; failFx.rattle=0; failFx.t=0;
@@ -312,7 +330,7 @@ var oilPool=null, flashLight=null;
 function oilPoolStart(){
   if(oilPool){ fxRoot.remove(oilPool); }
   oilPool=new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({color:0x090806, roughness:0.12, metalness:0.2, transparent:true, opacity:0.92}));
-  oilPool.rotation.x=-PI/2; oilPool.position.set(engineRoot.position.x+(Math.random()-0.5)*2, 1.22, engineRoot.position.z+(Math.random()-0.5)*2);
+  oilPool.rotation.x=-PI/2; var tr=STAND.tray; oilPool.position.set(tr.x+(Math.random()-0.5)*0.8, tr.y, tr.z);   /* in the drip tray under the engine */
   oilPool.scale.set(0.05,0.05,0.05); oilPool.userData.t=0; fxRoot.add(oilPool);
 }
 function flashAt(pos, color, intensity){

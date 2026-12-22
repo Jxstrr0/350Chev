@@ -152,7 +152,7 @@ function buildPullScene(){
   var sky=new THREE.Mesh(new THREE.SphereGeometry(2600, 40, 20), stripSkyMat()); sky.frustumCulled=false; stripSkyLate(sky); S3.add(sky); PULL.sky=sky;
   S3.fog=new THREE.Fog(0xffffff, 160, 2700); PULL.fog=S3.fog;
   var gm=stripSurfMat(PULL_GLSL_GROUND); gm.customProgramCacheKey=function(){ return "pull_ground"; };
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), gm); ground.rotation.x=-PI/2; ground.position.set(40,-0.12,0); ground.receiveShadow=true; S3.add(ground);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 24, 24), gm); ground.rotation.x=-PI/2; ground.position.set(40,-0.12,0); ground.receiveShadow=true; S3.add(ground);  /* in pieces, so it stays under the track: see strip.js */
   var tm=stripSurfMat(PULL_GLSL_TRACK, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2}); tm.customProgramCacheKey=function(){ return "pull_track"; };
   var track=new THREE.Mesh(new THREE.PlaneGeometry(160, 13.2), tm); track.rotation.x=-PI/2; track.position.set(-36+80, 0, 0); track.receiveShadow=true; S3.add(track);
   PULL.trackMat=tm; PULL.trackKey="";   /* tinted per hook by setPull({track}) */

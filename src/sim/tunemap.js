@@ -125,7 +125,7 @@
     fitFuel: fitFuel,
     isGas: isGas, fuelOf: fuelOf, flexBlend: flexBlend, flexWinterPct: flexWinterPct, propaneBar: propaneBar,
     isDiesel: isDiesel,
-    isRotary: isRotary, isTwoStroke: isTwoStroke,
+    isRotary: isRotary, isTwoStroke: isTwoStroke, pistonValves: pistonValves,
     n2oBottle: n2oBottle,
     pullGears: pullGears, pullPsi: pullPsi, PULL_CLASSES: PULL_CLASSES, PULL_TYRES: PULL_TYRES, PULL_FULL: PULL_FULL,
     pullTrackName: pullTrackName, pullRunaway: pullRunaway,

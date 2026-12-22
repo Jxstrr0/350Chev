@@ -473,7 +473,7 @@ function tdShort(x,n){x=String(x||"").replace(/<[^>]*>/g,"");const m=x.match(/^.
 function tdOpen(){const L=S.last,f=tdFail(L);if(!f||testing||!ENGINE_VIS.teardown)return;
   const c=L.cfg||S.cfg,lay=LAYOUTS[c.layout]||{banks:1,angle:0,n:4};
   const isD=SIM.isDiesel(c);
-  const tx=ENGINE_VIS.teardown({failId:f.id,layout:{banks:lay.banks,angle:lay.angle,n:lay.n},bore:c.bore,stroke:c.stroke,rodRatio:c.rodRatio,diesel:isD,cyl:lay.n,asp:c.asp,blockMat:c.blockMat,headMat:c.headMat});
+  const tx=ENGINE_VIS.teardown({failId:f.id,layout:{banks:lay.banks,angle:lay.angle,n:lay.n},bore:c.bore,stroke:c.stroke,rodRatio:c.rodRatio,diesel:isD,cyl:lay.n,asp:c.asp,blockMat:c.blockMat,headMat:c.headMat,rotary:SIM.isRotary(c),ecc:c.ecc,valves:SIM.pistonValves(c)});
   if(!tx)return;tdIsOpen=true;$("app").classList.remove("onstrip");$("app").classList.add("td");
   const t=f.test,r=L.res;let meas=t?`${t.name}: ${t.sub}`:"";
   if(!t){const why=((r.drag&&r.drag.reasons)||(r.pull&&r.pull.reasons)||[]).find(x=>/lean|backfire|turbine|manifold|crown|sled|let go|tired/i.test(x));meas=why?tdShort(why,150):"";}
