@@ -27,7 +27,7 @@
 /* the shared Longlight menu layout (1.76.162.0, app/folds.js): the Saves card on top, the Saves page, the foot */
 #setPane .msaves{border:1px solid var(--edge);border-radius:8px;background:var(--panel);margin-bottom:12px;overflow:hidden}
 #setPane .msaves .mhd{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px}
-#setPane .msaves .mhd>b{flex:1;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:.04em}
+#setPane .msaves .mhd>b{flex:1;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:0}
 #setPane .mbadge{padding:2px 10px;border:1.5px solid currentColor;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
 #setPane .mbadge.ok,#setPane .mrow small.ok{color:var(--good)}
 #setPane .mbadge.warn,#setPane .mrow small.warn{color:var(--warn)}

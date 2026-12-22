@@ -101,6 +101,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |
 | `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, psi display, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
+| `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
 | `app/build.js` | Build tab: `renderBuild`, segRow/sliderRow, SPECS, sheets, blueprints |
 | `app/test.js` | Test and Events tabs: env panel, car bodies/paint/rival looks, test/event picker (`evPickRender`, EV_T), Advanced folds, charts, `renderTest`, dyno tune map editor (MV, `renderMap`) |
 | `app/drag.js` | drag, what the page reads: the setup screen (`dragTuneHtml`, `rnPanel`…), wear and records (`recs`, `wearInfo`, `addWear`, `testSnap`), the timing slip card, race-night tables and helpers (`RN_*`, `rnRng`, `rnGauss`, `rnCur`) |
@@ -176,6 +177,7 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-evhub.css` | the Events landing cards and the event page's header bar |
 | `css/ui-team.css` | the team offer, season and result cards, budget bar, standings |
 | `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
+| `css/ui-steel.css` | **Shop steel**, the last CSS file and the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
 | `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |

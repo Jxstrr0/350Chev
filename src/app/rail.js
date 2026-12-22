@@ -24,7 +24,7 @@ function rlVerdict(L){const v=$("verdict").querySelector(".verdict"),cur=S.last&
   if(v&&cur){const k=["pass","fail","marg"].find(c=>v.classList.contains(c))||"marg",b=v.querySelector(".big");const t=b?(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.nodeValue:b.textContent):"";const p=v.querySelector("p");return{k,t:t.trim()||"RESULT",s:p?p.textContent:""};}
   const r=L.res;if(r.fails&&r.fails.length)return{k:"fail",t:"FAILED",s:r.fails.join(", ")};
   return{k:r.rel>=85?"pass":"marg",t:r.rel>=85?"CLEAR":"MARGINAL",s:`Reliability ${r.rel}`};}
-function rlChipTxt(t){t=String(t||"").replace(/\s+/g," ").trim();const w=t.split(" · ")[0];return w.length>16?w.slice(0,15)+"…":w;}
+function rlChipTxt(t){t=String(t||"").replace(/\s+/g," ").trim();let w=t.split(" · ")[0];if(w===w.toUpperCase()&&!/^(DNF|P\d+)/.test(w))w=evhCap(w.toLowerCase());return w.length>18?w.slice(0,17)+"…":w;}   // a word beside its lamp, so not in capitals
 /* the career team's season: what stands between the bench build and race day (team.js pcChecks, no extra sim run) */
 function rlTeam(){const T=typeof pcBenchTeam==="function"?pcBenchTeam():null;if(!T)return"";let c;try{c=pcChecks(T);}catch(e){return"";}const E=PC_EVENTS[T.ev],due=C().week>=T.due;
   return `<div class="rlsec"><h3>${esc(T.team)} <button class="chip" data-gotab="market">Team</button></h3><div class="rlk"><div class="rlkh"><span>${E.n} · round ${T.round+1} of ${PC_ROUNDS}</span><small>${due?"race week now":"race week "+T.due} · ${fmt$(pcLeft(T))} left</small></div><div class="rlks">${c.ok?'<b class="good">Ready for race day</b>':'<b class="warn">Not ready</b>'}</div>`
@@ -44,8 +44,8 @@ function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;
   const L=S.last&&S.last.hash===h&&S.last.res&&S.last.res.rpms?S.last:null,res=L?L.res:quick,prev=!L&&S.last&&S.last.res&&S.last.res.peakHp!=null?S.last.res:null;
   const dl=(a,b)=>prev?delta(a,b):"";
   $("rlPk").innerHTML=`<div class="rlp"><b>${Math.round(res.peakHp)}<i>hp</i></b>${dl(res.peakHp,prev&&prev.peakHp)}<span>@ ${res.peakHpRpm.toLocaleString()}</span></div><div class="rlp"><b>${Math.round(res.peakTq)}<i>Nm</i></b>${dl(res.peakTq,prev&&prev.peakTq)}<span>@ ${res.peakTqRpm.toLocaleString()}</span></div>${(()=>{const p=pwRatio(res.peakHp);return `<div class="rlp pw" title="Power to weight against the ${p.m.toLocaleString("en-CA")} kg drag car"><b>${p.hpt.toLocaleString("en-CA")}<i>hp/t</i></b><span>${p.kgHp.toFixed(p.kgHp<10?2:1)} kg/hp · ${p.m.toLocaleString("en-CA")} kg</span></div>`;})()}`;
-  const V=L?rlVerdict(L):{k:"est",t:"NOT RUN",s:prev?"Changed since the last run: figures are the live estimate, deltas against that run.":"Live estimate. Run it to lock a result."};
-  const chip=$("rlChip");chip.className="rlchip "+V.k;chip.textContent=testing?"RUNNING":rlChipTxt(V.t);
+  const V=L?rlVerdict(L):{k:"est",t:"Not run",s:prev?"Changed since the last run: figures are the live estimate, deltas against that run.":"Live estimate. Run it to lock a result."};
+  const chip=$("rlChip");chip.className="rlchip "+V.k;chip.textContent=testing?"Running":rlChipTxt(V.t);
   $("rlTag").textContent=L?`${rlName(L.env.testType).replace(/^./,c=>c.toUpperCase())} · measured`:"live estimate";
   /* off the Events tab the rail's Run is always the dyno pull, whatever event was picked last (the event runs from its own dock) */
   const dy=ev&&curTab!=="events",rt=dy?railDynoT():t;let cost;if(dy){S.env.testType=rt;try{cost=testCost();}finally{S.env.testType=t;}}else cost=testCost();

@@ -65,7 +65,7 @@ function boatStart(){
     run.on=true;
     if(BT.failed)run.rpm=Math.max(0,run.rpm-380);else run.rpm=st.rpm;
     run.load=BT.failed||st.done?0:st.foot;
-    $("rpmLbl").textContent=Math.round(run.rpm/10)*10;
+    tachNum(run.rpm);
     $("testProg").style.width=Math.min(100,100*st.x/SIM.BOAT_FT)+"%";
     if(BT.doneAt==null||(now-BT.doneAt<2600&&!BT.skip))requestAnimationFrame(step);else boatFinish();};
   requestAnimationFrame(step);

@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.188.0";
+const VERSION="1.76.191.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -356,6 +356,7 @@ function toastPlace(){const t=$("toast"),a=$("achToast");if(!t||!a)return;
     const th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):0;a.style.setProperty("--atop",Math.max(140,84+th+10)+"px");return;}
   const app=$("app"),tabs=$("tabs");if(!app||!tabs)return;const ab=app.getBoundingClientRect().bottom;
   let top=tabs.getBoundingClientRect().top;if(typeof railTop==="function"){const r=railTop();if(r<top)top=r;}
+  if(curTab==="events"){const d=$("runDock"),r=d&&d.offsetParent?d.getBoundingClientRect():null;if(r&&r.height&&r.top<top&&r.bottom>top-80)top=r.top;}   // and clear of the run button docked over it
   const tb=Math.max(0,Math.round(ab-top))+14,th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):38;
   t.style.setProperty("--tbot",tb+"px");a.style.setProperty("--abot",(tb+th+8)+"px");a.style.removeProperty("--atop");}
 window.addEventListener("resize",()=>{try{toastPlace();}catch(e){}});
@@ -460,13 +461,13 @@ function engineSpecLine(cfg,res){const L=LAYOUTS[cfg.layout];const asp=cfg.asp==
   if(isRot(cfg))return `<b>${L.n}-rotor</b><i>·</i>${fmtDisp(res.Vd/1000,"")}<i>·</i>${ROT_PORT_SHORT[cfg.rotPort]||"side port"}<i>·</i>${cfg.cr.toFixed(1)}:1<i>·</i>${asp}<i>·</i>${fuelShort(cfg.fuel)}`;
   return `<b>${cfg.layout}</b><i>·</i>${fmtDisp(res.Vd/1000,"")}<i>·</i>${cfg.bore.toFixed(0)}×${cfg.stroke.toFixed(0)}<i>·</i>${cfg.cr.toFixed(1)}:1<i>·</i>${asp}<i>·</i>${fuelShort(cfg.fuel)}${isCI(cfg.fuel)?" "+(INJ_SHORT[cfg.dInj]||"VE"):""}`;}
 function engineStatus(cfg,res){const h=cfgHash(cfg);
-  if(res.fails&&res.fails.length)return (S.ranH||[]).includes(h)?{cls:"bad",txt:"✗ BREAKS"}:{cls:"",txt:"○ NOT RUN YET",nr:true};
-  if(career()){const T=pcBenchTeam();if(T&&h===cfgHash(S.cfg)){const k=pcChecks(T),hard=pcHard(T,res);if(hard.length)return{cls:"bad",txt:"✗ "+pcHardWord(hard)};if(k.need>pcLeft(T))return{cls:"bad",txt:"✗ OVER BUDGET"};if(k.ok)return{cls:"ok",txt:`✓ READY FOR ROUND ${T.round+1}`};}
-    const c=C().cert;if(c&&c.hash===h&&c.ok)return{cls:"ok",txt:"✓ CERTIFIED"};return{cls:"",txt:"○ UNCERTIFIED"};}
-  return{cls:"ok",txt:"● TEST CELL"};}
+  if(res.fails&&res.fails.length)return (S.ranH||[]).includes(h)?{cls:"bad",txt:"Breaks"}:{cls:"",txt:"Not run yet",nr:true};
+  if(career()){const T=pcBenchTeam();if(T&&h===cfgHash(S.cfg)){const k=pcChecks(T),hard=pcHard(T,res);if(hard.length)return{cls:"bad",txt:pcHardWord(hard)};if(k.need>pcLeft(T))return{cls:"bad",txt:"Over budget"};if(k.ok)return{cls:"ok",txt:`Ready for round ${T.round+1}`};}
+    const c=C().cert;if(c&&c.hash===h&&c.ok)return{cls:"ok",txt:"Certified"};return{cls:"",txt:"Not certified"};}
+  return{cls:"ok",txt:""};}   // the test cell has nothing to certify, so a sound engine wears no status
 function engineCard(cfg,res,o){o=o||{};const st=engineStatus(cfg,res);const name=o.name||engineName();
   const nums=`<b>${Math.round(res.peakHp)}</b>hp<i>·</i><b>${Math.round(res.peakTq)}</b>Nm<i>·</i>rel <b>${st.nr?"—":Math.round(res.rel)}</b><i>·</i><b>${fmt$(res.cost)}</b>`;
-  return `<div class="ecard ${o.cls||""}"><div class="nm">${o.editable?`<input id="nameIn" value="${name.replace(/"/g,"&quot;")}" maxlength="24" aria-label="Engine name">`:name}</div><span class="badge ${st.cls}">${st.txt}</span><div class="spec">${nums}</div><div class="spec">${engineSpecLine(cfg,res)}</div>${launchLine(cfg)?`<div class="spec"><b>Launch</b><i>·</i>${launchLine(cfg,true)}</div>`:""}</div>`;}
+  return `<div class="ecard ${o.cls||""}"><div class="nm">${o.editable?`<input id="nameIn" value="${name.replace(/"/g,"&quot;")}" maxlength="24" aria-label="Engine name">`:name}</div>${st.txt?`<span class="badge ${st.cls}">${st.txt}</span>`:""}<div class="spec">${nums}</div><div class="spec">${engineSpecLine(cfg,res)}</div>${launchLine(cfg)?`<div class="spec"><b>Launch</b><i>·</i>${launchLine(cfg,true)}</div>`:""}</div>`;}
 /* phones: slider and env input events ask for one recompute per animation frame (recomputeSoon); the label writes stay synchronous, the
    after-work (delta chips, power window) runs once the sim has caught up, and a commit (change / pointerup / Enter) flushes at once */
 let rcRaf=0,rcAfter=new Map();
@@ -500,7 +501,7 @@ function hud(){
   if(career()){const hk=$("evHubKick");if(hk)hk.textContent=`Week ${C().week} · ${fmt$(C().cash)} · Rep ${C().rep}`;   /* the race board's top line (app/evhub.js): the header with the cash is under it */
     $("cashLbl").textContent=fmt$(C().cash);$("cashLbl").style.color=C().cash<0?"var(--crit)":"";$("repLbl").textContent=`Rep ${C().rep} · ${repTier()[1]}`;pcHud();}
   // the first-fire lesson borrows the test cell: say so, or a player who picked Career thinks the tap did not take
-  else{const lesson=typeof ff!=="undefined"&&ff,day=!lesson&&typeof dy!=="undefined"&&dy;$("cashLbl").textContent=lesson?"First fire":day?"Daily brief":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):day?dyHud():"physics bench";$("weekLbl").textContent=lesson?"LESSON":day?"DAILY #"+day.B.n:"SANDBOX";
+  else{const lesson=typeof ff!=="undefined"&&ff,day=!lesson&&typeof dy!=="undefined"&&dy;$("cashLbl").textContent=lesson?"First fire":day?"Daily brief":"Test cell";$("cashLbl").style.color="var(--chalk)";$("repLbl").textContent=lesson?(lesson.to==="career"?"practice engine, then your career":"practice engine"):day?dyHud():"physics bench";$("weekLbl").textContent=lesson?"Lesson":day?"Daily #"+day.B.n:"";
     if(day)dyCls();else for(const id of ["clsBuild","clsTest"])if($(id))$(id).hidden=true;}   // the daily brief (app/daily.js) puts its rule line where a career's class limit goes
   if(typeof lgHud==="function")lgHud();
 }

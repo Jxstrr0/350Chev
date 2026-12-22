@@ -33,7 +33,7 @@ html.onevent:not(.desk) #tab-events.evbusy :is(#evPick,#evTabs){display:none}
 #tab-events{padding-bottom:12px}
 /* one Driver toggle: label, two buttons, a small (i) for the notes */
 .drvrow{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-.drvrow .dl{flex:0 0 auto;font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.drvrow .dl{flex:0 0 auto;font-size:12px;letter-spacing:0;color:var(--muted)}
 .drvrow .drvseg{flex:1 1 auto;margin:0;flex-wrap:nowrap}
 .drvrow .drvseg button{min-height:40px;padding:6px 10px}
 .drvrow details.more{flex:0 0 auto}

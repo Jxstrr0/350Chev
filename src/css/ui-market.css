@@ -5,16 +5,16 @@
 html.tcell :is(#marketBox,#evOwnHd,#raceMore){display:none}
 .mkstrip{position:sticky;top:0;z-index:2;padding:8px 0;background:var(--soot);box-shadow:0 1px 0 var(--rule)}
 html.desk .mkstrip{top:52px}   /* under the desktop tab bar, which sits over the board */
-.evh-sub{margin:22px 0 12px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.evh-sub{margin:22px 0 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
 .evh-sub::after{content:"";flex:1;height:1px;background:var(--rule)}
 #raceMore{max-width:760px;margin-top:22px}
 #sponFold>summary .cnt.has{color:var(--orange2)}
 .mkstrip{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .mks{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
 .mks b{flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:15px;line-height:1.2}
-.mkc{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.06em;line-height:1;padding:4px 8px;border:1px solid currentColor;border-radius:10px;white-space:nowrap;color:var(--dim)}
+.mkc{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:0;line-height:1;padding:4px 8px;border:1px solid currentColor;border-radius:10px;white-space:nowrap;color:var(--dim)}
 .mkc.ok{color:var(--good)}.mkc.bad{color:var(--crit)}.mkc.none{color:var(--warn)}.mkc.bay{color:var(--info)}
-.mkb{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.mkb{font-family:var(--body);font-size:12px;color:var(--muted);white-space:nowrap}
 .mkstrip #nextWeek{flex:0 0 auto;width:auto;min-height:44px;padding:8px 14px;white-space:nowrap}
 .mkstrip #oneWeek{flex:0 0 auto;width:auto;min-height:44px;padding:8px 10px;white-space:nowrap}
 .mkoh{flex:0 0 auto;position:relative;width:28px;height:28px;border:1px solid var(--rule);border-radius:50%;font-family:Georgia,serif;font-style:italic;font-size:14px;line-height:1;color:var(--muted)}

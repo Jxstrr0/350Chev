@@ -35,7 +35,7 @@ function pullStart(){
     run.on=true;
     if(PR.failed||PR.killed)run.rpm=Math.max(0,run.rpm-380);else if(st.done)run.rpm+=(veh.idle-run.rpm)*Math.min(1,dt*3);else run.rpm=st.rpm;
     run.load=PR.failed||st.done?0:st.foot;
-    $("rpmLbl").textContent=Math.round(run.rpm/10)*10;
+    tachNum(run.rpm);
     $("testProg").style.width=Math.min(100,100*st.x/SIM.PULL_FULL)+"%";
     const hold=st.full?2600:1800;
     if(!st.done||(now-PR.doneAt<hold&&!PR.skip)||(PR.failed&&run.rpm>0&&!PR.skip))requestAnimationFrame(step);else pullFinish();};
