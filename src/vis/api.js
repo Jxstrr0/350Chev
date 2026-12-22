@@ -148,7 +148,7 @@ const ENGINE_VIS = {
     _ndc.set(((px-r.left)/r.width)*2-1, -((py-r.top)/r.height)*2+1);
     _ray.setFromCamera(_ndc, camera);
     var hits=_ray.intersectObject(engineRoot, true);
-    for(var i=0;i<hits.length;i++){ var h=hits[i]; var g=h.object.geometry; var za=g&&g.attributes&&g.attributes.zone; if(!za) continue; var idx=h.face?h.face.a:0; if(g.index) idx=g.index.getX(idx); return Math.round(za.getX(idx)); }
+    for(var i=0;i<hits.length;i++){ var h=hits[i]; var g=h.object.geometry; var za=g&&g.attributes&&g.attributes.zone; if(!za) continue; var idx=h.face?h.face.a:0; return Math.round(za.getX(idx)); }
     return 0;
   },
   resize: function(){
@@ -518,6 +518,7 @@ const ENGINE_VIS = {
              spin:anim.spin.map(function(q){ return +q.k.toFixed(4); }),
              wheels:anim.turbos.map(function(q){ var w=q.userData.wk||{}; return {k:w.k||0, n:Math.round(w.n||0), tau:w.tau||0, rpm:Math.round(w.rpm||0), rot:+q.rotation.x.toFixed(3)}; }),   /* harness: turbo and blower wheels */
              parts:ENGP.parts?Object.keys(ENGP.parts).length:(ENGP.failed?-1:0),   /* modelled small parts loaded (engparts.js) */
+             casts:(function(){ var n=0, k; if(castBusy()) return 0; for(k in CAST.fam) if(CAST.fam[k].parts) n++; return n||-1; })(),   /* casting families loaded, 0 while one is on its way (castings.js) */
              cogs:anim.spin.filter(function(q){ return q.o.userData.teeth; }).map(function(q){ return {n:q.o.userData.teeth, k:q.k, y:q.o.position.y, z:q.o.position.z, rot:q.o.rotation.x}; }),   /* harness: toothed pulleys, to check they mesh with their belt */
              belt:anim.belts.map(function(q){ return {k:+q.k.toFixed(4), u:+q.u.value.toFixed(3), teeth:q.kt?Math.round(q.kt*TAU):0, t:q.t?q.t.value:0}; }) };
   },

@@ -1,0 +1,60 @@
+# Engine castings: how to make a family
+
+How the engine's blocks, heads, covers and intakes get real shapes on Full and Ultra (since 1.76.182.0). Lite keeps the plain boxes and downloads nothing.
+Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition) and **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V).
+
+## The idea
+
+1. A script in `tools/castings/<family>.py` describes each part as rounded solids that melt into each other (`castlib.py`). It writes one file, `models/cast-<family>.glb`.
+2. `src/vis/castings.js` fetches a family the first time an engine needs it, then rebuilds the engine once. Until then, or offline, the plain boxes are drawn.
+3. A small file per family, `src/vis/cast-<family>.js`, says which engines it is for and places the parts.
+
+A long casting is made of **slices**: one cylinder's length, repeated, with an **end** piece on the front and the same piece mirrored on the rear. So one slice does a V6, a V8 and a V12.
+
+Every part carries **guides**: positions along x, y and z that the game moves to where this engine has them. Only what lies between two guides stretches. Put a guide each side of a round thing (plug, bolt boss, freeze plug), give both the same spacing times the bore, and it stays round on any engine.
+
+## Add a family (touches only your own files, plus the lines listed)
+
+1. `tools/castings/<family>.py`: copy the shape of `vee.py`. Units: 1 = the bore. x along the crank (front = +x), y up, z out to the exhaust side.
+2. Bake: `python3.11 -m pip install bpy scikit-image`, then `python3.11 tools/castings/<family>.py`. A few seconds.
+3. Look at it: `python3.11 tools/castings/preview.py cast-<family>.glb out.png part:x:y:z:sx:rx ...`.
+4. `src/vis/cast-<family>.js`: `castReg(slot, family, when(c), draw(B, c, F))`, parts placed with `castPut`, long ones with `castRow`.
+5. One line in `src/manifest.txt` after the other `vis/cast-` files, one row in `models/CREDITS.md`, one in `src/README.md`, the family's name in the list at the top of this page, then the usual version bump and build.
+
+### Slots
+
+Every slot's `c` holds the whole engine: `cfg, L, head, pushrod, sohc, dohc, vvt, intake, asp, diesel, bore, stroke, per, n, bspace, bankLen, blockKey` (`DCTX`, set in `buildEngineMesh`). On top of that:
+
+| Slot | Asked in | `c` also holds |
+|---|---|---|
+| `case` | engine.js | caseBot, caseTop, caseW |
+| `bank` | bank.js | zs, bankW, skirt, barrelH |
+| `head` | bank.js | as `bank`, plus headKey, headH, headY, headW |
+| `cover` | bank.js | as `head`, plus coverH, covY, covW, covL. Asked for pushrod heads only so far |
+| `front` | accessories.js | tTop, tBot. The one cover of a cam-in-block V |
+| `plenum`, `carb` | intake.js | y, and len, w, h (plenum). V engines only so far |
+
+When two families want the same slot, the later line in `src/manifest.txt` draws it, so a special one (a diesel V block) goes after the general one and nobody edits `cast-vee.js` to make room. Still keep `when` narrow. What your draw returns (or `true`) stays in `B.cast[slot]` for the passes that come after. The `case` draw returns where the block's lettering goes, `{mark:{x,y,z,w,h}, castNo:{x,y,z}}`, or `false` for either to leave it off.
+
+A slot not asked for on your engines (a twin-cam cover, an inline intake, a boxer case) needs one `if(!castDraw(...)){ the plain shapes }` where the plain shapes are drawn. Put it round those shapes only, so two families working at once do not meet.
+
+### Things that catch you out
+
+- **The cylinders are not centred.** The first starts at the bank's rear face (`-bankLen/2`); the spare 0.46 of a bore is all at the front. So the front end piece is stretched and the rear one is squeezed nearly flat. `castRow` lays the slices and both ends out for you; you give it the guides.
+- **Seams.** Parts that meet name the seam (`seam=`), and must share lim's y and z, the cell size and the same solid there. The outline is then locked and they overlap by a hair.
+- **Close the solid** where it will be seen. A face lying on the edge of `lim` is left open, which saves triangles where parts bury into each other.
+- **Things bolted on stay where they were**: port flanges, plug boots, coils, sensors, the oil filter, the lettering. Keep your faces within a few hundredths of a bore of the old box, or they float. The old box sizes are in the code you wrap.
+- **Bolts** belong to the part (`hw`), and the ones the plain shape had must be skipped with it.
+- Do not draw a thing twice: if the detail pass already hangs a motor or a sensor on, leave it off the casting.
+- The material is the engine's own (iron, aluminium, the cover paint). A part never brings its own colours.
+- The baked shade (dark corners) rides in the fraction of the `zone` attribute; `heatPatchHi` in `core.js` reads it.
+
+### Budget
+
+- About 700 triangles for a slice, 350 to 850 for the rest, the same file for Full and Ultra. An Ultra-only file was tried: it looked the same and cost 10 to 15% more a frame.
+- 170 KB for both first families. Aim for under 100 KB a family.
+- Measured on the small-block in the garage (software renderer, so relative only): a frame takes about 12 to 25% longer than with boxes, a rebuild about a quarter less time, and there are 40 to 50% fewer corners to work out, because `mergeGeos` now shares them.
+
+### Check before merging
+
+Look at the family's stock engines on Full, close up and from the rear, then one very long stroke and one very big bore, X-ray, and a blown, a turbo and a diesel version if they exist. Lite must look the same as before.

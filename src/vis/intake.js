@@ -112,8 +112,11 @@ function buildIntake(B, p, extras){
     /* intake manifold body */
     if(vee||boxer){
       /* tall single-plane manifold that lets the V read */
-      B.add("calu", RBOX(bankLen*0.80, bore*0.30, bi0.headW*1.06, 0.05), 0, carbY-bore*0.42, 0);
-      B.add("calu", RBOX(bankLen*0.50, bore*0.34, bi0.headW*0.72, 0.05), 0, carbY-bore*0.14, 0);
+      var castCb = !blown && castDraw("carb", B, { y:carbY });   /* one casting, floor to carburettor pad (castings.js) */
+      if(!castCb){
+        B.add("calu", RBOX(bankLen*0.80, bore*0.30, bi0.headW*1.06, 0.05), 0, carbY-bore*0.42, 0);
+        B.add("calu", RBOX(bankLen*0.50, bore*0.34, bi0.headW*0.72, 0.05), 0, carbY-bore*0.14, 0);
+      }
       /* runners fanning out to each head */
       for(var rb=0; rb<banks; rb++){
         var rbi=p.bankInfo[rb], rzs=rbi.zs;
@@ -122,7 +125,9 @@ function buildIntake(B, p, extras){
           var rxp=-bankLen/2+bspace*(rc+0.5);
           var rPort=new THREE.Vector3(rxp, rbi.headY+p.headH*0.50, -rzs*(rbi.headW*0.50)).applyMatrix4(rM);
           var rTop=V3(rxp*0.85, carbY-bore*0.42, rzs*bi0.headW*0.30);
-          extras.push(meshB(TUBE([rTop, V3(rxp, (rTop.y+rPort.y)*0.5+bore*0.06, (rTop.z+rPort.z)*0.5), rPort], bore*0.15, 12, 9), MAT.calu));
+          var rPts=[rTop, V3(rxp, (rTop.y+rPort.y)*0.5+bore*0.06, (rTop.z+rPort.z)*0.5), rPort];
+          if(castCb) castRunner(B, "calu", rPts, bore*0.16, bspace*0.17, p.headH*0.19);
+          else extras.push(meshB(TUBE(rPts, bore*0.15, 12, 9), MAT.calu));
         }
       }
     }
@@ -189,15 +194,12 @@ function buildIntake(B, p, extras){
       var pre0 = new THREE.Vector3(0, bi0.headY+p.headH*0.55, -bi0.zs*bi0.headW*0.52).applyMatrix4(new THREE.Matrix4().makeRotationX(a)).z - Math.cos(a)*bore*0.30;
       if(longR && Math.abs(pre0) <= plW*0.5 + bore*0.15) py += bore*0.55;
     }
+    var castPl = !blown && castDraw("plenum", B, { y:py, len:plenL, w:plW, h:plH });   /* plenum and throttle body as castings (castings.js) */
     if(blown){
       /* low blower manifold: the case bolts straight onto its flat top */
       B.add("anod", RBOX(plenL, bore*0.36, bi0.headW*1.0, 0.05), 0, py, 0);
       LAST_PLEN = {x:0, z:0, top:py+bore*0.18, bot:py-bore*0.18, len:plenL, w:bi0.headW*1.0};
-    } else if(shortR){
-      B.add("anod", RBOX(plenL, bore*0.62, bi0.headW*1.40, 0.06), 0, py, 0);
-    } else {
-      B.add("anod", RBOX(plenL, bore*0.46, bi0.headW*1.15, 0.06), 0, py, 0);
-    }
+    } else if(!castPl) B.add("anod", RBOX(plenL, plH, plW, 0.06), 0, py, 0);
     /* runners diving into each head */
     for(var bk2=0; bk2<banks; bk2++){
       var bii=p.bankInfo[bk2];
@@ -217,13 +219,14 @@ function buildIntake(B, p, extras){
           top = V3(xx, py - plH*0.20, zs2*Math.min(plW*0.36, Math.abs(pre.z)*0.9));
           mid = top.clone().lerp(pre, 0.5).add(V3(0, bore*0.06, 0));
         }
-        extras.push(meshB(TUBE([top,mid,pre,portP], bore*0.155, 16, 9), MAT.anod));
+        if(castPl) castRunner(B, "anod", [top,mid,pre,portP], bore*0.165, bspace*0.17, p.headH*0.19);
+        else extras.push(meshB(TUBE([top,mid,pre,portP], bore*0.155, 16, 9), MAT.anod));
       }
     }
     if(!blown){
       LAST_PLEN = {x:0, z:0, top:py+bore*(shortR?0.31:0.23), bot:py-bore*(shortR?0.31:0.23), len:plenL, w:bi0.headW*(shortR?1.40:1.15)};
       /* throttle body on the front face of the plenum */
-      B.add("malu", CYL(bore*0.30,bore*0.30,bore*0.28,18), plenL*0.5+bore*0.14, py, 0, 0,0,PI/2);
+      if(!castPl) B.add("malu", CYL(bore*0.30,bore*0.30,bore*0.28,18), plenL*0.5+bore*0.14, py, 0, 0,0,PI/2);
       B.add("blackPlast", CYL(bore*0.20,bore*0.20,bore*0.12,14), plenL*0.5+bore*0.32, py, 0, 0,0,PI/2);
       LAST_TB = {pt:V3(plenL*0.5+bore*0.38, py, 0), dir:V3(1,0,0)};
     }

@@ -50,7 +50,10 @@ function buildEngineMesh(cfg, layoutObj){
   var B = new Builder();
   DET = (GFX==="ultra") ? 2 : (GFX==="full") ? 1 : 0;   /* 0 Lite = the v1.5 model, 1 Full = medium detail, 2 Ultra = everything */
   if(DET) buildHiMaterials();
-  HW = DET ? {} : null; CUR_B = B; DCTX = { cfg:cfg, L:L, bore:bore, stroke:stroke, per:per, n:n }; ENGD = {};
+  HW = DET ? {} : null; CUR_B = B; ENGD = {};
+  /* what the detail passes and the castings (castDraw) can ask about the engine */
+  DCTX = { cfg:cfg, L:L, bore:bore, stroke:stroke, per:per, n:n, bspace:bspace, bankLen:bankLen, blockKey:blockKey, head:head, pushrod:pushrod, sohc:sohc, dohc:dohc, vvt:vvt,
+    intake:intake, asp:asp, diesel:isDieselCfg(cfg) };
   var G = new THREE.Group();               /* engine assembly group        */
   var extras = [];                         /* separately-animated meshes   */
   ZONE_MARKS=[]; ZONE_EXTRAS=extras; setZone(1);   /* 1 crankcase: rods, crank, bearings */
@@ -62,6 +65,9 @@ function buildEngineMesh(cfg, layoutObj){
   /* ---------- crankcase / block skirt ---------- */
   var caseSpan = caseTop - caseBot;
   var caseMid  = (caseTop + caseBot)/2;
+  var castCase = castDraw("case", B, { caseBot:caseBot, caseTop:caseTop, caseW:caseW });   /* a real casting (castings.js): block, flange, webs and mounts in one go */
+  var ci, rx, sgn, sideZ = caseW*0.5;
+  if(!castCase){   /* the plain shapes: shell, webbing ribs and mount pads */
   if(L.boxer){
     /* boxer: a single wide central crankcase, banks come out sideways */
     B.add(blockKey, RBOX(bankLen+bore*0.28, bore*1.5, caseW*0.95, 0.04), 0, 0, 0);
@@ -74,20 +80,19 @@ function buildEngineMesh(cfg, layoutObj){
     B.add(blockKey, BOX(bankLen*0.98, bore*0.10, caseW*1.04), 0, caseBot+bore*0.05, 0);
   }
   /* main-cap webbing ribs on the sides of the crankcase */
-  var ci, rx;
   for(ci=0; ci<=per; ci++){
     rx = -bankLen/2 + ci*bspace;
     B.add(blockKey, BOX(bore*0.14, caseSpan*0.55, caseW*1.05, TK), rx, caseBot+caseSpan*0.30, 0);
   }
   /* ---- cast-in block detail: motor-mount pads, freeze plugs, boss ribs ---- */
-  var sideZ = caseW*0.5;
-  for(var sgn=-1; sgn<=1; sgn+=2){
+  for(sgn=-1; sgn<=1; sgn+=2){
     /* motor mount pad */
     B.add(blockKey, BOX(bore*0.62, bore*0.42, bore*0.10), -bankLen*0.06, caseBot+caseSpan*0.55, sgn*sideZ);
     boltXf.push(new THREE.Matrix4().makeTranslation(-bankLen*0.06-bore*0.18, caseBot+caseSpan*0.55, sgn*(sideZ+bore*0.05))
       .multiply(new THREE.Matrix4().makeRotationX(sgn*PI/2)));
     boltXf.push(new THREE.Matrix4().makeTranslation(-bankLen*0.06+bore*0.18, caseBot+caseSpan*0.55, sgn*(sideZ+bore*0.05))
       .multiply(new THREE.Matrix4().makeRotationX(sgn*PI/2)));
+  }
   }
   /* oil filter canister + adapter (the only filter): low on the +Z side; a boxer hangs it under the bank-0 barrel beside the sump */
   if(!L.boxer){
@@ -117,7 +122,7 @@ function buildEngineMesh(cfg, layoutObj){
   /* knock sensor + oil pressure sender */
   B.add("dark", CYL(bore*0.09,bore*0.09,bore*0.10,10,false,3.0), bankLen*0.02, caseBot+caseSpan*0.62, -sideZ-bore*0.05, PI/2,0,0);
   B.add("steel", CYL(bore*0.07,bore*0.07,bore*0.16,8,false,3.0), -bankLen*0.30, caseBot+caseSpan*0.66, sideZ+bore*0.08, PI/2,0,0);
-  if(DET){
+  if(DET && !castCase){
     /* bell-housing bolt bosses cast round the rear flange, bolt heads facing forward */
     var flF = -(bankLen+bore*(L.boxer?0.28:0.26))/2 + bore*0.02, bb, bossL=bore*0.16;
     var bossAt = L.boxer ? [[bore*0.80,-bore*0.40],[bore*0.80,bore*0.40],[-bore*0.80,-bore*0.40],[-bore*0.80,bore*0.40]]
