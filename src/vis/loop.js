@@ -221,8 +221,13 @@ function tick(dt, t){
     var target = glow*(i===0?1.0:(i===1?0.62:0.80));
     if(run.fail && failFx.kind==="turbo") target = i===2 ? failFx.glow : glow*0.5;
     if(run.fail && failFx.kind==="seize") target = i===2 ? glow*0.5 : failFx.glow;
-    m.emissiveIntensity += (target-m.emissiveIntensity)*Math.min(1, dt*2.4);
+    m.emissiveIntensity += (target*0.75-m.emissiveIntensity)*Math.min(1, dt*2.4);
+    var ge=clamp(m.emissiveIntensity/0.85,0,1);
+    m.emissive.copy(GLOW_LO).lerp(GLOW_HI, ge);   /* dull cherry first, orange when it is really hot */
+    m.color.copy(m.userData.cold||(m.userData.cold=m.color.clone())).multiplyScalar(1-0.8*ge);   /* and the scale on hot steel is dark: a grey pipe under the glow came out pink */
   }
+
+  hazeK+=(clamp(glow*1.2+(run.on?frac*0.25:0),0,1)-hazeK)*Math.min(1,dt*1.2); heatHaze(exhaustPoint(), hazeK, 3.2, t);
 
   /* --- particles --- */
   if(fxRoot){
@@ -233,13 +238,12 @@ function tick(dt, t){
     }
     /* diesel black smoke: rate and puff size follow the opacity; capped for phones */
     smokeP.copy(ep);
-    if(run.on && run.smoke>0.03 && !run.fail && particles.length<(GFX==="lite"?260:520)){
+    if(run.on && run.smoke>0.03 && !run.fail && fxCount()<(GFX==="lite"?200:380)){
       smokeAcc += dt*(10+70*run.smoke*run.smoke)*Math.min(1,frac*2.2+0.3);
       while(smokeAcc>=1){
         smokeAcc-=1; _tmpV2.copy(smokeP); _tmpV2.x+=(Math.random()-0.5)*0.5; _tmpV2.z+=(Math.random()-0.5)*0.5;
-        emit("smokeBlack", _tmpV2);
-        var bs=particles[particles.length-1], bk=0.55+run.smoke*1.2;
-        bs.userData.s0*=bk; bs.userData.op*=0.45+run.smoke*0.55; bs.userData.vy*=1+run.smoke*0.4;
+        var bs=emit("smokeBlack", _tmpV2), bk=0.55+run.smoke*1.2;
+        bs.s0*=bk; bs.s1*=bk; bs.a*=0.45+run.smoke*0.55; bs.vy*=1+run.smoke*0.4;
       }
     } else smokeAcc=0;
     if(run.fail) stepFail(dt);
@@ -249,7 +253,7 @@ function tick(dt, t){
     stepParticles(dt);
   }
 }
-var exhaustTipW=null, smokeAcc=0, smokeP=new THREE.Vector3();
+var GLOW_LO=sc(0xb01c04), GLOW_HI=sc(0xff6e10), hazeK=0, exhaustTipW=null, smokeAcc=0, smokeP=new THREE.Vector3();
 /* How fast the crank is drawn turning. A real crank turns 13 to 150 times a second, far more than a 30-60 fps screen can show:
    drawn true to speed (or at the old fixed sixth of it) a pulley's paint mark or a ring of bolts lands almost anywhere each
    frame, so it looks stopped, jerky or running backwards (the wagon-wheel effect), and a phone at 30 fps gets it worst. So the
@@ -286,7 +290,7 @@ function spinSmear(h, o, st){
     for(j=1;j<=n;j++){
       var g=new THREE.Group(); g.renderOrder=j;
       o.traverse(function(m){
-        if(!m.isMesh || !m.geometry) return;
+        if(!m.isMesh || !m.geometry || m.userData.round) return;   /* round: looks the same at every angle, nothing to smear */
         var src=m.userData.solidMat||m.material; if(!src || Array.isArray(src)) return;
         var c=new THREE.Mesh(m.geometry, smearMat(src, j)); c.userData.ghost=true; c.renderOrder=j; c.matrixAutoUpdate=false;
         c.matrix.multiplyMatrices(inv, m.matrixWorld); g.add(c);
@@ -411,7 +415,7 @@ function gsCaster(o){
   _gs.a+=v; _gs.b+=v*k;
 }
 /* anything in the garage that moves by itself (the frame gate and the shadow gate both ask) */
-function garageLive(){ return !!(run.on || run.fail || failFx.started || failFx.debris.length || particles.length || XRAY || TD.on || Math.abs(mnt.roll)>1e-4 || Math.abs(mnt.rollV)>1e-3 || camState.shake>0.0001); }
+function garageLive(){ return !!(run.on || run.fail || failFx.started || failFx.debris.length || fxCount() || hazeK>0.02 || FLASH.was || XRAY || TD.on || Math.abs(mnt.roll)>1e-4 || Math.abs(mnt.rollV)>1e-3 || camState.shake>0.0001); }
 function garageShadowGate(now){
   var sm=renderer.shadowMap, ls=keyLight&&keyLight.shadow;
   if(!ls||!keyLight.castShadow||!sm.enabled){ sm.autoUpdate=true; return; }

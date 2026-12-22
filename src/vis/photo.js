@@ -11,25 +11,26 @@ var PH={ on:false, scene:"", light:"asis", back:"garage", saved:null, group:null
          rr:null, glights:null, camSave:null };
 function phSceneOfCam(c){ return !c?"":c===STRIP.cam?"strip":c===PULL.cam?"pull":c===SALT.cam?"salt":c===BOG.cam?"bog":c===BOAT.cam?"boat":c===ROAD.cam?"road":c===HILL.cam?"hill":c===OVAL.cam?"oval":""; }
 function phCamOf(s){ return s==="strip"?STRIP.cam:s==="pull"?PULL.cam:s==="salt"?SALT.cam:s==="bog"?BOG.cam:s==="boat"?BOAT.cam:s==="road"?ROAD.cam:s==="hill"?HILL.cam:s==="oval"?OVAL.cam:null; }
-/* stand lights: [hemi sky, hemi ground, hemi i] [key colour, i, x, y, z] [fill ...] [rim ...]; venues only take the exposure multiplier */
+/* stand lights: [hemi sky, hemi ground, hemi i] [key colour, i, x, y, z] [fill ...] [rim ...]; rm: what the room's own baked
+   light is multiplied by; venues only take the exposure multiplier */
 var PH_LIGHT={
-  studio:{ h:[0xffffff,0xb9bec8,0.65], k:[0xffffff,1.9,12,30,18], f:[0xe4ecff,1.5,-14,10,12], r:[0xffffff,1.3,-16,12,-20], ex:0.95, gl:0.25, vex:1.08 },
-  golden:{ h:[0xffd9a8,0x3a2a1a,0.5], k:[0xffa95a,2.8,26,9,10], f:[0xff7a3a,1.6,-13,8,12], r:[0xffe0b0,1.7,-18,10,-16], ex:1.05, gl:0.3, vex:1.04 },
-  night: { h:[0x3a4a78,0x07080c,0.30], k:[0x7f9bff,0.9,-8,26,10], f:[0xff7a2a,3.2,-9,7,12], r:[0x4cc0ff,2.4,-16,12,-20], ex:0.95, gl:0.12, vex:0.62 }
+  studio:{ h:[0xffffff,0xb9bec8,0.45], k:[0xffffff,1.25,12,30,18], f:[0xe4ecff,1.0,-14,10,12], r:[0xffffff,1.1,-16,12,-20], ex:0.95, gl:0.25, rm:[0.62,0.64,0.68], vex:1.08 },
+  golden:{ h:[0xffd9a8,0x3a2a1a,0.5], k:[0xffa95a,2.1,26,9,10], f:[0xff7a3a,1.6,-13,8,12], r:[0xffe0b0,1.7,-18,10,-16], ex:1.05, gl:0.3, rm:[0.80,0.50,0.28], vex:1.04 },
+  night: { h:[0x3a4a78,0x07080c,0.30], k:[0x7f9bff,0.9,-8,26,10], f:[0xff7a2a,3.2,-9,7,12], r:[0x4cc0ff,2.4,-16,12,-20], ex:0.95, gl:0.12, rm:[0.09,0.13,0.26], vex:0.62 }
 };
 /* backdrops: the seamless-paper look (a lit floor fading into a flat colour); the garage hides and the stand stands on its own */
-var PH_BACK={ grey:{bg:0x7d838a,fl:0x8f959b,em:0.15}, white:{bg:0xe0e2e5,fl:0x9a9da2,em:0.0}, black:{bg:0x060607,fl:0x16181c,em:0}, dusk:{bg:0x4b3a52,fl:0x6a5060,em:0.15} };
+var PH_BACK={ grey:{bg:0x7d838a,fl:0x3a3e42,em:0.10}, white:{bg:0xe0e2e5,fl:0x8a8d92,em:0.0}, black:{bg:0x060607,fl:0x060708,em:0}, dusk:{bg:0x4b3a52,fl:0x33263a,em:0.10} };
 
 function phLightGet(l){ return l?{c:l.color.clone(), g:l.groundColor?l.groundColor.clone():null, i:l.intensity, p:l.position.clone()}:null; }
 function phLightPut(l, s){ if(!l||!s) return; l.color.copy(s.c); if(s.g&&l.groundColor) l.groundColor.copy(s.g); l.intensity=s.i; l.position.copy(s.p); }
 function phSnapStand(){
   var gl=[]; if(garageRoot) garageRoot.traverse(function(o){ if(o.isLight) gl.push([o, o.intensity]); });
-  return { h:phLightGet(hemi), k:phLightGet(keyLight), f:phLightGet(fillLight), r:phLightGet(rimLight), ex:renderer.toneMappingExposure,
+  return { h:phLightGet(hemi), k:phLightGet(keyLight), f:phLightGet(fillLight), r:phLightGet(rimLight), rm:ROOM.U.gain.value.clone(), ex:renderer.toneMappingExposure,
            bg:scene.background, fog:scene.fog?{c:scene.fog.color.clone(), n:scene.fog.near, f:scene.fog.far}:null, gv:garageRoot?garageRoot.visible:true, gl:gl };
 }
 function phRestoreStand(s){
   if(!s) return;
-  phLightPut(hemi,s.h); phLightPut(keyLight,s.k); phLightPut(fillLight,s.f); phLightPut(rimLight,s.r);
+  phLightPut(hemi,s.h); phLightPut(keyLight,s.k); phLightPut(fillLight,s.f); phLightPut(rimLight,s.r); ROOM.U.gain.value.copy(s.rm);
   renderer.toneMappingExposure=s.ex; scene.background=s.bg;
   if(s.fog&&scene.fog){ scene.fog.color.copy(s.fog.c); scene.fog.near=s.fog.n; scene.fog.far=s.fog.f; }
   if(garageRoot) garageRoot.visible=s.gv;
@@ -42,11 +43,11 @@ function phApplyLight(k, s){
   function put(l,a,hasPos){ if(!l) return; l.color.setHex(a[0]); l.intensity=a[1]; if(hasPos) l.position.set(a[2],a[3],a[4]); }
   hemi.color.setHex(P.h[0]); hemi.groundColor.setHex(P.h[1]); hemi.intensity=P.h[2];
   put(keyLight,P.k,true); put(fillLight,P.f,true); put(rimLight,P.r,true);
-  renderer.toneMappingExposure=P.ex;
+  renderer.toneMappingExposure=P.ex; ROOM.U.gain.value.setRGB(s.rm.r*P.rm[0], s.rm.g*P.rm[1], s.rm.b*P.rm[2]);
   s.gl.forEach(function(p){ p[0].intensity=p[1]*P.gl; });
 }
 function phRestoreStandLights(s){
-  phLightPut(hemi,s.h); phLightPut(keyLight,s.k); phLightPut(fillLight,s.f); phLightPut(rimLight,s.r);
+  phLightPut(hemi,s.h); phLightPut(keyLight,s.k); phLightPut(fillLight,s.f); phLightPut(rimLight,s.r); ROOM.U.gain.value.copy(s.rm);
   renderer.toneMappingExposure=s.ex; s.gl.forEach(function(p){ p[0].intensity=p[1]; });
 }
 /* a floor on its own, and in the test cell the dyno bedplate (the garage group is hidden for any backdrop but "garage"; the stand is
@@ -59,7 +60,7 @@ function phBuildGroup(){
   g.userData.sb=sb;
   if(sb) buildDynoBed(B);
   B.flush(g, {}, true);
-  var fl=new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshStandardMaterial({color:0x888888, roughness:0.9, metalness:0}));
+  var fl=new THREE.Mesh(new THREE.CircleGeometry(150, 48), new THREE.MeshStandardMaterial({color:0x888888, roughness:0.9, metalness:0, envMapIntensity:0.3}));
   fl.rotation.x=-PI/2; fl.receiveShadow=true; fl.name="photoFloor"; g.add(fl);
   g.visible=false; scene.add(g); PH.group=g; return g;
 }

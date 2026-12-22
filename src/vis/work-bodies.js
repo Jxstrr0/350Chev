@@ -30,6 +30,11 @@ function wk_liner(body, paint, x0, x1, y0){
   ["position","normal","uv","zone"].forEach(function(k){ if(m.geometry.attributes[k]) g.setAttribute(k, m.geometry.attributes[k]); }); g.setIndex(ix);
   q=new THREE.Mesh(g, sc_mats().liner); q.receiveShadow=true; body.add(q);
 }
+/* the hood logo's spot, laid just over the skin as the file measured it: x its middle, dx and lift as in wk_dress */
+function wk_hood(F, x, dx, lift, w, up){
+  function y(q){ var R=F.rows, i=1; q-=dx; while(i<R.length-1 && R[i][0]<q) i++; return lerp(R[i-1][3], R[i][3], (q-R[i-1][0])/(R[i][0]-R[i-1][0])); }
+  var h=w*0.375, a=Math.atan2(y(x+h/2)-y(x-h/2), h); return {role:"hood", w:w, h:h, p:[x,(y(x+h/2)+y(x-h/2))/2+lift+(up||0.012),0], u:[0,0,-1], v:[-Math.cos(a),-Math.sin(a),0]};
+}
 function wk_tube(bin, mat, pts, r, seg, sides){
   var c=new THREE.CatmullRomCurve3(pts.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); }), false, "catmullrom", 0.35);
   bin.add(mat, new THREE.TubeGeometry(c, seg||pts.length*4, r, sides||10, false));
@@ -147,7 +152,7 @@ function wk_pullTruck(K, F){
   for(s=-1;s<=1;s+=2) K.rod("black", [-1.32,0.66,s*0.05],[-0.22,0.86,s*0.46],0.032);
   U.hitch=new THREE.Vector3(-1.75,0.66,0); U.front=5.5; U.mid=1.8; U.top=2.6; U.maxPitch=0.085; U.bars=null;
   return {rr:rr, rf:rr, wr:0.42, wf:0.42, trR:0.93, trF:0.93, wb:wb, rimR:0.27, rimF:0.27, kR:"cut", kF:"cut", st:"bead", mat:"rimA", cab:[0.75,3.1,1.25],
-    liv:[{role:"hood", w:0.62, h:0.24, p:[3.75,Y+1.352,0], u:[0,0,-1], v:[-1,0.02,0]},
+    liv:[wk_hood(F, 3.75, 1.95, Y, 0.62),
       {role:"side", i:0, w:1.0, h:0.28, p:[-0.02,Y+1.05,1.0], u:[1,0,0], v:[0,1,0]}, {role:"side", i:0, w:1.0, h:0.28, p:[-0.02,Y+1.05,-1.0], u:[-1,0,0], v:[0,1,0]}]};
 }
 /* --- the tractor ---------------------------------------------------------- */
@@ -193,7 +198,7 @@ function wk_tractor(K, F){
   b.add("black", new THREE.CylinderGeometry(0.15,0.15,0.86,20), sc_M(1.72,0.88,0.44, 0,0,PI/2)); K.cyl("bright", 1.95, 1.03, 0.44, 0.04, 0.035); for(s=-1;s<=1;s+=2) K.cyl("satin", 1.72+s*0.28, 0.88, 0.44, 0.154, 0.035, 0,0,PI/2);
   U.hitch=new THREE.Vector3(-1.02,0.52,0); U.front=4.68; U.mid=1.4; U.top=3.9; U.maxPitch=0.105; U.bars=new THREE.Vector3(-1.72,0.05,0);
   return {rr:rr, rf:rf, wr:0.72, wf:0.30, trR:1.18, trF:0.86, wb:wb, rimR:0.50, rimF:0.26, kR:"ag", kF:"rib", st:"steel", mat:"rimW", cab:[-0.7,0.9,1.4],
-    liv:[{role:"hood", w:0.66, h:0.25, p:[2.64,1.935,0], u:[0,0,-1], v:[-0.9992,0.04,0]}]};
+    liv:[wk_hood(F, 2.66, 0, 0, 0.62)]};
 }
 /* --- the mud trucks -------------------------------------------------------- */
 /* o: {cls, r, tw, trR, wb, asp, diesel, rockwell(ax, frame y, front, side)} -> {cab: where its inside shows (wk_liner), liv, front, back, top} */
@@ -243,7 +248,7 @@ function wk_bogTruck(K, F, o){
       else for(s=-1;s<=1;s+=2) for(i=0;i<4;i++){ var zx=2.80+i*0.19; K.cyl("black", zx-0.07, Y+1.185, s*0.67, 0.056, 0.02);
         wk_tube(b, "chrome", [[zx,Y+1.02,s*0.60],[zx-0.05,Y+1.18,s*0.66],[zx-0.16,Y+1.40,s*0.75],[zx-0.32,Y+1.62,s*0.80]], 0.031, 12, 10); if(i&1) tip(zx-0.33,Y+1.64,s*0.80,-0.45,1,s*0.2); }
     }
-    return {cab:[0.95,2.55,Y+0.75], front:3.99, back:-1.26, top:mod?(o.diesel?3.56:2.56):2.24, liv:[{role:"hood", w:0.46, h:0.18, p:[3.52,Y+1.185,0], u:[0,0,-1], v:[-0.995,0.10,0]},
+    return {cab:[0.95,2.55,Y+0.75], front:3.99, back:-1.26, top:mod?(o.diesel?3.56:2.56):2.24, liv:[wk_hood(F, 3.44, 0, Y, 0.52, 0.026),
       {role:"side", i:0, w:0.95, h:0.20, p:[-0.02,Y+0.99+0.07,0.992], u:[1,0,0], v:[0,1,0]}, {role:"side", i:0, w:0.95, h:0.20, p:[-0.02,Y+0.99+0.07,-0.992], u:[-1,0,0], v:[0,1,0]}]};
   }
   /* the buggy: a tube chassis, the engine set back under a fibreglass nose, a chopped cab, the radiator behind it */
@@ -274,7 +279,7 @@ function wk_bogTruck(K, F, o){
   K.rbox("alu", -0.30, 1.20, 0, 0.44, 0.28, 0.62, 0.03); for(s=-1;s<=1;s+=2) K.rbox("black", -0.30, 1.20, s*0.18, 0.455, 0.295, 0.035, 0.006); K.rbox("black", 0.16, 1.12, -0.24, 0.26, 0.20, 0.18, 0.015);
   o.rockwell(0, yl, false, 1); o.rockwell(wb, yl, true, -1);
   K.rod("satin", [0.12,r+0.05,0.22],[1.6,1.08,0.05],0.045); K.rod("satin", [wb-0.12,r+0.05,-0.22],[2.0,1.02,-0.05],0.04); K.rbox("cast", 1.62, 1.12, 0, 0.44, 0.26, 0.32, 0.06);
-  return {cab:[0.2,1.75,1.25], front:4.03, back:-1.14, top:o.diesel?3.26:2.34, liv:[{role:"hood", w:0.40, h:0.16, p:[3.25,1.665,0], u:[0,0,-1], v:[-0.985,0.17,0]}]};
+  return {cab:[0.2,1.75,1.25], front:4.03, back:-1.14, top:o.diesel?3.26:2.34, liv:[wk_hood(F, 3.22, 0, 0, 0.46)]};
 }
 /* a scene (PULL, BOG) keeps the vehicles it has built: let the oldest go once there are a few, or every file that lands would leave one behind */
 function wk_prune(S){

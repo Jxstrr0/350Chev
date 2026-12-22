@@ -135,6 +135,16 @@ html.desk #tab-build .strip{top:-16px;margin-top:-16px}
 .strip div:first-child{border-left:0}
 .strip b{font-size:22px}
 .strip span{font-size:13px;letter-spacing:0}
+/* Undo and Recent builds (app/bench.js) */
+.bhbar{flex-wrap:nowrap;margin-bottom:12px}
+.bhbar[hidden]{display:none}
+.bhbar .btn{flex:1 1 0;min-width:0;min-height:48px;margin:0}
+#bhUndo{flex:1.7 1 0;flex-direction:column;gap:1px}
+.bhbar small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:400 12.5px var(--body)}
+.bhr .bhn{flex:none;text-align:right}
+.bhr .bhn b{font-family:var(--display)}
+.bhr .bhn p{margin:2px 0 0;font-size:13px}
+.bhr .tag{min-width:76px;text-align:center;white-space:normal!important;max-width:84px}
 /* a change ("▲203") takes the label's place while it shows: beside the number, a big one ran over it on a phone */
 .strip .d{left:6px;right:auto;top:auto;bottom:6px;white-space:nowrap}
 .strip span:has(+ .d.show){opacity:0}
@@ -168,6 +178,12 @@ html.desk #tab-build .strip{top:-16px;margin-top:-16px}
 html.desk #sheet,html.desk #setPane{border-radius:16px}
 #toast{width:max-content;max-width:min(330px,88%)}
 #toast,:root[data-theme=light] #toast{background:#262b31;border-radius:10px;font-weight:500}
+/* a toast you can act on: Undo (toast() in app/state.js) */
+#toast.act{display:flex;align-items:center;gap:14px;width:calc(100% - 32px);max-width:420px;text-align:left;padding:6px 6px 6px 16px}
+#toast.act.on{pointer-events:auto}
+#toast.act span{flex:1;min-width:0;line-height:1.35}
+#toast small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:rgba(240,236,226,.66);font-size:13px;font-weight:400}
+#toast button{flex:none;min-height:44px;min-width:64px;padding:0 10px;background:none;border:0;color:#ff8f4d;font:600 16px var(--display)}
 #achToast{background:var(--panel2);border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge),0 10px 28px rgba(0,0,0,.4)}
 .opt{border-bottom:1px solid var(--edge);padding:14px 0}
 .opt .tag,.opt .tag.on{font-size:13px;letter-spacing:0}

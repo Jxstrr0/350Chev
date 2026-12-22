@@ -62,7 +62,7 @@ const PC_RULES={
   alky:{when:E=>["drag","oval","hill"].includes(E.ev),payK:1.05,t:()=>"A fuel sponsor: it burns E85 or methanol",ok:c=>["e85","methanol","flex"].includes(c.fuel)}};
 const pcRuleTxt=T=>{const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];return A?A.t(T.ruleN):"";};
 /* the team rule on the race-day checklist, or null */
-function pcRuleChk(T,res){const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];if(!A||!res)return null;return{ok:!!A.ok(S.cfg,res,T.ruleN),t:"Team rule: "+A.t(T.ruleN)};}
+function pcRuleChk(T,res,cfg=S.cfg){const A=T.rule&&hasOwn(PC_RULES,T.rule)&&PC_RULES[T.rule];if(!A||!res)return null;return{ok:!!A.ok(cfg,res,T.ruleN),t:"Team rule: "+A.t(T.ruleN)};}
 const PC_FIRST=["Dale","Marie","Tyler","Wes","Kim","Rhett","Jo","Sam","Lena","Cody","Ana","Reggie","Bo","Nora","Gus","Priya","Hank","Della","Arlo","June","Merle","Tess","Colt","Faye"];
 const PC_LAST=["Kowalchuk","Lavoie","Sorensen","Bouchard","Nakamura","Dyck","Fehr","Okafor","Penner","Gauthier","Petrova","Thiessen","Lindqvist","Wiebe","Halvorsen","Sandhu","Friesen","Boychuk","Morin","Klassen","Yellowhorn","Strand","Ostrowski","Dubois"];
 const PC_TEAM=["Racing","Motorsports","Speed Shop","Race Team","Performance","Garage","Competition"];
@@ -286,7 +286,7 @@ function pcIsNA(c){return c.asp==="na"&&(c.nitrous||"none")==="none";}
 const pcToolK=()=>has("tool")&&!dev()?0.75:1;
 /* what this build costs the season: the first build in full; a different build a teardown plus any parts that cost more;
    the season engine again costs nothing, or a rebuild if it broke */
-function pcNeed(T,cost){const same=T.hash!=null&&T.hash===cfgHash(S.cfg);
+function pcNeed(T,cost,cfg=S.cfg){const same=T.hash!=null&&T.hash===cfgHash(cfg);
   if(same)return T.broken?{kind:"fix",need:Math.round(T.cost*PC_FIX*pcToolK())}:{kind:"none",need:0};
   if(T.hash==null)return{kind:"build",need:cost};
   return{kind:"change",need:Math.round((cost*PC_TEAR+Math.max(0,cost-T.cost))*pcToolK())};}
@@ -393,7 +393,7 @@ function pcOvalDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,tk=pcTk(T),st=PC
      cond(T,W,r,day)?        the kind's own conditions added to the round's weather W; condTxt(W,fc)? reads them out
      range(T,E)              {lo, hi}: the field's power, for "where the engine would run"
      but(T,E,res,hp)         a class-rule note on that read (", but ..."), or ""
-     rules(T,E,res)          the class rules on the race-day checklist, [{ok, t}]
+     rules(T,E,res,cfg)      the class rules on the race-day checklist, [{ok, t}] (cfg: the engine, the bench's when left out)
      day(T,sat,cfg,o)        race day: {place, of, broke, why, lines, best, rpos (each rival's place, by index), sat, rel}
      pts(place)              the points for a place; placeTxt(out) the result in a few words
      slot(i,n)?              the place of the car that finished i-th (from 0) of n, if places aren't 1..n (the drag ladder)
@@ -538,17 +538,17 @@ function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null)
 /* the hard rules a build must meet to race for a team at all: the series' class rules (displacement, cubic inches, the pull
    classes' tech), a naturally aspirated class, the team's own rule. All checked against the engine on the bench (res: its
    live estimate or certified pull). Each is {ok,t,lim}: lim marks a size limit, so a broken one reads "over class limit". */
-function pcHardAll(T,res){const E=PC_EVENTS[T.ev],o=[];if(!E||!res)return o;
-  try{for(const x of pcK(T).rules(T,E,res))o.push(x);}catch(e){}
-  if(E.na)o.push({ok:pcIsNA(S.cfg),t:"Naturally aspirated, no nitrous"});
-  try{const ak=pcRuleChk(T,res);if(ak)o.push(ak);}catch(e){}
+function pcHardAll(T,res,cfg=S.cfg){const E=PC_EVENTS[T.ev],o=[];if(!E||!res)return o;
+  try{for(const x of pcK(T).rules(T,E,res,cfg))o.push(x);}catch(e){}
+  if(E.na)o.push({ok:pcIsNA(cfg),t:"Naturally aspirated, no nitrous"});
+  try{const ak=pcRuleChk(T,res,cfg);if(ak)o.push(ak);}catch(e){}
   return o;}
 const pcHard=(T,res)=>pcHardAll(T,res).filter(x=>!x.ok);
 const pcHardWord=bad=>bad.some(x=>x.lim)?"Over class limit":"Not class legal";
 /* the class rules on an offer and at the top of a team's card, each ticked or crossed for the bench engine, so a limit shows
    before signing, building and paying for a pull (a play-tester certified a 3.8 L engine for a 3.3 L class). Never folded. */
 function pcRulesHtml(T){if(!quick)return"";const r=pcHardAll(T,quick);if(!r.length)return"";const bad=r.some(x=>!x.ok);
-  return`<div class="pcrules${bad?" bad":""}" data-nofold><b>Class rules</b> <small>against the engine on your bench</small>${r.map(x=>`<div class="${x.ok?"ok":"no"}">${x.ok?"✓":"✗"} ${esc(x.t)}</div>`).join("")}</div>`;}
+  return`<div class="pcrules${bad?" bad":""}" data-nofold><b>Class rules</b> <small>against the engine on your bench</small>${r.map(x=>`<div class="${x.ok?"ok":"no"}">${x.ok?"✓":"✗"} ${esc(x.t)}</div>`).join("")}${bad&&pcTeams().includes(T)?PF_BTN:""}</div>`;}
 /* asked once per build before a certifying pull is paid for: this build can't race for the signed team */
 let pcLimAsked=null;
 function pcLimitGate(cost){if(!career()||!quick)return true;const T=pcBenchTeam();if(!T)return true;const bad=pcHard(T,quick);if(!bad.length)return true;
@@ -558,7 +558,7 @@ function pcLimitGate(cost){if(!career()||!quick)return true;const T=pcBenchTeam(
 /* the one-line class warning on Build and Test while a team is signed: red when the bench build breaks a rule, quiet when a size limit is met */
 function pcLimitLine(){if(!career()||!quick)return{bad:false,html:""};const T=pcBenchTeam();if(!T)return{bad:false,html:""};
   const all=pcHardAll(T,quick),bad=all.filter(x=>!x.ok),lim=all.filter(x=>x.ok&&x.lim);
-  if(bad.length)return{bad:true,lim:bad.some(x=>x.lim),html:`<b>✗ ${pcHardWord(bad)}</b> for ${esc(T.team)} (${esc(PC_EVENTS[T.ev].n)}): ${esc(bad.map(x=>x.t).join("; "))}. It can't race there as built.`};
+  if(bad.length)return{bad:true,lim:bad.some(x=>x.lim),html:`<b>✗ ${pcHardWord(bad)}</b> for ${esc(T.team)} (${esc(PC_EVENTS[T.ev].n)}): ${esc(bad.map(x=>x.t).join("; "))}. It can't race there as built. ${PF_BTN}`};
   return{bad:false,html:lim.length?`✓ ${esc(T.team)}'s class: ${esc(lim.map(x=>x.t).join("; "))}.`:""};}
 /* where the driver's ask stands with the engine on the bench (the veteran's podium can't be known till race day) */
 function pcMidNow(T,c){if(T.mid!=="ask"||!c.res)return"";const same=T.hash!=null&&T.hash===cfgHash(S.cfg),wear=same?T.wear:0,ok=x=>x?"✓ ":"✗ ";
@@ -625,13 +625,13 @@ function pcHud(){if(!career())return;const T=pcBenchTeam();let over=false,t=`Wee
 $("mkTeam").addEventListener("click",e=>{if(!career())return;const p=pcS(),ct=e.target.closest("[data-pct]"),T=ct?pcTeams()[+ct.dataset.pct]||null:null;
   const go=e.target.closest("[data-pcgo]");if(go&&T){pcRace(false,T,go);return;}
   if(e.target.closest("[data-pcweek]")){closeWeeks(pcSkip()||1);return;}   // the strip's Close week / To race week, on the card too (since 1.76.60)
-  const g=e.target.closest("[data-pcsign]");if(g){if(pcFull())return;const o=p.offers.find(x=>x.id==g.dataset.pcsign)||pcFitFind(g.dataset.pcsign);if(!o)return;const t=pcSign(o);save();hud();renderShop();showTab("build");toast(`Signed with ${t.team} · round 1 is week ${t.due}`);if(tourStep>=0)setTimeout(()=>tourAdvance(0),60);return;}
+  const g=e.target.closest("[data-pcsign]");if(g){if(pcFull())return;const o=p.offers.find(x=>x.id==g.dataset.pcsign)||pcFitFind(g.dataset.pcsign);if(!o)return;const t=pcSign(o);pfPick=null;if(tourStep<0&&quick&&pfMiss(t,S.cfg,quick).length){S.bOpen="Base engines";syncOpenSec();tabScroll.build=0;}save();hud();renderShop();showTab("build");toast(`Signed with ${t.team} · round 1 is week ${t.due}`);if(tourStep>=0)setTimeout(()=>tourAdvance(0),60);return;}
   const ps=e.target.closest("[data-pcpass]");if(ps){if(pcFull())return;const n0=p.offers.length;p.offers=p.offers.filter(x=>x.id!=ps.dataset.pcpass);if(p.offers.length===n0)return;
     if(p.passW!==C().week){p.passW=C().week;p.passN=0;}p.passN++;save();pcRender();toast("Passed · another team calls when the week closes");return;}
   if(!T){if(e.target.closest("[data-pcok]")){p.last=null;save();pcRender();}return;}
   const mp=e.target.closest("[data-pcmap]");if(mp){if(!PC_MAPS[mp.dataset.pcmap]||T.map===mp.dataset.pcmap)return;T.map=mp.dataset.pcmap;save();pcRender();return;}
   if(e.target.closest("[data-pcfresh]")){const f=pcFreshCost(T);if(f>pcLeft(T)||T.hash!==cfgHash(S.cfg)||T.dh===T.round)return;T.spent+=f;T.wear=0;save();hud();pcRender();toast(`Freshened up · ${fmt$(f)}`);return;}
-  if(e.target.closest("[data-pcback]")){if(testing||!T.cfg){toast("Let the run finish first");return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,T.cfg);S.profileId=null;S.name=T.eng||null;afterCfgChange(true);pcRender();toast("The season engine is back on the bench");return;}
+  if(e.target.closest("[data-pcback]")){if(testing||!T.cfg){toast("Let the run finish first");return;}benchPut(T.cfg,{name:T.eng,msg:"The season engine is back on the stand."});return;}
   if(e.target.closest("[data-pcsit]")){if(!confirm(`Sit out round ${T.round+1}? No points and no retainer for it.`))return;pcRace(true,T);return;}
   if(e.target.closest("[data-pcdrop]")){if(!confirm(`Walk away from ${T.team}? The season ends here with no title bonus, it costs ${Math.round(3*pcRepK(T))} rep, and ${pcFirst(T)} won't call again.`))return;C().rep=Math.max(0,C().rep-Math.round(3*pcRepK(T)));logEvent(`Walked away from ${T.team} after ${T.round} round${T.round===1?"":"s"}`,"bad");pcRemember(T,99,true);pcDrop(T);p.season++;p.offers=[];p.passN=0;pcRefill();save();hud();renderShop();return;}
   if(e.target.closest("[data-pcok]")){p.last=null;save();pcRender();}});

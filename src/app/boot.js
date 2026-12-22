@@ -36,7 +36,7 @@ $("abSec").addEventListener("click",e=>{
   if(e.target.closest("#abSec > .acch")){const f=$("abSec");advSet(f,!f.classList.contains("open"));buzz(4);return;}
   const cap=e.target.closest("[data-abcap]");if(cap){AB[cap.dataset.abcap]=Object.assign({},S.cfg);abRender();toast(`Captured into ${cap.dataset.abcap}`);buzz(10);return;}
   const ld=e.target.closest("[data-abload]");if(ld){const c=AB[ld.dataset.abload];if(!c){toast("That slot is empty");return;}if(testing){toast("Let the run finish first");return;}
-    fuelFit(c);S.cfg=Object.assign({},c);S.profileId=null;resetBase();afterCfgChange(true);toast(`${ld.dataset.abload} loaded into the build`);return;}
+    fuelFit(c);benchPut(c,{name:S.name,msg:`${ld.dataset.abload} is on the stand.`});return;}
   const pl=e.target.closest("[data-abplay]");if(pl){abPlay(pl.dataset.abplay);return;}
   if(e.target.closest("#abStop")){abStop();return;}
   const nr=e.target.closest("[data-abr]");if(nr){AB.rpm=Math.max(900,Math.min(9000,AB.rpm+ +nr.dataset.abr*250));$("abRpm").value=AB.rpm;abRender();return;}
@@ -139,7 +139,7 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
 /* A tap on the tab bar swaps the page and lets it paint first; the renders (bench, events, analysis, shop) run right after
    that frame. Anything else that calls showTab (tour, links, loading a build) still renders at once. */
 let tabTok=0;
-function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="analysis")renderAnalysis();if(t==="shop"||(t==="events"&&career()))renderShop();}   /* a career's Race tab opens on the race board, which renderShop paints */
+function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="build"&&career())renderPresets();if(t==="analysis")renderAnalysis();if(t==="shop"||(t==="events"&&career()))renderShop();}   /* a career's Race tab opens on the race board, which renderShop paints */
 function showTab(t,defer){if(t==="market"){t=career()?"events":"build";if(career()&&!testing&&typeof evhubLeave==="function")evhubLeave();}   /* the old Team tab (a lesson, a link, an old build) is the race board now: Race, out of any event (1.76.174.0) */
   anTab(t);setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
@@ -504,8 +504,9 @@ function start(hot){
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);   // perf: the salt class records for this build, while idle. Not on Lite: each blocks a phone for a few hundred ms just as the garage opens, and Analysis and the salt look them up when they need them
   ENGINE_VIS.resize();   // the observer on #view fired before boot, while there was no renderer to size
-  if(window.__ldDone)__ldDone();
-  anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});   // app/analytics.js: the garage is up, and how long the load took
+  ENGINE_VIS.roomReady(()=>{   // the loading screen lifts on the finished garage, or after 2.5 s on a slow connection
+    if(window.__ldDone)__ldDone();
+    anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});},2500);   // app/analytics.js: the garage is up, and how long the load took
   simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first
   lateSoon();   // the glossary and lessons (app-late.js, app/late.js): smaller than the scenes, so asked for before them
   scenesFetch();

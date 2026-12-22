@@ -16,16 +16,17 @@ var FX_LOOK={ shop:{sat:1.08, con:0.20, vig:0.34, tone:1.0}, event:{sat:1.06, co
 function fxGL2(){ return !!renderer && renderer.capabilities.isWebGL2; }
 /* a colour buffer that stores sRGB; ms > 0: multisampled. The stock multisample resolve copies the depth across too, which only a
    buffer with a depth texture needs (the salt flats' shimmer): for the rest the flag is dropped once the buffers exist, and put back
-   whenever they are to be made again */
+   whenever they are to be made again. The stencil flag is there for the depth: without it three.js keeps depth in 16 bits, too few to
+   tell a floor marking from the floor across a room or a track (they flicker through each other); with it, 24 */
 function fxBuf(w, h, ms){
-  var o={minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat}, multi=ms>0 && fxGL2() && THREE.WebGLMultisampleRenderTarget;
+  var o={minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat, stencilBuffer:true}, multi=ms>0 && fxGL2() && THREE.WebGLMultisampleRenderTarget;
   w=Math.max(1,w); h=Math.max(1,h);
   var rt=multi ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o);
   if(fxGL2()) rt.texture.internalFormat="SRGB8_ALPHA8";
-  if(multi){ rt.samples=ms; var ss=rt.setSize; rt.setSize=function(a, b){ if(a!==this.width||b!==this.height) this.depthBuffer=true; ss.apply(this, arguments); }; }
+  if(multi){ rt.samples=ms; var ss=rt.setSize; rt.setSize=function(a, b){ if(a!==this.width||b!==this.height){ this.depthBuffer=true; this.stencilBuffer=!this.depthTexture; } ss.apply(this, arguments); }; }
   return rt;
 }
-function fxNoDepthCopy(rt){ if(rt.isWebGLMultisampleRenderTarget && rt.depthBuffer && !rt.depthTexture){ var was=renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setRenderTarget(was); rt.depthBuffer=false; } }
+function fxNoDepthCopy(rt){ if(rt.isWebGLMultisampleRenderTarget && rt.depthBuffer && !rt.depthTexture){ var was=renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setRenderTarget(was); rt.depthBuffer=rt.stencilBuffer=false; } }
 /* rp: the composer's first pass. Ultra's shading pass (ultraSSAO) keeps its own multisampled picture, so there the buffers stay plain */
 function fxComposer(rp){
   var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), C=new THREE.EffectComposer(renderer, fxBuf(ds.x, ds.y, 0));
@@ -48,10 +49,14 @@ function fxBloom(strength, radius, threshold){
   };
   return b;
 }
-var FX_FINISH={ uniforms:{ tDiffuse:{value:null}, tGlow:{value:null}, uG:{value:null}, uTone:{value:1} },
+var FX_FINISH={ uniforms:{ tDiffuse:{value:null}, tGlow:{value:null}, uG:{value:null}, uTone:{value:1}, uH:{value:null}, uHt:{value:new THREE.Vector2(1,0)} },
   vertexShader:"varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader:["uniform sampler2D tDiffuse; uniform sampler2D tGlow; uniform vec4 uG; uniform float uTone; varying vec2 vUv;",   /* uG: colour, contrast, corners, glow on or off */
-    "void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; if(uG.w>0.5) c+=texture2D(tGlow,vUv).rgb;",
+  fragmentShader:["uniform sampler2D tDiffuse; uniform sampler2D tGlow; uniform vec4 uG; uniform float uTone; uniform vec4 uH; uniform vec2 uHt; varying vec2 vUv;",   /* uG: colour, contrast, corners, glow on or off */
+    "void main(){ vec2 at=vUv;",
+    /* hot air: the picture wavers in a plume that rises from uH.xy (heatHaze below); uH.z is its size, uH.w its strength, uHt the picture's width over its height and the time */
+    " if(uH.w>0.0){ vec2 d=(vUv-uH.xy)*vec2(uHt.x,1.0)/uH.z; float w=0.55+0.5*max(d.y,0.0), m=exp(-d.x*d.x/(w*w)*3.0)*smoothstep(-0.25,0.2,d.y)*(1.0-smoothstep(0.6,2.2,d.y));",
+    "  if(m>0.01){ float y=d.y*5.0-uHt.y*5.0, x=d.x*4.0; at+=uH.w*uH.z*m*vec2(sin(y*1.7+x+sin(y*0.6+uHt.y)*2.0)+0.6*sin(y*3.9-x*1.7), 0.6*sin(y*2.3+x*2.1))/vec2(uHt.x,1.0); } }",
+    " vec3 c=texture2D(tDiffuse,at).rgb; if(uG.w>0.5) c+=texture2D(tGlow,vUv).rgb;",
     " c=LinearTosRGB(vec4(clamp(c,0.0,1.0),1.0)).rgb;",
     " c=mix(c, c*c*(3.0-2.0*c), uG.y); float l=dot(c,vec3(0.299,0.587,0.114));",
     " c=mix(vec3(l), c, uG.x); c+=uTone*(vec3(-0.008,0.0,0.014)*(1.0-l)*(1.0-l)+vec3(0.014,0.005,-0.012)*l*l);",
@@ -60,6 +65,14 @@ var FX_FINISH={ uniforms:{ tDiffuse:{value:null}, tGlow:{value:null}, uG:{value:
     " gl_FragColor=vec4(c,1.0); }"].join("\n") };
 function fxFinish(C, bloom, look){
   var K=FX_LOOK[look]||FX_LOOK.event, p=new THREE.ShaderPass(FX_FINISH);
-  p.uniforms.uG.value=new THREE.Vector4(K.sat, K.con, K.vig, bloom?1:0); p.uniforms.uTone.value=K.tone; if(bloom) p.uniforms.tGlow.value=bloom.glow();
+  p.uniforms.uG.value=new THREE.Vector4(K.sat, K.con, K.vig, bloom?1:0); p.uniforms.uTone.value=K.tone; p.uniforms.uH.value=new THREE.Vector4(0,0,1,0); if(bloom) p.uniforms.tGlow.value=bloom.glow();
   p.needsSwap=false; p.dispose=function(){ this.material.dispose(); }; C.addPass(p); C.finish=p; return p;
+}
+/* hot air over a point in the garage: k 0 (none) to 1, size in room units. Reduced motion: none */
+var _hzA=new THREE.Vector3(), _hzB=new THREE.Vector3();
+function heatHaze(p, k, size, t){
+  var F=composer&&composer.finish; if(!F) return; var U=F.uniforms, h=U.uH.value;
+  if(!(k>0.02) || CALM){ h.w=0; return; }
+  _hzA.copy(p).project(camera); _hzB.copy(p).setY(p.y+size).project(camera);
+  h.set(_hzA.x*0.5+0.5, _hzA.y*0.5+0.5, Math.max(0.02, Math.hypot(_hzB.x-_hzA.x, _hzB.y-_hzA.y)*0.5), _hzA.z<1?0.022*k:0); U.uHt.value.set(camera.aspect, t%600);
 }

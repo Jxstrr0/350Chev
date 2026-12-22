@@ -12,11 +12,13 @@ Everything is ours: written as solids in Python and baked, no outside models.
 | `tools/cars/carlib.py` | The kit: side view, plan view and section in, one body out. Bumpers, lamps, grilles, mirrors and handles are ready-made |
 | `tools/cars/street.py` | fox, coupe (90s F-body), gbody, nova, hatch, truck, roadster, super |
 | `tools/cars/race.py` | The race classes: modern, camaro69, c7 and willys (Pro Mod), prostock, tri55 and willys (gasser), funny, and rail (the dragster). The Willys passes `wz` and `pipe`, how far out its wheels and headers sit, because its fenders stand clear of the body |
+| `tools/cars/work.py` | The working vehicles: square (a seventies short-box pickup, the street and modified mud trucks), mudder (the mud buggy's cab and nose), tractor |
 | `tools/cars/gear.py` | What bolts on, all in `models/car-gear.glb`: injector hats, scoops, the blower, the chute pack, the driver, a turbo's wheel |
 | `tools/cars/wheels.py` | One slice of each wheel style, all in `models/car-wheels.glb` |
 | `tools/cars/preview.py` | A quick studio picture without the game |
 | `src/vis/car-shells.js` | Loads a body, fits it to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`) |
 | `src/vis/car-gear.js` | Puts the bolt-on pieces on a car, and paints the race classes' second colour (`SC_LIV`, in the paint's shader) |
+| `src/vis/work-bodies.js` | The pulling truck, the tractor and the mud trucks: their bodies, tyre treads, cabs and running gear |
 | `src/vis/car-wheels.js` | Repeats the slices round the wheel, turns the rim lip, barrel, bead lock and tyre |
 
 ## Making one
@@ -37,6 +39,14 @@ cage, scoops, blowers, pipes and wings hang on those and on the body's own measu
 Piece names are material names in `sc_mats` (`src/vis/strip-cars.js`): paint, pane, seal, lens, head, tail, grille, black, chrome, satin, seam, well, amber.
 
 To put a new body in the game, add its name to `SCB_FOR` in `src/vis/car-shells.js`, and to `SC_ROAD` if a road, hill or oval class should drive it.
+
+## Trucks and tractors
+
+`pullVehicle` (`src/vis/pull.js`) and `bogTruck` (`src/vis/bog-trucks.js`) build these from plain shapes. On Full and Ultra they ask `wk_body(name)`, and once the
+body, the gear and the wheels have all landed `src/vis/work-bodies.js` fills the same bins instead. What the rest of the scene reads (`userData`: tips, hitch, wheels, wheelbase, livery
+spots) keeps the same meaning. x = 0 is the rear axle, and the body is lifted as a whole: `wk_dress(bin, F, dx, lift, cut)`, where `cut` widens the wheel openings where they are.
+
+A cab you can see into is a solid with panes on it, never a hollowed one: hollowing leaves an inner wall behind the glass. The inside is the paint's own back faces (`wk_liner`).
 
 ## Smooth paint
 

@@ -6,13 +6,14 @@ function presetCls(p){return p.cls||CLS_DEFAULT[p.id]||"performance";}
 function presetDisp(p){const L=SIM.LAYOUTS[p.cfg.layout]||{n:4};if(p.cfg.cycle==="two"&&!L.rotary)return L.n*(L.opposed?2:1)*Math.PI/4*p.cfg.bore*p.cfg.bore*p.cfg.stroke/1e6;if(L.rotary)return L.n*3*Math.sqrt(3)*p.cfg.stroke*(p.cfg.ecc||15)*p.cfg.bore/1e6;   // Mazda: one chamber per rotor
   return L.n*Math.PI/4*p.cfg.bore*p.cfg.bore*p.cfg.stroke/1e6;}
 function renderPresets(){
+  const T=pfTeam();pfChips(T);if(T&&S.bOpen==="Base engines"){pfRender(T);return;}$("pMore").hidden=false;$("pfHint").hidden=true;   // the ones a signed team can race (app/team-fit.js)
   const sort=S.pSort||"layout", fam=S.pFam||"all", cls=S.pCls||"all";
   document.querySelectorAll("#pSort button").forEach(x=>x.classList.toggle("on",x.dataset.ps===sort));
   document.querySelectorAll("#pFam .chip").forEach(x=>x.classList.toggle("on",x.dataset.pf===fam));
   document.querySelectorAll("#pCls .chip").forEach(x=>x.classList.toggle("on",x.dataset.pc===cls));
   $("pReset").hidden=(sort==="layout"&&fam==="all"&&cls==="all");
   const showAll=!career()||!!S.pAll;$("pAvail").hidden=!career();   // sandbox: everything is available, so the chips would only hide
-  document.querySelectorAll("#pAvail .chip").forEach(x=>x.classList.toggle("on",(x.dataset.pa==="all")===showAll));
+  document.querySelectorAll("#pAvail [data-pa]").forEach(x=>x.classList.toggle("on",!T&&(x.dataset.pa==="all")===showAll));
   $("pMoreSum").textContent=({layout:"by layout",size:"by size",power:"by power",class:"by class"})[sort]+(fam!=="all"||cls!=="all"?" · filtered":"");
   const LORDER=["I1","I2","I3","I4","I5","I6","V4","V6","V8","V8F","V10","V12","F4","F6","R1","R2","R3","R4","D18"];
   let list=PRESETS.map((p,i)=>({p,i,disp:presetDisp(p),n:(SIM.LAYOUTS[p.cfg.layout]||{n:0}).n,cls:presetCls(p),fam:FAM_OF(p.cfg.layout),two:p.cfg.cycle==="two"}));
@@ -34,14 +35,14 @@ function renderPresets(){
   $("presetSum").textContent=(career()?`${avail} of ${PRESETS.length} buildable`:`${PRESETS.length} engines`)+(fam!=="all"||cls!=="all"?" · filtered":"");
 }
 const pgOpen={};   // picker group headers the player opened or closed (session only)
-$("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!b)return;S.pAll=b.dataset.pa==="all";renderPresets();save();});
+$("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!b)return;pfPick=-1;S.pAll=b.dataset.pa==="all";renderPresets();save();});
 $("presets").addEventListener("click",e=>{const g=e.target.closest("[data-pg]");if(!g)return;const o=g.getAttribute("aria-expanded")!=="true";pgOpen[g.dataset.pg]=o;g.setAttribute("aria-expanded",o);g.nextElementSibling.hidden=!o;});
 $("pSort").addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;S.pSort=b.dataset.ps;renderPresets();save();});
 $("pFam").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(!b)return;S.pFam=b.dataset.pf;renderPresets();save();});
 $("pCls").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b)return;S.pCls=b.dataset.pc;renderPresets();save();});
 $("pReset").addEventListener("click",()=>{S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();save();toast("Filters reset");});
 function presetLocked(cfg){for(const k in OPT){if(k==="layout")continue;const o=OPT[k][cfg[k]];if(locked(o))return (UPGRADES.find(u=>u.id===o.req)||{}).name;}const L=OPT.layout[cfg.layout];if(locked(L))return (UPGRADES.find(u=>u.id===L.req)||{}).name;return null;}
-$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,p.cfg);S.profileId=p.soundProfile;S.name=p.name;resetBase();afterCfgChange(true);toast(`${p.name} loaded: ${p.blurb}`);tourAdvance(1);});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;if(testing){toast("Let the run finish first");return;}const p=PRESETS[+b.dataset.p];const lk=career()&&presetLocked(p.cfg);if(lk){toast(`Needs the ${lk} upgrade`);return;}benchPut(p.cfg,{name:p.name,prof:p.soundProfile,msg:`${p.name} is on the stand.`,sub:p.blurb});tourAdvance(1);});
 /* live deltas: what each option would do to hp / reliability / unit cost, from a real simulate() call (cached) */
 const deltaCache=new Map();
 function probe(k,v){const key=cfgHash(S.cfg)+"|"+envHash()+"|"+k+"="+v;let r=deltaCache.get(key);if(r)return r;
@@ -147,7 +148,7 @@ function renderBuild(){
 // Base engines and the FORM sections share one accordion: opening one closes the rest
 function syncOpenSec(){const k=S.bOpen||"";for(const x in openSec)openSec[x]=false;if(k)openSec[k]=true;
   for(const id of ["presetAcc","swapAcc","bpAcc"]){const el=$(id),h=el&&el.querySelector("[data-sec]");if(!h)continue;const o=!!openSec[h.dataset.sec];el.classList.toggle("open",o);h.setAttribute("aria-expanded",o);}}
-function toggleSec(a){const key=a.dataset.sec,wasOpen=!!openSec[key];for(const k in openSec)openSec[k]=false;openSec[key]=!wasOpen;S.bOpen=openSec[key]?key:"";save();
+function toggleSec(a){const key=a.dataset.sec,wasOpen=!!openSec[key];for(const k in openSec)openSec[k]=false;openSec[key]=!wasOpen;S.bOpen=openSec[key]?key:"";save();if(S.bOpen==="Base engines"&&career())renderPresets();
     document.querySelectorAll("#tab-build .acc").forEach(el=>{const h=el.querySelector("[data-sec]"),k=h.dataset.sec;el.classList.toggle("open",!!openSec[k]);h.setAttribute("aria-expanded",!!openSec[k]);});
     if(openSec[key]){const sec=FORM.find(x=>x.title===key);if(sec){const ff=sec.fields.find(f=>FOCUS_OF[f.key]);if(ff)autoFocus(ff.key);}fillDeltas(a.parentElement);const pn=$("panel"),ar=a.getBoundingClientRect(),top=(document.querySelector("#tab-build .strip")||pn).getBoundingClientRect().bottom+8;if(ar.top<top)pn.scrollTop+=ar.top-top;}
     if(tourStep>=0)requestAnimationFrame(tourPlace);}
@@ -210,8 +211,8 @@ function applyOpt(k,v){
   if(String(S.cfg[k])!==String(v)&&typeof foleyPart==="function")foleyPart(k);   // a spanner sound for the change (app/foley.js)
   const fam=fitPart(S.cfg,k,v);S.profileId=null;
   const moved=clampCfgLimits();
-  if(fam)toast(fam);else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);
-  afterCfgChange(true);}
+  const n=BH.un.length;afterCfgChange(true);const e=BH.un.length>n||n===UNDO_MAX?BH.un[BH.un.length-1]:null;
+  if(fam)toast(fam,e&&{label:"Undo",fn:()=>bhUndo(e)});else if(moved)toast(`${fLabel(moved)} pulled back to ${S.cfg[moved.key]}${moved.unit?" "+moved.unit:""}: that part will not carry more`);}
 let dragBase=null,baseTimer=null,baseField=null;
 const HOLD_MS=2000;                       // how long the reading stays up after you stop
 function chips(){return document.querySelectorAll("#buildForm .lbl b .d");}
@@ -456,7 +457,10 @@ function bpSim(cfg,env){const key=cfgHash(cfg)+"|"+JSON.stringify(env);let r=bpC
 function renderBlueprints(){$("bpSum").textContent=S.blueprints.length?`${S.blueprints.length} saved`:"none saved";$("bpList").innerHTML=S.blueprints.map((b,i)=>{const cfg=Object.assign({},SIM.DEFAULT_CFG,b.cfg);const r=bpSim(cfg,simEnv({testType:"pull"}));
   return `<div class="bp" style="display:block;padding:6px">${engineCard(cfg,r,{name:b.title||b.name,cls:"mini inline"})}<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-load="${i}" style="flex:1">Load</button><button class="btn sm ghost" data-del="${i}">✕</button></div></div>`;}).join("")||`<p class="hint">Save designs here to come back to them or A/B them.</p>`;}
 $("bpList").addEventListener("click",e=>{const l=e.target.closest("[data-load]"),d=e.target.closest("[data-del]");
-  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];if(career()&&presetLocked(bp.cfg)){toast(`Needs the ${presetLocked(bp.cfg)} upgrade`);return;}S.cfg=Object.assign({},SIM.DEFAULT_CFG,bp.cfg);S.profileId=null;S.name=bp.title||null;afterCfgChange(true);toast("BLUEPRINT LOADED");}
-  if(d){S.blueprints.splice(+d.dataset.del,1);renderBlueprints();save();}});
+  if(l){if(testing){toast("Let the run finish first");return;}const bp=S.blueprints[+l.dataset.load];if(career()&&presetLocked(bp.cfg)){toast(`Needs the ${presetLocked(bp.cfg)} upgrade`);return;}benchPut(bp.cfg,{name:bp.title,msg:`${bp.title||"The blueprint"} is on the stand.`});}
+  if(d)bpDrop(+d.dataset.del);});
+/* throw a blueprint out, with a way back (the Bench's list uses it too) */
+function bpDrop(i){const L=S.blueprints,b=L[i];if(!b)return;const show=()=>{renderBlueprints();save();if(curTab==="shop")renderSbShop();};L.splice(i,1);show();
+  toast(`${b.title||"Blueprint"} thrown out.`,{label:"Undo",fn:()=>{if(S.blueprints!==L||L.length>=12)return;L.splice(i,0,b);show();}});}
 $("saveBp").addEventListener("click",()=>{if(S.blueprints.length>=12){toast("Blueprint drawer is full (12)");return;}const q=quick;S.blueprints.push({title:engineName(),name:`${cfgLbl(S.cfg)} · ${Math.round(q.peakHp)} hp`,sum:`${Math.round(q.peakTq)} Nm · rel ${q.rel} · ${fmt$(q.cost)}`,cfg:Object.assign({},S.cfg)});renderBlueprints();save();toast("BLUEPRINT SAVED");});
 

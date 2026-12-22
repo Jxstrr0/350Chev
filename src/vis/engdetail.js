@@ -2,32 +2,16 @@
    7g. ENGINE DETAIL, round 5 (Full / Ultra): coolant plumbing, remote MAP sensor with its vacuum line, coolant-temp sender,
    valve-cover flange bolts, timing-case bolts. Everything is static geometry merged into the existing material buckets
    (hoses, wires) or instanced hardware, so it adds almost nothing to the draw-call count. Lite (DET 0) never gets here.
-   Anchors that the front-drive builder knows (water pump, thermostat housing) arrive through ENGD.
+   The hoses at the pump, the fuel lines and the cables are in plumbing.js.
    ==========================================================================*/
 var ENGD = {};
 /* a wire (merged into the black wire bucket) through engine-space points */
 function engWire(B, pts, r){ B.addW("wireBlk", TUBE(pts, r, Math.max(8, pts.length*6), 4)); }
-/* water neck, lower pump inlet, heater loop and coolant-temp sender */
+/* the pump's hoses (plumbing.js), heater loop and coolant-temp sender */
 function engCoolant(B, c, mc){
-  var bore=c.bore, L=c.L, bi=c.bankInfo[0], P=ENGD.pump, hs0, y0;
+  var bore=c.bore, L=c.L, bi=c.bankInfo[0];
   setZone(0);
-  if(P){
-    /* upper hose off the thermostat housing, capped for the dyno cart (every layout; v1.5 only had it on an inline) */
-    hs0=V3(P.tcF+bore*0.20, P.thY+bore*0.12, P.wpZ+bore*0.18);
-    hoseMesh([hs0, hs0.clone().add(V3(0,bore*0.20,0)), hs0.clone().add(V3(bore*0.10,bore*0.32,0)), hs0.clone().add(V3(bore*0.26,bore*0.36,0))], bore*0.085);
-    B.add("brass", CYL(bore*0.07,bore*0.07,bore*0.10,12), hs0.x+bore*0.31, hs0.y+bore*0.36, hs0.z, 0,0,PI/2);
-    B.add("chrome", TOR(bore*0.085, bore*0.014, 5, 16), hs0.x+bore*0.255, hs0.y+bore*0.36, hs0.z, 0,PI/2,0);
-    /* lower inlet: a neck on the pump's -Z flank and a short hose sweeping outboard to a capped stub (stays clear of the damper) */
-    y0=P.wpY-bore*0.12; var ix=P.tcF+bore*0.19, iz=P.wpZ-bore*0.30;
-    B.add("calu", CYL(bore*0.10,bore*0.10,bore*0.14,12,false,2.2), ix, y0, iz-bore*0.02, PI/2,0,0);
-    hoseMesh([V3(ix, y0, iz-bore*0.08), V3(ix, y0, iz-bore*0.22), V3(ix, y0-bore*0.10, iz-bore*0.36), V3(ix, y0-bore*0.22, iz-bore*0.46)], bore*0.08);
-    B.add("brass", CYL(bore*0.065,bore*0.065,bore*0.08,12), ix, y0-bore*0.24, iz-bore*0.50, PI/2,0,0);
-    /* bypass loop from the thermostat housing down into the pump's side (a hose with a clamp at each end) */
-    var ta=V3(P.tcF+bore*0.20, P.thY-bore*0.02, P.wpZ+bore*0.18+bore*0.17), pb=V3(P.tcF+bore*0.34, P.wpY+bore*0.06, P.wpZ+bore*0.18+bore*0.30);
-    B.add("calu", CYL(bore*0.06,bore*0.06,bore*0.12,10), ta.x, ta.y, ta.z-bore*0.02, PI/2,0,0);
-    B.add("calu", CYL(bore*0.06,bore*0.06,bore*0.12,10), pb.x, pb.y, pb.z-bore*0.06, PI/2,0,0);
-    hoseMesh([V3(ta.x, ta.y, ta.z+bore*0.04), V3(ta.x, ta.y-bore*0.04, ta.z+bore*0.18), V3(pb.x, pb.y+bore*0.10, pb.z+bore*0.12), V3(pb.x, pb.y, pb.z)], bore*0.05);
-  }
+  plCoolant(B);
   if(!bi) return;
   /* heater loop on the rear face of bank 0's head: two nipples joined by a U hose (what a stand engine runs) */
   setZone(3);
@@ -105,6 +89,8 @@ function engineDetail(B, c, mc){
   engCoolant(B, c, mc);
   engVacuum(B, c, mc);
   engBolts(B, c);
+  if(c.bankInfo[0]) plFuel(B, c);
+  plCables(B, c);
   setZone(0);
 }
 

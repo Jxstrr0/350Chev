@@ -64,6 +64,9 @@ vis/bank.js
 vis/exhaust.js
 vis/intake.js
 vis/accessories.js
+vis/drive.js
+vis/ignition.js
+vis/plumbing.js
 vis/engdetail.js
 vis/engparts.js
 vis/castings.js
@@ -81,7 +84,9 @@ vis/cast-deltic.js
 vis/cast-pan.js
 vis/cast-exh.js
 vis/cast-blow.js
+vis/room.js
 vis/garage.js
+vis/fx.js
 vis/particles.js
 vis/loop.js
 vis/scn.js
@@ -104,6 +109,7 @@ scenes.js: vis/bog.js
 scenes.js: vis/bog-trucks.js
 scenes.js: vis/bog-fx.js
 scenes.js: vis/bog-pit.js
+scenes.js: vis/boat-models.js
 scenes.js: vis/boat.js
 scenes.js: vis/road.js
 scenes.js: vis/road-field.js
@@ -130,6 +136,7 @@ app/state.js
 app/tach.js
 app/analytics.js
 app/build.js
+app/bench.js
 app/test.js
 app/weather.js
 app/drag.js
