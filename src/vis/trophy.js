@@ -10,7 +10,7 @@
    sits still. Built on first use, rebuilt when the item list changes.
    ==========================================================================*/
 var TROPHY={ on:false, built:false, scene:null, cam:null, root:null, dyn:null, key:"", engKey:"", pick:[], geo:{}, mat:{}, tex:[],
-  orb:{th:0, ph:1.47, r:8.6, t:new THREE.Vector3(0,1.4,-1.2)}, home:{th:0, ph:1.47, r:8.6, t:new THREE.Vector3(0,1.4,-1.2)}, fly:null,
+  orb:{th:0, ph:1.47, r:8.6, t:new THREE.Vector3(0,1.4,-1.2)}, fly:null, span:{shelf:0.8, eng:0, engines:0},   /* how far the shelf row and the engine row reach from the middle */
   dirty:2, onPick:null, snapCam:null, engQ:[], engines:{}, stats:null, w:0, h:0, sel:null, selMesh:null, lim:{shelf:48, slip:12, cert:13, pennant:9, stand:6} };
 var TR_ROOM={ W:10, D:12, H:3.6, back:-3, front:9 };   /* the room runs forward past the camera: walls and ceiling all round */
 var _trRay=new THREE.Raycaster(), _trNdc=new THREE.Vector2(), _trV=new THREE.Vector3(), _trM=new THREE.Matrix4(), _trQ=new THREE.Quaternion(), _trS=new THREE.Vector3();
@@ -176,9 +176,10 @@ function trLayout(items, engines){
   var by={shelf:[], slip:[], medal:[], cert:[], pennant:[]};
   for(i=0;i<items.length;i++){ var it=items[i]; (by[it.slot]||by.shelf).push(it); }
   /* shelves: eye level first, centred; then the top shelf; then the bottom */
-  var sh=by.shelf.slice(0, L.shelf), per=sh.length<=8?8:Math.ceil(sh.length/3), rows=[sh.slice(0,per), sh.slice(per,2*per), sh.slice(2*per,3*per)];
-  rows.forEach(function(row, ri){ var y=TROPHY.shelfY[ri], n=row.length, gap=Math.min(0.5, 8/Math.max(1,n));
+  var sh=by.shelf.slice(0, L.shelf), per=sh.length<=8?8:Math.ceil(sh.length/3), reach=0, rows=[sh.slice(0,per), sh.slice(per,2*per), sh.slice(2*per,3*per)];
+  rows.forEach(function(row, ri){ var y=TROPHY.shelfY[ri], n=row.length, gap=Math.min(0.5, 8/Math.max(1,n)); reach=Math.max(reach,(n-1)*gap/2);
     row.forEach(function(it, k){ var g=trBuild(it); g.position.set((k-(n-1)/2)*gap, y, R.back+0.18+(k%2?0.03:-0.02)); g.rotation.y=(k%3-1)*0.12; D.add(trTag(g, it.id)); }); });
+  TROPHY.span.shelf=clamp(reach, 0.8, 3.5);
   if(!sh.length){   /* the empty shelf: a little card leaning on it */
     var em=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.44), trTexMat(trCanvasTex(512,205,"#efe9d8",[["Empty shelf",62,700,"#2d2b36",0.36],["go win something",44,600,"#8a5a1a",0.72]],"#8a6a3a")));
     em.position.set(0,TROPHY.shelfY[0]+0.22,R.back+0.1); em.rotation.x=-0.16; em.userData.ownGeo=true; D.add(em); }
@@ -213,6 +214,7 @@ function trLayout(items, engines){
   if(np){ var rope=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,np*0.85),0.012,0.012), trMat("black")); rope.position.set(0,3.39,R.back+0.02); rope.userData.ownGeo=true; D.add(rope); }
   /* engine stands on the rug: the engine is queued and built a frame at a time */
   var es=engines.slice(0, L.stand), ne=es.length, sp=Math.min(1.45, 7.8/Math.max(1,ne));
+  TROPHY.span.engines=ne; TROPHY.span.eng=Math.max(0,ne-1)*sp/2;
   es.forEach(function(e, k){ var x=(k-(ne-1)/2)*sp, g=new THREE.Group(); g.position.set(x, 0, 1.25);
     g.add(trStand());
     var plate=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.24), trTexMat(trCanvasTex(384,150,"#c59a4a",[[e.name,34,700,"#2a1d12",0.36],[e.sub,23,600,"#3b2a16",0.7]],"#7a5a28")));
@@ -253,6 +255,29 @@ function trCamApply(){
   cam.lookAt(o.t);
 }
 function trClampOrb(){ var o=TROPHY.orb; o.th=clamp(o.th,-1.35,1.35); o.ph=clamp(o.ph,1.0,1.75); o.r=clamp(o.r,0.7,10.5); o.t.x=clamp(o.t.x,-4.6,4.6); o.t.y=clamp(o.t.y,0.4,3.2); o.t.z=clamp(o.t.z,-2.7,2.6); }
+/* An upright phone is too narrow for the whole room, so there the camera walks it instead of orbiting: s metres along
+   the shelves (0 is the middle) and round the corner onto a side wall, v down from the shelves (0) to the engines (1),
+   k how far back it stands (a pinch). While an item is picked (off) it orbits, as on a wide screen. */
+var trWalk={s:0, v:0, k:1, off:false}, TR_TURN=2.2, TR_SIDE=1.9;   /* metres of swipe for the corner, and along the side wall */
+function trUpright(){ return !!TROPHY.cam&&TROPHY.cam.aspect<0.8; }
+function trWalking(){ return trUpright()&&!trWalk.off; }
+function trWalkPose(){
+  var w=trWalk, sp=TROPHY.span, a=Math.abs(w.s), sg=w.s<0?-1:1;
+  var c=clamp((a-sp.shelf)/TR_TURN,0,1), e=smoothstep(0,1,c), along=Math.max(0, a-sp.shelf-TR_TURN), v=smoothstep(0,1,w.v);
+  var t=new THREE.Vector3(sg*lerp(Math.min(a,sp.shelf),4.6,c), 1.82, lerp(-2.7,-1.6,e)+along);
+  t.lerp(_trV.set(clamp(w.s,-sp.eng,sp.eng), 0.72, 1.25), v);
+  return {t:t, th:-sg*1.5*e*(1-v), ph:lerp(1.5,1.3,v), r:3*w.k};
+}
+function trPxM(){ return 2*TROPHY.orb.r*Math.tan(TROPHY.cam.fov*Math.PI/360)/(canvasEl.clientHeight||600); }   /* metres to a pixel where the camera looks */
+function trWalkBy(dx, dy, zoom){   /* a drag in pixels, a pinch as a ratio */
+  var w=trWalk, sp=TROPHY.span, h=canvasEl.clientHeight||600;
+  w.k=clamp(w.k*zoom,0.5,2.2);
+  w.v=sp.engines?clamp(w.v-dy/(h*0.55),0,1):0;
+  var lim=w.v>0.5?sp.eng:sp.shelf+TR_TURN+TR_SIDE, s=w.s-dx*trPxM();
+  w.s=Math.abs(s)<Math.abs(w.s)?s:clamp(s,-lim,lim);
+  trOrbSet(trWalkPose());
+}
+function trOrbSet(p){ var o=TROPHY.orb; o.th=p.th; o.ph=p.ph; o.r=p.r; o.t.copy(p.t); TROPHY.dirty=1; }
 var trInput=null;
 function trSetupInput(){
   if(trInput||!canvasEl) return; var P={}, n=0, last=null, down=null, pan=false;
@@ -260,19 +285,20 @@ function trSetupInput(){
   var pt=function(e){ return {x:e.clientX, y:e.clientY}; };
   canvasEl.addEventListener("pointerdown", function(e){ if(!TROPHY.on) return; if(!P[e.pointerId]) n++; P[e.pointerId]=pt(e); TROPHY.fly=null;
     pan=e.pointerType==="mouse"&&(e.button===1||e.button===2||e.shiftKey); down=n===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null; last=null; });
-  canvasEl.addEventListener("pointermove", function(e){ if(!TROPHY.on) return; var p=P[e.pointerId]; if(!p) return; var np=pt(e), o=TROPHY.orb, h=canvasEl.clientHeight||600;
-    var panBy=function(dx,dy){ var k=2*o.r*Math.tan(TROPHY.cam.fov*Math.PI/360)/h; o.t.x-=dx*k*Math.cos(o.th); o.t.z+=dx*k*Math.sin(o.th); o.t.y+=dy*k; };
-    if(n===1&&pan) panBy(np.x-p.x, np.y-p.y);
+  canvasEl.addEventListener("pointermove", function(e){ if(!TROPHY.on) return; var p=P[e.pointerId]; if(!p) return; var np=pt(e), o=TROPHY.orb;
+    var panBy=function(dx,dy){ var k=trPxM(); o.t.x-=dx*k*Math.cos(o.th); o.t.z+=dx*k*Math.sin(o.th); o.t.y+=dy*k; };
+    if(trWalking()&&n===1) trWalkBy(np.x-p.x, np.y-p.y, 1);
+    else if(n===1&&pan) panBy(np.x-p.x, np.y-p.y);
     else if(n===1){ o.th-=(np.x-p.x)*0.0065; o.ph=o.ph-(np.y-p.y)*0.005; }
     else if(n>=2){ var ids=Object.keys(P), a=P[ids[0]], b=P[ids[1]], q={x:(a.x+b.x)/2, y:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y)};
       P[e.pointerId]=np; a=P[ids[0]]; b=P[ids[1]]; var q2={x:(a.x+b.x)/2, y:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y)};
-      if(q.d>0&&q2.d>0) o.r*=q.d/q2.d; panBy(q2.x-q.x, q2.y-q.y); }
-    P[e.pointerId]=np; trClampOrb(); TROPHY.dirty=1; });
+      var zm=q.d>0&&q2.d>0?q.d/q2.d:1; if(trWalking()) trWalkBy(q2.x-q.x, q2.y-q.y, zm); else { o.r*=zm; panBy(q2.x-q.x, q2.y-q.y); } }
+    P[e.pointerId]=np; if(!trWalking()) trClampOrb(); TROPHY.dirty=1; });
   var up=function(e){ if(!P[e.pointerId]) return; delete P[e.pointerId]; n=Math.max(0,n-1);
     if(TROPHY.on && down && e.type==="pointerup" && Math.hypot(e.clientX-down.x,e.clientY-down.y)<10 && performance.now()-down.t<700){ var id=trPickAt(e.clientX,e.clientY); if(TROPHY.onPick) TROPHY.onPick(id); }
-    if(!n) down=null; };
+    if(!n){ down=null; if(TROPHY.on&&trWalking()&&trWalk.v%1){ trWalk.v=Math.round(trWalk.v); TROPHY.fly=trWalkPose(); } } };   /* let go between the shelves and the engines: settle on the nearer */
   canvasEl.addEventListener("pointerup", up); canvasEl.addEventListener("pointercancel", up); canvasEl.addEventListener("pointerleave", up);
-  canvasEl.addEventListener("wheel", function(e){ if(!TROPHY.on) return; TROPHY.fly=null; TROPHY.orb.r*=1+e.deltaY*0.0012; trClampOrb(); TROPHY.dirty=1; }, {passive:true});
+  canvasEl.addEventListener("wheel", function(e){ if(!TROPHY.on) return; TROPHY.fly=null; var zm=1+e.deltaY*0.0012; if(trWalking()){ trWalkBy(0,0,zm); return; } TROPHY.orb.r*=zm; trClampOrb(); TROPHY.dirty=1; }, {passive:true});
 }
 function trPickAt(px, py){
   if(!TROPHY.cam) return null; var r=canvasEl.getBoundingClientRect();
@@ -285,14 +311,14 @@ function trPickAt(px, py){
 }
 /* where to stand to look at an item: square on to its wall, a little back (th is + toward the right wall, so the left
    wall is seen from + and the right wall from -) */
-function trHome(){ var a=TROPHY.cam?TROPHY.cam.aspect:1; return {t:new THREE.Vector3(0,1.3,-1.2), th:0, ph:1.4, r:a<0.8?7.6:8.6}; }
+function trHome(){ return trWalking()?trWalkPose():{t:new THREE.Vector3(0,1.3,-1.2), th:0, ph:1.4, r:8.6}; }
 function trFocusOf(id){
   var o=null, D=TROPHY.dyn; if(!D) return null;
   for(var i=0;i<TROPHY.pick.length;i++){ var p=TROPHY.pick[i]; if(p.userData.tid===id){ o=p; break; } if(p.userData.tids){ var k=p.userData.tids.indexOf(id); if(k>=0){ p.getMatrixAt(k,_trM); var w=new THREE.Vector3().setFromMatrixPosition(_trM); p.localToWorld(w); return {t:w, th:-1.2, r:1.1, ph:1.45}; } } }
-  if(!o) return null; var b=new THREE.Box3().setFromObject(o), c=b.getCenter(new THREE.Vector3()), pt=TROPHY.cam&&TROPHY.cam.aspect<0.8, k=pt?1.45:1, dy=pt?-0.16:0;
+  if(!o) return null; var b=new THREE.Box3().setFromObject(o), c=b.getCenter(new THREE.Vector3()), pt=trUpright(), k=pt?1.45:1, dy=pt?-0.16:0;
   if(c.x<-TR_ROOM.W/2+0.3) return {t:c.setY(c.y+dy), th:1.2, r:1.25*k, ph:1.5};
   if(c.x>TR_ROOM.W/2-0.3) return {t:c.setY(c.y+dy), th:-1.2, r:1.1*k, ph:1.45};
-  if(c.z>0) return {t:c.setY(Math.max(0.5,c.y)+dy*2), th:0.3, r:2.6*k, ph:1.25};
+  if(c.z>0) return {t:c.setY(Math.max(0.5,c.y)+dy*2), th:0.3, r:pt?3:2.6, ph:1.25};
   return {t:c.setY(c.y+dy), th:clamp(c.x*0.05,-0.3,0.3), r:(c.y>3?2.4:1.15)*k, ph:c.y>3?1.5:1.42};
 }
 function trFlyStep(dt){
@@ -306,7 +332,8 @@ function trophyFrame(now){
   trFlyStep(dt);
   if(TROPHY.engQ.length){ trEngineStep(); }
   var w=canvasEl.clientWidth, h=canvasEl.clientHeight;
-  if(w!==TROPHY.w||h!==TROPHY.h){ TROPHY.w=w; TROPHY.h=h; TROPHY.dirty=2; }
+  if(w!==TROPHY.w||h!==TROPHY.h){ TROPHY.w=w; TROPHY.h=h; TROPHY.dirty=2;
+    var up=trUpright(); TROPHY.cam.aspect=w/Math.max(1,h); if(up!==trUpright()&&!trWalk.off){ TROPHY.fly=null; trOrbSet(trHome()); } }   /* the phone was turned */
   if(!TROPHY.dirty) return;
   TROPHY.dirty=Math.max(0,TROPHY.dirty-1);
   trRender();
@@ -314,7 +341,7 @@ function trophyFrame(now){
 function trRender(){
   var cam=TROPHY.cam; if(!cam||!renderer) return;
   var sz=renderer.getSize(new THREE.Vector2()); cam.aspect=sz.x/Math.max(1,sz.y);
-  cam.fov=cam.aspect<0.8?58:46; cam.updateProjectionMatrix(); trCamApply();
+  cam.fov=trUpright()?58:46; cam.updateProjectionMatrix(); trCamApply();
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=1.05;
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
   var AO=ultraTrophy(cam); if(AO) AO.render(); else renderer.render(TROPHY.scene, cam);
@@ -326,17 +353,17 @@ ENGINE_VIS.setTrophy=function(o){
   if(!o||o.on===false){ if(TROPHY.on){ TROPHY.on=false; trLastT=0; TROPHY.fly=null; if(TROPHY.snapCam){ var s=TROPHY.snapCam; camState.theta=s.th; camState.phi=s.ph; camState.r=s.r; camState.target.copy(s.t); TROPHY.snapCam=null; } ENGINE_VIS.resize(); } return true; }
   if(!TROPHY.built) trBuildScene();
   trSetupInput();
-  if(!TROPHY.on){ TROPHY.on=true; TROPHY.snapCam={th:camState.theta, ph:camState.phi, r:camState.r, t:camState.target.clone()}; if(canvasEl.clientHeight) TROPHY.cam.aspect=canvasEl.clientWidth/canvasEl.clientHeight; var hm=TROPHY.home=trHome(); TROPHY.orb.th=hm.th; TROPHY.orb.ph=hm.ph; TROPHY.orb.r=hm.r; TROPHY.orb.t.copy(hm.t); }
+  if(!TROPHY.on){ TROPHY.on=true; TROPHY.snapCam={th:camState.theta, ph:camState.phi, r:camState.r, t:camState.target.clone()}; if(canvasEl.clientHeight) TROPHY.cam.aspect=canvasEl.clientWidth/canvasEl.clientHeight; trWalk={s:0, v:0, k:1, off:false}; trOrbSet(trHome()); }
   if(o.onPick) TROPHY.onPick=o.onPick;
   if(o.items){ var key=o.key||JSON.stringify(o.items.map(function(x){ return x.id; }))+"|"+(o.engines||[]).map(function(e){ return e.id; }).join(","); if(key!==TROPHY.key){ TROPHY.key=key; trLayout(o.items, o.engines||[]); } }
   TROPHY.dirty=2; return true;
 };
-ENGINE_VIS.trophyFocus=function(id){ if(!TROPHY.on) return; if(id==null){ var hm=TROPHY.home=trHome(); TROPHY.fly={t:hm.t.clone(), th:hm.th, ph:hm.ph, r:hm.r}; return; } var f=trFocusOf(id); if(f) TROPHY.fly=f; };
+ENGINE_VIS.trophyFocus=function(id){ if(!TROPHY.on) return; if(id==null){ trWalk.off=false; TROPHY.fly=trHome(); return; } var f=trFocusOf(id); if(f){ trWalk.off=true; TROPHY.fly=f; } };
 ENGINE_VIS.trophyShot=function(){   /* a copy of the room as it stands, for the share card */
   if(!TROPHY.on||!renderer) return null; trRender(); var c=document.createElement("canvas"); c.width=canvasEl.width; c.height=canvasEl.height;
   try{ c.getContext("2d").drawImage(canvasEl,0,0); }catch(e){ return null; } return c; };
 ENGINE_VIS.trophyPickAt=function(x,y){ return TROPHY.on?trPickAt(x,y):null; };
-ENGINE_VIS.trophyState=function(){ return {on:TROPHY.on, built:TROPHY.built, pick:TROPHY.pick.length, engQ:TROPHY.engQ.length, stats:TROPHY.stats, orb:{th:+TROPHY.orb.th.toFixed(2), ph:+TROPHY.orb.ph.toFixed(2), r:+TROPHY.orb.r.toFixed(2)}, fly:!!TROPHY.fly}; };
+ENGINE_VIS.trophyState=function(){ return {on:TROPHY.on, built:TROPHY.built, pick:TROPHY.pick.length, engQ:TROPHY.engQ.length, stats:TROPHY.stats, orb:{th:+TROPHY.orb.th.toFixed(2), ph:+TROPHY.orb.ph.toFixed(2), r:+TROPHY.orb.r.toFixed(2)}, fly:!!TROPHY.fly, walk:trWalking()}; };
 ENGINE_VIS.trophyProject=function(id){   /* screen point of an item (tests, and the card's pointer) */
   if(!TROPHY.on||!TROPHY.cam) return null; var f=null; for(var i=0;i<TROPHY.pick.length;i++) if(TROPHY.pick[i].userData.tid===id){ f=TROPHY.pick[i]; break; } if(!f) return null;
   var c=new THREE.Box3().setFromObject(f).getCenter(new THREE.Vector3()); trCamApply(); c.project(TROPHY.cam); var r=canvasEl.getBoundingClientRect(); return {x:r.left+(c.x+1)/2*r.width, y:r.top+(1-c.y)/2*r.height}; };

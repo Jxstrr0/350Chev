@@ -9,7 +9,7 @@
    grandstands, trees, the coulee hills. Scenery goes through StripBatch like
    the strip and the pull; the car is the strip's door car, scaled per chassis.
    ==========================================================================*/
-var ROAD_W=12, _rA=new THREE.Vector3(), _rB=new THREE.Vector3(), _rC=new THREE.Vector3(), _rF=new THREE.Vector3(), _rW=new THREE.Vector3(0.6,0,-0.4);
+var ROAD_W=12, _rA=new THREE.Vector3(), _rB=new THREE.Vector3(), _rC=new THREE.Vector3(), _rW=new THREE.Vector3(0.6,0,-0.4);
 var ROAD_GLSL_GROUND=[
   "vec3 stripSurf(vec3 w, out float rough){",
   "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(30.0,160.0,d), mid=1.0-smoothstep(150.0,1100.0,d);",
@@ -207,8 +207,8 @@ function buildRoadWorld(T){
     roadPt(T, ii, hw+8.3, 0, _rB); B.add("sign","plane",[_rB.x, 0.6, _rB.z],[len*0.5,0.55,1],0xffffff,[0,h,0],ROAD_UV.ban[si%6]); });
   /* catch fence posts along the stands side of the straight */
   for(q=s0+6;q<=s1-6;q+=4){ var i3=(q+N)%N; roadPt(T, i3, hw+3.5, 0, _rA); B.box("metal", _rA.x, 1.8, _rA.z, 0.1, 3.6, 0.1, STEEL, T.h[i3]); roadPt(T, i3, hw+3.5, 0, _rA); B.box("solid", _rA.x, 0.5, _rA.z, 10.2, 1.0, 0.45, CONC, T.h[i3]); }
-  /* floodlight masts down the pit straight: lamp heads that light up after dark */
-  for(q=s0+10;q<=s1-10;q+=20){ var i4=(q+N)%N, h4=T.h[i4]; for(var sd2=-1;sd2<=1;sd2+=2){ roadPt(T, i4, sd2>0?hw+6.5:-(hw+3.2), 0, _rA); B.box("metal", _rA.x, 7, _rA.z, 0.35, 14, 0.35, STEEL, h4); B.box("lamp", _rA.x, 14.1, _rA.z, 2.2, 0.5, 1.0, 0xfff2d8, h4); } }
+  /* floodlight masts down the pit straight: lamp heads that light up after dark, their light on everything round them (vis/road-flood.js) */
+  for(q=s0+ROAD_FLOOD.end;q<=s1-ROAD_FLOOD.end;q+=ROAD_FLOOD.step){ var i4=(q+N)%N, h4=T.h[i4]; for(var sd2=-1;sd2<=1;sd2+=2){ roadPt(T, i4, sd2>0?ROAD_FLOOD.dL:ROAD_FLOOD.dR, 0, _rA); B.box("metal", _rA.x, 7, _rA.z, 0.35, 14, 0.35, STEEL, h4); B.box("lamp", _rA.x, 14.1, _rA.z, 2.2, 0.5, 1.0, 0xfff2d8, h4); } }
   if(street) roadStreetScenery(W, B, T, s0, s1, rng, lite);
   /* a grain elevator and a red barn beyond the back of the circuit, sheds round the paddock */
   var far=Math.max(T.size[0],T.size[1])/2;
@@ -218,6 +218,7 @@ function buildRoadWorld(T){
   var keep=STRIP.scene; STRIP.scene=S4; B.build("solid", M.solid, !lite); B.build("metal", M.metal, !lite); W.lampMesh=B.build("lamp", M.lamp, false); B.build("sign", M.sign, false); STRIP.scene=keep;
   /* crowd in the stands: the billboard people every other grandstand has (vis/strip-venue.js) */
   if(seatPts.length) W.crowd=venueCrowd(S4, seatPts, rng, false);
+  roadFloodRow(W, T); S4.traverse(function(o){ if(o.isMesh) roadFloodPatch(o.material); });
   /* trees: shelterbelts and copses, kept well clear of the racing surface; two tries in three stay near the last tree, so they stand in groups (vis/trees.js) */
   (function(){ var ult=ULT(), pts=[], tries=lite?1100:ult?3600:2000, R2=Math.max(T.size[0],T.size[1])*0.5+260, s;
     for(s=0;s<tries && pts.length<(lite?200:ult?1000:560);s++){ var px=(rng(s*1.7)-0.5)*2*R2, pz=(rng(s*2.9+1)-0.5)*2*R2, ok=true, by=s%3&&pts.length?pts[pts.length-1]:null;
@@ -251,6 +252,7 @@ function roadCarMesh(ch){
     for(var s=-1;s<=1;s+=2){ var st=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.22,0.03), wm); st.position.set(-2.06,1.0,s*0.48); g.add(st); }
     g.children.forEach(function(m){ m.castShadow=true; }); U.bodyGroup.children[0].add(g); }
   car.traverse(function(o){ if(o.isMesh){ o.castShadow=true; } });
+  car.traverse(function(o){ if(o.name==="sc_paint") roadFloodPatch(o.material); });
   U.roadCh=ch; return car;
 }
 function roadSetNight(W, on){
@@ -267,46 +269,6 @@ function roadSetNight(W, on){
   if(!W.head){ W.head=new THREE.SpotLight(0xfff2dc, 0, 120, 0.5, 0.5, 1.4); W.scene.add(W.head); W.scene.add(W.head.target); }
   W.head.intensity=on?3.2:0;
 }
-/* ---------------------------------------------------------------------------
-   24 HOURS: the rest of the field and the turning day.
-   The other cars are four InstancedMeshes (body, cabin, headlamps, tail lamps) sharing
-   one matrix per car, coloured by class, so twenty cars cost four draw calls. The sky runs
-   continuously from day through dusk to night and back (uNight is a mix), the sun sinks and
-   warms, the pits and the floodlights come on, and at time-lapse speeds the camera holds a
-   tower shot over the pit straight while the app draws only a few frames a second.
-   -------------------------------------------------------------------------*/
-var E24_PAINT=[[0xf2f0ea,0x1d4787,0xff7a1a,0x2b2d30,0xc23a2b,0x2a6db5],[0x2a6db5,0xd9a52b,0x2c6b3a,0xb7261d,0xe8e6df,0x5a5f65],[0xffd23a,0x6b8e23,0xb7261d,0x3a9ad9,0xe8e6df,0x8e2f23]];
-var _rM=new THREE.Matrix4(), _rQ=new THREE.Quaternion(), _rS=new THREE.Vector3(1,1,1), _rS0=new THREE.Vector3(0,0,0), _rY=new THREE.Vector3(0,1,0), _rCol=new THREE.Color();
-function roadFieldBuild(W){
-  if(W.ai) return W.ai;
-  var n=24, lite=(GFX==="lite"), A={n:n, key:""};
-  var bodyG=new THREE.BoxGeometry(4.4,0.72,1.86); bodyG.translate(0,0.56,0);
-  var cabG=new THREE.BoxGeometry(2.0,0.52,1.5); cabG.translate(-0.4,1.17,0);
-  var headG=new THREE.BoxGeometry(0.08,0.13,1.5); headG.translate(2.19,0.66,0);
-  var tailG=new THREE.BoxGeometry(0.08,0.11,1.6); tailG.translate(-2.19,0.74,0);
-  A.mBody=new THREE.MeshStandardMaterial({roughness:0.45, metalness:0.12});
-  A.mCab=new THREE.MeshStandardMaterial({color:0x14161a, roughness:0.2, metalness:0.6});
-  A.mHead=new THREE.MeshBasicMaterial({color:0x6b6b6b, toneMapped:false}); A.mTail=new THREE.MeshBasicMaterial({color:0x5a1410, toneMapped:false});
-  A.body=new THREE.InstancedMesh(bodyG, A.mBody, n); A.cab=new THREE.InstancedMesh(cabG, A.mCab, n); A.head=new THREE.InstancedMesh(headG, A.mHead, n); A.tail=new THREE.InstancedMesh(tailG, A.mTail, n);
-  for(var i=0;i<n;i++){ A.body.setColorAt(i, _rCol.set(0xffffff)); }   /* before count=0: three.js sizes the paint list from count, and an empty list draws every car black */
-  [A.body,A.cab,A.head,A.tail].forEach(function(m){ m.count=0; m.frustumCulled=false; m.castShadow=(m===A.body||m===A.cab)&&!lite; W.scene.add(m); });
-  return (W.ai=A);
-}
-/* field: [{s (m), d (lateral m), cls 0..2, k (paint slot), pit (bool), slot (garage), hide}] */
-function roadFieldUpdate(W, T, field, night){
-  var A=roadFieldBuild(W), n=field?Math.min(field.length, A.n):0, N=T.N, hw=ROAD_W/2;
-  var key=""; for(var i=0;i<n;i++) key+=field[i].cls+":"+field[i].k+",";
-  if(key!==A.key){ A.key=key; for(i=0;i<n;i++){ var pal=E24_PAINT[field[i].cls]||E24_PAINT[0]; A.body.setColorAt(i, _rCol.set(pal[field[i].k%pal.length]).convertSRGBToLinear()); } if(A.body.instanceColor) A.body.instanceColor.needsUpdate=true; }
-  for(i=0;i<n;i++){ var f=field[i], fi, d, h;
-    if(f.hide){ _rM.compose(_rA.set(0,-50,0), _rQ.set(0,0,0,1), _rS0); }
-    else { if(f.pit){ fi=W.pit[0]+16+(f.slot||0)*Math.round(12/T.ds)+2.4+(f.lane||0)*30; d=-(hw+10.5); } else { fi=(f.s||0)/T.ds; d=f.d||0; }
-      fi=((fi%N)+N)%N; h=roadHd(T, fi); roadPt(T, fi, d, 0, _rA); _rQ.setFromAxisAngle(_rY, h); _rM.compose(_rA, _rQ, _rS); }
-    A.body.setMatrixAt(i,_rM); A.cab.setMatrixAt(i,_rM); A.head.setMatrixAt(i,_rM); A.tail.setMatrixAt(i,_rM); }
-  [A.body,A.cab,A.head,A.tail].forEach(function(m){ m.count=n; m.instanceMatrix.needsUpdate=true; });
-  if(A.wheel||ULT()) ultraRoadWheels(W, A, n);
-  var nk=clamp((night-0.25)/0.5,0,1); A.mHead.color.setRGB(0.42+2.2*nk, 0.42+2.1*nk, 0.4+1.8*nk); A.mTail.color.setRGB(0.35+1.6*nk, 0.06+0.12*nk, 0.05+0.08*nk);
-}
-function roadFieldHide(W){ if(W&&W.ai) [W.ai.body,W.ai.cab,W.ai.head,W.ai.tail,W.ai.wheel].forEach(function(m){ if(m) m.count=0; }); }
 /* continuous sky: n = 0 day … 1 night, warm = dusk/dawn glow. Binary parts (env map, lamps, headlight) switch at half-dark */
 var _skyD=new THREE.Vector3(), _skyE=new THREE.Vector3(), _skyW=new THREE.Vector3(-0.95,0.06,0.3).normalize();
 function roadSetSky(W, n, warm, east){
@@ -345,7 +307,8 @@ function roadDirect(o, dt, W, car){
   if(s==="chase"){ _rA.set(cp.x-fx*6.8, cp.y+2.25, cp.z-fz*6.8); _rB.set(cp.x+fx*5, cp.y+0.8, cp.z+fz*5);
     if(ROAD.snap){ ROAD.chP.copy(_rA); ROAD.chT.copy(_rB); } else { var k1=1-Math.exp(-dt*7), k2=1-Math.exp(-dt*12); ROAD.chP.lerp(_rA,k1); ROAD.chT.lerp(_rB,k2); }
     ROAD.camPos.copy(ROAD.chP); ROAD.camTgt.copy(ROAD.chT); fov=56+Math.min(10,v*0.12); }
-  else if(s==="onboard"){ var bx=-0.15; ROAD.camPos.set(cp.x+fx*bx, cp.y+1.18, cp.z+fz*bx); ROAD.camTgt.set(cp.x+fx*20, cp.y+0.9, cp.z+fz*20); fov=68; }
+  else if(s==="onboard"){ var lt=GFX==="lite", bx=lt?0.55:-0.15; ROAD.camPos.set(cp.x+fx*bx, cp.y+(lt?1.28:1.18), cp.z+fz*bx);   /* Lite has no cabin to sit in: out over the hood */
+     ROAD.camTgt.set(cp.x+fx*20, cp.y+0.9, cp.z+fz*20); fov=68; }
   else if(s==="gantry"){ roadPt(T, 0, -(ROAD_W/2+4), 0, _rA); _rA.y=7.6; roadPt(T, -Math.round(10/T.ds), 0, 0, _rB); ROAD.camPos.copy(_rA); ROAD.camTgt.lerp(_rC.set(cp.x, cp.y+0.6, cp.z), ROAD.snap?1:1-Math.exp(-dt*8)); fov=40; }
   else { var st2=W.stations[ROAD.st]; roadPt(T, st2.i, st2.d, st2.y, ROAD.camPos); _rC.set(cp.x, cp.y+0.7, cp.z); if(ROAD.snap) ROAD.camTgt.copy(_rC); else ROAD.camTgt.lerp(_rC, 1-Math.exp(-dt*10));
     var dist=ROAD.camPos.distanceTo(_rC); fov=clamp(2*Math.atan(5.5/Math.max(1,dist))*180/PI, 9, 55); }
@@ -388,13 +351,16 @@ function roadGhost(W, T, s){
   var N=T.N, fi=((s/T.ds)%N+N)%N; g.visible=true; roadPt(T, fi, 0, 0, g.position); g.rotation.set(0, roadHd(T, fi), 0);
 }
 var ROAD_CROWD={decay:0.4};   /* how fast the stands settle, a second */
+/* leaving the circuit: the smoke, the field, the ghost and the floodlights go */
+function roadOff(W){ if(W.fx) W.fx.clear(); roadFieldHide(W); roadFloodOff(); if(W.ghost) W.ghost.visible=false; }
 function roadUpdate(o, dt){
   var T=o.track; if(!T) return;
   var W=ROAD.worlds[T.id]; if(!W){ W=ROAD.worlds[T.id]=buildRoadWorld(T); }
   if(ROAD.W!==W){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); ROAD.W=W; ROAD.carKey=""; ROAD.snap=true; ROAD.shot=null; }
-  if(o.sky!=null) roadSetSky(W, clamp(+o.sky,0,1), clamp(+o.warm||0,0,1), !!o.dawn);
+  var night=o.sky!=null?clamp(+o.sky,0,1):o.night?1:0;
+  if(o.sky!=null) roadSetSky(W, night, clamp(+o.warm||0,0,1), !!o.dawn);
   else { if(W.skyKey!=null) roadSkyReset(W); if(W.tier!==GFX || W.night!==!!o.night) roadSetNight(W, !!o.night); }
-  if(o.field) roadFieldUpdate(W, T, o.field, +o.sky||0); else roadFieldHide(W);
+  roadFloodSet(W, night);
   roadGhost(W, T, o.ghost);
   var ch=o.ch||"coupe"; if(!ROAD.cars[ch]) ROAD.cars[ch]=roadCarMesh(ch);
   var car=ROAD.cars[ch]; if(ROAD.carKey!==ch || car.parent!==W.scene){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); W.scene.add(car); ROAD.car=car; ROAD.carKey=ch; }
@@ -414,6 +380,7 @@ function roadUpdate(o, dt){
   W.t+=dt; if(!o.field && v>5 && Math.abs((fi-W.standAt+N*1.5)%N-N/2)*T.ds<60) W.cheer=0.7;
   crowdTick(W, dt, ROAD_CROWD);
   roadDirect(o, dt, W, car);
+  if(o.field){ roadFieldUpdate(W, T, o.field, night, ROAD.cam); roadFieldMe(W, car); } else roadFieldHide(W);   /* after the camera: it draws only the cars in the shot */
   var c=_rA.copy(ROAD.camPos).lerp(car.position, 0.7); c.y=0;
   W.sun.position.copy(c).addScaledVector(W.sunDir, 160); W.sun.target.position.copy(c); W.sun.target.updateMatrixWorld();
   if(W.head && W.head.intensity>0){ W.head.position.set(car.position.x+Math.cos(h)*2.2, 0.9, car.position.z-Math.sin(h)*2.2); W.head.target.position.set(car.position.x+Math.cos(h)*30, 0, car.position.z-Math.sin(h)*30); W.head.target.updateMatrixWorld(); }

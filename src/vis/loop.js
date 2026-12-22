@@ -3,7 +3,7 @@
    ==========================================================================*/
 function setupOrbit(cv){
   var ptrs={}, nptr=0, lastDist=0, idleTimer=0, pan=false;
-  function markActive(){ camState.idle=0; camState.auto=false; }
+  function markActive(){ camState.idle=0; camState.auto=false; failView.off=true; }
   /* mouse pan: right / middle drag (or shift + drag) slides the target across the screen plane, a pixel per pixel
      at the target's distance; kept within reach of the engine so it can't be lost off-screen */
   function panBy(dx,dy){
@@ -87,17 +87,17 @@ function tick(dt, t){
   }
   if(camState.auto) camState.theta += dt*0.13;
 
-  var sh=CALM?0:camState.shake, rr=camRoomR();
+  var sh=CALM?0:camState.shake, V=failCam(dt, camRoomR()), rr=V.r;   /* your view, or the way to the damage (particles.js) */
   camera.position.set(
-    camState.target.x + rr*Math.sin(camState.phi)*Math.sin(camState.theta),
-    camState.target.y + rr*Math.cos(camState.phi),
-    camState.target.z + rr*Math.sin(camState.phi)*Math.cos(camState.theta));
+    V.target.x + rr*Math.sin(V.phi)*Math.sin(V.theta),
+    V.target.y + rr*Math.cos(V.phi),
+    V.target.z + rr*Math.sin(V.phi)*Math.cos(V.theta));
   if(sh>0.0001){
     camera.position.x += Math.sin(t*61)*sh;
     camera.position.y += Math.sin(t*83)*sh*0.7;
     camera.position.z += Math.cos(t*47)*sh;
   }
-  camera.lookAt(screenCam(dt, camState.target));   /* Ultra: the dyno-pull move toward the workshop monitor (garage.js) */
+  camera.lookAt(screenCam(dt, V.target));   /* Ultra: the dyno-pull move toward the workshop monitor (garage.js) */
   camState.shake *= Math.max(0, 1-dt*3.2);
 
   /* --- running parts --- */
@@ -207,7 +207,7 @@ function tick(dt, t){
     var calm = Math.max(0.15, 1-failFx.t*0.4);
     fy=(Math.random()*2-1)*0.045*sev*calm; fz=(Math.random()*2-1)*0.035*sev*calm; fr=(Math.random()*2-1)*deg(2.5)*sev*calm;
     if(failFx.rattle>0){ fy+=(Math.random()*2-1)*0.012*failFx.rattle; fz+=(Math.random()*2-1)*0.010*failFx.rattle; }
-  } else if(failFx.started) cleanupFail();
+  } else if(failFx.started && failView.k<=0) cleanupFail();   /* once the view has eased back: the hole doesn't heal while you look at it */
   if(engineShake){
     engineShake.position.set(rc*0.6, s2y + rc + fy, s2z + rc*0.8 + fz);
     engineShake.rotation.set(mnt.roll + fr, s1y, s1p);

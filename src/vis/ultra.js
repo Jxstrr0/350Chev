@@ -178,20 +178,6 @@ function ultraRenderPass(S, cam, key){
     catch(e){ ULTRA_AO[key]=false; } }
   return new THREE.RenderPass(S, cam);
 }
-/* --- road course / 24 h --- */
-/* the 24 h field: four wheels per car (Full: body and cabin boxes on the road) */
-var _urM=new THREE.Matrix4(), _urW=new THREE.Matrix4();
-function ultraRoadWheels(W, A, n){
-  if(!A.wheel){ if(!ULT()) return;
-    var g=new THREE.CylinderGeometry(0.34,0.34,0.26,16); g.rotateX(PI/2);
-    A.wheel=new THREE.InstancedMesh(g, [new THREE.MeshStandardMaterial({color:0x101114, roughness:0.88}), new THREE.MeshStandardMaterial({color:0x8a8e94, roughness:0.35, metalness:0.8}), new THREE.MeshStandardMaterial({color:0x8a8e94, roughness:0.35, metalness:0.8})], A.n*4);
-    A.wheel.frustumCulled=false; A.wheel.castShadow=true; A.wheel.count=0; W.scene.add(A.wheel);
-    A.wOff=[[1.42,0.85],[1.42,-0.85],[-1.38,0.85],[-1.38,-0.85]].map(function(o){ return new THREE.Matrix4().makeTranslation(o[0], 0.34, o[1]); }); }
-  if(!ULT()){ A.wheel.count=0; A.wheel.visible=false; return; }
-  A.wheel.visible=true;
-  for(var i=0;i<n;i++){ A.body.getMatrixAt(i, _urM); for(var k=0;k<4;k++) A.wheel.setMatrixAt(i*4+k, _urW.multiplyMatrices(_urM, A.wOff[k])); }
-  A.wheel.count=n*4; A.wheel.instanceMatrix.needsUpdate=true;
-}
 /* --- boat drags: a planar reflection on the river ---
    Full's water reflects an analytic sky. Ultra renders the scene from the camera mirrored in the water plane (half
    resolution, an oblique near plane so nothing under the water shows) and the water shader looks it up through its

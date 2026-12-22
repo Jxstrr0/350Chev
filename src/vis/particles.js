@@ -111,6 +111,22 @@ function stepParticles(dt){
    9b. FAILURE FX — what a specific failure mode looks like from the outside
    ==========================================================================*/
 var failFx = { kind:null, t:0, started:false, debris:[], decal:null, ejected:null, glow:0, rattle:0, crack:null };
+/* The damage camera: when an engine lets go on the dyno, the view swings round the engine to where it happened, holds
+   while it plays out, then eases back to where you had it. It never touches camState, so your own view is still there; a
+   touch hands it back early, and reduced motion leaves the camera alone. failLook aims it: the spot, the way to look back
+   from, and how close (1 = the whole engine). */
+var failView = { k:0, off:true, th:0, ph:1, r:1, at:new THREE.Vector3() };
+function failLook(p, x, y, z, near){
+  var l=Math.hypot(x,y,z)||1; failView.at.copy(p); failView.th=Math.atan2(x,z); failView.ph=clamp(Math.acos(y/l),0.3,1.5); failView.r=near; failView.off=CALM;
+}
+/* this frame's view: camState's, or part of the way to the damage. Call once a frame, before the camera is placed */
+var _fvO={ target:new THREE.Vector3(), theta:0, phi:0, r:0 };
+function failCam(dt, r){
+  var F=failView, O=_fvO; F.k=TD.on ? 0 : clamp(F.k+(run.fail && failFx.started && !F.off ? dt : -dt)/0.6, 0, 1);
+  var e=smoothstep(0,1,F.k), d=wrap(F.th-camState.theta+PI, TAU)-PI;   /* the short way round */
+  O.target.copy(camState.target).lerp(F.at, e); O.theta=camState.theta+d*e; O.phi=lerp(camState.phi, F.ph, e); O.r=r*lerp(1, F.r, e);
+  return O;
+}
 var DEBRIS_GEO = null;
 function debrisChunk(pos, vel, size, matKey){
   if(!DEBRIS_GEO) DEBRIS_GEO = new THREE.BoxGeometry(1,0.55,0.35);
@@ -158,14 +174,16 @@ function rodHole(side){
   engineShake.position.copy(sp); engineShake.rotation.copy(sr); engineRoot.updateMatrixWorld(true);
   return out||enginePoint(0.5, 0.24, side>0?0.8:0.2).clone();
 }
+/* the same for something hung on the outside: look back at it from straight out */
+function failLookOut(p, up, near){ var c=enginePoint(0.5,0.5,0.5), x=p.x-c.x, z=p.z-c.z, l=Math.hypot(x,z); if(l<0.3){ x=0.4; z=1; l=1; } failLook(p, x/l, up, z/l, near); }
 function startFail(kind){
-  cleanupFail();
+  cleanupFail(); failView.off=true;
   failFx.kind = kind||"rod"; failFx.t=0; failFx.started=true; failFx.glow=0; failFx.rattle=0;
   var side = camera.position.z>=engineRoot.position.z?1:-1, p, v, i;
   camState.shake=Math.max(camState.shake, 0.32);
   if(kind==="rod"){
     /* a rod through the side of the block: window, shrapnel, oil */
-    p=rodHole(side);
+    p=rodHole(side); failLook(p, 0.25, 0.08, side, 0.5);
     var hs=new THREE.Shape(); for(i=0;i<11;i++){ var ha=(i+Math.random()*0.6)/11*TAU, hr=0.26+Math.random()*0.2; hs[i?"lineTo":"moveTo"](hr*Math.cos(ha), hr*0.8*Math.sin(ha)); }
     var dec=new THREE.Mesh(new THREE.ShapeGeometry(hs), new THREE.MeshBasicMaterial({color:0x07080a}));
     dec.position.copy(p); dec.position.z += side*0.065; dec.rotation.y = side>0?0:PI; engineShake.add(dec);   /* proud of the block's ribs, and it shakes with the block */
@@ -179,31 +197,29 @@ function startFail(kind){
       d.parent.remove(d); fxRoot.add(d); d.position.copy(_tmpV2);
       d.userData.v=new THREE.Vector3(14+Math.random()*6, 6+Math.random()*4, (Math.random()-0.5)*6);
       d.userData.w=new THREE.Vector3(30,(Math.random()-0.5)*4,(Math.random()-0.5)*4); d.userData.rest=false; d.userData.t=0; failFx.debris.push(d); }
-    p=enginePoint(1.0,0.45,0.5).clone(); burst("spark", p, 30, 0.5); burst("smokeGrey", p, 4, 0.5); flashAt(p, 0xfff0c0, 10); oilPoolStart();
+    p=enginePoint(1.0,0.45,0.5).clone(); failLook(p, 1, 0.3, side*0.7, 0.62); burst("spark", p, 30, 0.5); burst("smokeGrey", p, 4, 0.5); flashAt(p, 0xfff0c0, 10); oilPoolStart();
     for(i=0;i<3;i++) debrisChunk(p, new THREE.Vector3(8+Math.random()*8, 4+Math.random()*6, (Math.random()-0.5)*8), 0.12+Math.random()*0.12, "steel");
   } else if(kind==="valve"){
-    p=enginePoint(0.3+Math.random()*0.4, 1.0, 0.5).clone(); burst("spark", p, 14, 0.9);
+    p=enginePoint(0.3+Math.random()*0.4, 1.0, 0.5).clone(); failLook(p, 0.5, 0.75, side, 0.62); burst("spark", p, 14, 0.9);
   } else if(kind==="turbo"){
-    p=turboPoint().clone(); burst("spark", p, 22, 0.4);
+    p=turboPoint().clone(); failLookOut(p, 0.35, 0.5); burst("spark", p, 22, 0.4);
     for(i=0;i<4;i++) debrisChunk(p, new THREE.Vector3((Math.random()-0.5)*10, 6+Math.random()*8, (Math.random()-0.5)*10), 0.08+Math.random()*0.08, "steel");
-  } else if(kind==="knock"){
-    failFx.rattle=1;
+  } else if(kind==="knock" || kind==="lean"){   /* lean on the bottle: it rattles, then the crown lets go, the knock sequence */
+    failFx.kind="knock"; failFx.rattle=1; failLookOut(exhaustPoint().clone(), 0.4, 0.7);
   } else if(kind==="seize"){
-    failFx.glow=0.2; oilPoolStart();
+    failFx.glow=0.2; oilPoolStart(); failLookOut(exhaustPoint().clone(), 0.3, 0.7);
   } else if(kind==="steam"){
-    p=enginePoint(0.5,0.62,0.5).clone(); burst("steam", p, 22, 2.8); burst("coolant", p, 14, 1.2);
-  } else if(kind==="lean"){
-    /* lean on the bottle: it rattles, then the crown lets go — the knock sequence */
-    failFx.kind="knock"; failFx.rattle=1;
+    p=enginePoint(0.5,0.62,0.5).clone(); failLook(p, 0.5, 0.3, side, 0.75); burst("steam", p, 22, 2.8); burst("coolant", p, 14, 1.2);
   } else if(kind==="backfire"){
     /* intake backfire on nitrous: a ball of flame out of the throttle and the burst panel, then smoke */
     if(N2O_PURGE && N2O_PURGE.parent){ N2O_PURGE.getWorldPosition(_n2oA); p=_n2oA.clone(); } else p=enginePoint(0.5,1.0,0.5).clone();
+    failLook(p, 0.5, 0.45, side, 0.7);
     burst("flame", p, 18, 1.2); burst("smokeGrey", p, 6, 1.0); burst("spark", p, 10, 0.8); flashAt(p, 0xffa040, 16); camState.shake=Math.max(camState.shake, 0.45);
   } else if(kind==="manifold"){
     /* cracked exhaust manifold: a glowing split in the collector, gas and sparks jetting out of it, the hot side
        flaring, then soot spreading round the crack */
     startCrack();
-    p=crackWorld(); burst("spark", p, 16, 0.25); burst("flame", p, 5, 0.3); flashAt(p, 0xff8a30, 9);
+    p=crackWorld(); failLook(p, _ckD.x, 0.5, Math.abs(_ckD.z)+Math.abs(_ckD.x)<0.4?side:_ckD.z, 0.46); burst("spark", p, 16, 0.25); burst("flame", p, 5, 0.3); flashAt(p, 0xff8a30, 9);
     failFx.glow=0.6;
   }
 }

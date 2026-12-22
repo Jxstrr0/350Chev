@@ -86,6 +86,8 @@ scenes.js: vis/bog-fx.js
 scenes.js: vis/bog-pit.js
 scenes.js: vis/boat.js
 scenes.js: vis/road.js
+scenes.js: vis/road-field.js
+scenes.js: vis/road-flood.js
 scenes.js: vis/salt.js
 scenes.js: vis/salt-cars.js
 scenes.js: vis/salt-look.js
