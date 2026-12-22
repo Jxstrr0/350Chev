@@ -106,7 +106,7 @@ function slipData(r,res){const R=r.race,n=r.night,o=R&&R.om,br=!!(n&&n.dialP!=nu
   if(!R)rows.shift();   // no tree on a time trial
   const win=R&&(!n||n.stage>=2)?!!R.won:null;
   // a qualifying pass: the seed is what counts, but say who crossed first in the pair too (it doesn't knock anyone out)
-  const q=n&&n.stage<2&&!failed&&!(R&&R.foul),lane=q&&R&&R.margin!=null?`${R.won?"beat":"behind"} the other lane by ${Math.abs(R.margin).toFixed(2)} s · doesn't count`:"";
+  const q=n&&n.stage<2&&!failed&&!(R&&R.foul),lane=q&&R&&R.margin!=null?`${R.margin>0?"beat":"behind"} the other lane by ${Math.abs(R.margin).toFixed(2)} s · doesn't count`:"";
   const verdict=failed?"BROKE":R&&R.foul?"RED LIGHT":win===true?"WIN":win===false?"LOSS":q&&n.seed?`SEEDED #${n.seed} OF 8`:n?"QUALIFYING":R?"—":"TIME TRIAL";
   const margin=R&&R.margin!=null&&win!=null&&!R.foul?`by ${Math.abs(R.margin).toFixed(3)} s`:q&&n.seed?(n.stage===0?"so far · ":"")+(lane||"your seed for the ladder"):n&&n.stage<2&&et!=null?(br?"time trial"+(lane?" · "+lane:""):"counts toward your seed"):"";
   const when=new Date(r.at||Date.now());
