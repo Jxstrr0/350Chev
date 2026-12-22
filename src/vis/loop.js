@@ -60,7 +60,8 @@ function setupOrbit(cv){
 
 /* the orbit distance the camera can actually use: camState.r, cut short where the line out from the target would leave the clear
    middle of the garage (10 in from the side and back walls, where the bench, drums and tyres stand; 5.5 under the ceiling, clear of the lamps; 4 short
-   of the open front). camState.r itself is untouched, so swinging back round to open floor zooms back out. Only while the garage
+   of the open front), or where something tall in the room would come between the camera and the engine (roomTall, room.js): the
+   camera stops short of it, and starts to come in as the view swings near it, so it never jumps. camState.r itself is untouched, so swinging back round to open floor zooms back out. Only while the garage
    is on show: teardown frames a part close in, and a photo with the garage hidden has nothing to hit. */
 function camRoomR(){
   var r=camState.r, G=garageRoot&&garageRoot.visible&&garageRoot.children[0], u=G&&G.userData;
@@ -68,8 +69,18 @@ function camRoomR(){
   var T=camState.target, sp=Math.sin(camState.phi), d=[sp*Math.sin(camState.theta), Math.cos(camState.phi), sp*Math.cos(camState.theta)],
       lo=[-u.roomW/2+10, 0.5, -u.roomD/2+10], hi=[u.roomW/2-10, u.roomH-5.5, u.roomD/2-4], p=[T.x, T.y, T.z];
   for(var i=0;i<3;i++){ if(d[i]>1e-4) r=Math.min(r, (hi[i]-p[i])/d[i]); else if(d[i]<-1e-4) r=Math.min(r, (lo[i]-p[i])/d[i]); }
+  var R=r, L=u.tall||[], N=36, s, t, far;
+  L.forEach(function(b){
+    for(s=0;s<=N;s++){                                   /* walk the line out; the nearer it passes to the box, the shorter it is cut there */
+      t=R*s/N; far=-99;
+      for(i=0;i<3;i++){ var q=p[i]+d[i]*t; far=Math.max(far, b[i]-q, q-b[i+3]); }
+      r=Math.min(r, lerp(t, R, smoothstep(TALL_GAP, TALL_GAP+(b[6]||TALL_EASE), far)));
+      if(far<TALL_GAP) break;
+    }
+  });
   return Math.max(3, r);
 }
+var TALL_GAP=1.6, TALL_EASE=4;                           /* how far short of a tall thing the camera stops, and how wide of it the easing starts */
 
 /* ===========================================================================
    11. FRAME LOOP
