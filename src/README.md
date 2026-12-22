@@ -42,6 +42,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `html/ld-libs.html`, `ld-sim.html`, `ld-sound.html`, `ld-samples.html`, `ld-vis.html` | one-line `<script>__ld(fraction,"message")</script>` steps of the loading bar, each listed in the manifest right after the script block it reports (three.js tags, sim, sound, samples, vis). `__ldGo`/`__ldDone` are called from `app/boot.js`. |
 | **ENGINE_SIM** (physics) | |
 | `sim/opt.js` | `<script>`, header, helpers, 1. LAYOUTS, 2. OPT part tables, 3. FORM (UI description), 4. DEFAULT_CFG / DEFAULT_ENV |
+| `sim/cycle.js` | 8c: one cylinder by crank angle (what timing does, `cycleTrace` for the graph) |
+| `sim/compressor.js` | 8d: the compressor map: surge, choke, efficiency |
 | `sim/simulate.js` | 5–9: atmosphere, geometry, VE, boost model, calibration, 9r rotary cycle, 9t two-stroke cycle; 10: exhaust system (exhParts/exhSysOf), `simulate()` up to 11. component loads |
 | `sim/tests.js` | the rest of `simulate()`: 12. tests `T(...)`, 13. reliability/life/endurance/over-rev, 14. mass/cost/economy, the output object |
 | `sim/combos.js` | 15. `combos()` (+ twoStrokeCombos, rotaryCombos), 15b `fitFuel()`, 16. `cfgLabel()` |
@@ -99,7 +101,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/road-field.js` | the 24 Hours field: three race cars in code (`RF_CARS`), one instanced mesh a class, their shadows and lamp light |
 | `vis/road-flood.js` | the pit straight's floodlights after dark, worked out in the materials' shader |
 | `vis/salt.js` | salt flats scene |
-| `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, pines and boulders, summit house, thin-air sky, chase/heli/trackside cameras |
+| `vis/hill-land.js` | the land round every hill climb: the sky with the mountain range in it (`hz-range.jpg`), the ground's materials (meadow, forest floor, tundra, granite, outcrops, gravel), the forest, race-day people and trucks |
+| `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, boulders, summit house, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |
 | `vis/api.js` | **the `ENGINE_VIS` public object** (`setStrip`, `setPull`, `setSalt` …, and `_state`/`_root` debug hooks) |
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
@@ -136,6 +139,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/daily.js` | the daily brief (1.76.173.0): one drag brief a day from the date (`dyBrief`: a stock engine, a class rule, the car, the strip and the air), the other lane (`dyRival`), the card on Events › Drag (`dyCard`), the rule gate (`dyGate`), the day log and streak under `pew2-daily` (`dyAfterPass`), Share, and `dySaveFix`, which keeps the player's own game in the save while a brief is in play |
 | `app/passport-stamp.js` | the Longlight Passport kit, copied unchanged from Kelbo.Website `passport/kit/` (sets `LonglightPassport`) |
 | `app/passport.js` | builds the Passport stamp from the save (`ppMake`), keeps it under `pew2-passport` on every save (`ppSync`), the "Add to Longlight Passport" button |
+| `app/cylinder.js` | the cylinder pressure graph: under the dyno curve and in Analysis (app-late.js) |
+| `app/turbomap.js` | the compressor map card in Analysis (app-late.js) |
 | `app/glossary.js` | (`app-late.js`, not in the page) glossary, tap-to-explain and the 17 guided lessons |
 | `app/simlate.js` | loader for `sim-late.js` and its gates: `simNeeds`, `simTeamNeeds`, `simWait`, "Loading the track…" / Try again on the setup screen; `LATE_EVTS`, the events whose setup screen also waits for `app-late.js`; `evRunBtn`, the Run button's words for drag, pull, boat and oval once both have landed |
 | `app/late.js` | loader for `app-late.js`: `LATE_FNS` stand-ins, "Loading…" / Try again in the sheet, the Glossary, Lessons and glossary On/Off buttons |

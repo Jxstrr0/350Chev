@@ -1,4 +1,4 @@
-/*pew-late 1.76.201.0*/
+/*pew-late 1.76.206.0*/
 
 
 
@@ -9,7 +9,7 @@
 
 const HOTLAP={};
 function soakFor(h){const x=HOTLAP[h];if(!x)return 0;return Math.max(0,(x.egt-420)*0.6*Math.exp(-(Date.now()-x.t)/90000));}
-function oppX(now){const R=DR&&DR.race,g0=R&&(R.ogreen!=null?R.ogreen:R.green);if(!R||g0==null)return 0;const tt=((now-g0)/1000-R.rt)/R.k;const tr=R.trace;if(tt<=0||!tr.length)return 0;let i=1;while(i<tr.length&&tr[i][0]<tt)i++;const a=tr[Math.max(0,i-1)],b=tr[Math.min(tr.length-1,i)];const f=b[0]>a[0]?(tt-a[0])/(b[0]-a[0]):0;return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,f));}
+function oppX(now){const R=DR&&DR.race,tt=oppT(now);if(!R)return 0;const tr=R.trace;if(tt<=0||!tr.length)return 0;let i=1;while(i<tr.length&&tr[i][0]<tt)i++;const a=tr[Math.max(0,i-1)],b=tr[Math.min(tr.length-1,i)];const f=b[0]>a[0]?(tt-a[0])/(b[0]-a[0]):0;return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,f));}
 
 function dragStepsShow(){const el=$("dragSteps");if(!el)return;const st=DR&&DR.d&&!DR.failed?DR.d.st:null,ph=st&&st.phase;
   const k=!st?0:ph==="burnout"?(st.burning||!(st.burnT>0)?1:2):ph==="staged"?(st.rolled?3:2):0;
@@ -45,7 +45,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   else{if(R){const ox=oppX(now),gap=(st.x-ox)*3.281;let mg=null;
       if(m4&&!foul){if(n&&n.verdict&&n.verdict.margin!=null)mg=n.verdict.win?n.verdict.margin:-n.verdict.margin;else if(!n&&R.et!=null&&ox>=402.336)mg=(R.et+R.rt)-(m4.t+Math.max(0,R.rt0||0));}
       c.push(mg!=null?["gap","Margin",(mg>=0?"+":"−")+Math.abs(mg).toFixed(3).replace(/^0(?=\.)/,"")+"<i>s</i>",mg>=0?"good":"bad"]:["gap","vs "+esc(shOpp(R.name)),foul?"RED":m4&&gap<0?"—":(gap>=0?"+":"")+Math.round(gap)+"<i>ft</i>",foul||gap<0?"bad":"good"]);}
-    c.push(["et",m4?"ET":"Clock",m4?m4.t.toFixed(3):st.t.toFixed(2)+"<i>s</i>",st.spin&&!m4?"bad":""]);
+    c.push(["et",m4?"ET":"Clock",m4?m4.t.toFixed(3):st.clk.toFixed(2)+"<i>s</i>",st.spin&&!m4?"bad":""]);
     c.push(["mph",m4?"Trap mph":"mph",String(Math.round(m4?m4.mph:st.v*2.237)),""]);
     if(st.boostTarget>0)c.push(["boost","Boost",`${bv(st.boost)}<i>${pU()}</i>`,st.als>0.2?"hot":""]);}
   const z=st.n2oS;if(z){if(pre){const lp=Math.round(z.psi*(0.55+0.45*z.line));c.push(["n2o",z.purging?"Purging":z.line>=0.5?"N2O purged":"N2O · purge",`${lp}<i>psi</i><u><s style="transform:scaleX(${Math.min(1,z.psi/1100).toFixed(2)})"></s></u>`,z.purging?"info":z.line>=0.5?"good":"warn"]);}
@@ -60,7 +60,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   if(DR.failed)h=`<em class="l">${DR.failKind==="manifold"?"MANIFOLD CRACKED":DR.failKind==="turbo"?"TURBO GONE":DR.failKind==="backfire"?"INTAKE BACKFIRE":DR.failKind==="lean"?"MELTED A PISTON":"BROKE"}</em>`;
   else if(ph==="burnout")h=st.burning?`burning · ${st.burnT.toFixed(1)} s${st.burnT>4?" · too long, it's going greasy":st.burnT>2.5?" · that's about right":""}`:st.burnT>0?"tap to roll into the beams":"in the water box"+(DR.veh.transBrake==="line_lock"?" · line lock on":" · no line lock: it will creep");
   else if(ph==="staged")h=!st.rolled?"rolling into the beams":st.launch.armed?(st.launch.twoStep?"on the two-step":st.launch.transBrake?"on the trans-brake":"ALS armed: foot on the throttle")+` · ${st.launch.held.toFixed(1)} s`:R?(dtT<0?"wait for the ambers":dtT<1.5?"…":`<em class="o">GO</em>`):"time trial: leave when you like";
-  else if(ph==="run"){const m=st.marks.slice(-1)[0];h=st.spin?`<em class="l">SPIN</em>`:st.onBars?"on the bars":m?`${m.n} ${m.t.toFixed(2)} s`:`gear ${st.gear}`;}
+  else if(ph==="run"){const m=st.marks.slice(-1)[0];h=st.lifting?(st.spin?"lifted: wait for it":`<em class="w">HOOKED</em> back on it`):st.spin?`<em class="l">SPIN</em>`:st.onBars?"on the bars":m?`${m.n} ${m.t.toFixed(2)} s`:`gear ${st.gear}`;}
   else if(ph==="shutdown")h=(st.chuteOut?"chute out · ":"on the brakes · ")+Math.round(st.shutFt)+" ft";
   if(DR.auto&&!DR.failed&&(pre||ph==="run")){const w=DR.drv.say(d,dragTree(now));if(w)h="Auto · "+w;}
   if(!DR.failed&&(ph==="shutdown"||ph==="done")){let w=null;if(n&&n.verdict&&n.stage>=2)w=!!n.verdict.win;else if(R&&!n)w=!foul&&!!m4&&(R.et==null||m4.t+Math.max(0,R.rt0||0)<R.et+R.rt);
@@ -71,7 +71,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   shudSet("bar",SH.bi,`scaleX(${f.toFixed(3)})`,"transform");shudSet("lim",SH.bar,f>0.965?"shr lim":"shr","cls");}
 
 function dhudOppMarks(R){if(!R||!R.trace||!R.trace.length)return null;const tr=R.trace,k=R.k||1;
-  const at=x=>{for(let i=1;i<tr.length;i++)if(tr[i][1]>=x){const a=tr[i-1],b=tr[i],dt=Math.max(1e-3,(b[0]-a[0])*k),f=b[1]>a[1]?(x-a[1])/(b[1]-a[1]):0;return{t:+((a[0]+(b[0]-a[0])*f)*k).toFixed(3),mph:+((b[1]-a[1])/dt*2.23694).toFixed(1)};}return null;};
+  const at=x=>{for(let i=1;i<tr.length;i++)if(tr[i][1]>=x){const a=tr[i-1],b=tr[i],dt=Math.max(1e-3,(b[0]-a[0])*k),f=b[1]>a[1]?(x-a[1])/(b[1]-a[1]):0;return{t:+((a[0]+(b[0]-a[0])*f)*k-(R.ro||0)).toFixed(3),mph:+((b[1]-a[1])/dt*2.23694).toFixed(1)};}return null;};
   return{sixty:at(18.288),ft330:at(100.584),eighth:at(201.168),ft1000:at(304.8),et:R.et!=null?R.et:null,mph:R.et!=null?R.mph:null};}
 let DPREV;function dragPrev(){if(DPREV===undefined){const l=S.last;DPREV=l&&l.env&&l.env.testType==="drag"&&l.res&&l.res.drag&&!l.res.dragFailed&&l.res.drag.et!=null?{m:dragMarks(l.res.drag),mode:S.mode,car:S.career}:null;}
   return DPREV&&DPREV.mode===S.mode&&DPREV.car===S.career?DPREV.m:null;}
@@ -130,18 +130,18 @@ function dragStart(){
   const d=SIM.dragRun(res,Object.assign({},veh,{burnout:true,soakC:soak}));DR={d,res,env,veh,hk,soak,snap,last:performance.now(),failed:false,downAt:null,lastPtr:0};DR.hw=stripHw(snap.cfg);if(DR.hw.diesel)DR.hw.smoke=+Math.min(1,(res.smoke||0)/60).toFixed(2);
   if(dragAuto()){DR.auto=true;DR.drv=SIM.dragDriver(Math.floor(Math.random()*4294967296),res,veh);DR.vt=DR.last;}
   const dr=env.race==="daily"&&typeof dyRival==="function"?dyRival():null;
-  if(dr){DR.race={trace:oppTrace(dr.trace,Infinity,6,(dr.stock||30)+40),k:dy.B.rk,rt:dy.B.rt,et:dr.et,mph:dr.mph,foul:false,rt0:null,tree0:null,green:null,name:dy.B.rival,daily:true};
+  if(dr){DR.race={trace:oppTrace(dr.trace,Infinity,6,(dr.stock||30)+40),k:dy.B.rk,ro:(dr.ro||0)*dy.B.rk,rt:dy.B.rt,et:dr.et,mph:dr.mph,foul:false,rt0:null,tree0:null,green:null,name:dy.B.rival,daily:true};
     DR.race.look=rivalLook(dy.B.rival,"",veh.body,stripHw(dr.c));DR.race.fx=oppFx(dr.trace,dr.veh,rnHash(dy.B.rival+":"+dy.B.key));}
   const fl=!dr&&env.race==="friend"&&friendReady()?friendLane(env,veh):null;
   if(fl){const opp=SIM.dragPass(fl.res,Object.assign({},fl.veh,{auto:true,holdTime:1.1,noFail:true,dtCap:0,soakC:0,tyreTemp:fl.veh.transBrake==="line_lock"?0.85:0.36}));
-    DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
+    DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,ro:opp.ro||0,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
     DR.race.look=rivalLook(fl.name,"",veh.body,stripHw(fl.c));DR.race.fx=oppFx(opp.trace,fl.veh,rnHash(fl.name+":"+(opp.et||0)));}
   else if(!dr&&(env.race==="heads"||env.race==="friend")){
 
     const opp=SIM.dragPass(res,Object.assign({},veh,{auto:true,mass:veh.mass*(0.97+Math.random()*0.06),holdTime:0.9+Math.random()*0.5,noFail:true,dtCap:0,soakC:0,tyreTemp:veh.transBrake==="line_lock"?0.85:0.36}));const k=0.965+Math.random()*0.075;
-    DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};
+    DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,ro:(opp.ro||0)*k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};
     DR.race.look=rivalLook(DR.race.name,"",veh.body,DR.hw);DR.race.fx=oppFx(opp.trace,veh,rnHash(DR.race.name+":"+DR.race.k));}
-  n2oStart();
+  n2oStart();dragLiftBtn();
   ENGINE_VIS.stripRace&&ENGINE_VIS.stripRace(null);
   if(env.race==="night")rnRace();
   annPass();
@@ -188,10 +188,10 @@ function dragStart(){
     if(st.phase==="run"||st.phase==="shutdown"||st.phase==="done"){$("testProg").style.width=Math.min(100,100*st.x/402.336)+"%";
       const m=st.marks.slice(-1)[0];let lane="";if(R){const ox=oppX(now);
         const gap=(st.x-ox)*3.281;lane=`<div class="peak" style="grid-column:1/-1"><b style="color:${R.foul?"var(--crit)":gap>=0?"var(--good)":"var(--crit)"}">${R.foul?"RED LIGHT":(gap>=0?"+":"")+Math.round(gap)+"<i>ft</i>"}</b><span>${esc(R.name)} · RT ${R.rt0!=null?R.rt0.toFixed(3):"—"}</span></div>`;}
-      if(DR.hudOn)$("dragLive").innerHTML=lane+`<div class="peak"><b>${st.t.toFixed(2)}<i>s</i></b><span>${Math.round(st.x*3.281)} ft · gear ${st.gear}${st.spin?" · <span style=\"color:var(--crit)\">SPIN</span>":""}</span></div><div class="peak"><b>${Math.round(st.v*2.237)}<i>mph</i></b><span>${st.phase==="shutdown"?(st.chuteOut?"chute out · "+Math.round(st.shutFt)+" ft":"on the brakes · "+Math.round(st.shutFt)+" ft"):m?m.n+" "+m.t.toFixed(2)+" s":"—"}</span></div>${st.boostTarget>0?`<div class="peak"><b>${st.boost.toFixed(1)}<i>bar</i></b><span>boost${st.als>0.2?' · <span style="color:var(--orange)">ALS</span>':""}${st.onBars?" · on the bars":""}</span></div>`:""}${DR.res.als&&DR.res.als!=="off"&&st.phase==="run"?`<div class="peak" style="grid-column:1/-1"><b style="font-size:15px;color:var(--orange)">ALS armed</b><span>boost held through shifts · ${Math.round(st.egt)} °C at the turbine</span></div>`:""}`;
+      if(DR.hudOn)$("dragLive").innerHTML=lane+`<div class="peak"><b>${st.clk.toFixed(2)}<i>s</i></b><span>${Math.round(st.x*3.281)} ft · gear ${st.gear}${st.spin?" · <span style=\"color:var(--crit)\">SPIN</span>":""}</span></div><div class="peak"><b>${Math.round(st.v*2.237)}<i>mph</i></b><span>${st.phase==="shutdown"?(st.chuteOut?"chute out · "+Math.round(st.shutFt)+" ft":"on the brakes · "+Math.round(st.shutFt)+" ft"):m?m.n+" "+m.t.toFixed(2)+" s":"—"}</span></div>${st.boostTarget>0?`<div class="peak"><b>${st.boost.toFixed(1)}<i>bar</i></b><span>boost${st.als>0.2?' · <span style="color:var(--orange)">ALS</span>':""}${st.onBars?" · on the bars":""}</span></div>`:""}${DR.res.als&&DR.res.als!=="off"&&st.phase==="run"?`<div class="peak" style="grid-column:1/-1"><b style="font-size:15px;color:var(--orange)">ALS armed</b><span>boost held through shifts · ${Math.round(st.egt)} °C at the turbine</span></div>`:""}`;
       if(DR.failed)dragBtnText(DR.failKind==="manifold"?"MANIFOLD CRACKED":DR.failKind==="turbo"?"TURBO GONE":DR.failKind==="backfire"?"INTAKE BACKFIRE":DR.failKind==="lean"?"MELTED A PISTON":"BROKE");
       else if(st.phase==="shutdown"){if(DR.pb&&ENGINE_VIS.stripPb().shot==="crowd")dragBtnText(DR.pb.kind>1?"PERSONAL BEST":"ENGINE PB","tap to go back to the car");else dragBtnText(st.chuteOut?"CHUTE OUT":"SHUT DOWN");}
-      else if(!veh.auto)dragBtnText(st.gear<veh.gears?"SHIFT ▲":"FLAT OUT");else dragBtnText("RUNNING");}
+      else dragRunBtn(st,veh);}
     if(DR.n2o)n2oFrame(st,dt);
     if(DR.night)rnHud(st);
     if(DR.hudOn&&DR.auto&&!DR.failed&&st.phase!=="done"){const w=DR.drv.say(d,dragTree(now));if(w)$("dragLive").insertAdjacentHTML("afterbegin",`<div class="peak dauto" style="grid-column:1/-1;padding:6px 10px"><span style="margin:0">Auto · <b>${w}</b>: tap to take over</span></div>`);}
@@ -208,11 +208,11 @@ function dragAutoStep(now){const d=DR.d,H=SIM.DRAG_TICK;let st=d.st;if(now-DR.vt
   return st;}
 function dragAutoDo(a,vt){const d=DR.d;
   if(a==="burn")d.burn(true);else if(a==="unburn")d.burn(false);else if(a==="stage")dragStage();else if(a==="purge")n2oPurge(true);else if(a==="unpurge")n2oPurge(false);
-  else if(a==="arm"){if(d.arm())buzz([20]);}else if(a==="shift")d.shift();else if(a==="go"){const l=DR.last;dragGo(vt);DR.last=l;}}
+  else if(a==="arm"){if(d.arm())buzz([20]);}else if(a==="shift")d.shift();else if(a==="lift"||a==="unlift")d.pedal(a==="lift");else if(a==="go"){const l=DR.last;dragGo(vt);DR.last=l;}}
 function dragTakeOver(){const d=DR.d,st=d.st,R=DR.race;DR.auto=false;DR.took=st.phase==="run"?Math.round(st.x*3.28084):st.phase;
   DR.tookPre=st.phase==="burnout"||st.phase==="staged"&&(!R||R.tree0==null||performance.now()<R.tree0);
-  if(st.burning)d.burn(false);DR.downAt=null;if(st.launch.armed)d.disarm();if(st.n2oS&&st.n2oS.purging)n2oPurge(false);$("dragBtn").dataset.k="";
-  toast(st.phase==="run"?(DR.veh.auto?"You have it: the box shifts itself":"You have it: tap to shift"):st.phase==="burnout"?"You have it: hold to burn out, tap to stage":"You have it: "+(d.canArm?"hold to arm, let go on the green":DR.race?"tap on the green":"tap to go"));buzz([20]);}
+  if(st.burning)d.burn(false);DR.downAt=null;if(st.launch.armed)d.disarm();if(st.lifting)d.pedal(false);if(st.n2oS&&st.n2oS.purging)n2oPurge(false);$("dragBtn").dataset.k="";
+  toast(st.phase==="run"?(DR.veh.auto?"You have it: the box shifts, hold to lift if it spins":"You have it: tap to shift"):st.phase==="burnout"?"You have it: hold to burn out, tap to stage":"You have it: "+(d.canArm?"hold to arm, let go on the green":DR.race?"tap on the green":"tap to go"));buzz([20]);}
 function dragGo(now){const d=DR.d;if(d.st.phase!=="staged")return;const R=DR.race;
   if(R&&R.green==null&&R.tree0!=null&&now>=R.tree0+1500)R.green=R.tree0+1500;
   if(R){if(R.green==null){R.foul=true;R.rt0=R.tree0!=null?+((now-(R.tree0+1500))/1000).toFixed(3):-9.999;}
@@ -226,14 +226,38 @@ function dragPress(){if(!DR||!DR.d||DR.failed)return;const d=DR.d,st=d.st,now=pe
   if(st.phase==="staged"){if(!st.rolled)return;if(d.canArm){if(d.arm())buzz([20]);return;}dragGo(now);return;}
   if(st.phase==="shutdown"&&DR.pb){ENGINE_VIS.skipCut();return;}
   if(st.phase==="shutdown"&&DR.night&&DR.night.cheer){ENGINE_VIS.skipCut();return;}
-  if(st.phase==="run")d.shift();}
+  if(st.phase==="run"){if(DR.veh.auto)dragLift(true);else d.shift();}}
 function dragRelease(cancel){if(!DR||!DR.d)return;const d=DR.d,st=d.st,now=performance.now();
+  if(st.lifting&&!DR.auto&&DR.veh.auto){dragLift(false);return;}
   if(st.phase==="burnout"&&DR.downAt!=null){const held=now-DR.downAt;DR.downAt=null;d.burn(false);if(held<300&&!cancel)dragStage();return;}
   if(st.phase==="staged"&&st.launch.armed){if(cancel){d.disarm();return;}dragGo(now);}}
 (()=>{const b=$("dragBtn");
   holdBtn(b,()=>DR,dragPress,dragRelease,()=>{if(!DR.d)return;const st=DR.d.st;
     if(DR.auto&&!DR.failed&&(st.phase==="burnout"||st.phase==="staged"||st.phase==="run")){dragTakeOver();return;}
-    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run")DR.d.shift();else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
+    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run"){if(DR.veh.auto){dragLiftTap();}else DR.d.shift();}else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
+
+
+function dragLift(on){if(!DR||!DR.d||DR.auto||DR.failed&&on)return;const st=DR.d.st;if(on===st.lifting)return;if(DR.d.pedal(on)&&on)buzz([10]);}
+function dragLiftTap(){dragLift(true);setTimeout(()=>dragLift(false),250);}
+function dragRunBtn(st,veh){const b=$("dragBtn"),L=$("dragLift");
+  if(st.spin&&!DR.spun&&!DR.auto)buzz([14]);DR.spun=st.spin;
+  const lift=st.lifting?[st.spin?"LIFTING":"HOOKED: LET GO",st.spin?"still spinning":"back on the throttle"]:["HOLD TO LIFT",st.spin?"tyres are spinning: hold until they catch":"flat out · lift if the tyres spin"];
+  if(veh.auto)dragBtnText(lift[0],lift[1]);else{dragBtnText(st.gear<veh.gears?"SHIFT ▲":"FLAT OUT");if(L&&L.dataset.k!==lift[0]+lift[1]){L.dataset.k=lift[0]+lift[1];L.textContent=lift[0]+(st.spin&&!st.lifting?" · tyres are spinning":"");}}
+  const g=DR.auto?"":st.lifting?(st.spin?"lift":"hook"):st.spin?"spin":"",el=veh.auto?b:L;if(el&&el.dataset.grip!==g)el.dataset.grip=g;}
+
+function dragLiftBtn(){let b=$("dragLift");$("dragBtn").dataset.grip="";const on=DR&&!DR.veh.auto;if(!on){if(b)b.style.display="none";return;}
+  if(!b){b=document.createElement("button");b.id="dragLift";b.className="btn";$("dragBtn").insertAdjacentElement("afterend",b);holdBtn(b,()=>DR,()=>dragLift(true),()=>dragLift(false),dragLiftTap);}
+  b.style.display="";b.dataset.k=b.dataset.grip="";b.textContent="HOLD TO LIFT · once it's moving";}
+document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)||e.key.toLowerCase()!=="l"||holdKind()!=="drag"||!DR||DR.auto)return;e.preventDefault();dragLift(true);});
+document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="l"&&DR&&DR.d&&DR.d.st.lifting&&!DR.auto)dragLift(false);});
+
+
+function dragNotes(r,res,veh){if(r.et==null||r.broke)return;const lt=r.launch,two=lt.ctl!=="none",L=two?veh.twoStepRpm:veh.launchRpm,n=x=>x.toLocaleString("en-CA");
+  const go=rpm=>SIM.dragPass(res,Object.assign({},veh,{auto:true,noFail:true,burnout:false,tyreTemp:lt.tyreTemp*(lt.brake==="line_lock"?1:0.6),holdTime:Math.min(lt.held||0,1.5),launchRpm:two?veh.launchRpm:rpm,twoStepRpm:two?rpm:veh.twoStepRpm}));
+  r.tips=[];const base=go(L);if(base.et==null)return;let best=base.et,at=L;
+  for(const s of [-800,800])for(let i=1;i<3;i++){const rpm=Math.round((L+s*i)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)break;const q=go(rpm);if(q.et==null||q.et>=best)break;best=q.et;at=rpm;}
+  if(base.et-best>=0.03)r.tips.push(`Launch rpm: this car wants about ${n(at)}, not ${n(L)}. That is worth ${(base.et-best).toFixed(2)} s here: ${at<L?"it leaves with less wheelspin":"it was falling below its power off the line"}.`);
+  if(r.lifts&&!(r.auto&&r.auto.took==null)&&r.ft330&&base.ft330){const d=base.ft330.t-r.ft330.t;if(Math.abs(d)>=0.02)r.tips.push(d>0?`Good foot: lifting when it spun was worth ${d.toFixed(2)} s by 330 ft over staying in it.`:`Lifting cost ${(-d).toFixed(2)} s by 330 ft: only lift while the tyres are really spinning, and get straight back in it.`);}}
 function n2oVeh(env){const b=n2oBottleNow(env);const heat=(S.env.n2oHeater||"on")==="on";
   const psi=heat?b.psi+Math.round((Math.random()-0.5)*16):b.psi+Math.round((Math.random()-0.5)*50);
   return{act:S.env.n2oAct||"window",psi,line:0.15,purge:1};}
@@ -264,7 +288,7 @@ document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.meta
   if(!testing&&n2oKit()&&$("intro").style.display==="none"){ENGINE_VIS.purge(0.8);sfx("purge");e.preventDefault();}});
 document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="p"&&DR&&DR.n2o&&!DR.auto)n2oPurge(false);});
 function dragFinish(){
-  const {d,res,env,snap}=DR;const r=d.result();if(DR.drv)r.auto=DR.took!=null?{took:DR.took,pre:!!DR.tookPre}:{};const failed=DR.failed;const same=testSame(snap);
+  const {d,res,env,snap}=DR;const r=d.result();if(DR.drv)r.auto=DR.took!=null?{took:DR.took,pre:!!DR.tookPre}:{};const failed=DR.failed;if(!failed)try{dragNotes(r,res,DR.veh);}catch(e){}const same=testSame(snap);
   const leave=()=>{if(testing)return;const b=ENGINE_VIS.stripBusy?ENGINE_VIS.stripBusy():0;if(b>0){setTimeout(leave,Math.min(1000,b*1000+60));return;}ENGINE_VIS.setStrip({on:false});$("app").classList.remove("onstrip");};
   setTimeout(leave,2200);
   testing=false;run.on=false;run.fail=false;run.rpm=0;$("rpmbox").style.display="none";$("dragCtl").style.display="none";$("testProg").classList.add("done");setTimeout(()=>{$("testProg").style.width="0";},700);ENGINE_VIS.setAutoRotate(null);if(!failed)sfx("bov");
@@ -308,7 +332,7 @@ function rnPrep(veh,res,env){rnVeh(veh);const N=rnLive();if(!N)return;env.race="
 
 function rnRace(){const N=rnLive();if(!N)return;const i=rnOppIdx(N),rv=N.field[i-1],op=rnRivalAt(N,N.stage,i),br=N.fmt==="bracket"&&N.stage>=2;
   const k=op.et!=null?op.et/N.et0:rv.mean/N.et0;
-  DR.race={trace:rnOppTrace(N,op),k,rt:op.rt,et:op.et,mph:op.mph,foul:false,rt0:null,tree0:null,green:null,name:rv.name,ofoul:op.rt<0};
+  DR.race={trace:rnOppTrace(N,op),k,ro:(N.ro0||0)*k,rt:op.rt,et:op.et,mph:op.mph,foul:false,rt0:null,tree0:null,green:null,name:rv.name,ofoul:op.rt<0};
   DR.night={stage:N.stage,label:rnStageName(N,N.stage),opp:i,op,dialP:br?N.dial:null,dialO:br?op.dial:null,verdict:null};
   DR.race.look=rivalLook(rv.name,rv.car,N.body,null);DR.race.fx=rnOppFx(N,rv,op);
   if(br){const h=rnTreeOffsets(N.dial,op.dial);DR.race.hcP=h.p;DR.race.hcO=h.o;}}
@@ -358,7 +382,7 @@ function rnAfterPass(r,failed){const N=rnLive(),n=DR.night;if(!N||!n||n.stage!==
     else if(ri===2)rnFinish(N,1);
     else{N.stage++;N.rounds[ri+1]=rnNextPairs(N.rounds[ri]);rnResolve(N,ri+1);if(br)N.dial=N.dial||rnSuggest(N);}}
   r.night={fmt:N.fmt,stage:p.stage,seed:n.seed||null,label:n.label,opp:opName,car:rv.car,win,text,dialP:n.dialP,dialO:n.dialO,oppRt:n.op.rt,oppEt:n.op.et,oppMph:n.op.mph,oppBroke:!!n.op.broke,place:N.done?N.place:null};
-  if(r.race){r.race.won=win===true;if(v.margin!=null)r.race.margin=win?v.margin:-v.margin;}
+  if(r.race){r.race.won=win===true;if(v.margin!=null)r.race.margin=(win==null?v.win:win)?v.margin:-v.margin;}
   rnSetN(N);const msg=N.done?`${RN_PLACE[N.place].toUpperCase()}${N.paid?" · "+fmt$(N.paid):""}`:p.stage<2?`${n.label} · ${p.et!=null?p.et.toFixed(3):"NO TIME"}`:`${win?"WON":"OUT"} · ${n.label}`;
   setTimeout(()=>{if(r.pb)setTimeout(()=>toast(msg),2800);else toast(msg);},0);}
 function rnFinish(N,place){if(N.done)return;N.done=true;N.place=place;N.out=place!==1;
@@ -1826,13 +1850,14 @@ const GLOSSARY=[
 ["imep","IMEP","=IMEP|indicated mean effective pressure","Indicated mean effective pressure is what the gas actually pushes on the pistons, before friction and pumping losses are taken off. Brake pressure is IMEP minus those losses.","The gap between IMEP and BMEP is the engine wasting work on friction and breathing.","bmep,fmep,pmep"],
 ["fmep","FMEP","=FMEP|friction mean effective pressure","Friction mean effective pressure is the rubbing loss of rings, bearings, valvetrain and oil pump, expressed as a pressure. It rises with rpm and with thick, cold oil.","Friction is why a tight, high-revving build loses power at the top, and why oil grade and ring choice show up in the dyno numbers.","bmep,pmep"],
 ["pmep","PMEP","=PMEP|pumping mean effective pressure|pumping loss","Pumping mean effective pressure is the work the engine spends dragging air in past a throttle and pushing exhaust out. A throttled petrol engine at part load pays a lot; an open diesel pays little.","It is a big part of why diesels use less fuel at light load, and why restrictive manifolds cost power.","imep,fmep"],
-["mbt","MBT timing","=MBT|minimum advance for best torque|best torque timing","MBT is the spark timing that gives the most torque, just early enough that peak pressure lands a few degrees after top dead centre. Earlier than that adds knock risk without adding torque.","The ignition slider is measured against MBT: pull it back to protect a knocking engine, and the game shows the torque you gave up.","knock,injtiming"],
-["knock","Knock (detonation)","knock|knocking|detonation|pre-ignition|preignition","Knock is the end gas igniting by itself, before the flame front reaches it. The sharp pressure spike hammers pistons and can melt crowns and ring lands in seconds. Heat, boost, compression and low octane all bring it on.","It is the hard ceiling on petrol power. The Detonation margin test tells you how close you are, and the fixes are octane, an intercooler, retarded timing, a richer mixture or lower compression.","octane,mbt,crown,egt"],
+["mbt","MBT timing","=MBT|minimum advance for best torque|best torque timing","MBT is the spark timing that gives the most torque, just early enough that peak pressure lands about 14 degrees after top dead centre. Earlier than that raises the peak pressure and the knock risk without adding torque.","The ignition slider is measured against MBT: pull it back to protect a knocking engine, and the game shows the torque you gave up.","knock,injtiming"],
+["knock","Knock (detonation)","knock|knocking|detonation|pre-ignition|preignition","Knock is the end gas igniting by itself, before the flame front reaches it. The sharp pressure spike hammers pistons and can melt crowns and ring lands in seconds. Heat, boost, compression and low octane all bring it on, and it is worst at low rpm, where the end gas has the most time to light.","It is the hard ceiling on petrol power. The Detonation margin test tells you how close you are, and the fixes are octane, an intercooler, retarded timing, a richer mixture or lower compression.","octane,mbt,crown,egt"],
+["cylpress","Cylinder pressure","cylinder pressure|peak pressure","Cylinder pressure is what pushes the piston down. It climbs as the piston squeezes the charge, jumps as the charge burns, and falls as the piston runs away from it.","Inside the cylinder, in Analysis, draws it by crank angle and by volume at any rpm. The peak is what the head studs, rods and bearings have to hold; the area inside the work loop is the torque.","mbt,knock,imep"],
 ["octane","Octane (RON / MON)","octane|=RON|=MON|octane number|octane rating","Octane is a petrol's resistance to knock. RON is measured gently and MON under hotter, harder conditions; North American pump labels average the two. Higher is not more energy, only more resistance to self-ignition.","Each fuel in the game has an octane number, and the engine reports the octane it requires. Ethanol, methanol and race fuel buy knock margin that lets you run more boost and compression.","knock,cetane,cr"],
 ["cetane","Cetane number","cetane","Cetane is the opposite of octane: how quickly a diesel fuel ignites after injection. Higher cetane means shorter ignition delay, a smoother burn and easier cold starts.","Low-cetane fuel makes a diesel start hard and clatter. It appears in Analysis in place of the octane line.","octane,coldstart,injtiming"],
 ["cr","Compression ratio","compression ratio|static compression|=CR","The static compression ratio is the cylinder volume with the piston at the bottom divided by the volume at the top. More compression extracts more work from the fuel but raises the heat and the knock risk.","Petrol engines are limited by knock, so boost wants lower compression. A diesel needs 14 to 24:1 just to light the fuel by the heat of compression.","ecr,knock,boost"],
 ["ecr","Effective compression","effective compression|dynamic compression|effective CR|=ECR","Effective compression ratio counts only from the moment the intake valve closes, so a long cam with a late closing gives less than the static figure. Boost multiplies it again, since the cylinder is filled above atmospheric pressure.","This is the figure that actually decides knock and cylinder pressure, which is why big cams let you run more static compression.","cr,boost,knock"],
-["ve","Volumetric efficiency","volumetric efficiency|=VE","Volumetric efficiency is how much air an engine actually draws compared with the air its displacement could hold at atmospheric pressure. Good heads and tuned runners can pass 100 percent; a turbo takes it far beyond.","Power is air first, so VE is the heart of the dyno curve. Cam, valves, runners, intake and exhaust all move it, and it falls off as the valves run out of time at high rpm.","boost,bmep"],
+["ve","Volumetric efficiency","volumetric efficiency|=VE","Volumetric efficiency is how much air an engine actually draws compared with the air its displacement could hold at atmospheric pressure. Good heads and tuned runners can pass 100 percent; a turbo takes it far beyond.","Power is air first, so VE is the heart of the dyno curve. Cam, valves, runners, intake and exhaust all move it. Tuned runners and headers only work once the air is moving fast, so they do little low down, and VE falls off as the valves run out of time at high rpm.","boost,bmep"],
 ["boost","Boost","boost|boost pressure","Boost is how far above atmospheric pressure a turbo or blower pushes the intake air. 1 bar of boost roughly doubles the air in the cylinder.","More air burns more fuel for more power, and also more heat and pressure on everything downstream. Boost is why detonation, head lift and the gasket show up as limits.","pr,spool,ic,wastegate"],
 ["pr","Pressure ratio","pressure ratio|=PR","Pressure ratio is the absolute pressure after the compressor divided by the pressure before it. 1 bar of boost at sea level is a ratio of about 2.0.","Compressors are rated by flow at a pressure ratio. Ask for more ratio than the compressor can give and its efficiency collapses and the air comes out hot.","boost,inducer,compmap"],
 ["inducer","Inducer","inducer|inducer diameter","The inducer is the inlet side of a compressor wheel, where air enters. A bigger inducer swallows more air, so it is the number people quote for turbo frame size.","A bigger inducer moves more air at high boost but is slower to spin up. This is the trade between the small, medium and large turbo frames.","exducer,spool,compmap"],
@@ -1842,7 +1867,7 @@ const GLOSSARY=[
 ["bov","Blow-off valve","blow-off valve|blowoff valve|=BOV|diverter valve","A blow-off valve vents boost from the intake when the throttle snaps shut, so the compressor is not slammed against a closed throttle. That stops compressor surge and the fluttering sound.","It protects the compressor wheel and keeps the turbo spinning for quicker re-boost.","wastegate,compmap"],
 ["compound","Compound turbos","compound turbos|compound turbo|compound|triple turbo|triple-turbo|series turbos","Compound turbos run in series: a big low-pressure turbo feeds a small high-pressure turbo. The small one spools quickly and the big one carries the flow, so the pressure ratios multiply.","This is how diesel pulling trucks reach several bar of boost. It makes enormous cylinder pressure and demands a stout head, studs and gasket.","boost,pr,spool,pmax"],
 ["ic","Intercooler","intercooler|charge cooler|charge-air cooler|aftercooler|ice tank","An intercooler cools the compressed intake air. Cooler air is denser, so more of it fits in the cylinder, and it also lowers the temperature the cylinder starts from.","Cooling the charge is the cheapest knock margin you can buy, and it lifts power at the same boost.","boost,knock,ve"],
-["compmap","Compressor map","compressor map|compressor flow|surge","A compressor map plots how much air a compressor moves at each pressure ratio and how efficient it is there. Too little flow at high ratio causes surge; too much chokes it.","The Compressor flow test in the stress report is this check: does your turbo sit in its efficient island for the air and boost you asked for.","pr,inducer,bov"],
+["compmap","Compressor map","compressor map|compressor flow|surge","A compressor map plots how much air a compressor moves at each pressure ratio and how efficient it is there. Too little flow at high ratio and the air stalls on the blades and flutters back: that is surge. Too much and it chokes.","Analysis draws your wheel's map with the engine's line on it. A big wheel on a small engine rides the surge line at low rpm and can't build boost; a small one runs into choke up top.","pr,inducer,bov"],
 ["pmax","Peak cylinder pressure","peak cylinder pressure|cylinder pressure|firing pressure|=Pmax","The highest pressure reached in the cylinder during combustion, normally a few degrees after top dead centre. Boost and compression raise it directly.","It loads the crown, gasket, studs, head, bearings and rod. Many failures in the stress report are really this number passing a part's limit.","bmep,headlift,gasket,crown"],
 ["egt","Exhaust gas temperature","exhaust gas temperature|=EGT","EGT is how hot the gas is as it leaves the cylinders. It rises when the mixture is lean or the timing is late, because the heat is still being released as the exhaust valve opens.","High EGT cooks exhaust valves, manifolds and turbine wheels. A diesel's EGT is the direct limit on how much fuel it can burn.","lambda,turbine,valvetemp"],
 ["crown","Crown temperature","crown temperature|piston crown|crown temp|crown strength","The piston crown is the top face the flame touches. It is cooled mostly through the rings and from underneath by oil, so it runs far hotter than the block around it.","Past roughly the point where aluminium softens, crowns melt or hammer into a ring land. Oil squirters, forged alloys and cooler charge all bring it down.","ringland,knock,squirters"],
@@ -1861,6 +1886,7 @@ const GLOSSARY=[
 ["springs","Valve springs","valve springs|beehive","Valve springs close the valves against the cam's motion. Stiffer ones hold the valves under control to a higher rpm but add friction and wear the cam.","Fitting a stiffer spring is the standard cure for valve float.","valvefloat"],
 ["valvepiston","Valve-to-piston clearance","valve-to-piston|valve to piston|valve/piston","With big lift and overlap the open valves reach into the space where the piston arrives at top dead centre. The clearance between them is a few millimetres.","A float, a broken belt or a too-wild cam closes that gap, and the result is bent valves and holed pistons.","valvefloat,cam"],
 ["valvetemp","Exhaust valve temperature","exhaust valve temp|exhaust valve temperature|valve temperature","The exhaust valve passes all of the hot gas and has only its seat and stem to shed heat, so it runs near its material limit.","Lean mixtures, late timing and boost cook valves. Sodium-filled or nickel alloys raise the limit.","egt,lambda"],
+["pipelen","Runner and header length","runner length|header length","Every time a valve shuts or opens it sends a pressure wave down the pipe, and the wave comes back. If it returns just before the valve closes, it pushes a little more air in (intake) or pulls more burnt gas out (headers). A shorter pipe brings it back sooner, which suits higher rpm.","Shorter pipes move torque up the revs, longer ones move it down. Neither is free: what you gain at one rpm you give up at another. Most engines come close to right for their cam, so expect a few percent.","ve,cam"],
 ["cam","Cam duration and overlap","cam duration|overlap|valve overlap","Cam duration is how long the valves stay open; overlap is when intake and exhaust are both open at once. Long cams favour high rpm breathing and idle rough at low rpm.","A wild cam moves the powerband upwards and lowers effective compression, which is why it changes both the dyno and the knock picture.","ve,ecr,valvepiston"],
 ["headlift","Head lift and clamp margin","head lift|head clamp|clamp margin|clamp load","Cylinder pressure pushes the head up and the studs hold it down. If the pressure force exceeds the clamp load, the head lifts a hair and gas escapes past the gasket.","Boost and compression raise the force. Better studs and a stiff deck raise the clamp.","gasket,studs,pmax"],
 ["studs","Head studs and fasteners","head studs|studs|head bolts|head fasteners|torque-to-yield","Head studs clamp the head to the block. Studs stretch evenly and hold more load than bolts, which are turned into the block and tend to distort it. Torque-to-yield bolts are single use.","They set the head's clamp margin. Boosted and high-pressure builds need studs.","headlift,gasket"],
@@ -1899,6 +1925,7 @@ const GLOSSARY=[
 ["sixty","60 foot time","60 ft|60-foot|60 foot|sixty-foot","The elapsed time over the first 60 feet of the track. It is purely launch: grip, power at the line and driver, and it governs a large share of the final ET.","A tenth lost here is about a tenth to a tenth-and-a-half lost in the quarter mile.","et,holeshot,rt"],
 ["et","Elapsed time (ET)","=ET|elapsed time|quarter mile","Elapsed time is how long a pass takes from the car leaving the line to crossing the finish, measured at 1/8 or 1/4 mile.","It is the number the strip is judged on, and the one a drag team lives by.","trap,sixty,breakout"],
 ["trap","Trap speed","trap speed|=Trap","The speed measured through the last stretch before the finish line. Elapsed time depends on launch and traction; trap speed depends almost purely on power and aero.","If ET is slow but trap speed is high, the car has power but lost it at the line. The reverse means it cannot pull at the top.","et,sixty"],
+["pedal","Pedalling","pedalling|pedalled it|pedal it","Pedalling is lifting off the throttle for a moment when the tyres break loose, so they slow down and grip again, then getting straight back in it.","On street tyres with a strong engine it can save half a second. A lift with no wheelspin only costs time.","sixty,et"],
 ["rt","Reaction time","reaction time|=RT","Reaction time is the time between the last bulb lighting and the car leaving the line. Zero is a perfect launch, and a negative one is a red light foul.","On the tree it can decide close races, and nothing the engine does will repair it.","holeshot,breakout"],
 ["holeshot","Holeshot","holeshot|hole shot","A holeshot is winning the race by leaving the line sooner, even though the other car is quicker over the full distance.","A good reaction time can beat an engine that is a tenth quicker.","rt,et"],
 ["breakout","Breakout","breakout|break out|broke out","In bracket racing, running quicker than the number you dialled in is a breakout and loses the race, unless the other car did something worse.","It is why consistency matters more than outright speed there.","dialin,package"],
@@ -2032,7 +2059,7 @@ const LESSONS=[
   {tab:"events",sel:'#evHead',title:"Consistent beats quick",text:"Bracket racing is not won by the fastest car. Before the round you dial in the ET you expect. The slower dial leaves first, and the first car to the stripe wins, unless it ran quicker than its dial. That is a breakout, and it loses."},
   {tab:"events",sel:'#envBox [data-ek="dragFmt"]',up:1,lbl:1,title:"Three ways to race",text:"Test & tune is one pass. Eliminations is a heads-up ladder where a quick light beats a quick car. Bracket is the dial-in night. The Bracket night tile above skips the time trials and goes straight to round one, up to three rounds."},
   {tab:"events",sel:'#envBox [data-ek="tyre"]',up:1,lbl:1,title:"Grip is repeatability",text:"Street radial, drag radial or slick. A tyre that spins one pass in three gives you a different ET each round, and your dial is worthless. Pick the grip that lets the car do the same thing every time."},
-  {tab:"events",sel:"#er-launchRpm",wrap:".env",title:"Launch rpm",text:"Where the clutch lets go. Too high and the tyres spin, too low and the engine bogs. You are chasing a number you can repeat, so find a launch rpm you can hit every pass."},
+  {tab:"events",sel:"#er-launchRpm",wrap:".env",title:"Launch rpm",text:"Where the clutch lets go. Too high and the tyres spin, too low and the engine bogs. You are chasing a number you can repeat, so find a launch rpm you can hit every pass. The slip tells you when a different one would be quicker."},
   {tab:"events",sel:'#envBox [data-ek="dragDrive"]',up:2,title:"You drive, or Auto",text:"Auto stages and leaves on the green with a sharp light, never red, and drives every pass of the night. Drive it yourself and you tap on the green of your own tree, because the slower dial leaves first."},
   {tab:"events",sel:"#er-mass",wrap:".env",title:"Weight",text:"Under Advanced, in Car. Car weight is the car with a typical 230 kg V8 in it; a heavier engine adds the difference and a lighter one saves it. Car weight and the rear weight split both change the ET. For a dial it matters less how light the car is than that it stays the same between rounds."},
   {tab:"events",sel:"#er-tyrePsi",wrap:".env",title:"Pressure and shocks",text:"Under Advanced, in Driveline. Tyre pressure and the shocks are what a tuner changes between rounds: soft shocks bite harder and lift the nose, firm ones keep it flat but may spin."},
@@ -2104,7 +2131,7 @@ const LESSONS=[
   {tab:"events",sel:'#evHead',title:"Heads-up is the quick car",text:"A race night on the strip. Heads-up eliminations is the simplest form of drag racing: both cars leave on the same green, and the first one to the stripe wins. No dial-in, no breakout. Quick helps, but a slow light throws it away."},
   {tab:"events",sel:'#envBox [data-ek="dragFmt"]',up:1,lbl:1,title:"Eliminations",text:"Two qualifying passes seed an eight-car ladder: quarter-final, semi, final. The rivals come from your own body class. One of them is the car to beat, and the rest are spread either side of what you run, so the ladder is only as hard as your qualifying number."},
   {tab:"events",sel:'#envBox [data-ek="tyre"]',up:1,lbl:1,title:"Grip first",text:"Street radial, drag radial or slick. A heads-up round is won in the first sixty feet: a tyre that spins on the launch gives the lane next to you a car length you will not get back."},
-  {tab:"events",sel:"#er-launchRpm",wrap:".env",title:"Launch rpm",text:"Where the clutch lets go. Too high and the tyres spin, too low and the engine bogs off the line. Find the highest rpm the tyre will take and leave there every round."},
+  {tab:"events",sel:"#er-launchRpm",wrap:".env",title:"Launch rpm",text:"Where the clutch lets go. Too high and the tyres spin, too low and the engine bogs off the line. Find the rpm the tyre will take and leave there every round. If it spins anyway, hold the button to lift until the tyres catch, then let go."},
   {tab:"build",sel:'[data-k="launchCtl"]',up:1,lbl:1,title:"Two-step and transbrake",text:"In the Build tab, under Launch control. A two-step holds the engine at a set rpm on the line so every launch is the same, and a transbrake loads the driveline against the brake. With either fitted, the launch rpm comes from the two-step setting, which you can tune here or in the drag setup."},
   {tab:"events",sel:'#envBox [data-ek="dragDrive"]',up:2,title:"The tree",text:"Auto stages and leaves on the green with a good, human reaction time, every pass of the night. Drive it yourself and you tap on the green of your own tree. Leave before it and the light is red: an automatic loss, however quick the car is."},
   {tab:"events",sel:"#runTest",title:"Enter the night",text:"Tap to enter. Qualify, then take each round as it comes. A car in the other lane can break on the line or go red, and so can you. Entry is free in the sandbox; a career night costs an entry fee and pays out by the round."},
@@ -2213,5 +2240,105 @@ $("sheetBody").addEventListener("click",e=>{const b=e.target.closest("[data-les]
 [$("panel"),$("setPane")].forEach(el=>el.addEventListener("click",e=>{if(!LS)return;const b=e.target.closest(LS_WALK);if(!b)return;if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}lsEnd(false);},true));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lsSafeSave();});window.addEventListener("pagehide",lsSafeSave);
 window.addEventListener("resize",()=>{if(LS)lsPlace();});$("panel").addEventListener("scroll",()=>{if(LS)lsPlace();},{passive:true});
+
+
+
+
+const TM={res:null};
+function tmapCard(res){const s=$("tmapSec");if(!s)return;const on=!!(res&&res.cmp&&res.cmp.x.length>1);s.hidden=!on;TM.res=on?res:null;if(!on)return;
+  tmapDraw($("tmapCv"),res);$("tmapTxt").innerHTML=tmapSay(res);}
+function tmapSay(res){const m=res.cmp,i=dsNear(res.rpms,res.peakHpRpm),L=[],st=m.compound?Math.sqrt:v=>v;
+  L.push(`At peak power the ${m.units>1?"turbos move":"wheel moves"} <b>${Math.round(m.x[i]*m.flow)} lb/min</b> at <b>${st(m.pr[i]).toFixed(1)} to 1</b>${m.compound?" a stage":`, ${Math.round(m.eta[i]*100)}% efficient`}.`);
+  if(m.util>1)L.push("It asks for more air than the wheel can pass, so the boost sags and the charge comes out hot. A bigger wheel fixes it.");
+  else if(m.util>.9)L.push("That is close to choke: there is little left in this wheel.");
+  if(m.surgeTo>1500)L.push(`Until <b>${m.surgeTo.toLocaleString()} rpm</b> the line runs up against surge, where the engine can't swallow enough air to hold the boost you asked for. A smaller wheel, or less boost, brings it in sooner.`);
+  if(m.util<=.9&&m.surgeTo<=1500&&!m.compound)L.push("The line stays between surge and choke the whole way: the wheel fits the engine.");
+  if(m.compound)L.push("The small turbo carries the low revs, so the pair stays out of surge.");
+  return L.join(" ");}
+function tmapDraw(cv,res){const c=anaCv(cv);if(!c)return;const {x,W,H,INK,OR2,GRID,PNL}=c;
+  const m=res.cmp,st=m.compound?Math.sqrt:v=>v,pr=m.pr.map(st),top=Math.max(2.4,Math.max(...pr)*1.18),xm=Math.max(1.08,Math.max(...m.x)*1.06);
+  const pL=34,pR=10,pT=12,pB=34,cw=W-pL-pR,ch=H-pT-pB,X=v=>pL+v/xm*cw,Y=p=>pT+ch-(p-1)/(top-1)*ch;
+  
+  const q=3;for(let py=pT;py<pT+ch;py+=q){const p=1+(pT+ch-py-q/2)/ch*(top-1),a=SIM.cmpSurge(p,m.sk),b=SIM.cmpChoke(p),x0=X(a),x1=Math.min(pL+cw,X(b));
+    for(let px=x0;px<x1;px+=q){const e=SIM.cmpEta((px+q/2-pL)/cw*xm,p,m.sk);x.fillStyle=e>.745?"rgba(79,193,176,.42)":e>.71?"rgba(79,193,176,.27)":e>.66?"rgba(79,193,176,.15)":"rgba(79,193,176,.07)";x.fillRect(px,py,Math.min(q,x1-px),Math.min(q,pT+ch-py));}}
+  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.fillStyle="#9a9484";x.strokeStyle=GRID;
+  const sp=top>5?2:top>2.9?1:.5;for(let p=1;p<=top;p+=sp){x.beginPath();x.moveTo(pL,Y(p));x.lineTo(pL+cw,Y(p));x.stroke();x.textAlign="right";x.fillText(p.toFixed(sp<1?1:0),pL-5,Y(p));}
+  const fl=m.flow*xm,sf=[5,10,20,25,50,100].find(s=>fl/s<=7)||200;for(let f=0;f<=fl;f+=sf){const px=X(f/m.flow);x.beginPath();x.moveTo(px,pT);x.lineTo(px,pT+ch);x.stroke();x.textAlign="center";x.fillText(f,px,pT+ch+10);}
+  x.textAlign="right";x.fillText("air, lb/min",pL+cw,H-7);x.textAlign="left";x.fillText("pressure ratio up the side",pL,H-7);
+  const edge=(f,c)=>{x.strokeStyle=c;x.lineWidth=1.6;x.beginPath();for(let i=0;i<=40;i++){const p=1+(top-1)*i/40;i?x.lineTo(X(f(p)),Y(p)):x.moveTo(X(f(p)),Y(p));}x.stroke();};
+  x.save();x.beginPath();x.rect(pL,pT,cw,ch);x.clip();edge(p=>SIM.cmpSurge(p,m.sk),"#ee5a5e");edge(SIM.cmpChoke,"#e2b24a");
+  x.strokeStyle="#f26a1b";x.lineWidth=2.6;x.lineJoin="round";x.beginPath();pr.forEach((p,i)=>i?x.lineTo(X(m.x[i]),Y(p)):x.moveTo(X(m.x[i]),Y(p)));x.stroke();x.restore();
+  const word=(t,px,py,c,al)=>{x.textAlign=al;x.lineWidth=3.5;x.strokeStyle=PNL;x.strokeText(t,px,py);x.fillStyle=c;x.fillText(t,px,py);};
+  const pw=1+(top-1)*.9;word("surge",Math.max(pL+34,X(SIM.cmpSurge(pw,m.sk))-6),Y(pw),"#ee5a5e","right");word("choke",Math.min(pL+cw-2,X(SIM.cmpChoke(pw))-6),Y(1+(top-1)*.1),"#e2b24a","right");
+  const R=res.rpms,stp=R[R.length-1]>5000?2000:1000;for(let i=0;i<R.length;i++){const pk=R[i]===res.peakHpRpm;if(R[i]%stp&&!pk)continue;x.fillStyle=pk?OR2:INK;x.beginPath();x.arc(X(m.x[i]),Y(pr[i]),pk?4.5:3,0,7);x.fill();
+    if(pk||Math.abs(R[i]-res.peakHpRpm)>stp*.4)word((R[i]/1000).toFixed(R[i]%1000?1:0)+"k",X(m.x[i])+(pk?0:7),Y(pr[i])+(pk?-12:9),pk?OR2:INK,pk?"center":"left");}}
+window.addEventListener("resize",()=>{if(curTab==="analysis"&&TM.res)tmapDraw($("tmapCv"),TM.res);});
+
+
+
+
+
+const CY={rpm:4000,view:"deg",tr:null,t:0};
+
+function cylTrace(cfg,res,rpm){if(!res||!res.ignCurve||!res.ignCurve.length)return null;
+  const i=dsNear(res.rpms,rpm);if(CY.tr&&CY.res===res&&CY.i===i)return CY.tr;
+  try{CY.tr=SIM.cycleTrace(cfg,res,res.rpms[i]);CY.res=res;CY.i=i;}catch(e){console.error("[cylinder]",e);CY.tr=null;}
+  return CY.tr;}
+const cylDeg=d=>{const v=Math.round(Math.abs(d));return v+"° "+(d<0?"before":"after")+" top";};
+
+function anaCv(cv){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio,2),w=Math.round(W*dpr),h=Math.round(H*dpr);if(!W||!H)return null;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  const x=cv.getContext("2d"),css=getComputedStyle(cv),tk=(n,d)=>css.getPropertyValue(n).trim()||d;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  return {x,W,H,INK:tk("--ink","#edeae1"),OR2:tk("--orange2","#ff8f4d"),GRID:tk("--grid","rgba(255,255,255,.07)"),PNL:tk("--panel","#1b1f23")};}
+function cylDraw(cv,tr,view,top){const c=anaCv(cv);if(!c||!tr)return;
+  const {x,W,H,INK,OR2,GRID}=c,soft=INK.startsWith("#1")?"rgba(19,21,25,.55)":"rgba(237,234,225,.55)";
+  const pL=34,pR=10,pT=12,pB=22,cw=W-pL-pR,ch=H-pT-pB,pv=view==="pv",wide=tr.deg[tr.deg.length-1]>200;
+  const pmax=axisTop(Math.max(top||0,tr.peak,tr.ghost?tr.ghost.peak:0)),d0=wide?-150:-100,d1=wide?210:140;
+  const X=pv?v=>pL+(v/1.02)*cw:d=>pL+(d-d0)/(d1-d0)*cw,Y=p=>pT+ch-p/pmax*ch;
+  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.strokeStyle=GRID;x.fillStyle="#9a9484";
+  for(let i=0;i<=4;i++){const y=pT+ch*i/4;x.beginPath();x.moveTo(pL,y);x.lineTo(pL+cw,y);x.stroke();if(ch>90||i%2===0){x.textAlign="right";x.fillText(Math.round(pmax*(1-i/4)),pL-5,y);}}
+  if(pv){x.textAlign="left";x.fillText("piston at the top",pL,H-9);x.textAlign="right";x.fillText("at the bottom",pL+cw,H-9);}
+  else for(let d=Math.ceil(d0/(wide?60:30))*(wide?60:30);d<=d1;d+=wide?60:30){x.strokeStyle=d?GRID:soft;x.beginPath();x.moveTo(X(d),pT);x.lineTo(X(d),pT+ch);x.stroke();x.textAlign="center";x.fillText(d?(d>0?"+":"−")+Math.abs(d)+"°":"top",X(d),H-9);}
+  x.save();x.beginPath();x.rect(pL,pT-6,cw,ch+6);x.clip();
+  const path=(t,on)=>{x.beginPath();for(let i=0;i<t.bar.length;i++){const px=X(pv?t.vol[i]:t.deg[i]),py=Y(t.bar[i]);i?x.lineTo(px,py):x.moveTo(px,py);}if(on)on();};
+  x.lineJoin="round";
+  if(!pv){
+    const a=tr.burnt.findIndex(v=>v>.02),b=tr.burnt.findIndex(v=>v>.98),n=b<0?tr.deg.length-1:b;if(a>=0){x.fillStyle="rgba(242,106,27,.16)";x.beginPath();x.moveTo(X(tr.deg[a]),Y(0));for(let i=a;i<=n;i++)x.lineTo(X(tr.deg[i]),Y(tr.bar[i]));x.lineTo(X(tr.deg[n]),Y(0));x.fill();}
+  }else path(tr,()=>{x.closePath();x.fillStyle="rgba(242,106,27,.16)";x.fill();});
+  if(tr.ghost){x.setLineDash([4,4]);x.strokeStyle=soft;x.lineWidth=1.5;path(tr.ghost,()=>x.stroke());x.setLineDash([]);}
+  x.strokeStyle="#f26a1b";x.lineWidth=2.4;path(tr,()=>x.stroke());
+  const mark=(t,d,c,r)=>{let j=0;while(j<t.deg.length-1&&t.deg[j]<d)j++;x.fillStyle=c;x.beginPath();x.arc(X(pv?t.vol[j]:t.deg[j]),Y(t.bar[j]),r,0,7);x.fill();return [X(pv?t.vol[j]:t.deg[j]),Y(t.bar[j])];};
+  if(tr.knockAt!=null)mark(tr.ghost,tr.knockAt,"#ee5a5e",4.5);
+  const [mx,my]=mark(tr,tr.at,OR2,3.6);
+  x.restore();
+  x.font="700 13px 'Chakra Petch','Arial Narrow',sans-serif";x.fillStyle=OR2;x.textAlign="left";x.fillText(Math.round(tr.peak)+" bar",Math.min(mx+9,pL+cw-54),Math.max(pT+4,my-7));}
+
+function cylMini(res,upto){const w=$("cylwrap");if(!w)return;
+  const on=curves.cyl&&!!res&&!!res.ignCurve&&!trackEvt(S.env.testType);if(w.hidden===on)w.hidden=!on;if(!on)return;
+  const live=upto!=null,now=performance.now();if(live&&upto<res.rpms.length&&now-CY.t<50&&now>=CY.t)return;CY.t=now;
+  const cfg=S.last&&S.last.res===res?S.last.cfg:S.cfg,rpm=live?res.rpms[Math.max(0,Math.min(res.rpms.length,upto)-1)]:DS.rpm!=null?DS.rpm:res.peakTqRpm;
+  const tr=cylTrace(cfg,res,rpm);cylDraw($("cylMini"),tr,"deg",Math.max(...res.pmaxCurve));
+  $("cylCap").textContent=tr?`${tr.rpm.toLocaleString()} rpm: ${Math.round(tr.peak)} bar, ${cylDeg(tr.at)}${tr.retard>.3?`, spark pulled ${tr.retard.toFixed(1)}°`:""}`:"";}
+
+function cylSay(cfg,res,tr){const dsl=res.diesel,L=[],rot=isRot(cfg);
+  L.push(`Peak <b>${Math.round(tr.peak)} bar</b> at <b>${cylDeg(tr.at)}</b>, half the charge burnt by ${cylDeg(tr.ca50)}.`);
+  if(tr.ghostWhy==="asked")L.push(`The knock sensor is pulling <b>${tr.retard.toFixed(1)}°</b> here. The dashed line is the spark you asked for${tr.knockAt!=null?`; the red dot, ${cylDeg(tr.knockAt)}, is where the last of the charge would light by itself`:""}.`);
+  else if(tr.ghostWhy==="best"){const d=tr.peak-tr.ghost.peak,n=Math.round(Math.abs(d));L.push(tr.ign>0?`The spark is ${tr.ign.toFixed(1)}° early, so the pressure lands sooner and <b>${n} bar</b> higher than at best timing (dashed), for no more torque.`:`The burn is ${(-tr.ign).toFixed(1)}° late against best timing (dashed): <b>${n} bar</b> easier on the parts, more heat out the exhaust.`);}
+  else L.push(dsl?"A diesel burns as it injects, so the pressure climbs off the compression and holds.":"The spark is at best timing: the pressure peaks just after the piston turns, when it can push the crank hardest.");
+  if(!dsl){const K=res.knockCurve,w=rot?-1:K.reduce((b,v,i)=>res.rpms[i]>=2000&&(b<0||v<K[b])?i:b,-1),m=K[dsNear(res.rpms,tr.rpm)];
+    L.push(`Knock margin here ${m>=0?"+":"−"}${Math.abs(m).toFixed(1)} octane${w>=0&&res.rpms[w]!==tr.rpm?`, tightest at ${res.rpms[w].toLocaleString()} rpm (${K[w]>=0?"+":"−"}${Math.abs(K[w]).toFixed(1)})`:""}.`);}
+  return L.join(" ");}
+function cylCard(cfg,res){const sec=$("cylSec");if(!sec)return;const ok=!!(res&&res.ignCurve&&res.ignCurve.length>1);sec.hidden=!ok;if(!ok)return;
+  const R=res.rpms,rg=$("cylRpm");rg.min=R[0];rg.max=R[R.length-1];CY.cfg=cfg;CY.card=res;
+  if(!CY.set||CY.rpm>R[R.length-1])CY.rpm=res.peakTqRpm;rg.value=CY.rpm;
+  cylCardDraw();}
+function cylCardDraw(){const res=CY.card;if(!res)return;const tr=cylTrace(CY.cfg,res,CY.rpm);
+  $("v-cylrpm").textContent=(tr?tr.rpm:CY.rpm).toLocaleString()+" rpm";document.querySelectorAll("#cylView button").forEach(b=>b.classList.toggle("on",b.dataset.cyv===CY.view));
+  cylDraw($("cylBig"),tr,CY.view,Math.max(...res.pmaxCurve));$("cylTxt").innerHTML=tr?cylSay(CY.cfg,res,tr):"";}
+$("cylRpm").addEventListener("input",e=>{CY.rpm=+e.target.value;CY.set=true;cylCardDraw();});
+$("cylView").addEventListener("click",e=>{const b=e.target.closest("[data-cyv]");if(b){CY.view=b.dataset.cyv;cylCardDraw();}});
+$("cylSec").addEventListener("click",e=>{const n=e.target.closest("[data-cyr]");if(!n||!CY.card)return;const R=CY.card.rpms;CY.rpm=clamp(CY.rpm+ +n.dataset.cyr*100,R[0],R[R.length-1]);CY.set=true;$("cylRpm").value=CY.rpm;cylCardDraw();});
+window.addEventListener("resize",()=>{if(curTab==="analysis")cylCardDraw();});
+if(curTab==="analysis")renderAnalysis();else if(curTab==="test")chartRedraw();
 ;window.__pewLate=1;
 //# sourceURL=app-late.js

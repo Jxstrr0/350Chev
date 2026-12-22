@@ -203,6 +203,14 @@ html.onevent:not(.runfull) #app.rkrun .evbusy :is(#evHead,#evTabs,#evSlot){displ
 html.runfull:not(.desk) .evbusy{visibility:hidden}
 html.runfull:not(.desk) #evCtls{visibility:visible}
 #evHud,#stripHud{background:linear-gradient(0deg,rgba(14,16,19,.94) 0,rgba(14,16,19,.84) 64%,rgba(14,16,19,0) 100%)}
+/* the drag strip: LIFT and what the tyres are doing (app/drag-run.js dragRunBtn), and what to try next under the slip */
+#dragLift{width:100%;min-height:58px;margin-top:8px;font-size:17px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dragBtn[data-grip=spin]{--hb:var(--crit);--ht:#1c0606}#dragLift[data-grip=spin]{background:var(--crit)!important;color:#1c0606!important}
+#dragBtn[data-grip=lift]{--hb:var(--warn);--ht:#201603}#dragLift[data-grip=lift]{background:var(--warn)!important;color:#201603!important}
+#dragBtn[data-grip=hook]{--hb:var(--good);--ht:#04190d}#dragLift[data-grip=hook]{background:var(--good)!important;color:#04190d!important}
+html.desk.shud #dragLift{min-height:44px;margin-top:6px;font-size:14px}
+.tstip{margin:10px 0 2px;padding:10px 12px;border-left:3px solid var(--pick);background:var(--panel2);border-radius:var(--r)}
+.tstip p{margin:0;font-size:15px;line-height:1.4}.tstip p+p{margin-top:6px}
 .dsteps{gap:4px;margin-bottom:8px;font-size:13px}
 .dsteps i{flex:1;padding:7px 4px;border:0;border-top:3px solid var(--rule);border-radius:0;text-align:left;color:var(--dim);text-transform:none}
 
