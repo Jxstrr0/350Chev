@@ -16,9 +16,6 @@ Units are metres. Blender is Z-up; the glTF export turns that into three.js Y-up
   hill-marshal.glb  a corner marshal post: a pop-up canopy, straw bales, a flag stand, an extinguisher.
                     Origin at the canopy's middle; the road side faces Blender -Y (three +Z).
   hill-rock.glb     one granite boulder, about 1 m radius (mesh "Rock"), the shape the game instances for every rock.
-  hill-fir.glb      a fir in two levels of detail: FirHi + TrunkHi (Ultra, near the camera), FirLo + TrunkLo (Full,
-                    and Ultra far away). About 11.5 m tall at scale 1, base of the foliage 2.2 m round. The game uses
-                    the geometry only; its own materials and per-tree colours go on top.
 """
 import math, os, random, sys
 import bpy, bmesh
@@ -335,52 +332,9 @@ def rock():
     export("hill-rock.glb")
 
 
-# ------------------------------------------------------------------ fir
-def fir_parts(tag, whorls, seg, tips, z0, z1, r0, droop, seed):
-    rnd = random.Random(seed)
-    bm = bmesh.new()
-    for w in range(whorls):
-        f = w / max(1, whorls - 1)
-        zb = z0 + (z1 - z0 - 2.6) * f ** 0.92
-        r = r0 * (1 - 0.78 * f) * rnd.uniform(0.93, 1.05)
-        h = (3.4 if w < whorls - 1 else 3.6) * (1 - 0.35 * f)
-        top = bm.verts.new((0, 0, zb + h))
-        ring = []
-        for i in range(seg):
-            a = i / seg * TAU + rnd.uniform(-0.12, 0.12) + w * 0.7
-            tip = (i % 2 == 0) if tips else True
-            rr = r * (1.0 if tip else 0.62) * rnd.uniform(0.92, 1.08)
-            dz = -droop * (1.0 if tip else 0.25) * rnd.uniform(0.8, 1.2)
-            ring.append(bm.verts.new((math.cos(a) * rr, math.sin(a) * rr, zb + dz)))
-        for i in range(seg):
-            bm.faces.new((ring[i], ring[(i + 1) % seg], top))
-        inner = bm.verts.new((0, 0, zb + h * 0.18))       # close the underside so it shades from below
-        for i in range(seg):
-            bm.faces.new((ring[(i + 1) % seg], ring[i], inner))
-    o = obj_from_bm(bm, "Fir" + tag, mat("foliage", (0.5, 0.5, 0.5), 0.95))
-    return o
-
-
-def fir():
-    reset()
-    bark = mat("bark", (0.5, 0.5, 0.5), 1.0)
-    hi = fir_parts("Hi", 6, 14, True, 1.9, 11.8, 2.35, 0.55, 11)
-    lo = fir_parts("Lo", 3, 8, True, 2.6, 11.5, 2.2, 0.45, 12)
-    th = cyl("TrunkHi", 0.3, 4.4, (0, 0, 2.2), bark, 7, 0.16)
-    tl = cyl("TrunkLo", 0.28, 3.8, (0, 0, 1.9), bark, 5, 0.18)
-    for o in (hi, lo, th, tl):
-        bpy.ops.object.select_all(action="DESELECT")
-        o.select_set(True)
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        bpy.ops.object.shade_smooth()
-    export("hill-fir.glb")
-
-
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     summit()
     start()
     marshal()
     rock()
-    fir()
