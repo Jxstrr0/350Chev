@@ -1,4 +1,4 @@
-/*pew-simlate 1.76.204.0*/
+/*pew-simlate 1.76.205.0*/
 
 
 
@@ -35,7 +35,16 @@
 
     const rideMm = clamp(+v.rideH || 0, -60, 100);
     if (rideMm) v.cgH = clamp(v.cgH + rideMm / 1000, 0.2, 0.9);
-    const I = 0.12 + 0.06 * ((res.VdEq || res.Vd) / 1000), peakTq = res.peakTq, clutchCap = peakTq * 1.8;
+    const peakTq = res.peakTq, clutchCap = peakTq * 1.8;
+
+
+
+    const Ie = DRAG_SPIN.eng0 + DRAG_SPIN.engL * ((res.VdEq || res.Vd) / 1000), wheelJ = DRAG_SPIN.wheel * Math.pow(v.tyreDia / 27, 4);
+    const Jw = (v.drive === "awd" ? 4 : 2) * wheelJ, mEq = v.mass + (v.drive === "awd" ? 0 : 2 * DRAG_SPIN.wheel * (v.body === "street" || v.drive === "fwd" ? 1 : 0.45)) / (rw * rw);
+    const SL = TY.slip || TYRES.street.slip;
+
+
+    const slipGrip = k => { const x = k / SL.at; if (x <= 1) return x * (2 - x); const y = (k - SL.at) / SL.fall; return SL.gone + (1 - SL.gone) / (1 + y * y); };
     const BODY = AERO[v.body] || AERO.street, cdA0 = (v.cdA > 0 ? v.cdA : BODY.cdA) * (1 + 0.002 * rideMm), bite = BODY.bite, crr = 0.014, rho = 1.2, limiter = v.redline * 1.02, shiftAt = v.shiftRpm || v.redline - 200;
 
     
@@ -119,7 +128,7 @@
     const MH = MANIFOLD_HEAT[res.exhaust] || null;
     const hasEgtCurve = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
 
-    const st = { t: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
+    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
       boost: 0, boostTarget: bT, tyreTemp: clamp(+v.tyreTemp || 0, 0, 1), burning: false, burnT: 0, overcook: 0, rolled: !v.burnout, rollIn: 0,
       launch: { armed: false, twoStep: twoStep, transBrake: transBrake, held: 0, retard: retard, pops: 0 },
       armedT: 0, egt: 420 + (+v.soakC || 0), egtPeak: 0, egtLine: 0, turbDose: 0, manDose: 0, lineHeat: 0, launchBoost: 0, launchRpmAct: 0,
@@ -153,7 +162,7 @@
       if (st.egt > 850) st.lineHeat += dt * (st.egt - 850) / 100;
     }
     function shift() { if (st.phase !== "run" || st.gear >= v.gears || st.shiftT > 0) return; st.shifts.push({ rpm: Math.round(st.rpm), gear: st.gear, x: st.x, t: st.t, boost: +st.boost.toFixed(2) }); st.gear++; st.shiftT = shiftTime; if (isTurbo) st.launch.pops = Math.max(st.launch.pops, 0.35 * clamp(st.boost / 1.2, 0.3, 1)); }
-    function step(dt) { dt = Math.min(1, dt); while (dt > 0 && !st.done) { const h = Math.min(0.004, dt); dt -= h; sub(h); } return st; }
+    function step(dt) { dt = Math.min(1, dt); while (dt > 1e-9 && !st.done) { const h = Math.min(st.phase === "run" ? 0.002 : 0.004, dt); dt -= h; sub(h); } return st; }
     function sub(dt) {
       if (st.done) return st;
       if (NZ) n2oStep(dt);
@@ -204,51 +213,65 @@
         return st;
       }
       st.t += dt;
-      const wheelRpm = st.v / (2 * Math.PI * rw) * 60 * ratio;
-      let inShift = st.shiftT > 0;
-      if (inShift) { st.shiftT -= dt; st.load = 0; if (st.shiftT <= 0 && !st.conv) st.slipping = true; }
-      else st.load = 1;
+      const RPM = 60 / (2 * Math.PI), wheelRpm = st.v / rw * RPM * ratio;
+      const inShift = st.shiftT > 0;
+      if (inShift) { st.shiftT -= dt; if (st.shiftT <= 0 && !st.conv) { st.slipping = true; st.bite = DRAG_FOOT.shiftBite; st.biteT = 0.35; } }
+      
+      if (st.lifting) {
+        const full = Math.max(1, engTq(st.rpm) * ratio * eta / rw), to = clamp(DRAG_FOOT.hook * bite * mu * st.N / full, DRAG_FOOT.min, 0.9);
+        st.thr = Math.max(Math.min(st.thr, to), st.thr - DRAG_FOOT.down * dt); st.liftT += dt; }
+      else st.thr = Math.min(1, st.thr + (st.lifts ? DRAG_FOOT.up + DRAG_FOOT.grow * st.thr : st.roll) * dt);
+      const thr = st.thr;
+      st.load = inShift ? 0 : thr;
       boostStep(dt, st.rpm, st.load, null);
-      const alsOn = !!ALS && inShift && st.rpm > alsMin;
+      const alsOn = !!ALS && (inShift || thr < 0.5) && st.rpm > alsMin;
       heat(dt, (hasEgtCurve ? interp(res.egtCurve, st.rpm) : 850) + (alsOn ? ALS.egtAdd * 1.6 : 0), alsOn ? 0.5 : 1.5); pops(dt, 0, 0);
       alsFire(dt, alsOn, true);
       if (trans && st.boost0T == null && st.boost >= 0.75 * bT) st.boost0T = st.t;
       if (st.failKind && st.t >= st.failAt) { st.broke = st.failKind; st.phase = "done"; st.done = true; st.load = 0; return st; }
       let Teng = inShift ? 0 : engTq(st.rpm);
       if (NZ && !inShift && st.n2oS.frac < 1) Teng -= (1 - st.n2oS.frac) * interp(res.n2oTq, st.rpm);
-      const driveRpm0 = wheelRpm + st.wSpin;
+      if (!inShift && thr < 1) Teng = Teng * thr - (1 - thr) * 0.08 * peakTq * st.rpm / v.redline;
 
 
+      const boxRpm = st.ww * ratio * RPM;
+      if (st.rpm >= limiter) { st.limiterTime += dt; Teng = (st.conv ? boxRpm / cpl : !st.slipping ? boxRpm : 0) >= limiter * 0.995 ? Math.min(0, Teng) : Teng * 0.15; }
+      let Tbox, locked = false;
+      if (inShift) Tbox = 0;
+      else if (st.conv) {
 
-
-      if (st.rpm >= limiter) { st.limiterTime += dt; Teng = (st.conv ? driveRpm0 / cpl : !st.slipping ? driveRpm0 : 0) >= limiter ? 0 : Teng * 0.15; }
-      let Ttrans;
-      if (st.conv) {
-
-        const SR = clamp(driveRpm0 / Math.max(1, st.rpm), 0, 1);
-        const TR = SR >= 0.85 ? 1 : Math.min(2.1, 1 + 1.1 * (1 - SR / 0.85));
-        Ttrans = inShift ? 0 : Teng * TR * 0.97;
+        const SR = clamp(boxRpm / Math.max(1, st.rpm), 0, 1);
+        Tbox = Teng * (SR >= 0.85 ? 1 : Math.min(2.1, 1 + 1.1 * (1 - SR / 0.85))) * 0.97; locked = boxRpm / cpl >= st.rpm - 1;
       } else {
 
-        st.bite = Math.min(1, (st.bite || 0) + dt / (st.dump ? 0.2 : 0.35));
-        if (inShift) Ttrans = 0;
-        else if (st.slipping) { Ttrans = st.bite * clutchCap; if (st.dump && st.rpm < 0.85 * holdRpm) Ttrans = Math.min(Ttrans, Teng * 0.98); if (st.rpm <= wheelRpm + st.wSpin + 15) st.slipping = false; }
-        if (!st.slipping) Ttrans = Teng;
+        st.bite = Math.min(1, st.bite + dt / st.biteT);
+        const hold = st.gear === 1 ? st.floor : v.idle * 1.4;
+        if (st.slipping && st.rpm <= boxRpm + 15) st.slipping = false;
+        else if (!st.slipping && st.rpm < hold) st.slipping = true;
+        if (st.slipping) { Tbox = st.bite * clutchCap; if (st.rpm < hold) Tbox = Math.min(Tbox, Math.max(0, Teng) * 0.96); }
+        else { Tbox = Teng; locked = true; }
       }
-      const muE = mu * (1 + st.gripGain) * tuneGrip(st.t);
-      const Fmax = v.drive === "fwd" ? bite * muE * v.mass * g * (1 - v.rearBias) / (1 + muE * v.cgH / v.wheelbase) : v.drive === "awd" ? bite * muE * v.mass * g * 0.98
-        : bite * muE * v.mass * g * v.rearBias / Math.max(0.3, 1 - muE * v.cgH / v.wheelbase);
 
       if (v.dlCap > 0 && !v.noFail && !st.failKind && !inShift && Teng > v.dlCap) { st.dlOver = (st.dlOver || 0) + dt; if (st.dlOver > 0.05) { st.failKind = "driveline"; st.failAt = st.t; } }
 
-      if (v.dtCap > 0 && !inShift) { if (Ttrans > v.dtCap) Ttrans = v.dtCap; if (!v.noFail && !st.failKind && dtStress(st, Teng / v.dtCap, dt)) { st.failKind = "driveline"; st.failAt = st.t; st.dtMsg = dtPart(st.dtO); } }
-      let Fdemand = Ttrans * ratio * eta / rw, F;
-      st.spin = false;
+      if (v.dtCap > 0 && !inShift) { if (Tbox > v.dtCap) Tbox = v.dtCap; if (!v.noFail && !st.failKind && dtStress(st, Teng / v.dtCap, dt)) { st.failKind = "driveline"; st.failAt = st.t; st.dtMsg = dtPart(st.dtO); } }
 
 
-      const swTol = v.dlCap > 0 ? 0.12 + 0.035 * st.v : 0, swHold = Fdemand > Fmax && Fdemand <= Fmax * (1 + swTol);
-      if (Fdemand > Fmax && !swHold) { st.spin = true; st.spinTime += dt; F = Fmax * (v.dlCap > 0 ? 0.97 - 0.12 * Math.min(1, (Fdemand / Fmax - 1 - swTol) / 0.6) : 0.85); st.wSpin += (Ttrans - F * rw / (ratio * eta)) / (I * 2.2) * dt * 60 / (2 * Math.PI); }
-      else { F = swHold ? Fmax : Fdemand; st.wSpin = Math.max(0, st.wSpin - st.wSpin * dt / 0.15); }
+      const muE = mu * (1 + st.gripGain) * tuneGrip(st.t) * (1 - SL.grease * st.grease), W = v.mass * g;
+      const push = st.F || 0, Nt = v.drive === "awd" ? W * 0.98 : v.drive === "fwd" ? Math.max(0.1 * W, W * (1 - v.rearBias) - push * v.cgH / v.wheelbase) : Math.min(W, W * v.rearBias + push * v.cgH / v.wheelbase);
+      if (!st.N) st.N = v.drive === "awd" ? W * 0.98 : W * (v.drive === "fwd" ? 1 - v.rearBias : v.rearBias);
+      st.N += (Nt - st.N) * (1 - Math.exp(-dt / DRAG_SPIN.squat));
+      const Fmax = bite * muE * st.N;
+      const J = Jw + (locked ? Ie * ratio * ratio * eta : 0), Td = Tbox * ratio * (Tbox > 0 ? eta : 1 / eta);
+      const slipOf = w => { const s = w * rw - st.v; return s / Math.max(Math.abs(w) * rw, st.v, 2.5); };
+      let k = slipOf(st.ww), F = Math.sign(k) * Fmax * slipGrip(Math.min(1, Math.abs(k)));
+      {
+        const dk = 1e-3, k2 = Math.min(1, Math.abs(k) + dk), dF = Math.max(0, Fmax * (slipGrip(k2) - slipGrip(Math.min(1, Math.abs(k)))) / dk) * rw / Math.max(Math.abs(st.ww) * rw, st.v, 2.5);
+        const dw = dt * (Td - F * rw) / (J + dt * dF * rw); st.ww = Math.max(0, st.ww + dw); F += dF * dw; F = clamp(F, -Fmax, Fmax); k = slipOf(st.ww); }
+      st.F = F; st.slip = Math.max(0, k);
+
+      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5);
+      st.spin = !inShift && st.slip > SL.at * 1.6 && st.ww * rw - st.v > 1; if (st.spin) st.spinTime += dt;
       if (psiShake > 0 && st.v > 6 && st.v < 45 && F > 0.5 * Fmax) { st.shakeT = (st.shakeT || 0) + dt * psiShake; F *= 1 - 0.38 * psiShake * (0.5 + 0.5 * Math.sin(st.t * 60)); }
 
       const lift = F * v.cgH / (v.mass * g * v.wheelbase * Math.max(0.05, 1 - v.rearBias)) * tuneLift(st.t);
@@ -257,24 +280,31 @@
         if (BODY.bars || v.wbar) st.onBars = true;
         else { st.wheelieT += dt; F *= 1 - Math.min(0.3, 0.1 + 0.25 * (lift - 1)); }
       }
-      const Fres = 0.5 * rho * cdA0 * st.v * st.v + crr * v.mass * g;
-      acc = (F - Fres) / v.mass;
+      const Fres = 0.5 * rho * cdA0 * st.v * st.v + crr * v.mass * g, x0 = st.x;
+      acc = (F - Fres) / mEq;
       st.v = Math.max(0, st.v + acc * dt); st.x += st.v * dt;
-      const driveRpm = wheelRpm + st.wSpin;
+      const driveRpm = st.ww * ratio * RPM;
 
 
 
       if (st.conv) { const SRn = clamp(driveRpm / Math.max(1, st.rpm), 0, 1); st.rpm = Math.max(Math.min(holdRpm * (inShift ? 0.85 : 1.06 + 0.18 * SRn), shiftAt * 0.97), driveRpm / cpl); st.slipping = false; }
-      else if (st.slipping) { st.rpm += (Teng - Ttrans) / I * dt * 60 / (2 * Math.PI); if (st.rpm < driveRpm) { st.rpm = driveRpm; st.slipping = false; } }
+      else if (inShift) st.rpm = Math.max(v.idle, st.rpm - 1500 * dt);
+      else if (st.slipping) { st.rpm += (Teng - Tbox) / Ie * dt * RPM; if (st.rpm < driveRpm) { st.rpm = driveRpm; st.slipping = false; } }
       else st.rpm = Math.max(v.idle, driveRpm);
+      st.rpm = Math.max(v.idle * 0.6, st.rpm);
       if (st.rpm > limiter + 40) st.rpm = Math.min(st.rpm, limiter + 300);
       if (st.rpm > v.redline * 1.06) st.overrev = Math.max(st.overrev, st.rpm / v.redline);
-      if (!inShift && st.rpm < st.minRpm && st.t < 1) { st.minRpm = st.rpm; if (st.rpm < v.launchRpm * 0.55) st.bog = true; }
-      if (v.auto && !inShift && st.rpm >= shiftAt && st.gear < v.gears && (!st.slipping || driveRpm >= shiftAt * 0.85)) shift();
+      if (!inShift && st.rpm < st.minRpm && st.t < 1) { st.minRpm = st.rpm; if (st.rpm < v.launchRpm * 0.45 && st.rpm < 0.3 * v.redline) st.bog = true; }
+      
+      const cross = d => st.t - dt * clamp((st.x - d) / Math.max(1e-6, st.x - x0), 0, 1);
+      if (st.ro == null) { if (st.x >= DRAG_ROLL) st.ro = cross(DRAG_ROLL); }
+      st.clk = st.ro == null ? 0 : st.t - st.ro;
+      if (v.auto && !inShift && st.rpm >= shiftAt && st.gear < v.gears && (!st.slipping || driveRpm >= shiftAt * 0.85) && !(st.spin && st.v / rw * RPM * ratios[st.gear] * v.final < 0.35 * v.redline)) shift();
       for (const sh of st.shifts) if (sh.min == null || st.t - sh.t < 0.7) sh.min = Math.min(sh.min == null ? 99 : sh.min, st.boost);
-      for (const [d, n] of DRAG_MARKS) if (st.x >= d && !st.marks.find(m => m.n === n)) st.marks.push({ n: n, d: d, t: +st.t.toFixed(3), mph: +(st.v * 2.23694).toFixed(1) });
-      if (st.t - lastTrace >= 0.05) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), Math.round(st.x), +(st.v * 2.23694).toFixed(1), Math.round(st.rpm), st.gear, st.spin ? 1 : 0, +st.boost.toFixed(2), +(driveRpm / ratio * 2 * Math.PI * rw / 60 * 2.23694).toFixed(1), Math.round(st.egt), inShift ? 0 : 1, +(st.n2o || 0).toFixed(2)]); }
-      if (st.x >= 402.336) { st.trap = st.v * 2.23694; st.trapRpm = st.rpm; st.trapGear = st.gear; st.trapT = st.t; st.phase = "shutdown"; st.chuteOut = !!v.chute; st.load = 0; }
+      for (const d of [201.168, 402.336]) if (x0 < d - DRAG_TRAP && st.x >= d - DRAG_TRAP) st.trapT0 = cross(d - DRAG_TRAP);
+      for (const [d, n] of DRAG_MARKS) if (st.x >= d && x0 < d) { const t = cross(d); st.marks.push({ n: n, d: d, t: +(t - st.ro).toFixed(3), mph: +((n === "1/8 mi" || n === "1/4 mi" ? DRAG_TRAP / (t - st.trapT0) : st.v) * 2.23694).toFixed(1) }); }
+      if (st.t - lastTrace >= 0.05) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), Math.round(st.x), +(st.v * 2.23694).toFixed(1), Math.round(st.rpm), st.gear, st.spin ? 1 : 0, +st.boost.toFixed(2), +(st.ww * rw * 2.23694).toFixed(1), Math.round(st.egt), inShift ? 0 : +thr.toFixed(2), +(st.n2o || 0).toFixed(2)]); }
+      if (st.x >= 402.336) { st.trap = st.v * 2.23694; st.trapRpm = st.rpm; st.trapGear = st.gear; st.trapT = st.t; st.lifting = false; st.phase = "shutdown"; st.chuteOut = !!v.chute; st.load = 0; }
       else if (st.t > 40) { st.done = true; st.phase = "done"; st.load = 0.1; }
       return st;
     }
@@ -282,6 +312,8 @@
     function burn(on) { if (st.phase !== "burnout") return; st.burning = !!on; if (!on) st.spin = false; }
     function stage() { if (st.phase !== "burnout") return; st.burning = false; st.spin = false; st.phase = "staged"; st.t = 0; st.v = 0; st.rollIn = Math.max(0.3, Math.min(1.4, -st.x * 0.16)); if (st.x >= -0.01) { st.rollIn = 0; st.rolled = true; st.x = 0; } }
     function arm() { if (st.phase !== "staged" || !canArm || st.launch.armed) return false; st.launch.armed = true; return true; }
+    
+    function pedal(on) { if (st.phase !== "run") { st.lifting = false; return false; } if (on && !st.lifting) st.lifts++; st.lifting = !!on; return true; }
     function disarm() { if (st.phase !== "staged") return; st.launch.armed = false; }
 
 
@@ -319,9 +351,13 @@
       const wasArmed = st.launch.armed;
       st.launchBoost = st.boost; st.launchRpmAct = Math.round(st.rpm);
       st.gripGain = TY.heat * st.tyreTemp * (lineLock || !v.burnout ? 1 : 0.6) - st.overcook;
-      st.phase = "run"; st.slipping = true; st.bite = 0; st.dump = false; st.t = 0; st.launch.armed = false; st.launch.pops = 0;
+      st.phase = "run"; st.slipping = true; st.bite = 0; st.dump = false; st.t = 0; st.v = 0; st.ww = 0; st.F = 0; st.N = 0; st.grease = 0; st.shiftT = 0;
+      
+      const hit = clamp((st.rpm - DRAG_FOOT.softRpm) / Math.max(500, DRAG_FOOT.hardAt * v.redline - DRAG_FOOT.softRpm), 0, 1);
+      st.thr = transBrake ? 1 : DRAG_FOOT.soft + (1 - DRAG_FOOT.soft) * hit; st.roll = (1 - DRAG_FOOT.soft) / DRAG_FOOT.roll; st.biteT = 0.9 - 0.6 * hit; st.launch.armed = false; st.launch.pops = 0;
       if (transBrake) { st.conv = true; st.slipping = false; }
-      if (wasArmed && twoStep) { st.rpm = holdRpm; if (!transBrake) { st.dump = true; st.bite = 0.35; } }
+      if (wasArmed && twoStep) { st.rpm = holdRpm; if (!transBrake) { st.dump = true; st.bite = 0.35; st.biteT = 0.2; } }
+      st.floor = st.dump ? 0.85 * holdRpm : Math.max(1.25 * v.idle, 0.62 * st.rpm);
 
       const pT = isTurbo ? clamp((st.turbDose - 0.3) / 1.8, 0, 0.9) : 0;
       const pM = MH ? clamp((st.manDose - 0.5) / 2.5, 0, 0.9) : 0;
@@ -360,7 +396,8 @@
         else if (st.overcook > 0.01) reasons.push(`Burned out for ${st.burnT.toFixed(1)} s: past about four seconds the rubber goes greasy and loses what the heat gave it.`);
         else if (!lineLock && st.burnT > 1) reasons.push(`Without a line lock the burnout only half-worked: the car crept out of the box and the fronts took some of it.`);
       }
-      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. Softer tyre, taller first gear, more rear weight, or a lower launch rpm.`);
+      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. ${st.lifts ? "Leave" : "Lift for a moment and they catch again: hold LIFT until the spin stops, then let go. Or leave"} at a lower rpm, on a stickier tyre, a taller first gear or more rear weight.`);
+      if (st.lifts) reasons.push(`Pedalled it ${st.lifts === 1 ? "once" : st.lifts === 2 ? "twice" : st.lifts + " times"}: ${st.liftT.toFixed(1)} s off the throttle in all.`);
       if ((st.shakeT || 0) > 0.1) reasons.push(`Tyre shake for ${st.shakeT.toFixed(1)} s: ${v.tyrePsi} psi is too soft for ${TY.n.toLowerCase()}s (they're set up around ${psiNom}); the sidewall winds up and lets go. A pound or two more.`);
       if (st.bog) reasons.push(`Bogged off the line: rpm fell to ${Math.round(st.minRpm)}. Launch higher or shorten first gear.`);
       if (st.wheelieT > 0.15) reasons.push(`The front wheels were off the ground for ${st.wheelieT.toFixed(1)} s: ${v.body === "gasser" ? "a gasser has no wheelie bars" : "a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`);
@@ -389,6 +426,7 @@
       }
       const thousand = st.marks.find(m => m.n === "1000 ft"), three = st.marks.find(m => m.n === "330 ft");
       return { et: q ? q.t : null, mph: q ? q.mph : null, eighth: e || null, sixty: s || null, ft330: three || null, ft1000: thousand || null, marks: st.marks, trace: st.trace, shifts: st.shifts, spinTime: +st.spinTime.toFixed(2), limiterTime: +st.limiterTime.toFixed(2), overrev: +st.overrev.toFixed(3), bog: st.bog, shutFt: Math.round(st.shutFt), chute: !!v.chute, body: v.body, reasons: reasons, veh: v, ratios: ratios.map(r => +r.toFixed(2)),
+        ro: st.ro != null ? +st.ro.toFixed(3) : null, lifts: st.lifts, liftT: +st.liftT.toFixed(2),
         launch: { ctl: lc, brake: tbk, holdRpm: twoStep ? holdRpm : 0, retard: retard, held: +st.armedT.toFixed(2), boost: +st.launchBoost.toFixed(2), boostTarget: bT, rpm: st.launchRpmAct, tyreTemp: +st.tyreTemp.toFixed(2), burnT: +st.burnT.toFixed(1), grip: +(st.gripGain * 100).toFixed(1), egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), boostT: st.boost0T != null ? +st.boost0T.toFixed(2) : null },
         heat: { egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), turbDose: +st.turbDose.toFixed(2), manDose: +st.manDose.toFixed(2), risk: st.risk, lineHeat: +st.lineHeat.toFixed(2), abuse: +clamp(st.lineHeat * 0.5 + st.alsDose, 0, 2.5).toFixed(2), limitC: egtLimit || null, manifold: MH ? MH.n : null },
         n2o: NZ ? { kit: NZ.kind, shotHp: NZ.shotHp, act: nzAct, psi: Math.round(st.n2oS.psi), psiK: +nzPsiK.toFixed(3), on: st.n2oS.on, onT: st.n2oS.on ? +st.n2oS.onT.toFixed(2) : null, onMph: Math.round(st.n2oS.onMph), onGear: st.n2oS.onGear, onFt: Math.round(st.n2oS.onX * 3.28084), purged: +st.n2oS.purged.toFixed(1), lineAtOn: +st.n2oS.lineAtOn.toFixed(2), cut: st.n2oS.cut, risk: st.risk ? { lean: st.risk.lean, backfire: st.risk.backfire } : null } : null,
@@ -398,7 +436,7 @@
 
     function alsShiftMin() { const m = st.shifts.filter(x => x.min != null).map(x => x.min); return m.length ? +(m.reduce((a, b) => a + b, 0) / m.length).toFixed(2) : null; }
     function Fmax0() { const m = mu * (1 + st.gripGain) * tuneGrip(0.3); return bite * m * v.mass * g * v.rearBias / Math.max(0.3, 1 - m * v.cgH / v.wheelbase); }
-    return { st: st, step: step, launch: launch, shift: shift, result: result, ratios: ratios, burn: burn, stage: stage, arm: arm, disarm: disarm, canArm: canArm, holdRpm: holdRpm, purge: purge, n2o: NZ };
+    return { st: st, step: step, launch: launch, shift: shift, result: result, ratios: ratios, burn: burn, stage: stage, arm: arm, disarm: disarm, pedal: pedal, slip: SL, rw: rw, canArm: canArm, holdRpm: holdRpm, purge: purge, n2o: NZ };
   }
 
 
@@ -409,7 +447,19 @@
     while (d.st.phase === "staged" && d.st.rollIn > 0) d.step(0.01);
     if (d.canArm) { const ht = veh && veh.holdTime != null ? +veh.holdTime : 1.2; if (ht > 0 && d.arm()) { let t = 0; while (t < ht) { d.step(0.01); t += 0.01; } } }
     if (d.n2o && veh.n2o.purge > 0) { d.purge(true); let t = 0; while (t < veh.n2o.purge) { d.step(0.01); t += 0.01; } d.purge(false); }
-    d.launch(); while (!d.st.done) d.step(0.002); return d.result();
+    d.launch(); while (!d.st.done) d.step(DRAG_TICK); return d.result();
+  }
+
+
+  function dragFoot(d, react) {
+    const st = d.st, at = d.slip.at, r = react > 0 ? react : 0.13; let since = 0, was = false;
+    return h => {
+      if (st.phase !== "run") return null;
+      const want = st.lifting ? st.slip > at * 1.6 : st.slip > at * 1.7 && st.ww * d.rw - st.v > 1 && st.shiftT <= 0;
+      if (want === was) { since = 0; return null; }
+      since += h; if (since < (was ? r * 0.5 : r)) return null;
+      was = want; since = 0; return want;
+    };
   }
   function dragDriver(seed, res, veh) {
     const r = pullRng(((seed >>> 0) ^ 0x2D5A9E37) >>> 0);
@@ -419,6 +469,7 @@
     const rt = clamp(0.032 + 0.006 * gs(), 0.02, 0.045);
     const plan = { wait: 0.3 + 0.4 * r(), burn: hot ? (ll ? 3.3 : 3.85) + 0.1 * r() : 0.9 + 0.2 * r(), settle: 0.5 + 0.5 * r(), purgeAt: 0.25 + 0.3 * r(), purge: 0.7 + 0.1 * r(),
       beat: 0.6 + 0.6 * r(), hold: 1.0 + 0.4 * r(), rt: +rt.toFixed(4), shift: [], ideal: [] };
+    plan.react = 0.11 + 0.05 * r();
 
 
 
@@ -432,7 +483,7 @@
       const x = Math.round(s + 0.4 * (top - s));
       plan.ideal.push(x); plan.shift.push(x);
     }
-    let t = 0, offAt = null, rolledT = null, readyT = null, purged = false, lastRpm = 0;
+    let foot = null, t = 0, offAt = null, rolledT = null, readyT = null, purged = false, lastRpm = 0;
     function goIn(d, tree) {
       if (tree === null) return readyT == null ? Infinity : readyT + plan.beat + (d.canArm ? plan.hold : 0) - t;
       return tree !== tree ? Infinity : plan.rt - tree;
@@ -460,10 +511,14 @@
         return null;
       }
       if (st.phase === "run") {
+        if (!foot) foot = dragFoot(d, plan.react);
+        const w = foot(h); if (w != null) return w ? "lift" : "unlift";
+        if (st.lifting) return null;
         if (v.auto || st.gear >= n || st.shiftT > 0) return null;
         const tgt = plan.shift[st.gear - 1], rise = Math.max(0, st.rpm - (lastRpm || st.rpm)); lastRpm = st.rpm;
         if (st.rpm + rise < tgt) return null;
         if (st.slipping && !st.conv && st.v / (Math.PI * v.tyreDia * 0.0254) * 60 * rat[st.gear - 1] * v.final < 0.85 * tgt) return null;
+        if (st.spin && st.v / (Math.PI * v.tyreDia * 0.0254) * 60 * rat[st.gear] * v.final < 0.35 * red) return null;
         return "shift";
       }
       return null;
@@ -481,8 +536,8 @@
         const sh = st.shifts[st.shifts.length - 1];
         if (sh && st.t - sh.t < 0.6) return "shift " + sh.gear + "→" + (sh.gear + 1);
         if (z && z.on && !z.cut && st.t - z.onT < 0.8) return "nitrous on";
-        if (st.t < 0.7) return "launch " + st.launchRpmAct;
-        return st.spin ? "wheelspin" : "flat out";
+        if (st.t < 0.7 && !st.lifting) return "launch " + st.launchRpmAct;
+        return st.lifting ? "pedalling it" : st.spin ? "wheelspin" : "flat out";
       }
       if (st.phase === "shutdown") return st.chuteOut ? "chute out" : "on the brakes";
       return "";
@@ -502,7 +557,7 @@
       const tree = !veh.tree ? null : green == null || t < green - 1.5 ? NaN : t - green;
       const a = drv.tick(d, H, tree);
       if (a === "burn") d.burn(true); else if (a === "unburn") d.burn(false); else if (a === "stage") d.stage();
-      else if (a === "purge") d.purge(true); else if (a === "unpurge") d.purge(false); else if (a === "arm") d.arm(); else if (a === "shift") d.shift();
+      else if (a === "purge") d.purge(true); else if (a === "unpurge") d.purge(false); else if (a === "arm") d.arm(); else if (a === "shift") d.shift(); else if (a === "lift") d.pedal(true); else if (a === "unlift") d.pedal(false);
       else if (a === "go") { if (veh.tree) { rt = t - green; if (rt < 0) foul = true; else if (veh.transBrake === "trans_brake") rt = Math.max(0.001, rt - 0.020); rt = +rt.toFixed(3); } d.launch(); }
       d.step(H); t += H;
     }

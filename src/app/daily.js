@@ -62,7 +62,7 @@ function dyRival(){if(!dy)return null;if(dy.rv!==undefined)return dy.rv;if(!SIM.
     const veh={mass:SIM.dragMass(B.mass,kg),engKg:Math.round(kg),wbar:false,rearBias:0.55,tyre:B.tyre,tyreDia:27,gears:4,first:2.9,top:1,final:3.7,rideH:0,shiftRpm:0,
       launchRpm:lt.launchCtl!=="none"?lt.twoStepRpm:Math.min(3500,c.redline),auto:true,redline:c.redline,body:B.body,chute:false,launchCtl:lt.launchCtl,twoStepRpm:lt.twoStepRpm,launchRetard:lt.launchRetard,transBrake:lt.transBrake,dtCap:0};
     const o=SIM.dragPass(res,Object.assign({},veh,{auto:true,holdTime:1.1,noFail:true,dtCap:0,soakC:0,tyreTemp:veh.transBrake==="line_lock"?0.85:0.36}));
-    dy.rv=o.et!=null?{c,veh,trace:o.trace,stock:o.et,et:+(o.et*B.rk).toFixed(3),mph:o.mph}:null;}
+    dy.rv=o.et!=null?{c,veh,trace:o.trace,stock:o.et,ro:o.ro,et:+(o.et*B.rk).toFixed(3),mph:o.mph}:null;}
   catch(e){dy.rv=null;}finally{Math.random=m;}
   return dy.rv;}
 /* what the brief asks of the engine on the stand, for the Build and Test lines and the gate */
