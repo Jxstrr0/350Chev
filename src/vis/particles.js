@@ -1,48 +1,69 @@
 /* ===========================================================================
-   9. PARTICLES (exhaust haze, smoke, sparks)
+   9. PARTICLES IN THE GARAGE (exhaust haze, smoke, flame, sparks, oil and coolant), drawn by the shared systems in vis/fx.js: at most
+   one draw each for smoke, flame, sparks and drops, however many there are. Smoke is the baked flipbook on Full and Ultra.
    ==========================================================================*/
-var SPRITE_SOFT=null, SPRITE_SPARK=null;
-function softSprite(){
-  if(SPRITE_SOFT) return SPRITE_SOFT;
-  var c=newCanvas(64,64), x=c.getContext("2d");
-  var g=x.createRadialGradient(32,32,1,32,32,31);
-  g.addColorStop(0,"rgba(255,255,255,0.95)");
-  g.addColorStop(0.45,"rgba(255,255,255,0.42)");
-  g.addColorStop(1,"rgba(255,255,255,0)");
-  x.fillStyle=g; x.fillRect(0,0,64,64);
-  SPRITE_SOFT=new THREE.CanvasTexture(c);
-  return SPRITE_SOFT;
-}
-function sparkSprite(){
-  if(SPRITE_SPARK) return SPRITE_SPARK;
-  var c=newCanvas(32,32), x=c.getContext("2d");
-  var g=x.createRadialGradient(16,16,0,16,16,15);
-  g.addColorStop(0,"rgba(255,244,200,1)");
-  g.addColorStop(0.3,"rgba(255,170,50,0.85)");
-  g.addColorStop(1,"rgba(255,80,0,0)");
-  x.fillStyle=g; x.fillRect(0,0,32,32);
-  SPRITE_SPARK=new THREE.CanvasTexture(c);
-  return SPRITE_SPARK;
-}
+/* kind: which system, its colour, and [opacity, life in s, size, size at the end, upward speed, spread] */
 var PKIND = {
-  smokeBlue: {color:0x7d9ccf, opacity:0.42, life:2.8, scale:1.5, vy:3.6, grow:3.0},
-  smokeGrey: {color:0x8d8f93, opacity:0.50, life:2.4, scale:1.4, vy:4.0, grow:3.2},
-  steam:     {color:0xf2f4f6, opacity:0.55, life:1.4, scale:0.8, vy:7.5, grow:3.8},
-  flame:     {color:0xffb040, opacity:1.0,  life:0.28, scale:1.1, vy:2.0, grow:1.8, add:true, spark:true},
-  oil:       {color:0x0c0a08, opacity:0.95, life:1.6, scale:0.16, vy:3.0, grow:0.9, drop:true, spread:4.5},
-  smokeBlack:{color:0x0a0a0b, opacity:0.62, life:2.6, scale:0.9, vy:3.0, grow:3.4},
-  coolant:   {color:0x59d98a, opacity:0.85, life:1.5, scale:0.13, vy:5.0, grow:0.9, drop:true, spread:5.0},
-  purge:     {color:0xffffff, opacity:0.72, life:0.75, scale:0.30, vy:0.0, grow:7.5, spread:2.2}
+  haze:      {sys:"smoke", c:0xb8bcc4, v:[0.10, 1.5, 0.9, 2.9, 3.4, 1.6]},
+  smoke:     {sys:"smoke", c:0x4a4b4e, v:[0.36, 2.8, 1.5, 7.6, 4.4, 3.4]},
+  smokeBlue: {sys:"smoke", c:0x8ba4cc, v:[0.36, 2.9, 1.4, 6.8, 3.8, 3.0]},
+  smokeGrey: {sys:"smoke", c:0xb4b6ba, v:[0.42, 2.6, 1.3, 6.8, 4.2, 3.2]},
+  smokeBlack:{sys:"smoke", c:0x1c1c1e, v:[0.60, 2.6, 0.9, 4.6, 3.2, 2.0]},
+  steam:     {sys:"smoke", c:0xf2f4f6, v:[0.28, 1.6, 1.3, 5.6, 7.0, 3.4]},
+  purge:     {sys:"smoke", c:0xffffff, v:[0.34, 0.75, 0.35, 3.2, 0.0, 2.2]},
+  flame:     {sys:"flame", c:0xff8a2c, k:2.2, v:[1.0, 0.42, 1.3, 3.6, 5.0, 3.4], o:{drag:3.2, buoy:12, fin:0.02, fout:1.0}, tail:0.13, ball:0xffa04a},
+  spark:     {sys:"spark", c:0xffb861, k:1.6, v:[1.0, 0.75, 0.07, 0.04, 9.0, 17], o:{drag:0.5, grav:42, fin:0.01, fout:0.6, hop:0.35, tail:0.034}},
+  oil:       {sys:"drop",  c:0x1a130c, k:1, v:[0.96, 1.6, 0.17, 0.15, 3.0, 4.5], o:{drag:0.2, grav:40, fin:0.01, fout:0.35, tail:0.02}},
+  coolant:   {sys:"drop",  c:0x59d98a, k:1, v:[0.85, 1.5, 0.14, 0.12, 5.0, 5.0], o:{drag:0.2, grav:40, fin:0.01, fout:0.35, tail:0.02}}
 };
+var GFX_SYS=null, _gfxAir={x:0, z:0};
+function garageFx(){
+  if(GFX_SYS && GFX_SYS.tier===GFX) return GFX_SYS;
+  var F=GFX_SYS, lite=GFX==="lite", round=stripFlameTex(true);
+  if(F) F.all.forEach(function(q){ fxRoot.remove(q.mesh); q.geo.dispose(); q.mat.dispose(); });
+  F=GFX_SYS={ tier:GFX, smoke:new StripFx(lite?130:240, "smoke", stripPuffTex(), lite?null:{flip:1}), flame:new StripFx(lite?70:130, "add", stripFlameTex(), {str:true}),
+    spark:new StripFx(lite?80:200, "add", round, {str:true, tail:1}), drop:new StripFx(60, "fire", round, {str:true, tail:1}) };
+  F.all=[F.smoke, F.drop, F.flame, F.spark];
+  F.all.forEach(function(q){ q.mesh.visible=false; fxRoot.add(q.mesh); });
+  F.smoke.mat.uniforms.uAmb.value=0.95;
+  return F;
+}
+function fxCount(){ var n=0; if(GFX_SYS) GFX_SYS.all.forEach(function(q){ n+=q.P.length; }); return n; }
+/* one particle at pos; hands it back, for the caller to aim (vx, vy, vz), size (s0, s1) or thin out (a) */
+function emit(kind, pos){
+  var K=PKIND[kind], v=K.v, c=K.lin||(K.lin=sc(K.c)), r=Math.random, k=K.k, z=1, j=0;
+  if(!k){ k=0.8+r()*0.4; z=0.7+r()*0.7; j=v[2]*0.5; }   /* smoke: no two puffs the same size, tone or place, or a steady stream of them shows as rings */
+  var p=garageFx()[K.sys].emit(pos.x+(r()-0.5)*j, pos.y+(r()-0.5)*j, pos.z+(r()-0.5)*j, (r()-0.5)*v[5], v[4]*(0.6+r()*0.8), (r()-0.5)*v[5],
+    v[1]*(0.8+r()*0.4), v[2]*z, v[3]*z, c.r*k, c.g*k, c.b*k, v[0], K.o);
+  if(K.tail){ if(r()<0.45){ var b=K.lb||(K.lb=sc(K.ball)); p.r=b.r*k; p.g=b.g*k; p.b=b.b*k; p.life*=0.7; } else p.tail=K.tail; }   /* some of a flame is a hot round core, the rest tongues */
+  return p;
+}
+function stepParticles(dt){
+  if(GFX_SYS) GFX_SYS.all.forEach(function(q){ if(!q.P.length && !q.mesh.visible) return; q.step(dt, _gfxAir); q.mesh.visible=q.P.length>0; });
+  stepFlash(dt);
+}
+/* the light of a bang. It borrows the fill light while it lasts: a new light would make every material compile again, a stall just as
+   the engine lets go. The baked room, which no live light touches, takes the same flash through ROOM.U. */
+var FLASH={ k:0, p:new THREE.Vector3(), c:new THREE.Color(), was:null };
+function flashAt(pos, color, k){ FLASH.p.copy(pos); FLASH.c.setHex(color||0xffa040); FLASH.k=k||8; }
+function stepFlash(dt){
+  var F=FLASH, L=fillLight; if(!(F.k>0) && !F.was) return;
+  F.k*=Math.max(0, 1-dt*9); if(F.k<0.5) F.k=0;
+  if(F.k && !F.was) F.was={p:L.position.clone(), c:L.color.clone(), k:L.intensity};
+  if(F.k){ L.position.copy(F.p); L.color.copy(F.c); L.intensity=F.k; }
+  else { L.position.copy(F.was.p); L.color.copy(F.was.c); L.intensity=F.was.k; F.was=null; }
+  ROOM.U.fp.value.copy(F.p); ROOM.U.fc.value.copy(F.c).multiplyScalar(F.k*0.16);
+}
 /* nitrous purge in the engine view: a white jet from the purge nozzle that blooms and is gone in under a second */
 var N2O_FX = {t:0, acc:0}, _n2oA = new THREE.Vector3(), _n2oB = new THREE.Vector3();
 function n2oPurgeStep(dt){
   if(N2O_FX.t<=0 || !N2O_PURGE || !N2O_PURGE.parent){ N2O_FX.t=0; return; }
-  N2O_FX.t-=dt; N2O_FX.acc+=dt*(GFX==="lite"?38:70);
+  N2O_FX.t-=dt; N2O_FX.acc+=dt*(GFX==="lite"?45:110);
   N2O_PURGE.updateMatrixWorld(true); N2O_PURGE.getWorldPosition(_n2oA);
   _n2oB.copy(N2O_PURGE.userData.n2oPurge).transformDirection(N2O_PURGE.parent.matrixWorld);
-  while(N2O_FX.acc>=1){ N2O_FX.acc-=1; emit("purge", _n2oA); var q=particles[particles.length-1], u=q.userData, sp=9+Math.random()*7;
-    u.vx=_n2oB.x*sp+(Math.random()-0.5)*2.2; u.vy=_n2oB.y*sp+(Math.random()-0.5)*1.6; u.vz=_n2oB.z*sp+(Math.random()-0.5)*2.2; u.life=0.45+Math.random()*0.45; }
+  while(N2O_FX.acc>=1){ N2O_FX.acc-=1; var u=emit("purge", _n2oA), sp=9+Math.random()*7;
+    u.vx=_n2oB.x*sp+(Math.random()-0.5)*2.2; u.vy=_n2oB.y*sp+(Math.random()-0.5)*1.6; u.vz=_n2oB.z*sp+(Math.random()-0.5)*2.2; u.life=0.45+Math.random()*0.45;
+    var fr=Math.random()*dt; u.x+=u.vx*fr; u.y+=u.vy*fr; u.z+=u.vz*fr; }   /* spread along the jet, or each frame leaves a ball */
 }
 /* anti-lag in the engine view: irregular fireballs out of the exhaust tip while it fires (lift-off, shifts, staging) */
 var ALS_FX = {amt:0, n:0}, _alsP = new THREE.Vector3();
@@ -51,62 +72,12 @@ function alsStep(dt){
   if(Math.random() > dt*(GFX==="lite"?7:11)*a) return;
   _alsP.copy(exhaustPoint()); ALS_FX.n++;
   var k=0.6+0.6*Math.random()*a, nn=GFX==="lite"?4:8;
-  for(var i=0;i<nn;i++){ _tmpV2.copy(_alsP); _tmpV2.x+=(Math.random()-0.5)*0.25; _tmpV2.z+=(Math.random()-0.5)*0.25; emit("flame", _tmpV2);
-    var q=particles[particles.length-1]; if(q){ var u=q.userData; u.s0*=1.0+k; u.life*=0.8+0.6*Math.random(); u.vx*=2.2; u.vz*=2.2; u.vy*=1.4; } }
+  for(var i=0;i<nn;i++){ _tmpV2.copy(_alsP); _tmpV2.x+=(Math.random()-0.5)*0.25; _tmpV2.z+=(Math.random()-0.5)*0.25; var u=emit("flame", _tmpV2);
+    u.s0*=0.35+0.35*k; u.s1*=0.35+0.4*k; u.life*=0.5+0.5*Math.random(); u.vx*=2.4; u.vz*=2.4; u.vy*=1.6; }
   if(Math.random()<0.5) emit("smokeGrey", _alsP);
-  flashAt(_alsP, 0xff8a30, 1.8+2.6*k*a);
+  flashAt(_alsP, 0xff8a30, 1.0+1.4*k*a);
   if(camState) camState.shake=Math.max(camState.shake, 0.04*a);
 }
-function emit(kind, pos){
-  var mat, life, scale, vy;
-  var K2 = PKIND[kind];
-  if(K2){
-    mat=new THREE.SpriteMaterial({map:K2.spark?sparkSprite():softSprite(), color:K2.color, transparent:true, opacity:K2.opacity, depthWrite:false,
-         blending:K2.add?THREE.AdditiveBlending:THREE.NormalBlending});
-    var sp=new THREE.Sprite(mat); sp.position.copy(pos); sp.scale.set(K2.scale,K2.scale,K2.scale);
-    var spread=K2.spread||1.6;
-    sp.userData={t:0, life:K2.life, vy:K2.vy*(0.7+Math.random()*0.7), vx:(Math.random()-0.5)*spread, vz:(Math.random()-0.5)*spread,
-                 s0:K2.scale, kind:kind, op:K2.opacity, grow:K2.grow, drop:!!K2.drop};
-    fxRoot.add(sp); particles.push(sp); return;
-  }
-  if(kind==="haze"){
-    mat=new THREE.SpriteMaterial({map:softSprite(), color:0xb8bcc4, transparent:true,
-         opacity:0.11, depthWrite:false, blending:THREE.NormalBlending});
-    life=1.5; scale=0.9; vy=3.4;
-  } else if(kind==="smoke"){
-    mat=new THREE.SpriteMaterial({map:softSprite(), color:0x1b1c1e, transparent:true,
-         opacity:0.55, depthWrite:false});
-    life=2.6; scale=1.6; vy=4.2;
-  } else {
-    mat=new THREE.SpriteMaterial({map:sparkSprite(), color:0xffffff, transparent:true,
-         opacity:1.0, depthWrite:false, blending:THREE.AdditiveBlending});
-    life=0.55; scale=0.34; vy=6.0;
-  }
-  var s=new THREE.Sprite(mat);
-  s.position.copy(pos);
-  s.scale.set(scale,scale,scale);
-  s.userData={t:0, life:life, vy:vy*(0.7+Math.random()*0.7),
-              vx:(Math.random()-0.5)*(kind==="spark"?8:1.6),
-              vz:(Math.random()-0.5)*(kind==="spark"?8:1.6),
-              s0:scale, kind:kind, op:mat.opacity};
-  fxRoot.add(s); particles.push(s);
-}
-function stepParticles(dt){
-  for(var i=particles.length-1;i>=0;i--){
-    var s=particles[i], u=s.userData;
-    u.t+=dt;
-    var k=u.t/u.life;
-    if(k>=1){ fxRoot.remove(s); s.material.dispose(); particles.splice(i,1); continue; }
-    if(u.kind==="spark") u.vy-=22*dt;
-    if(u.drop){ u.vy-=40*dt; if(s.position.y<0.08){ s.position.y=0.08; u.vy=0; u.vx*=0.2; u.vz*=0.2; } }
-    s.position.x+=u.vx*dt; s.position.y+=u.vy*dt; s.position.z+=u.vz*dt;
-    if(!u.drop){ u.vx*=(1-dt*1.2); u.vz*=(1-dt*1.2); }
-    var gr = u.kind==="spark" ? (1-k*0.6) : u.grow!==undefined ? (u.drop ? 1 : 1+k*u.grow) : (1+k*(u.kind==="smoke"?3.4:2.2));
-    s.scale.set(u.s0*gr, u.s0*gr, u.s0*gr);
-    s.material.opacity = u.op*(1-k)*(u.kind==="haze"?(1-k):1);
-  }
-}
-
 /* ===========================================================================
    9b. FAILURE FX — what a specific failure mode looks like from the outside
    ==========================================================================*/
@@ -258,7 +229,6 @@ function startCrack(){
 function stepFail(dt){
   var t = failFx.t += dt, k=failFx.kind, p, i;
   if(oilPool){ oilPool.userData.t+=dt; var sp=Math.min(2.6, STAND.tray.r, 0.05+oilPool.userData.t*0.9); oilPool.scale.set(sp, sp*0.8, sp); }
-  if(flashLight && flashLight.intensity>0.01) flashLight.intensity*=Math.max(0, 1-dt*9);
   var ch=function(rate){ return Math.random() < Math.min(0.95, rate*dt); };   /* frame-rate independent emission */
   var cool = Math.max(0, 1-t*0.35);          /* everything calms down over ~3 s */
   if(k==="rod"){
@@ -310,13 +280,13 @@ function stepFail(dt){
     var CK=failFx.crack;
     if(CK){ CK.core.material.color.setRGB(1, 0.80+0.20*pulse, 0.50+0.45*pulse); CK.halo.material.opacity=0.30+0.40*pulse*cool+0.15;
       CK.soot.material.opacity=Math.min(0.92, t*0.35); var gs=Math.min(1.35, 0.6+t*0.25); CK.soot.scale.set(gs,gs,1); }
-    var jet=function(kind, sp, spread){ emit(kind, p); var q=particles[particles.length-1]; if(!q) return; var u=q.userData;
+    var jet=function(kind, sp, spread){ var u=emit(kind, p);
       u.vx=_ckD.x*sp+(Math.random()-0.5)*spread; u.vy=_ckD.y*sp+(Math.random()-0.5)*spread+1.0; u.vz=_ckD.z*sp+(Math.random()-0.5)*spread; };
     if(ch(60*(0.5+pulse))) jet("haze", 7.5, 1.5);
     if(t<3.0 && ch(34*pulse)) jet("spark", 11, 3.5);
     if(ch(10*cool+3)) jet("smokeGrey", 5, 1.2);
     if(t<1.2 && ch(14)) jet("flame", 6, 1.0);
-    if(flashLight && ch(20)){ flashLight.position.copy(p); flashLight.color.setHex(0xff7a28); flashLight.intensity=Math.max(flashLight.intensity, 2.2+3.0*pulse*cool); }
+    if(ch(20)) flashAt(p, 0xff7a28, Math.max(FLASH.k, 2.2+3.0*pulse*cool));
     camState.shake=Math.max(camState.shake,0.05*cool);
   } else if(k==="turbo"){
     p=turboPoint();
@@ -340,18 +310,13 @@ function cleanupFail(){
   if(failFx.crack){ var CK=failFx.crack; [CK.core, CK.halo, CK.soot].forEach(function(m){ if(m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }); CK.tex.dispose(); failFx.crack=null; }
   failFx.kind=null; failFx.started=false; failFx.banged=false; failFx.glow=0; failFx.rattle=0; failFx.t=0;
   if(oilPool){ fxRoot.remove(oilPool); oilPool.geometry.dispose(); oilPool.material.dispose(); oilPool=null; }
-  if(flashLight) flashLight.intensity=0;
+  FLASH.k=0;
 }
 var _tmpV2 = new THREE.Vector3();
-var oilPool=null, flashLight=null;
+var oilPool=null;
 function oilPoolStart(){
   if(oilPool){ fxRoot.remove(oilPool); }
   oilPool=new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({color:0x090806, roughness:0.12, metalness:0.2, transparent:true, opacity:0.92}));
   oilPool.rotation.x=-PI/2; var tr=STAND.tray; oilPool.position.set(tr.x+(Math.random()-0.5)*0.8, tr.y, tr.z);   /* in the drip tray under the engine */
   oilPool.scale.set(0.05,0.05,0.05); oilPool.userData.t=0; fxRoot.add(oilPool);
 }
-function flashAt(pos, color, intensity){
-  if(!flashLight){ flashLight=new THREE.PointLight(0xffa040, 0, 40, 2.0); scene.add(flashLight); }
-  flashLight.position.copy(pos); flashLight.color.setHex(color||0xffa040); flashLight.intensity=intensity||8;
-}
-
