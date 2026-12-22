@@ -326,10 +326,10 @@ GOALS.push(
   {id:"nitro",late:1,name:"Nitro money",desc:"Supply a funny car or a top dragster team for a season.",cash:40000,rep:15,check:c=>pcN(c,"nitro")>=1},
   {id:"earn5m",late:1,name:"Five million",desc:"Earn $5,000,000 in team pay.",cash:100000,rep:40,check:c=>pcN(c,"earned")>=5e6,prog:lateProg(c=>pcN(c,"earned"),5e6)},
   {id:"sweep",late:1,name:"Clean sweep",desc:"Beat all three rival shops head-to-head at least once each. Counts from this save on.",cash:50000,rep:40,check:c=>rivBeaten(c)>=RIVALS.length,prog:c=>[rivBeaten(c),RIVALS.length]});
-/* goals pay their cash and rep (default 10) once; then a look at the rival board */
+/* goals pay their cash and rep (default 10) once, and the header is painted again so it shows them; then a look at the rival board */
 function checkGoals(){let hit=[];for(const g of GOALS){if(C().goals[g.id])continue;let ok=false;try{ok=g.check(C());}catch(e){}
     if(ok){const rp=g.rep!=null?g.rep:10;C().goals[g.id]=C().week;C().cash+=g.cash;C().rep+=rp;logEvent(`Goal: ${g.name}: ${fmt$(g.cash)} bonus${rp?`, +${rp} rep`:""}`,"good");hit.push(g);}}
-  if(hit.length){toastAfter(`Goal: ${hit[0].name} · +${fmt$(hit[0].cash)}${(hit[0].rep!=null?hit[0].rep:10)?` · +${hit[0].rep!=null?hit[0].rep:10} rep`:""}`);buzz([30,30,30]);}
+  if(hit.length){hud();toastAfter(`Goal: ${hit[0].name} · +${fmt$(hit[0].cash)}${(hit[0].rep!=null?hit[0].rep:10)?` · +${hit[0].rep!=null?hit[0].rep:10} rep`:""}`);buzz([30,30,30]);}
   rivalsPos();return hit.length;}
 function goalsHtml(){const one=g=>{const w=C().goals[g.id];let pg=null;if(!w&&g.prog){try{pg=g.prog(C());}catch(e){}}
     return `<div class="goal ${w?"done":""}"><div><h3>${g.name}</h3><p>${g.desc}</p>${pg?`<div class="gprog"><i style="width:${Math.round(100*pg[0]/pg[1])}%"></i></div>`:""}</div><div class="price">${w?"✓ wk "+w:pg?`<small>${Math.floor(pg[0])} / ${pg[1]}</small>${fmt$(g.cash)}`:fmt$(g.cash)}</div></div>`;};

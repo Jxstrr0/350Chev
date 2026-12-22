@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.221.0";
+const VERSION="1.76.221.1";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -261,7 +261,11 @@ function careerGuard(){const c=S.career;if(!c||typeof c!=="object")return;
   if(pc&&typeof pc==="object"){
     for(const k of["team","team2"]){const T=pc[k];
       if(T&&!(typeof T==="object"&&own(PC_EVENTS,T.ev)&&(!T.rule||own(PC_RULES,T.rule))&&(!T.mid||own(PC_BEATS,T.mid))))pc[k]=null;}
-    if(pc.last&&!(typeof pc.last==="object"&&own(PC_EVENTS,pc.last.ev)))pc.last=null;}
+    if(pc.last&&!(typeof pc.last==="object"&&own(PC_EVENTS,pc.last.ev)))pc.last=null;
+    /* before 1.76.221.1 a pull team's results could be written down with "NaN ft": the distance comes out, the place stays */
+    const nan=t=>typeof t==="string"?t.replace(" · NaN ft",""):t;
+    for(const T of[pc.team,pc.team2])if(T&&Array.isArray(T.hist))T.hist.forEach(h=>{if(h&&h.t)h.t=nan(h.t);});
+    if(pc.last&&Array.isArray(pc.last.lines))pc.last.lines=pc.last.lines.map(nan);}
   const sp=c.spons;
   if(sp&&typeof sp==="object")for(const k of["active","offers"])if(Array.isArray(sp[k]))
     sp[k]=sp[k].filter(d=>d&&typeof d==="object"&&(!d.obl||Array.isArray(d.obl)&&d.obl.every(q=>q&&own(SP_OBL_TXT,q.k))));}

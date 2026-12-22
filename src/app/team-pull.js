@@ -83,7 +83,7 @@ function pcPullDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,C0=SIM.PULL_CLAS
   if(poR)lines.push(`Pull-off against ${field.filter(f=>f.full).length} full ${field.filter(f=>f.full).length===1?"pull":"pulls"} on a heavier sled: ${poR.full?"full again":poR.distFt.toFixed(1)+" ft"}.`);
   if(broke)lines.push(dq?`Disqualified: ${why}`:why);else{const rs=(pr.reasons||[]).filter(x=>!/^Track:/.test(x));if(rs.length&&!pr.full)lines.push(rs[0]);}
   lines.push(`Finished P${place>N?N:place} of ${N}${dq?" (disqualified)":""}.`,top3);
-  return{place,of:N,broke,why,lines,best:pr.distFt,rpos,sat:false,rel,watch:wt};}
+  return{place,of:N,broke,why,lines,best:pr.distFt,rbest:field.map(f=>f.ft),rpos,sat:false,rel,watch:wt};}
 /* the hitch, ballast, tyre pressure, throttle stop and ballast position from the truck pull's own sheet, when it is on this class */
 function pcPullMine(k){const e=S.env;if(e.pullCls!==k)return null;const n=x=>x!=null&&x!==""&&isFinite(+x)?+x:null,o={hitch:n(e.pullHitch),ballast:n(e.pullBallast),psi:n(e.pullPsi),thrMax:n(e.pullThr)!=null?n(e.pullThr)/100:null,ballPos:n(e.pullBallPos)!=null?n(e.pullBallPos)/100:null};
   for(const x in o)if(o[x]==null)delete o[x];return o;}
@@ -106,7 +106,7 @@ PC_KIND.pull={
   rules(T,E,res,cfg){const L=pcPullLegal(E,cfg);return[{ok:L.ok,t:`${SIM.PULL_CLASSES[E.cls].n}: ${L.why}`}];},
   day:pcPullDay,
   pts:pl=>pl>PC_PULL_SLOTS?0:PULL_PTS[pl-1]||0,
-  placeTxt:o=>o.sat?"Sat out":o.place>o.of?"Disqualified":o.broke?`Broke at ${Math.round(o.best)} ft (P${o.place} of ${o.of})`:`${o.place===1?"Won the hook":`P${o.place} of ${o.of}`} · ${o.best>=299.9?"full pull":Math.round(o.best)+" ft"}`,
+  placeTxt:o=>o.sat?"Sat out":o.place>o.of?"Disqualified":o.broke?`Broke at ${Math.round(o.best)} ft (P${o.place} of ${o.of})`:(o.place===1?"Won the hook":`P${o.place} of ${o.of}`)+(o.best==null?"":o.best>=299.9?" · full pull":` · ${Math.round(o.best)} ft`),   // no distance is known for the rounds before a rescue
   eff:o=>o.sat||o.broke?99:o.place,
   fieldTxt(T,E){const C0=SIM.PULL_CLASSES[E.cls];return`The field makes about ${Math.round(T.fieldHp*0.8/10)*10}–${Math.round(T.fieldHp*1.15/10)*10} hp and pulls about ${C0.field.med} ft, and finds a little more every round. A full pull ties for the win.`;},
   where:T=>esc(T.rig)+" · #"+T.num};

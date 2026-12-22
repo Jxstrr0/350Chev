@@ -339,7 +339,9 @@ check("the career guard drops a team, a last result or a sponsor deal that names
     ["active deal goal zz", g => { g.career.spons.active[0].obl[0].k = "zz"; }, g => g.career.spons.active.length === 0 && g.career.spons.offers.length === 2],
     ["offer goal __proto__", g => { g.career.spons.offers[0].obl[0].k = "__proto__"; }, g => g.career.spons.offers.length === 1 && g.career.spons.active.length === 1],
     ["deal goals not a list", g => { g.career.spons.offers[0].obl = "nights"; }, g => g.career.spons.offers.length === 1],
-    ["deal is null", g => { g.career.spons.active.push(null); }, g => g.career.spons.active.length === 1]
+    ["deal is null", g => { g.career.spons.active.push(null); }, g => g.career.spons.active.length === 1],
+    ["a pull result kept as NaN ft", g => { g.career.pc.team.hist = [{ r: 1, t: "Old supplier: P6 of 8 \u00b7 NaN ft" }]; g.career.pc.last.lines = ["P5 of 8 \u00b7 NaN ft, behind yours."]; },
+      g => g.career.pc.team.hist[0].t === "Old supplier: P6 of 8" && g.career.pc.last.lines[0] === "P5 of 8, behind yours."]
   ];
   for (const [name, spoil, ok] of cases) {
     const g = mk(); spoil(g); loadCareerGuard(g).careerGuard(); assert(ok(g), name + ": not dropped as it should be");
