@@ -100,6 +100,7 @@ scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
 vis/band.js
+vis/post.js
 vis/ultra.js
 vis/api.js
 vis/props.js

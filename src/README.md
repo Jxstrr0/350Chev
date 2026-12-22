@@ -99,7 +99,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |
 | `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, psi display, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
-| `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), `html.revs` while it is up |
+| `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
 | `app/build.js` | Build tab: `renderBuild`, segRow/sliderRow, SPECS, sheets, blueprints |
 | `app/test.js` | Test and Events tabs: env panel, car bodies/paint/rival looks, test/event picker (`evPickRender`, EV_T), Advanced folds, charts, `renderTest`, dyno tune map editor (MV, `renderMap`) |
 | `app/drag.js` | drag, what the page reads: the setup screen (`dragTuneHtml`, `rnPanel`…), wear and records (`recs`, `wearInfo`, `addWear`, `testSnap`), the timing slip card, race-night tables and helpers (`RN_*`, `rnRng`, `rnGauss`, `rnCur`) |
