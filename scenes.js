@@ -2026,7 +2026,7 @@ function sc_detail(B, D, o){
   
   var yD=at(o.cowl).yt-0.05, xb=Math.max(o.deck+0.03, xH-(road?0.95:0.42)), xF=o.cowl-0.06;
   B.add("cabin", sc_rbox(xF-xb, 0.03, wIn*2, 0.01), sc_M((xF+xb)/2, fl, 0));
-  var wD=o.CB?o.SY.dash:at(o.cowl-0.2).w-0.06;
+  var wD=o.CB?o.SY.dash-0.06:at(o.cowl-0.2).w-0.06; if(o.CB) yD-=0.025;
   B.add("cabin", sc_prof([[0,0],[-0.34,-0.02],[-0.41,-0.08],[-0.39,-0.25],[-0.2,-0.3],[0,-0.32]], wD*2, 0.02), sc_M(o.cowl-0.02, yD, 0));
   B.add("cabin", sc_rbox(0.04, Math.max(0.05, yD-0.3-fl), wD*2, 0.01), sc_M(o.cowl-0.1, (yD-0.3+fl)/2, 0));
   B.add("cabin", sc_rbox(0.16, 0.07, 0.34, 0.02), sc_M(o.cowl-0.36, yD+0.015, zD));                  
@@ -2047,7 +2047,7 @@ function sc_detail(B, D, o){
   seat(zD, race);
   if(!o.pm) seat(-zD, race);
   
-  var Pb=at(xb), ysh=Pb.ys-0.03;
+  var Pb=at(xb), ysh=Pb.ys-0.03; if(o.CB) Pb.w=Math.min(Pb.w, at(o.deck).w)-0.06;
   if(ysh-fl>0.1) B.add("cabin", sc_rbox(0.03, ysh-fl, (Pb.w-0.07)*2, 0.01), sc_M(xb, (ysh+fl)/2, 0));
   if(xb-o.deck>0.1) B.add("cabin", sc_rbox(xb-o.deck, 0.025, (Pb.w-0.07)*2, 0.008), sc_M((xb+o.deck)/2, ysh, 0));
   if(road && xH-0.42-xb>0.3){ B.add("seat", sc_rbox(0.4, 0.1, (Pb.w-0.12)*2, 0.04), sc_M(xb+0.25, fl+0.16, 0));
