@@ -155,7 +155,7 @@ function revealVerdict(){const pn=$("panel"),v=$("verdict").firstElementChild;if
   if(vr.top>=top&&vr.bottom<=bot)return;pn.scrollTo({top:pn.scrollTop+vr.top-top,behavior:calmScroll()});}
 /* the floating tab bar's glass bead (css/ui-glass.css) slides under the active tab: its x and width come from that button.
    The first placement doesn't animate (.ready turns the spring on afterwards). */
-function tabBead(){const d=$("tabBead"),b=document.querySelector("#tabs button.on");if(!d||!b)return;d.style.setProperty("--bx",b.offsetLeft+"px");d.style.setProperty("--bw",b.offsetWidth+"px");if(!d.classList.contains("ready")&&b.offsetWidth)requestAnimationFrame(()=>d.classList.add("ready"));}
+function tabBead(){const d=$("tabBead"),b=document.querySelector("#tabs button.on");if(!d||!b)return;d.style.setProperty("--bx",b.offsetLeft+"px");d.style.setProperty("--bw",b.offsetWidth+"px");d.style.setProperty("--by",b.offsetTop+"px");d.style.setProperty("--bh",b.offsetHeight+"px");if(!d.classList.contains("ready")&&b.offsetWidth)requestAnimationFrame(()=>d.classList.add("ready"));}
 /* Test cell vs Career tab bars (1.76.160.0, Kelbo, 8 Dec 2026: "a tool is a tool and not a game in the sandbox").
    Both have five tabs. The test cell is a physics bench, so html.tcell hides what is game there (css/style.css):
    no race board (race teams, sponsors and the week are career only), no trophy room or achievements in Analysis, and the
@@ -294,6 +294,8 @@ const DESK_MIN=900;
 const bigScreen=()=>Math.max(screen.width||0,screen.height||0,innerWidth)>=DESK_MIN;
 function detectLayout(){const fine=matchMedia("(pointer: fine) and (hover: hover)").matches,touch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
   return Math.max(screen.width||0,innerWidth)>=1024&&(fine||!touch)?"desktop":"phone";}
+/* a phone held sideways: the split screen of css/ui-side.css. 560 px keeps out an upright phone whose keyboard has squashed the page */
+const sideOn=()=>document.documentElement.classList.contains("side");
 const deskOn=()=>document.documentElement.classList.contains("desk");
 // graphics a desktop gets when the player never picked: Ultra on a real GPU with a big texture limit, Full otherwise
 let gpuTier=null;
@@ -303,7 +305,7 @@ function deskGfx(){if(S.layoutMode!=="desktop")return null;if(gpuTier)return gpu
     const lc=g.getExtension("WEBGL_lose_context");if(lc)lc.loseContext();}}catch(e){}
   return gpuTier;}
 function applyLayout(fromResize){if(!S)return;   // a resize can arrive before the save is loaded (1.76.170.2)
-  const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);
+  const want=S.layoutMode==="desktop"&&innerWidth>=DESK_MIN,was=deskOn();document.documentElement.classList.toggle("desk",want);document.documentElement.classList.toggle("side",!want&&innerWidth>innerHeight&&innerHeight<=500&&innerWidth>=560);tabBead();
   document.querySelectorAll("[data-lay]").forEach(b=>b.classList.toggle("on",b.dataset.lay===(S.layoutMode||"phone")));
   $("layBox").hidden=$("kbBox").hidden=!bigScreen()&&S.layoutMode!=="desktop";$("introLay").hidden=!bigScreen();
   if(S.sbw)document.documentElement.style.setProperty("--sbw-user",S.sbw+"px");else document.documentElement.style.removeProperty("--sbw-user");
@@ -312,10 +314,13 @@ function setLayout(m){if(S.layoutMode===m)return;S.layoutMode=m;applyLayout();ap
   if(m==="desktop"&&innerWidth<DESK_MIN)toast("Desktop layout needs a window 900 px wide");}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lay]");if(b){setLayout(b.dataset.lay);buzz(6);}});
 window.addEventListener("resize",()=>applyLayout(true));
-// panel bottom edge: on the phone the tab bar covers the panel's foot, on desktop the tabs sit on top
-function tabsTop(){const t=deskOn()?$("panel").getBoundingClientRect().bottom:$("tabs").getBoundingClientRect().top;return typeof railTop==="function"?Math.min(t,railTop()):t;}   // the results sheet covers the foot too
+// panel bottom edge: on the phone the tab bar covers the panel's foot, on desktop and sideways it goes to the bottom
+function tabsTop(){const t=deskOn()||sideOn()?$("panel").getBoundingClientRect().bottom:$("tabs").getBoundingClientRect().top;return typeof railTop==="function"?Math.min(t,railTop()):t;}   // the results sheet covers the foot too
 // tour and First Fire cards on a wide screen: a 400 px card beside its target instead of a full-width strip
-function deskBox(box,r){if(!deskOn()){box.style.left=box.style.right="";return;}
+function deskBox(box,r){if(sideOn()){const a=$("app").getBoundingClientRect(),v=$("view").getBoundingClientRect(),p=$("panel").getBoundingClientRect();   // sideways: the card takes the half its target is not in, the right half over a full-width page
+    const c=r&&(r.left+r.width/2<p.left||r.width>p.width*1.3)?p:v;box.style.left=Math.round(c.left-a.left+8)+"px";box.style.right=Math.round(a.right-c.right+8)+"px";
+    const h=box.offsetHeight||160;box.style.bottom="auto";box.style.top=Math.round(Math.max(8,(a.height-h)/2))+"px";return;}
+  if(!deskOn()){box.style.left=box.style.right="";return;}
   const a=$("app").getBoundingClientRect(),w=box.offsetWidth||400,h=box.offsetHeight||160;box.style.right="auto";
   if(!r){box.style.left=Math.round(($("panel").getBoundingClientRect().left-a.left-w)/2)+"px";return;}
   const sb=$("panel").getBoundingClientRect().left-a.left,cl=(v,lo,hi)=>Math.round(Math.max(lo,Math.min(hi,v)));let top,left;

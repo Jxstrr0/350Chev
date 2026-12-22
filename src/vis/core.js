@@ -1274,10 +1274,29 @@ function TUBE(pts,rad,tubular,radial,closed){
   var curve=new THREE.CatmullRomCurve3(pts, !!closed, "catmullrom", 0.25);
   return new THREE.TubeGeometry(curve, tubular||18, rad, radial||9, !!closed);
 }
+/* a pipe's corners as a mandrel bender makes them: straight runs joined by round bends of about 2.2 pipe radii, tighter where the runs
+   are short. Full / Ultra; Lite keeps the few points and the soft curve through them. TUBEB draws a list this long point by point */
+function bendPts(pts, rad){
+  if(!DET || pts.length<3 || pts.length>8) return pts;
+  var out=[pts[0].clone()], i, k, n=pts.length;
+  for(i=1;i<n-1;i++){
+    var p=pts[i], a=pts[i-1].clone().sub(p), b=pts[i+1].clone().sub(p), la=a.length(), lb=b.length(); if(la<1e-4 || lb<1e-4) continue;
+    a.multiplyScalar(1/la); b.multiplyScalar(1/lb);
+    var turn=PI-Math.acos(clamp(a.dot(b),-1,1)); if(turn<0.03) continue;
+    var tl=Math.min(3.2*rad*Math.tan(turn/2), la*(i===1?0.85:0.48), lb*(i===n-2?0.85:0.48)), R=tl/Math.tan(turn/2);
+    var c=a.clone().add(b).normalize().multiplyScalar(R/Math.cos(turn/2)).add(p), s=p.clone().addScaledVector(a,tl).sub(c), e=p.clone().addScaledVector(b,tl).sub(c), m=Math.max(3, Math.ceil(turn/0.26));
+    for(k=0;k<=m;k++){ var t=k/m; out.push(c.clone().addScaledVector(s, Math.sin((1-t)*turn)/Math.sin(turn)).addScaledVector(e, Math.sin(t*turn)/Math.sin(turn))); }
+  }
+  out.push(pts[n-1].clone());
+  while(out.length<9){ for(i=1,k=1;i<out.length;i++) if(out[i].distanceTo(out[i-1])>out[k].distanceTo(out[k-1])) k=i; out.splice(k,0,out[k].clone().lerp(out[k-1],0.5)); }
+  return out;
+}
 /* a fine tube with rings only where it bends: a straight run keeps its two ends, a bend gets one every 7 degrees or so.
    Same round section and smooth bends for about half the triangles (Full / Ultra pipes) */
 function TUBEB(pts,rad,tubular,radial){
-  var g=TUBE(pts,rad,tubular,radial), T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(0.12);
+  var bent=pts.length>8, g=bent ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,"centripetal"), Math.max(tubular,120), rad, radial) : TUBE(pts,rad,tubular,radial);
+  if(bent) tubular=g.parameters.tubularSegments;
+  var T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(0.12);
   for(i=1;i<tubular;i++) if(T[keep[keep.length-1]].dot(T[i+1])<lim) keep.push(i);
   keep.push(tubular);
   ["position","normal","uv"].forEach(function(n){
@@ -1630,6 +1649,8 @@ function instCull(im, pad, base){
   for(i=0;i<n;i++){ im.getMatrixAt(i,_icM); _icS.copy(gs).applyMatrix4(_icM); r=Math.max(r, c.distanceTo(_icS.center)+_icS.radius); }
   g.boundingSphere=new THREE.Sphere(c, r+(pad||0)); im.frustumCulled=true; return im;
 }
+/* a geometry of its own for one group of copies: the shape is shared, the sphere (and any per-copy attribute) is not */
+function instGeo(base, sph){ var g=new THREE.BufferGeometry(); for(var k in base.attributes) g.setAttribute(k, base.attributes[k]); if(base.index) g.setIndex(base.index); g.boundingSphere=sph; return g; }
 
 /* world-space point of a local point (for belt paths, pipe routing) */
 Builder.prototype.pt=function(x,y,z){ return new THREE.Vector3(x,y,z).applyMatrix4(this.top()); };

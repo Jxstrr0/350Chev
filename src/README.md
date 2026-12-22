@@ -80,9 +80,12 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
 | `vis/strip-venue.js` | drag strip venue: billboard crowd (GPU poses/bounce/wave), instanced pit spaces, staging-lane cars, markings atlas, per-tier thinning |
+| `vis/venue-kit.js` | the modelled buildings and vehicles round a track (`models/venue-kit.glb`), Full / Ultra: loader, one material, `VenueSet` (a venue's plain stand-ins and the models that replace them), guardwall concrete |
 | `vis/trees.js` | the prairie trees behind every outdoor event but the hill (cards from `tex/trees.jpg`, one draw a venue, lit by the way the leaves face) |
 | `vis/strip-cars.js` | drag cars: materials, sponsor livery, body loft, wheels, chute, body packs |
 | `vis/strip-cars-shells.js` | drag car shells per class (street Fox / G-body / Nova / F-body / hatch / diesel pickup, pro-mod Camaro / C7 / Willys, pro stock, gassers): loft rows, stance, fascia, mirrors |
+| `vis/car-shells.js` | real car bodies for Full / Ultra: loads `models/car-<name>.glb`, fits a body to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`); the loft stands in until the file lands (`docs/CARS.md`) |
+| `vis/car-wheels.js` | Full / Ultra wheels: spokes from `models/car-wheels.glb` repeated round, rim lip, barrel, bead lock and tyre turned in code |
 | `vis/strip-cars-classes.js` | the nitro classes: Top Fuel-scale rail, funny car with its flip-up body; header flame anchors |
 | `vis/strip-run.js` | strip particles, rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |
 | `vis/pits.js` | race-night pits vignette (`PITS_MODELS` and `pitsModels`, the glTF props round the pit space on Full / Ultra) |
@@ -153,6 +156,12 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/cast-dohc.js` | twin-cam heads, cam covers and chain cases (shapes from `tools/castings/dohc.py`) |
 | `vis/cast-sohc.js` | single-cam heads, cam covers and belt cases (shapes from `tools/castings/sohc.py`) |
 | `vis/cast-hemi.js` | billet hemi heads and covers (shapes from `tools/castings/hemi.py`) |
+| `vis/cast-boxer.js` | flat-engine block and intakes (shapes from `tools/castings/boxer.py`) |
+| `vis/cast-rotary.js` | rotary housings, side housings and front cover (shapes from `tools/castings/rotary.py`) |
+| `vis/cast-two.js` | petrol two-strokes: cases, jugs, heads, blocks, reeds and carburettors (shapes from `tools/castings/two.py`) |
+| `vis/cast-pan.js` | oil pans: pressed steel, finned aluminium, dry sump (shapes from `tools/castings/pan.py`) |
+| `vis/cast-exh.js` | cast exhaust manifolds, outlets, heat shield, header flanges (shapes from `tools/castings/exh.py`) |
+| `vis/cast-blow.js` | Roots and screw supercharger cases, noses, lid, manifold, injector hat (shapes from `tools/castings/blow.py`) |
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
@@ -175,7 +184,8 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-evhub.css` | the Events landing cards and the event page's header bar |
 | `css/ui-team.css` | the team offer, season and result cards, budget bar, standings |
 | `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
-| `css/ui-steel.css` | **Shop steel**, the last CSS file and the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
+| `css/ui-steel.css` | **Shop steel**, the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
+| `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
 | `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |

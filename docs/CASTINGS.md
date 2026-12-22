@@ -1,7 +1,7 @@
 # Engine castings: how to make a family
 
 How the engine's blocks, heads, covers and intakes get real shapes on Full and Ultra (since 1.76.182.0). Lite keeps the plain boxes and downloads nothing.
-Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition), **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V), **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets) **dohc** (twin-cam head, cam cover and chain case, any layout, petrol or diesel), **sohc** (the same three for one cam a bank) and **hemi** (the billet hemi head, its cover and the machined rail along the crown).
+Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition), **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V), **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets) **dohc** (twin-cam head, cam cover and chain case, any layout, petrol or diesel), **sohc** (the same three for one cam a bank) and **hemi** (the billet hemi head, its cover and the machined rail along the crown). The parts every engine shares: **pan** (steel, finned aluminium and dry-sump oil pans), **exh** (cast manifolds, outlets, heat shield, header flanges) and **blow** (Roots and screw cases, noses, lid, manifold and hat). Then **boxer** (crankcase, cylinders, bell flange, breather, plenum on its feet, carburettor manifold and standing throttle bodies of every flat engine), **rotary** (rotor housings, side housings, inlet flanges and front cover) and **two** (petrol two-strokes: cases and covers, jugs, heads, fins, the cast block of a three, a V4 or a V6, reed blocks, slide carburettors and throttle bodies). Left plain: the uniflow two-stroke diesels and the Deltic.
 
 ## The idea
 
@@ -35,6 +35,13 @@ Every slot's `c` holds the whole engine: `cfg, L, head, pushrod, sohc, dohc, vvt
 | `front` | accessories.js (V), bank.js (inline) | tTop, and tBot on a V. The timing cover of a cam-in-block engine |
 | `plenum`, `carb` | intake.js | V: y, and len, w, h (plenum). Inline: also z; drum (the round short-runner one) and tb (draw a throttle body) on `plenum`, logY on `carb` |
 | `itb` | intake.js | inline only, once a cylinder: x, y, z (the port on the head's face, out is -z) |
+| `stack` | intake.js | V and flat, once a cylinder: x, y, z, the foot of an upright throttle body |
+| `rotary` | engine.js | rotaries only, once for the whole stack: n, rw, plateT, Hh, Hw, bspace, stackLen, rx(i), px(i), port, portY, portZ, sideKey |
+| `twoCase`, `twoBank`, `twoCyl`, `twoIn` | engine.js | two-strokes only: dsl, big (cast in a block), finned, vee, a, caseR, caseW, y1 (the deck), tsf; from `twoBank` on also zs, y0, ey (the exhaust port's middle); `twoCyl` x; `twoIn` port, iy, iz |
+| `pan` | engine.js | panTop, panH, panKey, caseW, oil (`wet`, `baffled`, `dry`). Keep the floor at panTop - panH: the stand's pads meet it there |
+| `manifold` | exhaust.js | portY, exhZ, zs, tub (the tubular kind), outs (the x of every outlet), turbo |
+| `hflange` | exhaust.js | once a port of a tubular header: x, portY, exhZ, zs |
+| `blower`, `bloLid`, `bloBase`, `bloHat` | intake.js | case and nose: screw, x, y, z, len, w, h, foot. Lid: len, w, tall. Manifold under it: y, len, w. Hat: x, y, z |
 
 When two families want the same slot, the later line in `src/manifest.txt` draws it, so a special one (a diesel V block) goes after the general one and nobody edits `cast-vee.js` to make room. Still keep `when` narrow. What your draw returns (or `true`) stays in `B.cast[slot]` for the passes that come after. The `case` draw returns where the block's lettering goes, `{mark:{x,y,z,w,h}, castNo:{x,y,z}}`, or `false` for either to leave it off.
 
@@ -50,6 +57,9 @@ A slot not asked for on your engines (a boxer case or intake) needs one `if(!cas
 - **Close the solid** where it will be seen. A face lying on the edge of `lim` is left open, which saves triangles where parts bury into each other.
 - **Things bolted on stay where they were**: port flanges, plug boots, coils, sensors, the oil filter, the lettering. Keep your faces within a few hundredths of a bore of the old box, or they float. The old box sizes are in the code you wrap.
 - **Bolts** belong to the part (`hw`), and the ones the plain shape had must be skipped with it.
+- A deck you can see (round heads on a square block) must be closed: stop the solid below the edge of `lim`. Left open, its corners bake into spikes.
+- **Texture on a bent pipe** smears where it turns if it is laid on flat. `castRunner` runs it along the pipe instead, and takes more rings (`segs`) for a long arch.
+- Do not give a casting the polished finish (`palu`): on a rough shape it breaks up into black and white specks.
 - Do not draw a thing twice: if the detail pass already hangs a motor or a sensor on, leave it off the casting.
 - The material is the engine's own (iron, aluminium, the cover paint). A part never brings its own colours.
 - The baked shade (dark corners) rides in the fraction of the `zone` attribute; `heatPatchHi` in `core.js` reads it.
@@ -63,6 +73,8 @@ A slot not asked for on your engines (a boxer case or intake) needs one `if(!cas
 - Measured on the small-block in the garage (software renderer, so relative only): a frame takes about 12 to 25% longer than with boxes, a rebuild about a quarter less time, and there are 40 to 50% fewer corners to work out, because `mergeGeos` now shares them.
 - The inline family, measured the same way on a four and a straight six: about 5 to 8% longer a frame on Full, about 3% on Ultra. The timing itself wanders by a few per cent.
 - The twin-cam parts (48 KB, 560 triangles a slice), timed on top of the inline block: about 5% longer a frame on Full, on a four and a straight six (middle of five or six runs each; single runs wandered by 10%). So an inline twin-cam costs roughly 10 to 13% more than plain boxes in all.
+- Boxer 89 KB, rotary 94 KB, two-strokes 170 KB (17 parts for two kinds of engine; only a two-stroke fetches it). Timed the same way on Full against the plain shapes, middle of three runs: a flat four about 11% longer, a two-stroke V6 about 25% longer (it was the plainest engine in the game, and a frame of it is still quicker than a flat four's), a rotary no different in the one pair taken.
+- The shared parts (pan, exhaust and superchargers, 191 KB in three files, fetched only when an engine needs them), 1.76.192.0, on Full in a software browser, middle of four runs each, old and new in turn: the small-block level (787 against 790 ms), a supercharged V8 about 6% longer (802 against 759 ms). Never timed on a phone.
 
 ### Check before merging
 

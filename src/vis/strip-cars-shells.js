@@ -175,7 +175,7 @@ Object.assign(SC_STYLE.hatch, {rake:0.016, lift:0, fw:0.13, fr:0.32, fz:0.06, ri
 /* crew-cab diesel pickup (Duramax / Cummins class): tall, square, a big chrome grille, steel bumpers, tow mirrors,
    running boards, frame rails, and two stacks out of the bed */
 SC_STYLE.truck={xr:-1.95, xf:1.85, roofF:0.55, cowl:1.05, roofR:-0.98, deck:-1.22, dG0:0.0, qG0:-0.92, hx:1.9, bed:true, door:[0.1,0.88], hood:[2.0,2.5],
-  rr0:0.40, rake:0.012, lift:0, fw:-1, fr:-1, fz:0.04, gapF:0.06, gapR:0.05, rimR:"star", rimF:"star", rimMat:"chrome", lettersF:true, seams:[-0.98,-1.17], rows:[
+  rr0:0.40, rake:0.012, lift:0, fw:-1, fr:-1, fz:0.04, gapF:0.06, gapR:0.05, rimR:"truck", rimF:"truck", rimMat:"chrome", lettersF:true, seams:[-0.98,-1.17], rows:[
   [-3.15,.60,1.17,1.20,.99,.95,.01],[-3.10,.54,1.24,1.26,1.0,.97,.01],[-1.22,.54,1.24,1.26,1.0,.97,.01],[-1.16,.52,1.25,1.30,1.0,.93,.01],
   [-1.08,.52,1.26,1.90,1.0,.82,.03],[-0.98,.52,1.26,1.96,1.0,.82,.04],[0.55,.52,1.26,1.97,1.0,.82,.04],[1.05,.52,1.26,1.40,1.0,.90,.03],
   [1.30,.52,1.26,1.37,1.0,.95,.02],[2.55,.54,1.24,1.33,.99,.95,.02],[2.80,.58,1.21,1.28,.98,.93,.02],[2.86,.66,1.08,1.10,.95,.90,.01]],
@@ -308,9 +308,9 @@ function sc_gasChassis(C){   /* straight front axle on leaf springs, shocks */
     B.add("black", sc_rbox(0.08, Math.max(0.05, P.zb-y-0.02), 0.08, 0.01), sc_M(C.xf+0.4, (P.zb+y)/2+0.04, z)); });
 }
 function sc_gasExhaust(C){   /* short pipes out of the front fender, up and back: one per cylinder, a bank a side (inline: one side) */
-  var P=sc_at(C.D, C.xf-0.6), PO=sc_ports(C.H), sp=Math.min(0.11, 0.4/Math.max(1,PO.per-1)), r=0.026*PO.r, yF=PO.flat?-0.06:0, x00=C.xf-0.42-Math.max(0,4-PO.per)*sp*0.5;
+  var P=sc_at(C.D, C.xf-0.6), pw=C.SY.pipe||P.w, PO=sc_ports(C.H), sp=Math.min(0.11, 0.4/Math.max(1,PO.per-1)), r=0.026*PO.r, yF=PO.flat?-0.06:0, x00=C.xf-0.42-Math.max(0,4-PO.per)*sp*0.5;
   PO.sides.forEach(function(sd){ for(var i=0;i<PO.per;i++){
-    var x0=x00-i*sp, y=(C.dLift||0)+yF, a=new THREE.Vector3(x0+0.05, 0.42+y, sd*(P.w-0.12)), b=new THREE.Vector3(x0, 0.45+y, sd*(P.w+0.02)), c=new THREE.Vector3(x0-0.1, 0.6+i*0.01+y, sd*(P.w+0.1));
+    var x0=x00-i*sp, y=(C.dLift||0)+yF, a=new THREE.Vector3(x0+0.05, 0.42+y, sd*(pw-0.12)), b=new THREE.Vector3(x0, 0.45+y, sd*(pw+0.02)), c=new THREE.Vector3(x0-0.1, 0.6+i*0.01+y, sd*(pw+0.1));
     C.B.add("chrome", sc_pipe([a,b,c], r)); sc_pipeEnd(C.B, "chrome", b, c, r);
     C.tips.push(c.clone()); C.dirs.push(c.clone().sub(b).normalize()); } });
 }
@@ -345,3 +345,7 @@ var SC_GAS={
     dress:function(C){ sc_willysFace(C, "chrome"); sc_mirror(C, "bullet"); },
     rear:function(C){}, chassis:sc_gasChassis, exhaust:sc_gasExhaust}
 };
+/* road test and hill climb classes that never run the strip: a small two-seater with its hardtop on, and a mid-engined car. Only
+   where things sit; the skin is models/car-roadster.glb and car-super.glb, the plain coupe loft stands in while they load */
+SC_STYLE.roadster={xr:-1.13, xf:1.14, roofF:-0.04, cowl:0.58, roofR:-0.92, deck:-1.26, dG0:-0.74, qG0:null, hx:1.0, rimR:"road", rimF:"road", fr:-1, rr0:0.318};
+SC_STYLE["super"]={xr:-1.32, xf:1.33, roofF:0.30, cowl:1.02, roofR:-0.45, deck:-1.5, dG0:-0.4, qG0:null, hx:1.4, rimR:"road", rimF:"road", rimMat:"rimBlack", rr0:0.345};

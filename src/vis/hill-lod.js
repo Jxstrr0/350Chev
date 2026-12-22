@@ -54,13 +54,12 @@ function hillUltraFir(){
     if(r>0.3){ var a=Math.atan2(z,x), k=0.86+0.22*Math.abs(Math.sin(a*5+j*1.7)); P.setXYZ(q, x*k, y-0.35*(k-0.86)*3, z*k); } } g.computeVertexNormals(); });
   return mergeHillGeos(parts);
 }
-function hillCellGeo(base, sph){ var g=new THREE.BufferGeometry(); for(var k in base.attributes) g.setAttribute(k, base.attributes[k]); if(base.index) g.setIndex(base.index); g.boundingSphere=sph; return g; }
 function hillTreeCells(W, S, tp, rp, foliage, trunk, rocks, ultra){
   var L=hillLodInit(W), cs=L.cfg.cell, bx=W.box, x0=bx[0]-W.ox, z1=-(bx[1]-W.oy), nx=Math.ceil((bx[2]-bx[0])/cs), ny=Math.ceil((bx[3]-bx[1])/cs);
   var hiF=ultra?hillUltraFir():null, hiT=null; if(ultra){ hiT=new THREE.CylinderGeometry(0.2,0.32,4.2,6); hiT.translate(0,2.1,0); }
   var bin=function(list){ var B={}; list.forEach(function(p, j){ var cx=Math.floor((p[0]-x0)/cs), cz=Math.floor((z1-p[2])/cs); cx=clamp(cx,0,nx-1); cz=clamp(cz,0,ny-1); var k=cz*nx+cx; (B[k]||(B[k]=[])).push(j); }); return B; };
   var mm=new THREE.Matrix4(), cc=new THREE.Color();
-  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(hillCellGeo(base, sph), src.material, ids.length);
+  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(instGeo(base, sph), src.material, ids.length);
     ids.forEach(function(j, q){ src.getMatrixAt(j, mm); m.setMatrixAt(q, mm); if(src.instanceColor){ src.getColorAt(j, cc); m.setColorAt(q, cc); } });
     m.castShadow=cast; m.receiveShadow=src.receiveShadow; instCull(m, 0, base); S.add(m); return m; };
   var sphOf=function(list, ids, up){ var a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=list[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });

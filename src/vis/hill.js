@@ -225,7 +225,7 @@ function hillModels(W){
       var o=src.clone(); o.position.set(_hA.x, W.gH(_hA.x+W.ox, -_hA.z+W.oy)-W.z0, _hA.z); o.rotation.y=hillHd(T, ii)+(cn.side>0?0:PI); o.name="model:hillMarshal"; W.scene.add(o); }); });
   /* trees and rocks: new shapes for the instanced meshes already placed (Full: one mesh each; Ultra: the ground cells) */
   var geoOf=function(src, name){ var g=null; src.traverse(function(o){ if(o.isMesh && o.name===name) g=o.geometry; }); return g; };
-  var swap=function(m, g){ if(!m || !g) return; var sph=m.geometry.boundingSphere; m.geometry=hillCellGeo(g, sph); };
+  var swap=function(m, g){ if(!m || !g) return; var sph=m.geometry.boundingSphere; m.geometry=instGeo(g, sph); };
   var cells=W.lod?W.lod.cells:null, I=W.inst||{};
   modelGet("hillRock", function(src){ if(!live()) return; var g=geoOf(src, "Rock"); if(!g) return;
     if(cells) cells.forEach(function(c){ if(c.kind==="rock") swap(c.lo, g); }); else swap(I.rocks, g); });
@@ -239,7 +239,8 @@ function mergeHillGeos(list){ var pos=[], nor=[], idx=[], off=0; list.forEach(fu
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3)); g.setIndex(idx); return g; }
 /* the car: the road test's door car per chassis in the run's paint, with the class's aero bolted on */
 function hillCarMesh(ch, color, aero){
-  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, car=stripCar("street", color, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, real=sc_roadCar(ch, color, sp[3]), car=real||stripCar("street", color, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  if(real){ hillAero(car, aero); return car; }
   B.scale.set(sp[0], sp[1], sp[2]);
   for(var i=0;i<U.carriers.length;i++){ var C=U.carriers[i]; if(!C.userData.rear) C.position.x=me.xr+(me.xf-me.xr)*sp[0]; C.position.z*=sp[2]; }
   var wing=aero==="unl"?3:aero==="full"?2:aero==="wing"?1:sp[4]?1:0;
@@ -253,6 +254,20 @@ function hillCarMesh(ch, color, aero){
     g.children.forEach(function(m){ m.castShadow=true; }); U.bodyGroup.children[0].add(g); }
   car.traverse(function(o){ if(o.isMesh){ o.castShadow=true; } });
   return car;
+}
+/* the class's aero on a real body: hung from where that car's deck, nose and flanks are */
+function hillAero(car, aero){
+  var n=aero==="unl"?3:aero==="full"?2:aero==="wing"?1:0; if(!n) return;
+  var U=car.userData, me=U.meta, B=sc_bin(), M=sc_mats(), span=n>2?1.9:n>1?1.66:1.4, y=me.deckY+(n>2?0.52:n>1?0.38:0.26), x=me.xR+0.16, ch=n>2?0.5:0.32, sd;
+  B.add("carbonS", sc_foil(ch, 0.11, span), sc_M(x, y, 0, 0,0,-0.2));
+  if(n>2) B.add("carbonS", sc_foil(0.24, 0.1, span), sc_M(x-0.3, y+0.13, 0, 0,0,-0.5));
+  for(sd=-1;sd<=1;sd+=2){
+    B.add("satin", sc_prof([[ch*0.6,-0.09],[ch*0.6,0.05],[-ch*0.6-(n>2?0.2:0),n>2?0.23:0.1],[-ch*0.6-(n>2?0.2:0),-0.09]], 0.014, 0.003), sc_M(x, y, sd*span/2));
+    B.add("black", sc_prof([[0.12,0],[0.05,y-me.deckY+0.02],[-0.05,y-me.deckY+0.02],[-0.06,0]], 0.016, 0.003), sc_M(x+0.02, me.deckY-0.03, sd*0.42));
+    if(n>1){ B.add("carbonS", sc_foil(0.3, 0.05, 0.2), sc_M(me.xF-0.42, 0.5, sd*(me.half-0.03), sd*0.25,0,0.22));                       /* dive planes */
+      B.add("carbonS", sc_rbox(me.xf-me.xr-2*me.rr-0.1, 0.05, 0.05, 0.01), sc_M((me.xf+me.xr)/2, me.sill-0.01, sd*(me.half-0.06))); } }
+  if(n>1) B.add("carbonS", sc_rbox(0.5, 0.022, me.half*2*0.86, 0.008), sc_M(me.xF-0.22, me.chin-0.015, 0));   /* splitter */
+  slBuild(B, U.bodyGroup.children[0], function(k){ return M[k]; });
 }
 function hillDirect(o, dt, W, car){
   var T=W.T, fi=(o.s||0)/T.ds, h=hillHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=HILL.shot;
@@ -303,7 +318,7 @@ function hillRender(){
 function hillUpdate(o, dt){
   var T=o.course; if(!T) return;
   if(!HILL.W || HILL.W.T!==T || HILL.W.tier!==GFX){ if(HILL.car && HILL.car.parent) HILL.car.parent.remove(HILL.car); HILL.W=buildHillWorld(T); HILL.carKey=""; HILL.snap=true; HILL.shot=null; }
-  var W=HILL.W, key=(o.ch||"coupe")+"|"+(o.color||0)+"|"+(o.aero||"none");
+  var W=HILL.W, key=(o.ch||"coupe")+"|"+(o.color||0)+"|"+(o.aero||"none")+(GFX==="lite"?"|l":"|"+SCB.n);   /* a real body landing builds the car again */
   if(HILL.carKey!==key){ if(HILL.car && HILL.car.parent) HILL.car.parent.remove(HILL.car); if(!HILL.cars[key]) HILL.cars[key]=hillCarMesh(o.ch||"coupe", o.color||0xa32a26, o.aero); HILL.car=HILL.cars[key]; W.scene.add(HILL.car); HILL.carKey=key; }
   var car=HILL.car, fi=clamp((o.s||0)/T.ds,0,T.N-1.001), h=hillHd(T, fi), v=Math.max(0,+o.v||0), gi=Math.floor(fi);
   hillPt(W, fi, +o.d||0, 0, car.position); car.rotation.set(0, h, Math.atan(T.grade[gi]||0), "YXZ");

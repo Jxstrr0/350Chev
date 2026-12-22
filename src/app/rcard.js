@@ -74,7 +74,7 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
   const chip=h&&v&&v.big?`<div class="rcchip ${v.cls}">${esc(v.big)}</div>`:"";
   const stats=dy?`<div class="rcstats"><div><b>${Math.round(res.peakTq)}</b><span>Nm @ ${res.peakTqRpm.toLocaleString()}</span></div><div><b>${Math.round(res.rel)}</b><span>reliability</span></div><div><b>${res.peakHpRpm.toLocaleString()}</b><span>rpm at peak</span></div></div>`
     :v&&v.p?`<p class="rcp">${esc(v.p.length>170?v.p.slice(0,168)+"…":v.p)}</p>`:"";
-  const trop=rcTrop(),tr=trop?`<div class="rctrop holo" data-tier="${esc(trop.tier||"gold")}" data-holo tabindex="0" aria-label="Trophy: ${esc(trop.t)}"><small>TROPHY ROOM</small><b>${esc(trop.t)}</b>${trop.nums&&trop.nums.length?`<span>${trop.nums.slice(0,2).map(([k,x])=>`${esc(k)} ${esc(x)}`).join(" · ")}</span>`:""}<i class="hsheen" aria-hidden="true"></i></div>`:"";
+  const trop=rcTrop(),tr=trop?`<div class="rctrop holo" data-tier="${esc(trop.tier||"gold")}" data-holo tabindex="0" aria-label="Trophy: ${esc(trop.t)}"><small>Trophy room</small><b>${esc(trop.t)}</b>${trop.nums&&trop.nums.length?`<span>${trop.nums.slice(0,2).map(([k,x])=>`${esc(k)} ${esc(x)}`).join(" · ")}</span>`:""}<i class="hsheen" aria-hidden="true"></i></div>`:"";
   const CL=t==="pull"&&typeof pcLimitLine==="function"?pcLimitLine():null,cl=CL&&CL.bad?`<p class="clsline bad">${CL.html}</p>`:"";   // certified, but not for the signed team's class: say so beside the chip
   const dyl=t==="drag"&&typeof dyRcLine==="function"?dyRcLine():"";   // the daily brief (app/daily.js): counted or practice, and the streak
   const again=$("runTest");
@@ -102,8 +102,8 @@ function rcShareCanvas(){const W=1080,H=1350,c=document.createElement("canvas");
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#26221d");g.addColorStop(1,"#121110");x.fillStyle=g;x.fillRect(0,0,W,H);
   const tint=getComputedStyle(document.documentElement).getPropertyValue("--glass-tint").trim()||"242,106,27";
   const r=x.createRadialGradient(W*.2,H*.12,0,W*.2,H*.12,W*.9);r.addColorStop(0,`rgba(${tint},.35)`);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,W,H);
-  const D='"Chakra Petch","Barlow Condensed",sans-serif',M='"IBM Plex Mono",Menlo,monospace',P=72;x.textBaseline="alphabetic";
-  x.fillStyle="rgba(255,255,255,.6)";x.font=`500 34px ${M}`;x.fillText(phoFit(x,(RC_KICK[t]||"Run").toUpperCase(),W-P*2),P,130);
+  const D='"Chakra Petch","Barlow Condensed",sans-serif',M='Barlow,"Helvetica Neue",Arial,sans-serif',P=72;x.textBaseline="alphabetic";
+  x.fillStyle="rgba(255,255,255,.6)";x.font=`500 34px ${M}`;x.fillText(phoFit(x,RC_KICK[t]||"Run",W-P*2),P,130);
   x.fillStyle="#f2efe6";x.font=`700 56px ${D}`;x.fillText(phoFit(x,engineName(),W-P*2),P,200);
   let y=470;if(h){x.font=`700 260px ${D}`;x.fillStyle="#fff";const hv=String(h.v);x.fillText(phoFit(x,hv,W-P*2-160),P,y);const w=x.measureText(hv).width;x.font=`600 72px ${D}`;x.fillStyle=`rgb(${tint})`;x.fillText(h.u||"",P+w+18,y);}
   else{x.font=`700 96px ${D}`;x.fillStyle="#fff";x.fillText(phoFit(x,v&&v.big||"Run complete",W-P*2),P,y-60);}
@@ -113,8 +113,8 @@ function rcShareCanvas(){const W=1080,H=1350,c=document.createElement("canvas");
   if(v&&v.p&&!rcDyno(t)){x.font=`400 36px "Barlow",sans-serif`;x.fillStyle="rgba(255,255,255,.72)";const words=v.p.split(" ");let ln="",n=0;y+=30;
     for(const w of words){const tt=ln?ln+" "+w:w;if(x.measureText(tt).width>W-P*2&&ln){x.fillText(ln,P,y);y+=50;ln=w;if(++n>=4)break;}else ln=tt;}if(n<4&&ln){x.fillText(ln,P,y);y+=50;}}
   const cv=$("rcCv");if(cv&&cv.width){const ch=Math.round((W-P*2)*cv.height/cv.width);x.drawImage(cv,P,y+20,W-P*2,ch);y+=ch+40;}
-  const trop=rcTrop();if(trop){y+=40;x.fillStyle="rgba(217,169,58,.18)";x.fillRect(P,y,W-P*2,120);x.fillStyle="#d9a93a";x.font=`500 28px ${M}`;x.fillText("TROPHY ROOM",P+28,y+46);x.fillStyle="#fff";x.font=`700 40px ${D}`;x.fillText(phoFit(x,trop.t,W-P*2-56),P+28,y+96);}
-  x.fillStyle="rgba(255,255,255,.55)";x.font=`500 30px ${M}`;x.fillText("PRAIRIE ENGINE WORKS",P,H-70);return c;}
+  const trop=rcTrop();if(trop){y+=40;x.fillStyle="rgba(217,169,58,.18)";x.fillRect(P,y,W-P*2,120);x.fillStyle="#d9a93a";x.font=`500 28px ${M}`;x.fillText("Trophy room",P+28,y+46);x.fillStyle="#fff";x.font=`700 40px ${D}`;x.fillText(phoFit(x,trop.t,W-P*2-56),P+28,y+96);}
+  x.fillStyle="rgba(255,255,255,.55)";x.font=`500 30px ${M}`;x.fillText("Prairie Engine Works",P,H-70);return c;}
 async function rcShare(b){if(b)b.disabled=true;try{const c=rcShareCanvas(),st=new Date().toISOString().slice(0,16).replace(/[-:T]/g,"");
   await phoSave(c,`prairie-${phoSlug(engineName())}-${RC.env.testType}-${st}.png`,engineName(),true);}catch(e){toast("Couldn't make the picture here");}finally{if(b)b.disabled=false;}}
 
