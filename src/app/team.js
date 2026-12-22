@@ -528,7 +528,7 @@ function pcBan(T){return PC_EVENTS[T.ev]?`<div class="pcban"><img src="banners/$
 /* a picture that can't be loaded takes itself out (data-miss="self": the event cards' banners, app/evhub.js) or its frame (data-miss="up": pcBan).
    One listener for the page, on the way down (an error doesn't bubble), since the page's security policy runs no onerror attributes */
 document.addEventListener("error",e=>{const t=e.target,w=t&&t.tagName==="IMG"&&t.dataset?t.dataset.miss:"";if(w==="self")t.remove();else if(w==="up"&&t.parentNode)t.parentNode.remove();},true);
-/* a row that opens (1.76.213.0, Kelbo, 22 December 2026: the race board at a glance): a team that calls, the car show, a signed team's
+/* a row that opens (1.76.214.0, Kelbo, 22 December 2026: the race board at a glance): a team that calls, the car show, a signed team's
    standings. The board is repainted often, so the ones the player opened are kept by key in pcOpen1. One team is open at a time */
 const pcOpen1=new Set();
 const pcFold=(key,sum,body,cls)=>`<details class="pcrow ${cls||""}" data-pcrow="${esc(key)}"${pcOpen1.has(key)?" open":""}><summary>${sum}<span class="chev"></span></summary><div class="pcin">${body}</div></details>`;

@@ -54,7 +54,7 @@ html.desk[data-tab=events]:not(.evin) #tabs{z-index:12}
 .evtags em.riv{color:var(--crit)}.evtags em.sp{color:var(--orange2)}.evtags em.spok{color:var(--good)}
 @media (max-width:380px){.evs{grid-template-columns:1fr 1fr}.evs>span:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.evc{transition:none}}
-/* a phone: small tiles, two across (more sideways), with the name, where you stand and the money (1.76.213.0). The desktop keeps the full cards */
+/* a phone: small tiles, two across (more sideways), with the name, where you stand and the money (1.76.214.0). The desktop keeps the full cards */
 html:not(.desk) .evgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 html:not(.desk) .evb{aspect-ratio:auto;height:74px}
 html:not(.desk) .evx{padding:9px 12px 11px}

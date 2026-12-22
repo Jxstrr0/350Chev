@@ -108,6 +108,7 @@ scenes.js: vis/bog.js
 scenes.js: vis/bog-trucks.js
 scenes.js: vis/bog-fx.js
 scenes.js: vis/bog-pit.js
+scenes.js: vis/boat-models.js
 scenes.js: vis/boat.js
 scenes.js: vis/road.js
 scenes.js: vis/road-field.js

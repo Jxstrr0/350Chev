@@ -69,7 +69,7 @@ html:not(.desk) #evHud #pcwLive .hlh .rd-spd b{font-size:24px}html:not(.desk) #e
 .clsline{margin:4px 0 8px;font-size:13px;line-height:1.4;color:var(--muted)}
 .clsline.bad{padding:6px 10px;border-radius:8px;border:1px solid var(--crit);background:var(--soot);color:var(--chalk)}
 .clsline.bad b{color:var(--crit)}
-/* the race board at a glance (1.76.213.0): rows that open (pcFold), one card to a list */
+/* the race board at a glance (1.76.214.0): rows that open (pcFold), one card to a list */
 #mkTeam .card.pclist{padding:0;overflow:hidden}
 #mkTeam .pcrow+.pcrow{border-top:1px solid var(--edge)}
 #mkTeam .pcrow>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;cursor:pointer;list-style:none}
