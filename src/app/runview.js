@@ -14,10 +14,13 @@ function rvHost(){let h=$("evHud");if(!h){h=document.createElement("div");h.id="
 function rvHome(){const L=RV.live;if(!L)return;const ph=RV.home;if(ph&&ph.parentNode)ph.parentNode.replaceChild(L,ph);RV.live=null;RV.home=null;}
 function rvSync(){const on=rvActive(),de=document.documentElement;
   if(de.classList.contains("onevent")!==on){de.classList.toggle("onevent",on);if(on&&typeof tipHide==="function")tipHide();}   // a "drag to orbit" tip left up from before the run goes
+  /* a run on a phone clears the panel to its controls and the view grows down to meet them (html.runfull, ui-steel.css); the 24 Hours
+     keeps its panel, for the strategy calls and the log under its speed keys */
   /* the card of the control block that is showing; after the run its block hides but the card stays up with the final numbers until the scene goes */
-  let want=null;if(on){const c=RV_LIVE.find(([c])=>{const e=$(c);return e&&e.style.display!=="none";});want=c?(c[1]?$(c[1]):null):RV.live;}   // the strip brings its own HUD
+  let want=null,full=false;if(on){const c=RV_LIVE.find(([c])=>{const e=$(c);return e&&e.style.display!=="none";});want=c?(c[1]?$(c[1]):null):RV.live;full=!!c&&c[0]!=="e24Ctl";}   // the strip brings its own HUD
   if(want!==RV.live){rvHome();
     if(want){const ph=document.createComment("evHud");want.parentNode.insertBefore(ph,want);RV.home=ph;RV.live=want;rvHost().appendChild(want);}}
+  de.classList.toggle("runfull",full);
   const host=$("evHud");if(host)host.hidden=!RV.live;de.classList.toggle("evhud",!!RV.live);
   if(host)host.dataset.ev=RV.live?RV.live.id:"";
   rvBandSoon();if(typeof glassVenue==="function")glassVenue();}
@@ -26,7 +29,7 @@ function rvBandSoon(){if(!RV.raf)RV.raf=requestAnimationFrame(rvBand);}
 function rvBand(){RV.raf=0;if(!ENGINE_VIS.setBand)return;const v=$("view"),vr=v.getBoundingClientRect();let px=0;
   /* desktop: the HUD bar stacks above the run's dock (bottom-right, fixed), so it needs the dock's height (--rdock on #view).
      Phone: the view grows down to the dock's top edge, whatever the phone's height (ui-steel.css) */
-  {let dh=0;const dk=document.documentElement.classList.contains("desk");RV_LIVE.forEach(([c])=>{const e=$(c);if(!e||e.style.display==="none")return;const r=e.getBoundingClientRect();if(r.height&&!dk)dh=Math.max(dh,r.height+innerHeight-Math.min(railTop(),tabsTop()));else if(r.height&&getComputedStyle(e).position==="fixed")dh=Math.max(dh,innerHeight-r.top);});
+  {let dh=0;const dk=deskOn(),foot=dk?0:innerHeight-tabsTop();RV_LIVE.forEach(([c])=>{const e=$(c);if(!e||e.style.display==="none")return;const r=e.getBoundingClientRect();if(r.height&&!dk)dh=Math.max(dh,r.height+foot);else if(r.height&&getComputedStyle(e).position==="fixed")dh=Math.max(dh,innerHeight-r.top);});
     dh=Math.round(dh);if(dh!==RV.dh){RV.dh=dh;v.style.setProperty("--rdock",dh+"px");}}
   if(RV.live&&vr.height>0){const cx0=vr.left+vr.width*0.3,cx1=vr.right-vr.width*0.3;
     [$("evHud")].concat(RV_LIVE.map(([c])=>$(c))).forEach(e=>{if(!e||e.hidden||e.style.display==="none")return;const r=e.getBoundingClientRect();

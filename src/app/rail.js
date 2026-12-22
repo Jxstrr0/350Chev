@@ -24,7 +24,7 @@ function rlVerdict(L){const v=$("verdict").querySelector(".verdict"),cur=S.last&
   if(v&&cur){const k=["pass","fail","marg"].find(c=>v.classList.contains(c))||"marg",b=v.querySelector(".big");const t=b?(b.firstChild&&b.firstChild.nodeType===3?b.firstChild.nodeValue:b.textContent):"";const p=v.querySelector("p");return{k,t:t.trim()||"RESULT",s:p?p.textContent:""};}
   const r=L.res;if(r.fails&&r.fails.length)return{k:"fail",t:"FAILED",s:r.fails.join(", ")};
   return{k:r.rel>=85?"pass":"marg",t:r.rel>=85?"CLEAR":"MARGINAL",s:`Reliability ${r.rel}`};}
-function rlChipTxt(t){t=String(t||"").replace(/\s+/g," ").trim();let w=t.split(" · ")[0];if(w===w.toUpperCase()&&!/^(DNF|P\d+)/.test(w))w=w[0]+w.slice(1).toLowerCase();return w.length>18?w.slice(0,17)+"…":w;}   // a word beside its lamp, so not in capitals
+function rlChipTxt(t){t=String(t||"").replace(/\s+/g," ").trim();let w=t.split(" · ")[0];if(w===w.toUpperCase()&&!/^(DNF|P\d+)/.test(w))w=evhCap(w.toLowerCase());return w.length>18?w.slice(0,17)+"…":w;}   // a word beside its lamp, so not in capitals
 /* the career team's season: what stands between the bench build and race day (team.js pcChecks, no extra sim run) */
 function rlTeam(){const T=typeof pcBenchTeam==="function"?pcBenchTeam():null;if(!T)return"";let c;try{c=pcChecks(T);}catch(e){return"";}const E=PC_EVENTS[T.ev],due=C().week>=T.due;
   return `<div class="rlsec"><h3>${esc(T.team)} <button class="chip" data-gotab="market">Team</button></h3><div class="rlk"><div class="rlkh"><span>${E.n} · round ${T.round+1} of ${PC_ROUNDS}</span><small>${due?"race week now":"race week "+T.due} · ${fmt$(pcLeft(T))} left</small></div><div class="rlks">${c.ok?'<b class="good">Ready for race day</b>':'<b class="warn">Not ready</b>'}</div>`

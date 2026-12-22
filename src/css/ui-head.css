@@ -28,7 +28,7 @@
 .thr.off>b{color:var(--chalk);opacity:.6}
 .thr>span{flex:none}
 .thr input[type=range]{flex:1;min-width:50px;height:44px;margin:0;touch-action:none}
-.thr>b{flex:none;width:4ch;text-align:right;font-family:var(--mono);font-weight:500;color:var(--orange2)}
+.thr>b{flex:none;width:4ch;text-align:right;font-family:var(--body);font-weight:500;color:var(--orange2)}
 @media (max-width:600px){html[data-tab]:not([data-tab=build]):not(.desk) .hudbtns>.thr{display:none}}   /* a narrow phone off Build: no room in the row (landscape has room, so the pill sits in it there) */
 /* phone, off Build (1.76.97.0): the four-button row has no room beside it, so a short pill floats just above the row's right end instead */
 @media (max-width:600px){

@@ -4,7 +4,7 @@
 .card .cnote{margin:-2px 0 10px;font-size:13px;line-height:1.45;color:var(--muted);font-style:italic}
 .goal .gprog{height:5px;margin-top:7px;background:var(--soot);border-radius:2px;overflow:hidden}
 .goal .gprog i{display:block;height:100%;background:var(--orange);border-radius:2px}
-.goal .price small{display:block;text-align:right;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--dim)}
+.goal .price small{display:block;text-align:right;font-family:var(--body);font-size:11px;font-weight:400;color:var(--dim)}
 /* rival board */
 .rvboard{border:1px solid var(--edge);border-radius:8px;background:var(--panel);overflow:hidden;margin-bottom:8px}
 .rvrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--edge)}
@@ -22,4 +22,4 @@
 :root[data-theme=light] .rvrow.you{background:linear-gradient(90deg,rgba(242,106,27,.14),rgba(242,106,27,.03))}
 @media (prefers-reduced-motion:no-preference){.card.rvch{transition:box-shadow .2s}}
 .goalsec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--edge);font-family:var(--display);font-size:13px;letter-spacing:0;text-transform:uppercase;color:var(--orange2)}
-.goalsec span{font-family:var(--mono);font-size:11px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim);text-align:right}
+.goalsec span{font-family:var(--body);font-size:11px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim);text-align:right}

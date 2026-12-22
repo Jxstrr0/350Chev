@@ -1,6 +1,6 @@
 /* ===================== SHOP GLASS (UI-GLASS-PLAN PR 1) =====================
    Frosted, translucent surfaces with a bright rim, over an ambient glow, so the UI reads as glass in an engine shop at night.
-   Loaded last of the CSS, so it overrides the base rules without editing them. Holds: the glass tokens, the shared .glass
+   Loaded late, so it overrides the base rules without editing them. Holds: the glass tokens, the shared .glass
    class, blur by graphics tier (html[data-gfx], set in applyGfx), the off switch (html.noglass: Settings › Display ›
    Glass effects, perf.js auto-off, or the system Reduce Transparency), the ambient backdrop behind the panel, the panel
    sitting on the 3D view, the floating tab bar with its sliding bead (#tabBead, moved by tabBead() in boot.js), and the
@@ -18,31 +18,27 @@
   --glass-shadow:0 10px 30px rgba(0,0,0,.45);
   --glass-tint:242,106,27;                   /* r,g,b: PR 3 drives this from the venue */
   --glass-heat:0;                            /* 0..1: PR 3 drives this from rpm */
-  --glass-glow:.16;                          /* strength of the ambient backdrop glows */
   --r-glass:18px;
-  --lap:22px;                                /* how far the panel sits up over the 3D view */
+  --lap:16px;                                /* how far the panel sits up over the 3D view */
 }
-:root[data-theme=light]{--glass-bg:rgba(255,255,255,.58);--glass-bg-strong:rgba(255,255,255,.78);--glass-rim:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.3) 50%,rgba(19,21,25,.08));--glass-shine:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(19,21,25,.06);--glass-shadow:0 10px 30px rgba(19,21,25,.12);--glass-glow:.12}
+:root[data-theme=light]{--glass-bg:rgba(255,255,255,.58);--glass-bg-strong:rgba(255,255,255,.78);--glass-rim:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.3) 50%,rgba(19,21,25,.08));--glass-shine:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(19,21,25,.06);--glass-shadow:0 10px 30px rgba(19,21,25,.12);}
 html[data-gfx=lite]{--glass-blur:12px;--glass-sat:150%}
 html[data-gfx=ultra]{--glass-blur:28px}
 /* glass off: solid panels, no blur anywhere */
-html.noglass{--glass-bg:var(--panel);--glass-bg-strong:var(--panel);--glass-blur:0px;--glass-glow:0}
-@media (prefers-reduced-transparency:reduce){:root{--glass-bg:var(--panel);--glass-bg-strong:var(--panel);--glass-blur:0px;--glass-glow:0}}
+html.noglass{--glass-bg:var(--panel);--glass-bg-strong:var(--panel);--glass-blur:0px}
+@media (prefers-reduced-transparency:reduce){:root{--glass-bg:var(--panel);--glass-bg-strong:var(--panel);--glass-blur:0px}}
 
 /* ---- the shared surface: tint, blur, shine, shadow, and a gradient rim drawn by ::before (a masked 1px ring, not a border) */
-.glass,html:not(.desk) #tabs,.hudtray{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));box-shadow:var(--glass-shine),var(--glass-shadow);border-radius:var(--r-glass)}
+.glass,.hudtray{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));box-shadow:var(--glass-shine),var(--glass-shadow);border-radius:var(--r-glass)}
 .glass{position:relative}
-.glass::before,html:not(.desk) #tabs::before,.hudtray::before,.hudbtns>button::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--glass-rim);pointer-events:none;
+.glass::before,.hudtray::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--glass-rim);pointer-events:none;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 html.noglass .glass,html.noglass #tabs,html.noglass .hudtray,html.noglass .hudbtns>button,html.noglass #panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (prefers-reduced-transparency:reduce){.glass,#tabs,.hudtray,.hudbtns>button,#panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 
 /* ---- the panel sits on the 3D view: pulled up by --lap, rounded top, glass, a bright top rim and a shadow up onto the scene.
    Phone layout only; the run view (html.onevent) needs its HUD band clear, so no overlap there. */
-html:not(.desk) #panel{position:relative;margin-top:calc(var(--lap) * -1);border-radius:22px 22px 0 0;background:var(--glass-bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 -10px 26px rgba(0,0,0,.34)}
-:root[data-theme=light]:not(.desk) #panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 -10px 26px rgba(19,21,25,.14)}
-html:not(.desk):not([data-gfx=lite]) #panel{-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
-html[data-gfx=lite]:not(.desk) #panel{background:var(--glass-bg-strong)}
+html:not(.desk) #panel{position:relative;margin-top:calc(var(--lap) * -1)}
 html.onevent:not(.desk),html.troom{--lap:0px}
 /* the engine card and rpm readout on the view's bottom edge step up clear of the panel's lip */
 html:not(.desk) #tag{translate:0 calc(var(--lap) * -1)}
@@ -50,9 +46,7 @@ html[data-tab]:not([data-tab=build]):not(.desk) #app:not(.mini):not(.td) .hudbtn
 
 /* ---- floating tab bar: a glass pill inset from the edges, over the panel; the panel and everything docked at the foot leave
    room for it through --tabh. The active tab is marked by one sliding glass bead instead of the old top bar. */
-html:not(.desk){--tabgap:max(10px,env(safe-area-inset-bottom,0px));--tabh:calc(58px + var(--tabgap) + 4px)}
-html:not(.desk) #tabs{background:var(--glass-bg-strong);left:10px;right:10px;bottom:var(--tabgap);height:58px;padding:0 4px;border:0;border-radius:26px;overflow:hidden;z-index:12;
-  -webkit-backdrop-filter:blur(calc(var(--glass-blur) + 8px)) saturate(var(--glass-sat));backdrop-filter:blur(calc(var(--glass-blur) + 8px)) saturate(var(--glass-sat))}
+html:not(.desk) #tabs{border:0;overflow:hidden;z-index:12}
 html:not(.desk) #tabs button{z-index:1;font-size:12px;gap:2px}
 :root:not(.desk) #tabs button.on,:root[data-theme]:not(.desk) #tabs button.on{background:none}
 html:not(.desk) #tabs button.on::before{display:none}
@@ -61,15 +55,11 @@ html:not(.desk) #tabs .dot{top:6px}html:not(.desk) #tabs .dot.n{top:3px}
 #tabBead{display:none}
 html:not(.desk) #tabBead{display:block;position:absolute;top:5px;bottom:5px;left:0;width:var(--bw,0px);transform:translateX(var(--bx,0px));border-radius:21px;pointer-events:none;
   background:linear-gradient(180deg,rgba(var(--glass-tint),.30),rgba(var(--glass-tint),.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 14px rgba(var(--glass-tint),.35),0 2px 8px rgba(0,0,0,.25)}
-:root[data-theme=light] #tabBead{background:linear-gradient(180deg,rgba(var(--glass-tint),.24),rgba(var(--glass-tint),.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 12px rgba(var(--glass-tint),.22)}
-#tabBead.ready{transition:transform .38s cubic-bezier(.34,1.56,.64,1),width .38s cubic-bezier(.34,1.56,.64,1)}
 /* the results sheet docks just above the floating bar, inset to match it */
-html:not(.desk) #rail{left:10px;right:10px;bottom:calc(var(--tabh) - 2px);border-radius:18px 18px 12px 12px}
 
 /* ---- HUD buttons: clear glass pills/circles. "On" is an inner glow in the venue tint instead of an orange border. */
 .hudbtns>button{position:relative;background:rgba(19,21,25,.42);border-color:transparent;box-shadow:var(--glass-shine),0 4px 14px rgba(0,0,0,.3)}
 html:not([data-gfx=lite]) .hudbtns>button{-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
-html[data-gfx=lite] .hudbtns>button{background:rgba(19,21,25,.62)}
 .hudbtns>button.on,#viewBtn.open{border-color:transparent;background:rgba(44,26,17,.5);box-shadow:var(--glass-shine),inset 0 0 14px rgba(var(--glass-tint),.55),0 4px 14px rgba(0,0,0,.3)}
 html.noglass .hudbtns>button{background:rgba(19,21,25,.86)}
 /* the VIEW tray: strong glass, scales and fades in from its button */
@@ -83,14 +73,12 @@ html.noglass .hudtray{background:#1b1e22}
 @keyframes ffPulse{50%{border-color:rgba(255,255,255,.7);box-shadow:0 0 0 9999px rgba(10,10,9,.6),inset 0 0 20px rgba(var(--glass-tint),.8),0 0 20px 3px rgba(var(--glass-tint),.55)}}
 
 /* ===================== PR 2: panels, controls, popups ===================== */
-:root{--glass-fill:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));--glass-fill2:rgba(255,255,255,.045);--glass-line:rgba(255,255,255,.09);--glass-pop:rgba(28,27,25,.84)}
-:root[data-theme=light]{--glass-fill:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.7));--glass-fill2:rgba(255,255,255,.7);--glass-line:rgba(19,21,25,.1);--glass-pop:rgba(255,255,255,.86)}
-html.noglass{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:var(--panel)}
-@media (prefers-reduced-transparency:reduce){:root{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:var(--panel)}}
+:root{--glass-fill2:rgba(255,255,255,.045);--glass-line:rgba(255,255,255,.09);--glass-pop:rgba(28,27,25,.84)}
+:root[data-theme=light]{--glass-fill2:rgba(255,255,255,.7);--glass-line:rgba(19,21,25,.1);--glass-pop:rgba(255,255,255,.86)}
+html.noglass{--glass-fill2:var(--panel2);--glass-pop:var(--panel)}
+@media (prefers-reduced-transparency:reduce){:root{--glass-fill2:var(--panel2);--glass-pop:var(--panel)}}
 
 /* the sticky numbers strip and the money tiles sit as glass chips too */
-.strip{border-radius:14px}
-.money div{background:var(--glass-fill2);border-radius:12px}
 
 /* ---- press feel: glass controls dip a touch */
 .seg button,.evpick button,.acch,.nud,.btn:not(.pri):not(.ok):not(.danger),.hudbtns>button,#tabs button{transition:transform .12s ease,background-color .2s,box-shadow .2s}
@@ -98,11 +86,9 @@ html.noglass{--glass-fill:var(--panel);--glass-fill2:var(--panel2);--glass-pop:v
 
 /* ---- the results rail's docked bar and the engine card: floating glass capsules. The rail is one of the four blurred layers Lite
    allows; the engine card over the live view takes a stronger tint on Lite instead of a blur. .ecard.inline stays solid. */
-html:not(.desk) #rail{background:var(--glass-bg-strong);border-top:0;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));box-shadow:var(--glass-shine),var(--glass-shadow)}
-html:not(.desk) #rail::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--glass-rim);pointer-events:none;
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+html:not(.desk) #rail{border-top:0}
 .ecard{background:rgba(19,21,25,.5);border-color:transparent;border-radius:14px;box-shadow:var(--glass-shine),0 6px 18px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}
-html[data-gfx=lite] .ecard{background:rgba(19,21,25,.7);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-gfx=lite] .ecard{-webkit-backdrop-filter:none;backdrop-filter:none}
 html.noglass .ecard{background:rgba(19,21,25,.86);-webkit-backdrop-filter:none;backdrop-filter:none}
 .ecard.inline{background:var(--soot);border-color:var(--rule);border-radius:12px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 
@@ -130,14 +116,11 @@ html.noglass #toast{background:#1b1e22}
 
 /* ---- sliders: a glass track and a glossy orange thumb, drawn over the native range input (still the real control underneath) */
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--glass-fill2);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px var(--glass-line)}
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--glass-fill2);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),inset 0 0 0 1px var(--glass-line)}
-input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:linear-gradient(180deg,var(--orange2),var(--orange))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-8px;border:0;border-radius:50%;
   background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.4),0 0 10px rgba(var(--glass-tint),.4)}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;
   background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.35),0 2px 8px rgba(0,0,0,.4)}
-input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
 input[type=range]:disabled{opacity:.45;cursor:default}
 .btn.on:not(.pri):not(.ok):not(.danger):not(.info){color:var(--orange2);box-shadow:var(--glass-shine),inset 0 0 0 1px rgba(var(--glass-tint),.45),inset 0 0 14px rgba(var(--glass-tint),.3)}
 
@@ -147,11 +130,6 @@ input[type=range]:disabled{opacity:.45;cursor:default}
    of redline the glow turns warning red and pulses */
 :root{--heat-rgb:var(--glass-tint)}
 html.redheat{--heat-rgb:238,90,94}
-html:not(.desk) #panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 1px 0 rgba(var(--heat-rgb),calc(var(--glass-heat) * .9)),0 -2px 22px rgba(var(--heat-rgb),calc(var(--glass-heat) * .4)),0 -10px 26px rgba(0,0,0,.34)}
-html:not(.desk) #tabs{box-shadow:var(--glass-shine),var(--glass-shadow),0 0 0 1px rgba(var(--heat-rgb),calc(.08 + var(--glass-heat) * .35)),0 0 18px rgba(var(--heat-rgb),calc(var(--glass-heat) * .3))}
-html:not(.desk) #rail{box-shadow:var(--glass-shine),var(--glass-shadow),0 0 0 1px rgba(var(--heat-rgb),calc(var(--glass-heat) * .3))}
-@media (prefers-reduced-motion:no-preference){html.redheat:not(.desk) #tabs,html.redheat:not(.desk) #panel{animation:heatpulse 1.1s ease-in-out infinite}}
-@keyframes heatpulse{50%{filter:brightness(1.08)}}
 html.noglass:not(.desk) #panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 -10px 26px rgba(0,0,0,.34)}
 
 /* failure: the crack overlay (crackGlass in state.js) sits over the panels and sheets, under toasts; it never takes a tap */
@@ -191,8 +169,8 @@ html[data-tab]:not(.desk):not(.onevent) #app.free:not(.mini):not(.td):not(.pits)
 #cmpPop{position:fixed;z-index:75;width:min(284px,calc(100vw - 20px));padding:12px 14px 10px;border-radius:22px;background:var(--glass-bg-strong);color:var(--chalk);pointer-events:none;font-size:13px;line-height:1.35}
 #cmpPop .ch{display:flex;flex-direction:column;margin-bottom:6px}#cmpPop .ch b{font-family:var(--display);font-size:16px;line-height:1.2}#cmpPop .ch small{color:var(--muted);font-size:12px}
 #cmpPop .cr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:baseline;padding:3px 0;border-top:1px solid var(--rule)}
-#cmpPop .cr span{color:var(--muted)}#cmpPop .cr b{font-family:var(--mono);font-weight:500;font-size:12px;text-align:right}
-#cmpPop .cr i{font-style:normal;font-family:var(--mono);font-size:12px;min-width:44px;text-align:right;color:var(--dim)}
+#cmpPop .cr span{color:var(--muted)}#cmpPop .cr b{font-family:var(--body);font-weight:500;font-size:12px;text-align:right}
+#cmpPop .cr i{font-style:normal;font-family:var(--body);font-size:12px;min-width:44px;text-align:right;color:var(--dim)}
 #cmpPop .cr i.up{color:var(--good)}#cmpPop .cr i.dn{color:var(--crit)}
 #cmpPop .cr.cp b{grid-column:2/4}
 #cmpPop .cw{margin-top:6px;color:var(--warn);font-size:12px}
@@ -209,7 +187,7 @@ html[data-tab]:not(.desk):not(.onevent) #app.free:not(.mini):not(.td):not(.pits)
 html.desk #rcard{align-items:center}
 #rcBox{position:relative;width:min(440px,100%);max-height:calc(100% - 20px);overflow:auto;overscroll-behavior:contain;padding:18px 18px 14px;border-radius:26px;background:var(--glass-bg-strong);color:var(--chalk);box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.18);touch-action:pan-y;transition:translate .2s}
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){#rcBox{-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))}}
-html[data-gfx=lite] #rcBox{background:var(--glass-pop);-webkit-backdrop-filter:none;backdrop-filter:none}   /* Lite: no blur over the live view */
+html[data-gfx=lite] #rcBox{-webkit-backdrop-filter:none;backdrop-filter:none}   /* Lite: no blur over the live view */
 html.noglass #rcBox{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (prefers-reduced-motion:no-preference){#rcard:not([hidden]){animation:rcfade .2s ease-out}#rcard:not([hidden]) #rcBox{animation:rcin .34s cubic-bezier(.34,1.3,.64,1)}}
 #rcard.out{opacity:0;transition:opacity .18s}#rcard.out #rcBox{translate:0 30px;transition:translate .18s}
@@ -217,25 +195,25 @@ html.noglass #rcBox{background:var(--panel);-webkit-backdrop-filter:none;backdro
 ::view-transition-group(rcmorph){animation-duration:.38s;animation-timing-function:cubic-bezier(.3,1.1,.4,1)}
 .rcx{position:absolute;top:5px;right:5px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--muted);font-size:15px;cursor:pointer}
 :root[data-theme=light] .rcx{background:rgba(19,21,25,.06)}
-.rckick{font-family:var(--mono);font-size:14px;letter-spacing:0;color:var(--muted);padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rckick{font-family:var(--body);font-size:14px;letter-spacing:0;color:var(--muted);padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rchero{display:flex;align-items:baseline;gap:8px;margin:6px 0 0;font-family:"Chakra Petch","Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;line-height:.95}
 .rchero b{font-size:clamp(64px,24vw,96px);font-weight:700;letter-spacing:-.02em;text-shadow:0 0 30px rgba(var(--glass-tint),.35)}
 .rchero i{font-style:normal;font-size:26px;font-weight:600;color:rgb(var(--glass-tint))}
 .rchero.rctext b{font-size:clamp(30px,9vw,42px);line-height:1.05}
 .rchero.rctext.pass b{color:var(--good)}.rchero.rctext.fail b{color:var(--crit)}.rchero.rctext.marg b{color:var(--warn)}
-.rcsub{font-family:var(--mono);font-size:14px;color:var(--muted);margin-top:4px}
-.rcdelta{margin-top:6px;font-family:var(--mono);font-size:14px;color:var(--dim)}.rcdelta em{font-style:normal;color:var(--muted)}
+.rcsub{font-family:var(--body);font-size:14px;color:var(--muted);margin-top:4px}
+.rcdelta{margin-top:6px;font-family:var(--body);font-size:14px;color:var(--dim)}.rcdelta em{font-style:normal;color:var(--muted)}
 .rcdelta.rcup{color:var(--good)}.rcdelta.rcdn{color:var(--crit)}
 .rcchip{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:999px;font-family:"Chakra Petch",sans-serif;font-weight:600;font-size:14px;letter-spacing:0;border:1px solid currentColor;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcchip.pass{color:var(--good);background:rgba(92,191,138,.12)}.rcchip.fail{color:var(--crit);background:rgba(238,90,94,.12)}.rcchip.marg{color:var(--warn);background:rgba(232,193,74,.12)}
 #rcCv{display:block;width:100%;height:150px;margin:12px 0 4px}
 .rcstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .rcstats div{padding:8px 10px;border-radius:14px;background:var(--glass-fill2);box-shadow:inset 0 0 0 1px var(--glass-line)}
-.rcstats b{display:block;font-family:var(--mono);font-weight:500;font-size:16px}.rcstats span{font-size:11.5px;color:var(--muted)}
+.rcstats b{display:block;font-family:var(--body);font-weight:500;font-size:16px}.rcstats span{font-size:11.5px;color:var(--muted)}
 .rcp{margin:10px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
 .rcact{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.rcact .btn{flex:1 1 30%;min-width:0}
 .rctrop{margin-top:12px;padding:12px 14px;border-radius:16px;display:flex;flex-direction:column;gap:2px;background:linear-gradient(135deg,rgba(217,169,58,.22),rgba(217,169,58,.06));box-shadow:inset 0 0 0 1px rgba(217,169,58,.45);touch-action:none}
-.rctrop small{font-family:var(--mono);font-size:11px;letter-spacing:0;color:#d9a93a}.rctrop b{font-family:"Chakra Petch",sans-serif;font-size:18px}.rctrop span{font-size:12.5px;color:var(--muted)}
+.rctrop small{font-family:var(--body);font-size:11px;letter-spacing:0;color:#d9a93a}.rctrop b{font-family:"Chakra Petch",sans-serif;font-size:18px}.rctrop span{font-size:12.5px;color:var(--muted)}
 .rctrop[data-tier=silver]{background:linear-gradient(135deg,rgba(201,206,214,.22),rgba(201,206,214,.06));box-shadow:inset 0 0 0 1px rgba(201,206,214,.45)}.rctrop[data-tier=silver] small{color:#c9ced6}
 .rctrop[data-tier=bronze]{background:linear-gradient(135deg,rgba(176,106,52,.24),rgba(176,106,52,.06));box-shadow:inset 0 0 0 1px rgba(176,106,52,.5)}.rctrop[data-tier=bronze] small{color:#c98448}
 /* holo: the sheen is a child (.hsheen) so it never fights an element's own ::before / ::after */

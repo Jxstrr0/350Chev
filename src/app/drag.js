@@ -50,7 +50,7 @@ function pbPull(res){const R=recs(),hp=Math.round(res.peakHp),was=career()?Math.
   if(hp>was){R.hp=Object.assign({v:hp},recTag());if(was>0)setTimeout(()=>toast(`New record: ${hp.toLocaleString("en-CA")} hp (was ${was.toLocaleString("en-CA")})`),2700);}
   if(res.rel>rw||(!R.rel&&res.rel>=rw))R.rel=Object.assign({v:res.rel,hp},recTag());}
 /* ---- compact strip HUD on the 3D view (#stripHud): built when a pass starts, updated in place every frame (only nodes whose
-   text changed are touched). It carries what #dragLive carried; while it is up (html.shud) the panel copy and #rpmbox step aside. ---- */
+   text changed are touched). It carries what #dragLive carried; while it is up (html.shud) the panel copy steps aside. ---- */
 let SH=null,SHgen=0;
 function shudStart(){const el=$("stripHud");if(!el)return;clearTimeout(shudStop.t);
   el.innerHTML=`<div class="shr"><i></i></div><div class="shc"></div><div class="shn"><span></span><b></b></div>`;

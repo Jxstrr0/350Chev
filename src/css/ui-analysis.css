@@ -13,7 +13,7 @@ html.desk details.combo>summary:hover h3{color:var(--orange2,var(--orange))}
 .achsum em{font-style:normal;font-family:var(--body);font-weight:600}
 .achst{margin-bottom:8px}
 .achst button{flex:1 1 0%;min-height:44px;padding:6px 8px;font-size:13.5px;flex-direction:row;gap:4px}
-.achst button b,.achgr button b{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted)}
+.achst button b,.achgr button b{font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted)}
 .achst button.on b,.achgr button.on b{color:var(--orange2)}
 .achgr{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -12px 8px;padding:0 12px}
 .achgr::-webkit-scrollbar{display:none}

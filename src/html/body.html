@@ -23,7 +23,7 @@
     </div>
     <div id="tag">—</div>
     <div id="fpsHud" aria-hidden="true"></div>
-    <div id="rpmbox"><svg id="tach" viewBox="0 0 120 120" aria-hidden="true"></svg><b id="rpmLbl">0</b><span>rpm</span></div>
+    <div id="rpmbox"><svg id="tach" viewBox="0 0 120 120" aria-hidden="true"></svg><i id="tachN" aria-hidden="true"></i><b id="rpmLbl">0</b><span>rpm</span></div>
     <div id="stripHud" hidden></div>
     <div id="flash"></div>
     <div id="stripCap" aria-live="polite" hidden></div>
@@ -116,7 +116,7 @@
       <div id="e24Ctl" style="display:none"><div id="e24Hud"></div><div class="row e24spd" id="e24Spd"></div></div>
       <div id="e24Side" style="display:none"></div>
       <div id="evCtls">
-        <div id="dragCtl" style="display:none"><div class="dsteps" id="dragSteps" hidden><i>1. Burnout</i><b>›</b><i>2. Stage</i><b>›</b><i>3. Launch</i></div><button class="btn pri" id="dragBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">LAUNCH</button><div class="peaks" id="dragLive"></div></div>
+        <div id="dragCtl" style="display:none"><div class="dsteps" id="dragSteps" style="visibility:hidden"><i>1. Burnout</i><i>2. Stage</i><i>3. Launch</i></div><button class="btn pri" id="dragBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">LAUNCH</button><div class="peaks" id="dragLive"></div></div>
         <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away, tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
         <div id="roadCtl" style="display:none"><div id="roadLive"></div><div class="row rdbtns"><button class="btn pri" id="roadSkip">SKIP ▸▸</button><button class="btn" id="roadSpd">2×</button><button class="btn" id="roadCamB">Cam · Auto</button></div></div>
         <div id="hillCtl" style="display:none"><div id="hillLive"></div><div class="row hlbtns"><button class="btn" id="hillLift">LIFT</button><button class="btn pri" id="hillPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="hillSkip">SKIP ▸▸</button><button class="btn" id="hillSpdB">4×</button><button class="btn" id="hillCamB">Cam · Auto</button></div></div>
@@ -345,7 +345,7 @@
            keeping its own look): one big button (Career on a first visit, then Continue), this game's extras, then the row every game
            shares, Saves · Settings · Help, in that order, and the studio foot. introPaint (app/boot.js) fills #introCont. -->
       <div class="modebox" id="introFirst">
-        <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno and five tired stock engines. Build for race teams a season at a time.</small></button>
+        <button data-mode="career" class="hcont"><b>Career</b><small>$20,000, a chassis dyno and five tired stock engines. Build for race teams a season at a time.</small></button>
         <button data-mode="sandbox"><b>Test cell</b><small>Every part unlocked and no bills. Break whatever you like.</small></button>
       </div>
       <div class="modebox" id="introCont" hidden></div>
