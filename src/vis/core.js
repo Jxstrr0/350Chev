@@ -1315,7 +1315,7 @@ function coverFinish(name, hex){
   else if(f==="cast"){ m=MATHI.calu.clone(); m.color=sc(0xffffff); m.envMapIntensity=1.25; }
   else { m=MATHI.anod.clone(); m.color=sc(0xc9a24a); m.envMapIntensity=1.3; }
   m.userData={hi:true, perBuild:true};
-  if(f==="gloss") m.userData.sf=["paint", 1.0, 0.7, 0.4]; else if(f==="satin") m.userData.sf=["paint", 1.0, 0.6, 0.5]; else if(f==="cast") m.userData.sf=MATHI.calu.userData.sf;
+  if(f==="gloss") m.userData.sf=["paint", 1.0, 0.7, 0.16]; else if(f==="satin") m.userData.sf=["paint", 1.0, 0.6, 0.10]; else if(f==="cast") m.userData.sf=MATHI.calu.userData.sf;
   return m;
 }
 

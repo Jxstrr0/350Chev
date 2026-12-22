@@ -74,10 +74,10 @@ function castAt(a, v, slope){
   var m=(t[i]-t[i-1])/(f[i]-f[i-1]);
   return slope ? m : t[i-1]+(v-f[i-1])*m;
 }
-/* the part stretched to this engine. The last fit is kept, one for the front and one for the rear (end pieces differ): both banks and
+/* the part stretched to this engine. The last fit is kept for each use of it (which: front, rear, a cut first slice): both banks and
    every cylinder share it, and a rebuild that did not change the size costs nothing */
-function castFit(P, X, Y, Z, sx){
-  var key=JSON.stringify([X.to,Y.to,Z.to,X.k]), old=P.fit[sx]; if(old && old.key===key) return old.g;
+function castFit(P, X, Y, Z, which){
+  var key=JSON.stringify([X.to,Y.to,Z.to,X.k]), old=P.fit[which]; if(old && old.key===key) return old.g;
   var n=P.n, p=P.pos, q=P.nor, c=P.mid, pos=new Float32Array(n*3), nor=new Float32Array(n*3), uv=new Float32Array(n*2), i, j, a, b, d, l;
   for(i=0;i<n;i++){
     j=i*3; pos[j]=castAt(X,p[j]); pos[j+1]=castAt(Y,p[j+1]); pos[j+2]=castAt(Z,p[j+2]);
@@ -88,7 +88,7 @@ function castFit(P, X, Y, Z, sx){
   var g=new THREE.BufferGeometry(); g.__cached=true; g.setIndex(P.idx);
   g.setAttribute("position", new THREE.BufferAttribute(pos,3)); g.setAttribute("normal", new THREE.BufferAttribute(nor,3));
   g.setAttribute("uv", new THREE.BufferAttribute(uv,2)); g.setAttribute("occ", P.occ);
-  P.fit[sx]={key:key, g:g}; return g;
+  P.fit[which]={key:key, g:g}; return g;
 }
 /* place a part of family F in the builder's current frame.
    o: {k: the bore, to:{x,y,z}: where the guides go (scene units, from the part's own zero), at:[x,y,z], sx:-1 mirrors it end for end,
@@ -97,7 +97,7 @@ function castPut(B, F, name, o){
   var P=F.parts[name]; if(!P) return;
   if(P.mesh) P=F.parts[name]=castPart(P.mesh, P.mat);
   var t=o.to||{}, X=castAxis(P.g.x,t.x,o.k), Y=castAxis(P.g.y,t.y,o.k), Z=castAxis(P.g.z,t.z,o.k), sx=o.sx||1, sz=o.sz||1, a=o.at||[0,0,0], i, h;
-  B.addMir(o.mat||P.mat, castFit(P,X,Y,Z,sx), a[0],a[1],a[2], 0,0,0, sx,1,sz);
+  B.addMir(o.mat||P.mat, castFit(P,X,Y,Z,o.first?"first":sx), a[0],a[1],a[2], 0,0,0, sx,1,sz);
   if(o.hw!==false) for(i=0;i<P.hw.length;i++){ h=P.hw[i];
     B.hw(h[0], a[0]+sx*castAt(X,h[1]), a[1]+castAt(Y,h[2]), a[2]+sz*castAt(Z,h[3]), h[4]==="+z"?sz*PI/2:0, 0, h[4]==="+x"?-sx*PI/2:0, h[5]*o.k); }
 }
@@ -105,13 +105,14 @@ function castPut(B, F, name, o){
    o is castPut's, less the x's: at:[y,z], y / z: guide targets every piece shares, sliceX(h): the slice's x guides (h = half the pitch),
    endY: the end's y guides when they differ from the slice's, frontX / rearX: the end's x guides, from its seam outward. The cylinders
    are not centred: the first starts at the bank's rear face and the spare 0.46 of a bore is all at the front, so the front end is
-   usually stretched and the rear one squeezed nearly flat */
+   usually stretched and the rear one squeezed nearly flat, unless cut says how much of the first slice's rear wall the rear end takes
+   over: then it keeps its true shape */
 function castRow(B, F, name, o){
-  var i, at=o.at||[0,0], put=function(part, x, sx, tx, ty, hw){
-    castPut(B, F, part, {k:o.k, mat:o.mat, sz:o.sz, sx:sx, hw:hw, at:[x,at[0],at[1]], to:{x:tx, y:ty, z:o.z}}); };
-  for(i=0;i<o.n;i++) put(name+"Slice", o.x0+o.pitch*(i+0.5), 1, o.sliceX(o.pitch/2), o.y);
+  var i, sl, at=o.at||[0,0], put=function(part, x, sx, tx, ty, hw, first){
+    castPut(B, F, part, {k:o.k, mat:o.mat, sz:o.sz, sx:sx, hw:hw, first:first, at:[x,at[0],at[1]], to:{x:tx, y:ty, z:o.z}}); };
+  for(i=0;i<o.n;i++){ sl=o.sliceX(o.pitch/2); if(!i) sl[0]+=o.cut||0; put(name+"Slice", o.x0+o.pitch*(i+0.5), 1, sl, o.y, true, !i && !!o.cut); }
   put(name+"End", o.x0+o.pitch*o.n, 1, o.frontX, o.endY||o.y);
-  put(name+"End", o.x0, -1, o.rearX, o.endY||o.y, o.rearHw);
+  put(name+"End", o.x0+(o.cut||0), -1, o.rearX, o.endY||o.y, o.rearHw);
 }
 /* the block of any family, its two halves. o: y / endY: the guides that differ; bellTop: where the bell flange ends above the crankcase; mount:[y,z] of the pads
    (all but the bell's in scene units). The spare 0.46 of a bore at the front, plus 0.13 of crankcase past either end, is the layout's own (bank.js, engine.js) */
