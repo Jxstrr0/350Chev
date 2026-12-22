@@ -225,6 +225,20 @@
       T("apex_seal", "Apex seal load", R.sealMPa.toFixed(0) + " / " + sl.fatigue + " MPa", R.sealUtil,
         "Peak chamber pressure of " + maxPmax.toFixed(0) + " bar" + (R.knockAmp > 1.01 ? ", hit " + R.knockAmp.toFixed(1) + "\u00d7 harder by knock," : "") + " bends each " + sl.thick + " mm seal across its slot at about " + R.sealMPa.toFixed(0) + " MPa once the combustion shock is counted; the " + sl.name + " lives with about " + sl.fatigue + " MPa. A cracked apex seal drops the compression on that face for good.",
         "Thicker or tougher seals (billet steel takes a knock event), less boost, or more octane so it never knocks.", true);
+      const W = {
+        revs: ["the revs: every extra thousand flings the seal harder and slides it faster", "Fewer revs, or lighter seals."],
+        oil: ["oil: the " + O.omp.name.toLowerCase() + " is at " + Math.round(R.oilUtil * 100) + "% of what it can deliver, and a dry seal scrubs", "Premix or an electronic pump, or fewer revs."],
+        heat: ["heat: the hot lobe runs near " + R.housingC.toFixed(0) + " \u00b0C and burns the oil film off the wall", "A bigger radiator, less boost, or housings that shed heat faster."],
+        port: ["the porting: the seals sweep across an open window with only a thin bridge or the port's edges to ride on", "A milder port, or fresh seals more often: a race port is a race engine's life."],
+        bounce: ["bounce: the seal is close to losing the housing, and it lands hard", "Lighter seals, a harder housing surface, or fewer revs."],
+        knock: ["knock: there is only " + (knockMargin >= 0 ? "+" : "") + knockMargin.toFixed(1) + " octane in hand, and each ping hammers the tips", "More octane, a cooler charge, or less boost."] }[R.wearWhy];
+      // wear never breaks a fresh engine on one pull, so it stops short of the limit here; wearU, uncapped, is what the hours count
+      const wearU = 0.82 * Math.pow(5000 / R.sealLifeH, 1 / 7);
+      T("seal_wear", "Apex seal wear", R.sealUmH.toFixed(2) + " \u00b5m/h \u00b7 " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " h", Math.min(0.99, wearU),
+        "The seals scrape round the housing on a film of oil too thin to keep them apart, so they always wear. A " + sl.name + " on " + O.rh.name.toLowerCase() + " loses about " + R.sealUmH.toFixed(2) + " \u00b5m an hour here. After about " + ROT_WEAR_MM.toFixed(0) + " mm it no longer seals, which is about " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " hours. "
+        + (W ? "What hurries it most is " + W[0] + "." : "Nothing is hurrying it: this is ordinary wear."),
+        W ? W[1] : "Oil and cool water are what make seals last: premix and a bigger radiator both add hours.", true);
+      Object.assign(tests[tests.length - 1], { wearU: wearU, slow: true });   // slow: takes hours, so the events' odds of something snapping mid-run leave it out; the pass budget and the reliability carry it
       T("housing_chatter", "Seal chatter", R.apexMs.toFixed(1) + " / " + R.chatterLim.toFixed(1) + " m/s", R.chatterUtil,
         "At " + redline + " rpm on the eccentric shaft the rotors turn " + R.rotorRpm + " rpm and the apex seals slide along the housing at " + R.apexMs.toFixed(1) + " m/s, flung outward at " + Math.round(R.apexG).toLocaleString("en-US") + " g. A " + sl.name + " on " + O.rh.name.toLowerCase() + " follows the surface to about " + R.chatterLim.toFixed(1) + " m/s; past that it bounces and hammers chatter marks into the housing.",
         "Lighter seals (ceramic or 2 mm), a harder housing surface, or fewer revs.", true);
@@ -297,12 +311,21 @@
       sumS += s;
     }
     const meanS = sumS / tests.length;
-    const rel = anyCrit ? 0 : clamp(100 * (0.55 * minS + 0.45 * meanS), 0, 100);
+    let rel = anyCrit ? 0 : clamp(100 * (0.55 * minS + 0.45 * meanS), 0, 100);
+    if (rot) {   // seals that won't see the usual hours: the shorter the life, the likelier they let go on any one day
+      const o = tests.filter(t => !t.slow).map(t => score(t.util));
+      RT.relBefore = anyCrit ? 0 : clamp(100 * (0.55 * Math.min.apply(null, o) + 0.45 * o.reduce((a, s) => a + s, 0) / o.length), 0, 100);   // the score without seal wear: what a career engine signed before 1.76.200.0 was sold on (rotKeep in app/state.js)
+      rel *= Math.pow(Math.min(1, RT.sealLifeH / ROT_LIFE_MIN), 0.3);
+    }
 
-    const worstUtil = tests.reduce((a, t) => Math.max(a, t.util), 0);
+    const worstUtil = tests.reduce((a, t) => t.slow ? a : Math.max(a, t.util), 0);   // seal wear has its own hours, below
     const sorted = tests.slice().sort((a, b) => b.util - a.util);
     const firstToFail = sorted[0] ? sorted[0].name : "—";
     let lifeHours = anyCrit ? 0 : clamp(5000 * Math.pow(0.82 / Math.max(0.4, worstUtil), 7), 1, 5000);
+    if (rot) {
+      RT.lifeBefore = lifeHours;
+      lifeHours = Math.min(lifeHours, clamp(RT.sealLifeH, 1, 5000));
+    }
     /* A race engine is not measured in hours of driving. Count passes instead:
        ten seconds at full load from a standing start, on fresh parts.       */
     const raceSpec = !!(O.rod.alu || (O.n2o.shotHp || 0) >= 250 || peakHp > 1200);
@@ -318,7 +341,7 @@
       const rate = {};
       for (let i = 0; i < tests.length; i++) {
         const t = tests[i];
-        rate[t.id] = clamp(Math.pow(t.util * lf / 0.82, 7) / 5000, 0, 1);
+        rate[t.id] = clamp(Math.pow((t.wearU || t.util) * lf / 0.82, 7) / 5000, 0, 1);
         damage[t.id] = 0;
       }
       const step = Math.max(1, Math.round(hours / 40));
