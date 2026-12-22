@@ -13,12 +13,14 @@ Everything is ours: written as solids in Python and baked, no outside models.
 | `tools/cars/street.py` | fox, coupe (90s F-body), gbody, nova, hatch, truck, roadster, super |
 | `tools/cars/race.py` | The race classes: modern, camaro69, c7 and willys (Pro Mod), prostock, tri55 and willys (gasser), funny, and rail (the dragster). The Willys passes `wz` and `pipe`, how far out its wheels and headers sit, because its fenders stand clear of the body |
 | `tools/cars/work.py` | The working vehicles: square (a seventies short-box pickup, the street and modified mud trucks), mudder (the mud buggy's cab and nose), tractor |
+| `tools/cars/salt.py` | The salt flats cars: liner (the streamliner, with a chisel or a needle nose), tank (the belly tank lakester), deuce (the '32 roadster) |
 | `tools/cars/gear.py` | What bolts on, all in `models/car-gear.glb`: injector hats, scoops, the blower, the chute pack, the driver, a turbo's wheel |
 | `tools/cars/wheels.py` | One slice of each wheel style, all in `models/car-wheels.glb` |
 | `tools/cars/preview.py` | A quick studio picture without the game |
 | `src/vis/car-shells.js` | Loads a body, fits it to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`) |
 | `src/vis/car-gear.js` | Puts the bolt-on pieces on a car, and paints the race classes' second colour (`SC_LIV`, in the paint's shader) |
 | `src/vis/work-bodies.js` | The pulling truck, the tractor and the mud trucks: their bodies, tyre treads, cabs and running gear |
+| `src/vis/salt-bodies.js` | The salt flats cars: their bodies, drivers, roll bars, and the blower, V8, trumpets and headers of an engine out in the open |
 | `src/vis/car-wheels.js` | Repeats the slices round the wheel, turns the rim lip, barrel, bead lock and tyre |
 
 ## Making one
@@ -47,6 +49,16 @@ body, the gear and the wheels have all landed `src/vis/work-bodies.js` fills the
 spots) keeps the same meaning. x = 0 is the rear axle, and the body is lifted as a whole: `wk_dress(bin, F, dx, lift, cut)`, where `cut` widens the wheel openings where they are.
 
 A cab you can see into is a solid with panes on it, never a hollowed one: hollowing leaves an inner wall behind the glass. The inside is the paint's own back faces (`wk_liner`).
+
+## Salt flats cars
+
+`saltCarV2` (`src/vis/salt-cars.js`) builds each car from plain shapes. On Full and Ultra it asks `sb_body(body, look)`, and once the files are in `src/vis/salt-bodies.js`
+draws the body, driver and roll bar instead; the wheels, axles and wing are still drawn in `salt-cars.js`. The altered is a street body and needs none of this.
+
+- These have no hood or belt line, so `salt.py` hands the bake a solid of its own (`b.solid`, and the same one again as `b.lower`) instead of the curves.
+- The livery is one picture a car (`SL_ATL` in `salt-cars.js`). A `decal` sheet in `salt.py` is named after its place there (`numB`, `cls`, `sp0` to `sp4`, `rail`, `tech`, `club`), and a
+  letter more makes a second sheet of the same place (`sp0b`). Keep all four corners of a sheet on the body: one that misses it leaves a long white sliver.
+- Anything thinner than about a centimetre is lost in the bake. The '32's grille bars are handed over as numbers (`meta.bars`) and drawn by the game.
 
 ## Smooth paint
 

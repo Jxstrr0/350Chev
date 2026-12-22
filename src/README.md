@@ -183,6 +183,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/boat.js` | boat drags scene: the river course, water shader, the shoreline (`boatShore`, the same sum in the shader; `boatBankY`), docks and boathouses, spray and wakes |
 | `vis/boat-models.js` | the four race boats: hulls lofted from rows of numbers (`BOAT_LOOK`), engines, seats, driver |
 | `vis/salt-cars.js` | the Bitterwater cars (altered, roadster, lakester, streamliner) |
+| `vis/salt-bodies.js` | Full / Ultra salt cars: the modelled streamliner, belly tank and '32 roadster, drivers, and the open engine's modelled parts; `vis/salt-cars.js` keeps the plain ones for Lite |
 | `vis/salt-look.js` | salt flats light, mountains, heat shimmer / mirage post pass |
 | `vis/salt-event.js` | Speed Week: the pit town, return road, spectators |
 | `vis/hill-lod.js` | Cloudsplitter Peak culling and LOD for Lite and Ultra |

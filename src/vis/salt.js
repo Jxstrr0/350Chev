@@ -381,7 +381,7 @@ function saltUpdate(o, dt){
   if(o.course && [o.course.x0,o.course.x1,o.course.xEnd].join(",")!==SALT.courseKey){ SALT.course=o.course; saltCourseProps(null, o.course, false); }
   var body=o.body||"streamliner", col=o.color!=null?o.color:0xd9a52b, aero=!!o.aero, key=body+":"+col+":"+(aero?1:0);
   if(SALT.look){ col=SALT.look.color; key=body+":"+SALT.look.key+":"+GFX+":"+(aero?1:0); if(!SALT.cars[key]) saltCarsPrune(); }   /* the player's paint / number / class / engine */
-  if(body==="altered" && GFX!=="lite"){ key+=":"+SCB.n; if(!SALT.cars[key]) saltCarsPrune(); }   /* its body is a file (car-shells.js): build it again when that lands */
+  if(GFX!=="lite"){ key+=":"+SCB.n; if(!SALT.cars[key]) saltCarsPrune(); if(SALT.pitN!==SCB.n) saltPitCars(GFX==="ultra"?3:1); }   /* the bodies are files (car-shells.js): build the cars again when one lands */
   if(!SALT.cars[key]){ SALT.cars[key]=body==="altered"?saltAltered(col, aero):saltCar(body, col, aero); S4.add(SALT.cars[key]); }
   for(var k2 in SALT.cars) SALT.cars[k2].visible=(k2===key);
   var V=SALT.cars[key], U=V.userData, me=U.me; SALT.cur=V; if(U.car) stripLivery(U.car); else if(U.livSpots) livPlanes(U.piv, U, U.livSpots);

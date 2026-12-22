@@ -38,6 +38,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `car-fox.glb`, `car-coupe.glb`, `car-gbody.glb`, `car-nova.glb`, `car-hatch.glb`, `car-truck.glb`, `car-roadster.glb`, `car-super.glb` | Car bodies: the skin, glass, lamps, bumpers and trim of the street cars | Longlight Interactive | `tools/cars/street.py` | CC0 |
 | `car-modern.glb`, `car-camaro69.glb`, `car-c7.glb`, `car-willys.glb`, `car-prostock.glb`, `car-tri55.glb`, `car-funny.glb`, `car-rail.glb` | Car bodies: the Pro Mod, Pro Stock, gasser, funny car and dragster shells | Longlight Interactive | `tools/cars/race.py` | CC0 |
 | `car-square.glb`, `car-mudder.glb`, `car-tractor.glb` | The mud trucks' square pickup, the mud buggy's fibreglass, the pulling tractor | Longlight Interactive | `tools/cars/work.py` | CC0 |
+| `car-linerc.glb`, `car-linern.glb`, `car-tank.glb`, `car-deuce.glb` | The salt flats cars: streamliner with a chisel and with a needle nose, belly tank lakester, '32 roadster | Longlight Interactive | `tools/cars/salt.py` | CC0 |
 | `car-gear.glb` | What bolts on to a race car: injector hats, scoops, blower, chute pack, driver, turbo wheel | Longlight Interactive | `tools/cars/gear.py` | CC0 |
 | `car-wheels.glb` | One slice of each wheel style: drag, five-spoke, bead lock, wire, road, steel, truck, rally | Longlight Interactive | `tools/cars/wheels.py` | CC0 |
 | `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
