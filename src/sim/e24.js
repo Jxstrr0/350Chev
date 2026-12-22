@@ -25,7 +25,7 @@
     oil_starvation: [0.45, 6, "oil surge: topped up, pickup checked"], detonation: [0.35, 5, "burnt plug changed, map pulled back"], preignition_egt: [0.35, 6, "plugs changed, map richened"],
     valve_temp: [0.3, 8, "misfire: plugs and leads"], head_lift: [0.25, 18, "head bolts re-torqued"], gasket_shear: [0.25, 18, "weeping head gasket: coolant topped up"],
     cold_start: [1, 3, "starter changed"], flex_blend: [1, 4, "fuel filter changed"], slap_blowby: [0.8, 4, "blow-by: oil topped up"], ring_gap: [0.6, 4, "oil consumption: topped up"],
-    hot_clearance: [0.4, 6, "scuffed piston: oil topped up"], coolant_seal: [0.4, 12, "O-ring weep: coolant topped up"], carbon_seals: [0.7, 5, "carbon cleared with a hot lap"], oil_metering: [0.8, 5, "oil metering pump changed"] };
+    hot_clearance: [0.4, 6, "scuffed piston: oil topped up"], coolant_seal: [0.4, 12, "O-ring weep: coolant topped up"], carbon_seals: [0.7, 5, "carbon cleared with a hot lap"], oil_metering: [0.8, 5, "oil metering pump changed"], seal_wear: [0.3, 8, "down on compression: oil dosed into the rotors"] };
   /* the crew chief's judgement: wear = the most any part may be worn by the flag; dSave / dPush = how much failure risk per hour
      Conserve must save, or Push may add, to be worth it; cruise / reach = how far beyond what the pace could win or lose over the
      hours left a gap must be before it stops mattering; margin = seconds, about a pit stop; punct = seconds a puncture costs */

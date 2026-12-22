@@ -74,6 +74,8 @@ vis/cast-hemi.js
 vis/cast-boxer.js
 vis/cast-rotary.js
 vis/cast-two.js
+vis/cast-detroit.js
+vis/cast-deltic.js
 vis/cast-pan.js
 vis/cast-exh.js
 vis/cast-blow.js
