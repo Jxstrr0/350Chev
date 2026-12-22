@@ -37,8 +37,8 @@
     const detUtil = (0.95 - knockMargin * 0.062) * (1 + 0.45 * (O.pis.brittle || 0) * clamp(-knockMargin / 4, 0, 1));
     if (!dsl) T("detonation", "Detonation margin", (knockMargin >= 0 ? "+" : "") + knockMargin.toFixed(1) + " ON margin",
       detUtil,
-      "Octane requirement " + knockOnReq.toFixed(0) + " from " + (cfg.cr).toFixed(1) + ":1 static (" + (cfg.cr * Math.pow((air.p + maxBoost * 1e5) / 101325, 0.24)).toFixed(1) + ":1 effective at " + maxBoost.toFixed(2) + " bar), " + maxChargeC.toFixed(0) + " °C charge and " + g.b.toFixed(0) + " mm bore; the fuel supplies " + fuelON.toFixed(0) + ".",
-      knockMargin < 0 ? "Raise the fuel's octane, drop compression or boost, or cool the charge." : "Margin is adequate: keep charge temperature down.");
+      "Octane requirement " + knockOnReq.toFixed(0) + " from " + (cfg.cr).toFixed(1) + ":1 static (" + (cfg.cr * Math.pow((air.p + maxBoost * 1e5) / 101325, 0.24)).toFixed(1) + ":1 effective at " + maxBoost.toFixed(2) + " bar), " + maxChargeC.toFixed(0) + " °C charge and " + g.b.toFixed(0) + " mm bore, at its tightest near " + (knockRpm || maxPmaxRpm).toLocaleString("en-US") + " rpm; the fuel supplies " + fuelON.toFixed(0) + ".",
+      knockMargin < 0 ? "Raise the fuel's octane, pull some timing, drop compression or boost, or cool the charge." : "Margin is adequate: keep charge temperature down.");
     if (flexW) T("flex_blend", "Winter blend", "E" + flexW.pct + " \u00b7 " + (flexW.margin >= 0 ? "+" : "") + flexW.margin.toFixed(1) + " ON",
       0.95 - (flexW.margin + 1) * 0.062,
       "Tuned at E" + flexW.nowPct + ", but the pump's winter blend can be as weak as E" + flexW.pct + ": less ethanol, a little less octane and less evaporative cooling, so the build needs " + flexW.onReq.toFixed(0) + " and gets " + flexW.fuelON.toFixed(0) + ". The sensor moves the timing" + (flexW.retardDeg > 0.5 ? ", pulling about " + flexW.retardDeg.toFixed(1) + "\u00b0 and " + (flexW.lossPct < 1 ? "under 1%" : flexW.lossPct.toFixed(0) + "%") + " of the power" + (flexW.margin < -1.8 ? " \u2014 and past that it runs out of timing to pull" : "") : ", and nothing has to give") + ".",
@@ -613,7 +613,7 @@
 
     /* --- notes --------------------------------------------------------- */
     const notes = [];
-    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - 1 / (1 + 0.0018 * sq(maxRetard))) * 100).toFixed(1) + "% of indicated work thrown away.");
+    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - (cyc ? cyc.work(-maxRetard) : 1 / (1 + 0.0018 * sq(maxRetard)))) * 100).toFixed(1) + "% of indicated work thrown away.");
     if (boosted && compUtil > 0.95) notes.push("The compressor is past its choke line; more boost pressure here just makes hot air.");
     if (!rot && !boosted && vm.rpmCam > redline * 0.95) notes.push("The cam is timed for more rpm than the redline allows: you are paying for duration you never use.");
     if (!rot && inRes) notes.push("A " + majorOrder + "th-order torsional resonance sits at " + resRpm.toFixed(0) + " rpm, inside the rev range.");
@@ -678,7 +678,7 @@
       },
       knock: dsl ? { onRequired: null, margin: 99, retardDeg: 0, cetane: cetane } : { onRequired: knockOnReq, margin: knockMargin, retardDeg: maxRetard },
       diesel: dsl, smoke: Math.round(smokePk * 1000) / 10, smokeCurve: smokeCurve, clatter: clatter, lamCurve: lamCurve,
-      knockCurve: mgnCurve, retardCurve: rtdCurve, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
+      knockCurve: mgnCurve, retardCurve: rtdCurve, pmaxCurve: pmaxCurve, ignCurve: ignCurve, pManCurve: pManCurve, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
       fuel: { duty: dutyPk, dutyRpm: dutyRpm, ccCyl: ccCylPk, load: pumpPk, loadRpm: pumpRpm, capLph: pumpCapPk, needLph: pumpNeedPk,
         injUtil: injUtil, pumpUtil: pumpUtil, lamTop: lamTop, leanRpm: leanRpm, portInj: portInj, lph: fuelLph,
         qDem: qDemPk, qCap: qCapPk, qRpm: qRpm, lamMin: dsl ? lamMin : lamTop, lamCruise: lamCrD, cruiseLph: ts ? lphTs : dsl ? lphD : rot ? lphRot : litresPerHour },

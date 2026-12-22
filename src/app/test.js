@@ -1,5 +1,5 @@
 /* ===================== TEST ===================== */
-const chart=$("chart");const curves={power:true,torque:true,boost:false,ve:false,egt:false,base:false};
+const chart=$("chart");const curves={power:true,torque:true,boost:false,ve:false,egt:false,cyl:true,base:false};
 let envStdShown=null;
 function renderEnv(){
   if(simNeeds(S.env.testType)){$("envBox").innerHTML=simWaitHtml();simLateLoad(true);return;}   // this event's physics is still on its way (app/simlate.js)
@@ -319,7 +319,7 @@ function peakTags(x,g){const T=[];const add=(on,v,rpm,u,y,c)=>{if(on&&v>0&&rpm)T
   for(const p of T){x.fillStyle=g.bg;x.strokeStyle=p.c;x.lineWidth=2;x.beginPath();x.arc(p.px,p.py,3.6,0,7);x.fill();x.stroke();
     x.strokeStyle=g.bg;x.lineWidth=4;x.font=B;x.strokeText(p.t,p.x,p.y);x.fillStyle=p.c;x.fillText(p.t,p.x,p.y);x.font=A;x.strokeText(p.s,p.x+p.wt+4,p.y);x.globalAlpha=.75;x.fillText(p.s,p.x+p.wt+4,p.y);x.globalAlpha=1;}
   x.restore();}
-function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;}const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
+function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;if(typeof cylMini==="function")cylMini(res,upto);}const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const W=o.w||chart.clientWidth,H=o.h||chart.clientHeight,dpr=o.w?chart.width/o.w:Math.min(devicePixelRatio,2);   // o.w/o.h: an offscreen canvas (the garage monitor) laid out at that size, whatever its pixel count
   if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
   const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);

@@ -69,9 +69,9 @@
       <p class="hint tbusy" id="testBusy" hidden></p>
       <div class="coreslot" id="testSlot"><div id="testCore">
       <div id="envBox"></div>
-      <div id="chartwrap"><canvas id="chart"></canvas></div>
+      <div id="chartwrap"><canvas id="chart"></canvas><div id="cylwrap" hidden><canvas id="cylMini"></canvas><p id="cylCap"></p></div></div>
       <div class="chips" id="curveChips">
-        <button class="chip on" data-c="power">Power</button><button class="chip on" data-c="torque">Torque</button><button class="chip" data-c="boost">Boost</button><button class="chip" data-c="ve">VE</button><button class="chip" data-c="egt">EGT</button><button class="chip" data-c="base" id="baseChip">vs baseline</button>
+        <button class="chip on" data-c="power">Power</button><button class="chip on" data-c="torque">Torque</button><button class="chip" data-c="boost">Boost</button><button class="chip" data-c="ve">VE</button><button class="chip" data-c="egt">EGT</button><button class="chip on" data-c="cyl">Cylinder</button><button class="chip" data-c="base" id="baseChip">vs baseline</button>
       </div>
       <p class="hint" id="dynoHint"></p>
       <div class="peaks" id="peaks"></div>
@@ -132,6 +132,12 @@
     <!-- ANALYSIS -->
     <section class="tabpage" id="tab-analysis">
       <div class="sec"><h2>Material &amp; combo interactions <span class="cnt" id="comboCnt"></span></h2><div id="combos"></div></div>
+      <div class="sec" id="cylSec" hidden><h2>Inside the cylinder</h2>
+        <div class="seg n2" id="cylView"><button data-cyv="deg" class="on">Pressure<small>by crank angle</small></button><button data-cyv="pv">Work loop<small>pressure by volume</small></button></div>
+        <canvas id="cylBig" role="img" aria-label="Cylinder pressure graph"></canvas>
+        <div class="lbl"><span>Engine speed</span><b id="v-cylrpm"></b></div>
+        <div class="srow"><button class="nud" data-cyr="-1" aria-label="100 rpm down">−</button><input type="range" id="cylRpm" min="1000" max="9000" step="100" value="4000" aria-label="Engine speed"><button class="nud" data-cyr="1" aria-label="100 rpm up">+</button></div>
+        <p id="cylTxt"></p></div>
       <details class="sfold" id="teleFold"><summary>Telemetry at the last run</summary><div class="sfb"><div class="tele" id="tele"></div></div></details>
       <div class="sec" id="notesSec"><h2>Engineer's notes</h2><div class="log" id="notes"></div></div>
       <div class="sec" id="recSec"><h2>Records <span class="cnt" id="recCnt"></span></h2><button class="btn sm ghost trgo" data-trophy="1"><span>Trophy room</span><b class="trN"></b></button><div id="recBox"></div></div>

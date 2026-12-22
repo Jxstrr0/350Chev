@@ -556,7 +556,7 @@
       * (1 - 0.25 * (cfg.lift / 100 - 0.35)) * Math.pow(86 / g.b, 0.35);
     const hasValves = !rot && (!ts || tm.valves);
     const floatVe = rpm => !hasValves || rpm <= floatRpm ? 1 : 0.22 + 0.78 * Math.exp(-sq((rpm / floatRpm - 1) / 0.14));
-    const rpms = [], torque = [], power = [], boostCurve = [], veCurve = [], egtCurve = [], bmepArr = [];
+    const rpms = [], torque = [], power = [], boostCurve = [], veCurve = [], egtCurve = [], bmepArr = [], pmaxCurve = [], ignCurve = [], pManCurve = [];
     let peakHp = 0, peakHpRpm = 0, peakTq = 0, peakTqRpm = 0;
     let maxPmax = 0, maxPmaxRpm = 0, maxImep = 0, maxEgt = 0, maxRetard = 0;
     let maxChargeC = -273, maxBoost = 0, maxFlowLb = 0, flowAtPeak = 0;
@@ -592,6 +592,8 @@
     let exFlowPk = 0, exDpPk = 0, exDeltaPk = 0;
     const cetane = dsl ? (O.fu.cetane || 48) : 0;
 
+    const cyc = dsl || rot ? null : cycModel(g, cfg.cr, O.hd.burn);   // what a degree of timing is worth in this cylinder (sim/cycle.js)
+    let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 1500 rpm up
     for (let rpm = 1000; rpm <= redline + 0.5; rpm += 100) {
       /* ---- charge path ---------------------------------------------- */
       const tmg = MAP ? tmgAt(rpm) : cfg.timing, lamC = !MAP ? cfg.lambda : dsl && mapLd < 1 ? Math.max(lamAt(rpm), mapLook(MAP, MAP.lam, rpm, 100) / mapLd) : lamAt(rpm), evapKr = MAP && !dsl ? evapCoolK(O.fu, lamC) : evapK;
@@ -687,23 +689,24 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = (fd < 1 ? Math.max(air.T - 5, Tc3 - evapKr * fd) : Tcharge) - 273.15;   // less fuel, less evaporative cooling
+      const phaseRetard = !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
       let onReq = 89.6 + 3.0 * (crEff - 10.55)
         + 0.095 * (g.b - 86)
         + 0.135 * (chargeC - 35)
         + 0.10 * (env.coolantC - 90)
-        + 0.85 * tmg
+        + (cyc ? cyc.oct(tmg - phaseRetard) - cyc.oct(-phaseRetard) + cyc.octRpm(rpm) : 0.85 * tmg)
         - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1)
         - 6.0 * clamp(1.0 - lamE, -0.05, 0.22);
       onReq -= O.block.k > 100 ? 0.4 : 0;                 // alu block pulls heat too
       if (rot) onReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamE, bBar);
       if (ts) onReq += TS_ON + (O.scv.on || 0);
+      if (rpm >= 1500 && onReq > knockWorst) { knockWorst = onReq; knockRpm = rpm; }
       if (n2oOn && rpm >= n2oWin) onReq += clamp(9.0 * n2oBite, 2, 15) * (O.n2o.prog ? 0.85 : 1);  // oxygen in the chamber, not just air
       if (n2oDry && n2oLph > 0) onReq += 30 * Math.max(0, lamE - lamC);   // lean on nitrous: the burn runs away
       const margin = fuelON - onReq;
       let retard = 0;
       if (!dsl && margin < 0) retard = clamp(-margin * 1.55, 0, 14);
-      const phaseRetard = !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
       const effTiming = tmg - retard - phaseRetard;
 
       /* ---- diesel ignition delay: fixed in ms (shorter with CR, cetane, boost heat and
@@ -723,7 +726,7 @@
         / (1 + 0.0018 * sq(tmg - lateDeg)) * (ts ? tm.etaK : 1) : ottoEta(cfg.cr, O.fu.gamma) * K_QUAL
         * (1 + (O.hd.burn - 1) * 0.55)
         * (1 - 0.0011 * (g.b - 86))
-        / (1 + 0.0018 * sq(effTiming)) * (ts ? tm.etaK : 1);
+        / (1 + 0.0018 * sq(phaseRetard)) * cyc.work(effTiming) / cyc.work(-phaseRetard) * (ts ? tm.etaK : 1);   // boost's own late burn as calibrated, the timing from the cylinder
       const fuelPerAir = 1 / (O.fu.afr * lamE);
       let imep = ve * rhoCharge * O.fu.lhv * fuelPerAir * (dsl ? etaCombD(lamE, dInj.etaB) : etaComb(lamE)) * eta_th * (rot ? 1 + 0.5 * (O.apex.seal - 1) : 1 + 0.5 * ((O.ring.seal || 1) - 1)); // Pa — ring (apex) seal sets blow-by
       if (O.fu.etaK) imep *= O.fu.etaK;                     // methane burns slowly: a little more of the work is lost to the walls
@@ -760,7 +763,7 @@
       const mps = 2 * (g.s / 1000) * rpm / 60;
       /* diesel: compression pressure plus the combustion rise; advance puts it nearer TDC. Boost
          heat shortens the delay, so less fuel goes off at once and the rise gets gentler.  */
-      const pmaxBar = dsl ? (pMan / 1e5 * Math.pow(cfg.cr, 1.32) + 3.2 * (imep / 1e5) * (1 + 0.03 * tmg) / (1 + 0.08 * bBar)) * (1 + (n2oDsl ? 0.55 : 0.30) * n2oFrac) : (rot ? ROT_PMAX : ts ? TS_PMAX : 1) * K_PMAX * (imep / 1e5) * Math.sqrt(cfg.cr) * (1 - 0.016 * retard)
+      const pmaxBar = dsl ? (pMan / 1e5 * Math.pow(cfg.cr, 1.32) + 3.2 * (imep / 1e5) * (1 + 0.03 * tmg) / (1 + 0.08 * bBar)) * (1 + (n2oDsl ? 0.55 : 0.30) * n2oFrac) : (rot ? ROT_PMAX : ts ? TS_PMAX : 1) * K_PMAX * (imep / 1e5) * Math.sqrt(cfg.cr) * (cyc ? cyc.peak(effTiming) / cyc.peak(-phaseRetard) : 1 - 0.016 * retard)
         * (1 + (O.n2o.prog ? 0.16 : 0.30) * n2oFrac);    // nitrous burns faster and peaks earlier
       let fmepBar = rot ? rotFmepBar(rpm, pmaxBar, g, O.apex) : FM_C + FM_P * pmaxBar + FM_S * mps + FM_S2 * mps * mps;
       fmepBar *= (0.86 + 0.14 * Math.pow(kvOil / 10.5, 0.55)) * O.oil.fricFac;
@@ -787,7 +790,7 @@
 
       /* ---- exhaust gas temperature -------------------------------------- */
       const lamT = clamp((lamE - 0.75) / 0.28, 0, 1.12);
-      let egt = 620 + 340 * lamT + 13 * retard + 0.010 * (rpm - 3000)
+      let egt = 620 + 340 * lamT + (cyc ? cyc.egt(effTiming) - cyc.egt(-phaseRetard) : 13 * retard) + 0.010 * (rpm - 3000)
         + 5.5 * clamp(bmepPa / 1e5 - 11, -6, 22) + 40 * bBar + 8 * (11 - cfg.cr)
         - 0.35 * (evapKr * fd) - 0.10 * (chargeC - 35) + 260 * n2oFrac;
       // diesel: hottest near lambda 1; past that the extra fuel cannot burn and only soaks up heat
@@ -808,6 +811,7 @@
       veCurve.push(ve);
       egtCurve.push(egt);
       bmepArr.push(bmepPa / 1e5);
+      pmaxCurve.push(pmaxBar); ignCurve.push(dsl ? tmg - lateDeg : effTiming); pManCurve.push(pMan / 1e5);   // what cycleTrace draws from
 
       if (hp > peakHp) { peakHp = hp; peakHpRpm = rpm; flowAtPeak = hp / 10; exFlowPk = exM; exDpPk = exS ? exS.dp(exM, air.p) : 0; exDeltaPk = exDp; }
       if (tq > peakTq) { peakTq = tq; peakTqRpm = rpm; }
@@ -824,7 +828,7 @@
     /* recompute the knock state at the peak-pressure point for reporting */
     let knockOnReq = 0, knockMargin = 0, flexW = null;
     if (!dsl) {
-      const rpm = maxPmaxRpm || peakTqRpm || 3000;
+      const rpm = (cyc && knockRpm) || maxPmaxRpm || peakTqRpm || 3000;
       const lamK = lamCurve[rpms.indexOf(rpm)] || lamAt(rpm), fdK = lamAt(rpm) / lamK;
       const bBar = MAPB ? boostCurve[rpms.indexOf(rpm)] || 0 : boostAt(rpm, bm, cfg, g);
       const pManAbs0 = air.p + bBar * 1e5;
@@ -837,8 +841,9 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = Tcharge - 273.15;
+      const phR = bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
       knockOnReq = 89.6 + 3.0 * (crEff - 10.55) + 0.095 * (g.b - 86) + 0.135 * (chargeC - 35)
-        + 0.10 * (env.coolantC - 90) + 0.85 * tmgAt(rpm) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
+        + 0.10 * (env.coolantC - 90) + (cyc ? cyc.oct(tmgAt(rpm) - phR) - cyc.oct(-phR) + cyc.octRpm(rpm) : 0.85 * tmgAt(rpm)) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1) - 6.0 * clamp(1.0 - lamK, -0.05, 0.22);
       knockOnReq -= O.block.k > 100 ? 0.4 : 0;
       if (rot) knockOnReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamK, bBar);
@@ -853,7 +858,7 @@
         const mW = onW0 - onW + (shop.octane || 0) - 0.8 * (O.ink.wet || 0);
         const rNow = clamp(-knockMargin * 1.55, 0, 14), rW = clamp(-mW * 1.55, 0, 14);
         flexW = { pct: fw.ePct, nowPct: O.fu.ePct, onReq: onW, fuelON: onW0, margin: mW, retardDeg: rW,
-          lossPct: Math.max(0, 100 * (1 - (1 + 0.0018 * sq(cfg.timing - rNow)) / (1 + 0.0018 * sq(cfg.timing - rW))) + 100 * (chW - chargeC) / (chW + 273.15)) };
+          lossPct: Math.max(0, 100 * (1 - (cyc ? cyc.work(cfg.timing - rW - phR) / cyc.work(cfg.timing - rNow - phR) : (1 + 0.0018 * sq(cfg.timing - rNow)) / (1 + 0.0018 * sq(cfg.timing - rW)))) + 100 * (chW - chargeC) / (chW + 273.15)) };
       }
     }
 
