@@ -262,14 +262,15 @@ function careerGuard(){const c=S.career;if(!c||typeof c!=="object")return;
      - a rotary already signed for a team's season keeps the reliability it was signed with, as T.rotG points on top, until
        a different engine goes in (pcRun, pcChecks);
      - a certified rotary's slip shows its new reliability, so an offer is weighed on the number race day will use. */
-function rotKeep(){const K=S.career,W=K.wear&&typeof K.wear==="object"?K.wear:{},sim=c=>SIM.simulate(Object.assign({},SIM.DEFAULT_CFG,c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"})),done={};let n=0;
-  const rot=c=>!!c&&typeof c==="object"&&SIM.isRotary(Object.assign({},SIM.DEFAULT_CFG,c)),teams=K.pc?[K.pc.team,K.pc.team2].filter(T=>T&&rot(T.cfg)):[];
-  for(const c of [S.cfg,S.last&&S.last.cfg,S.base&&S.base.cfg,K.cert&&K.cert.cfg].concat(S.blueprints.map(b=>b.cfg),teams.map(T=>T.cfg))){if(!rot(c))continue;
-    const h=cfgHash(Object.assign({},SIM.DEFAULT_CFG,c)),k=hKey(h);if(done[k])continue;done[k]=1;
-    const r=sim(c),was=r.rotary&&wearBudget(Object.assign({},r,{lifeHours:r.rotary.lifeBefore})),f=was?Math.min(1,wearBudget(r)/was):1;
-    if(W[k]>0){W[k]=+(W[k]*f).toFixed(2);n++;}
-    if(K.cert&&K.cert.hash===h&&K.cert.res){K.cert.res.rel=r.rel;K.cert.res.lifeHours=r.lifeHours;n++;}}
-  for(const T of teams){const r=sim(T.cfg),g=r.rotary?Math.round((r.rotary.relBefore-r.rel)*10)/10:0;if(g>0){T.rotG=g;n++;}}
+function rotKeep(){const K=S.career,W=K.wear&&typeof K.wear==="object"?K.wear:{},done={},full=c=>Object.assign({},SIM.DEFAULT_CFG,c);let n=0;
+  const look=c=>{if(!c||typeof c!=="object"||!SIM.isRotary(full(c)))return null;   // the engine as it runs now, its wear moved over the first time it is seen
+    const h=cfgHash(full(c)),k=hKey(h);if(done[k])return done[k];
+    const r=done[k]=SIM.simulate(full(c),Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"}));
+    if(W[k]>0){W[k]=+(W[k]*Math.min(1,wearBudget(r)/wearBudget(Object.assign({},r,{lifeHours:r.rotary.lifeBefore})))).toFixed(2);n++;}
+    if(K.cert&&K.cert.hash===h&&K.cert.res){K.cert.res.rel=r.rel;K.cert.res.lifeHours=r.lifeHours;n++;}
+    return r;};
+  for(const c of [S.cfg,S.last&&S.last.cfg,S.base&&S.base.cfg,K.cert&&K.cert.cfg].concat(S.blueprints.map(b=>b.cfg)))look(c);
+  for(const T of K.pc?[K.pc.team,K.pc.team2]:[]){const r=T&&look(T.cfg),g=r?Math.round((r.rotary.relBefore-r.rel)*10)/10:0;if(g>0){T.rotG=g;n++;}}
   if(n){K.log.unshift({w:K.week,t:"Rotaries now wear their apex seals. Yours keep the wear they had, and a rotary already signed for a season keeps its reliability until you change it.",k:""});K.log.length=Math.min(16,K.log.length);}}
 /* fuel system: a build saved before injectors and pumps existed gets the smallest set that feeds it (SIM.fitFuel), so a
    600 hp save doesn't suddenly lean out. Certs, strip bests and wear are keyed by the cfg hash, so they follow

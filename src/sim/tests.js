@@ -236,9 +236,9 @@
       // wear never breaks a fresh engine on one pull, so it stops short of the limit here; wearU, uncapped, is what the hours count
       const wearU = 0.82 * Math.pow(5000 / R.sealLifeH, 1 / 7);
       T("seal_wear", "Apex seal wear", R.sealUmH.toFixed(2) + " \u00b5m/h \u00b7 " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " h", Math.min(0.99, wearU),
-        "The seals scrape round the housing on a film of oil too thin to keep them apart, so they always wear. A " + sl.name + " on " + O.rh.name.toLowerCase() + " loses about " + R.sealUmH.toFixed(2) + " \u00b5m an hour here. After about " + ROT_WEAR_MM.toFixed(0) + " mm it no longer seals, which is about " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " hours. "
+        "The seals scrape round the housing on a film of oil too thin to keep them apart, so they always wear. " + sl.name + " on a " + O.rh.name.toLowerCase() + " housing loses about " + R.sealUmH.toFixed(2) + " \u00b5m an hour here. After about " + ROT_WEAR_MM.toFixed(0) + " mm it no longer seals, which is about " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " hours. "
         + (W ? "What hurries it most is " + W[0] + "." : "Nothing is hurrying it: this is ordinary wear."),
-        W ? W[1] : "Oil and cool water are what make seals last: premix and a bigger radiator both add hours.", true);
+        W ? W[1] : "Premix and a bigger radiator: oil and cool water are what make seals last.", true);
       Object.assign(tests[tests.length - 1], { wearU: wearU, slow: true });   // slow: takes hours, so the events' odds of something snapping mid-run leave it out; the pass budget and the reliability carry it
       T("housing_chatter", "Seal chatter", R.apexMs.toFixed(1) + " / " + R.chatterLim.toFixed(1) + " m/s", R.chatterUtil,
         "At " + redline + " rpm on the eccentric shaft the rotors turn " + R.rotorRpm + " rpm and the apex seals slide along the housing at " + R.apexMs.toFixed(1) + " m/s, flung outward at " + Math.round(R.apexG).toLocaleString("en-US") + " g. A " + sl.name + " on " + O.rh.name.toLowerCase() + " follows the surface to about " + R.chatterLim.toFixed(1) + " m/s; past that it bounces and hammers chatter marks into the housing.",
