@@ -8,7 +8,7 @@
    and the hoist make way for the machine that takes their place.
    ==========================================================================*/
 var ROOM={ got:{}, light:{}, mats:null, floors:{}, U:{ gain:{value:1}, glow:{value:3.2}, fp:{value:new THREE.Vector3()}, fc:{value:new THREE.Color(0)}, tile:{value:null} } };
-var ROOM_LIGHT={ shop:2.3, cell:0.85 };                    /* how bright the baked light is shown (it is stored as 0 to 6, LIGHT_MAX in rooms.py) */
+var ROOM_LIGHT={ shop:2.3, cell:0.85, trophy:1.6 };                    /* how bright the baked light is shown (it is stored as 0 to 6, LIGHT_MAX in rooms.py) */
 
 /* the file: gzip of a line of JSON, then each part's corners and triangles, every number the difference from the one before */
 function roomParse(buf){

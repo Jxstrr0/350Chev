@@ -103,13 +103,10 @@ function trCanvasTex(w, h, bg, lines, frame){
   TROPHY.tex.push(t); return t;
 }
 function trTexMat(t){ var m=new THREE.MeshStandardMaterial({map:t, roughness:0.85, metalness:0}); m.userData.trTex=true; return m; }
-function trFloorTex(){
-  var c=document.createElement("canvas"); c.width=256; c.height=256; var x=c.getContext("2d");
-  for(var i=0;i<8;i++){ var l=34+((i*37)%17); x.fillStyle="hsl(26,32%,"+l+"%)"; x.fillRect(0,i*32,256,32); x.fillStyle="rgba(0,0,0,.35)"; x.fillRect(0,i*32,256,2); x.fillRect(((i*97)%200)+20,i*32,2,32); }
-  for(i=0;i<900;i++){ x.fillStyle="rgba(0,0,0,"+(0.03+0.05*((i*13)%7)/7)+")"; x.fillRect((i*53)%256,(i*29)%256,1+((i*7)%9),1); }
-  var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(5,3); t.encoding=THREE.sRGBEncoding; t.anisotropy=Math.min(4, MAXANISO||1); TROPHY.tex.push(t); return t;
-}
-/* the fixed room: floor, walls, wainscot, shelves, medal board, sign, lights */
+/* the fixed room. Its panelling, oak floor, shelves, lamps and rug are modelled and lit in Blender (trophy_room in
+   tools/blender/rooms.py; vis/room.js loads it) at the garage's scale, so it is drawn at 1/8.4. Until it is here, or where it can't
+   load, plain walls and shelves stand in. The live lights only light the trophies and the engines. */
+var TR_UNIT=8.4;
 function trBuildScene(){
   var S5=new THREE.Scene(); S5.background=sc(0x14110e); S5.fog=new THREE.Fog(0x14110e, 14, 30); if(envMap) S5.environment=envMap;
   var cam=new THREE.PerspectiveCamera(46, 1, 0.05, 60);
@@ -119,40 +116,20 @@ function trBuildScene(){
   var p2=new THREE.PointLight(0xffc98e, 0.9, 9, 2); p2.position.set(2.4,3.2,-1.6); S5.add(p2);
   TROPHY.lights=[key];   /* Ultra: the key casts shadows (ultraTrophy) */
   var p3=new THREE.PointLight(0xfff0dc, 0.55, 9, 2); p3.position.set(0,3.0,1.6); S5.add(p3);
-  var R=TR_ROOM, W=R.W, D=R.D, H=R.H, zc=(R.back+R.front)/2, fixed=new THREE.Group(); S5.add(fixed);
-  var ft=trFloorTex(); ft.repeat.set(5,6);
-  var floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D), new THREE.MeshStandardMaterial({map:ft, roughness:0.7, metalness:0})); floor.rotation.x=-Math.PI/2; floor.position.z=zc; fixed.add(floor);
-  var back=new THREE.Mesh(new THREE.PlaneGeometry(W,H), trMat("wall")); back.position.set(0,H/2,R.back); fixed.add(back);
-  var fw=new THREE.Mesh(new THREE.PlaneGeometry(W,H), trMat("wallS")); fw.position.set(0,H/2,R.front); fw.rotation.y=Math.PI; fixed.add(fw);
-  var lw=new THREE.Mesh(new THREE.PlaneGeometry(D,H), trMat("wallS")); lw.position.set(-W/2,H/2,zc); lw.rotation.y=Math.PI/2; fixed.add(lw);
-  var rw=new THREE.Mesh(new THREE.PlaneGeometry(D,H), trMat("wallS")); rw.position.set(W/2,H/2,zc); rw.rotation.y=-Math.PI/2; fixed.add(rw);
-  /* the ceiling: boards and three beams across */
-  var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D), trMat("woodDk")); ceil.rotation.x=Math.PI/2; ceil.position.set(0,H,zc); fixed.add(ceil);
-  var bmG=new THREE.BoxGeometry(W,0.22,0.24); for(var bz=-1.2; bz<R.front; bz+=3.2){ var beam=new THREE.Mesh(bmG, trMat("wood")); beam.position.set(0,H-0.11,bz); fixed.add(beam); }
-  /* wainscot and a chair rail on the three walls */
-  var wb=new THREE.Mesh(new THREE.BoxGeometry(W,0.9,0.04), trMat("woodDk")); wb.position.set(0,0.45,R.back+0.02); fixed.add(wb);
-  var wl=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.9,D), trMat("woodDk")); wl.position.set(-W/2+0.02,0.45,zc); fixed.add(wl);
-  var wr=wl.clone(); wr.position.x=W/2-0.02; fixed.add(wr);
-  var cr=new THREE.Mesh(new THREE.BoxGeometry(W,0.05,0.07), trMat("wood")); cr.position.set(0,0.92,R.back+0.035); fixed.add(cr);
-  /* shelves: three planks on brackets across the back wall, a long low cabinet under them */
-  var sg=new THREE.BoxGeometry(8.4,0.04,0.34), bg=new THREE.BoxGeometry(0.03,0.16,0.3);
+  var R=TR_ROOM, W=R.W, D=R.D, H=R.H, zc=(R.back+R.front)/2, plain=new THREE.Group(); S5.add(plain);
+  function wall(w, h, m, x, y, z, rx, ry){ var o=trMesh(new THREE.PlaneGeometry(w,h), trMat(m), x, y, z); o.rotation.set(rx,ry,0); plain.add(o); }
+  wall(W,D,"wood",0,0,zc,-Math.PI/2,0); wall(W,D,"woodDk",0,H,zc,Math.PI/2,0);
+  wall(W,H,"wall",0,H/2,R.back,0,0); wall(W,H,"wallS",0,H/2,R.front,0,Math.PI);
+  wall(D,H,"wallS",-W/2,H/2,zc,0,Math.PI/2); wall(D,H,"wallS",W/2,H/2,zc,0,-Math.PI/2);
   TROPHY.shelfY=[1.52,2.12,0.98];
-  for(var s=0;s<3;s++){ var y=TROPHY.shelfY[s], sh=new THREE.Mesh(sg, trMat("wood")); sh.position.set(0,y-0.02,R.back+0.17); fixed.add(sh);
-    for(var b=-4;b<=4;b+=2){ var br=new THREE.Mesh(bg, trMat("steel")); br.position.set(b*1.02,y-0.12,R.back+0.15); fixed.add(br); } }
-  /* the shop sign over the shelves */
-  var sign=new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.44), trTexMat(trCanvasTex(1280,128,"#1b1611",[["PRAIRIE ENGINE WORKS · TROPHY ROOM",50,700,"#e8c27a",0.53]],"#8a6a3a")));
-  sign.position.set(0,2.8,R.back+0.01); fixed.add(sign);
-  /* medal board on the right wall */
-  var mb=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.2,2.5), trMat("woodDk")); mb.position.set(W/2-0.03,1.95,-0.6); fixed.add(mb);
-  var mbl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,0.22), trTexMat(trCanvasTex(512,60,"#2a1d12",[["ACHIEVEMENTS",34,700,"#e8c27a",0.55]])));
-  mbl.position.set(W/2-0.061,2.67,-0.6); mbl.rotation.y=-Math.PI/2; fixed.add(mbl);
-  /* pendant lamps: a cone shade and a glowing bulb each */
-  var shade=new THREE.ConeGeometry(0.22,0.22,trSeg(),1,true), bulb=new THREE.SphereGeometry(0.06,10,8), bm=new THREE.MeshBasicMaterial({color:0xffe2b0});
-  [[-2.4,-1.6],[2.4,-1.6],[0,1.6]].forEach(function(p){ var c=new THREE.Mesh(shade, trMat("black")); c.material.side=THREE.DoubleSide; c.position.set(p[0],3.34,p[1]); fixed.add(c);
-    var bu=new THREE.Mesh(bulb, bm); bu.position.set(p[0],3.22,p[1]); fixed.add(bu);
-    var cord=new THREE.Mesh(trGeo("cord", function(){ return new THREE.CylinderGeometry(0.008,0.008,0.4,4); }), trMat("black")); cord.position.set(p[0],3.49,p[1]); cord.scale.y=0.55; fixed.add(cord); });
-  /* a rug under the stands */
-  var rug=new THREE.Mesh(new THREE.PlaneGeometry(8.4,2.2), new THREE.MeshStandardMaterial({color:sc(0x5a1f1a), roughness:1})); rug.rotation.x=-Math.PI/2; rug.position.set(0,0.004,1.25); fixed.add(rug);
+  TROPHY.shelfY.forEach(function(y){ plain.add(trMesh(trGeo("plank", function(){ return new THREE.BoxGeometry(8.4,0.04,0.34); }), trMat("wood"), 0, y-0.02, R.back+0.17)); });
+  roomLoad("trophy", function(r){ if(!r) return;
+    var g=new THREE.Group(), M=roomMats(); g.scale.setScalar(1/TR_UNIT);
+    r.parts.forEach(function(p){ var o=new THREE.Mesh(p.geo, M.base); o.userData.ultraSh=1; g.add(o); });   /* ultraSh: its shadows are baked, so Ultra adds none */
+    S5.remove(plain); S5.add(g); TROPHY.dirty=2; });
+  /* the shop sign over the shelves, and the medal board's name */
+  var sign=trMesh(new THREE.PlaneGeometry(4.4,0.44), trTexMat(trCanvasTex(1280,128,"#1b1611",[["PRAIRIE ENGINE WORKS · TROPHY ROOM",50,700,"#e8c27a",0.53]],"#8a6a3a")), 0, 2.8, R.back+0.01); S5.add(sign);
+  var mbl=trMesh(new THREE.PlaneGeometry(1.9,0.22), trTexMat(trCanvasTex(512,60,"#2a1d12",[["ACHIEVEMENTS",34,700,"#e8c27a",0.55]])), W/2-0.061, 2.72, -0.6); mbl.rotation.y=-Math.PI/2; S5.add(mbl);
   TROPHY.scene=S5; TROPHY.cam=cam; TROPHY.dyn=new THREE.Group(); S5.add(TROPHY.dyn); TROPHY.built=true;
 }
 function trClearDyn(){
@@ -178,7 +155,7 @@ function trLayout(items, engines){
   /* shelves: eye level first, centred; then the top shelf; then the bottom */
   var sh=by.shelf.slice(0, L.shelf), per=sh.length<=8?8:Math.ceil(sh.length/3), reach=0, rows=[sh.slice(0,per), sh.slice(per,2*per), sh.slice(2*per,3*per)];
   rows.forEach(function(row, ri){ var y=TROPHY.shelfY[ri], n=row.length, gap=Math.min(0.5, 8/Math.max(1,n)); reach=Math.max(reach,(n-1)*gap/2);
-    row.forEach(function(it, k){ var g=trBuild(it); g.position.set((k-(n-1)/2)*gap, y, R.back+0.18+(k%2?0.03:-0.02)); g.rotation.y=(k%3-1)*0.12; D.add(trTag(g, it.id)); }); });
+    row.forEach(function(it, k){ var g=trBuild(it); g.position.set((k-(n-1)/2)*gap, y, R.back+0.18+(k%2?0.03:-0.02)); g.rotation.y=(k%3-1)*0.12; contactShadow(g, 0, 0, 0, 0.15, 0.15, 0.8, 0, 0.003); D.add(trTag(g, it.id)); }); });
   TROPHY.span.shelf=clamp(reach, 0.8, 3.5);
   if(!sh.length){   /* the empty shelf: a little card leaning on it */
     var em=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.44), trTexMat(trCanvasTex(512,205,"#efe9d8",[["Empty shelf",62,700,"#2d2b36",0.36],["go win something",44,600,"#8a5a1a",0.72]],"#8a6a3a")));
@@ -344,7 +321,9 @@ function trRender(){
   cam.fov=trUpright()?58:46; cam.updateProjectionMatrix(); trCamApply();
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=1.05;
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
-  var AO=ultraTrophy(cam); if(AO) AO.render(); else renderer.render(TROPHY.scene, cam);
+  var gain=ROOM.U.gain.value; ROOM.U.gain.value=ROOM_LIGHT.trophy;   /* the garage's rooms share the material */
+  var C=ultraTrophy(cam); if(C) C.render(); else renderer.render(TROPHY.scene, cam);
+  ROOM.U.gain.value=gain;
   TROPHY.stats={calls:inf.render.calls, tris:inf.render.triangles, items:TROPHY.pick.length, engQ:TROPHY.engQ.length}; inf.autoReset=ar;
   renderer.toneMappingExposure=ex;
 }
