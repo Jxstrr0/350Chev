@@ -244,7 +244,9 @@ function buildRoadWorld(T){
 var ROAD_SHAPE={ roadster:[0.86,0.86,0.96,24.5,0], hatch:[0.84,1.07,0.97,25,0], coupe:[1,1,1,26,0], muscle:[1.06,1.0,1.04,27,0], rally:[0.95,1.05,0.99,25.5,1], pickup:[1.16,1.26,1.07,31,0], super:[1.02,0.84,1.07,27,2] };
 var ROAD_PAINT={ roadster:0xc23a2b, hatch:0xe8e6df, coupe:0x1d4787, muscle:0x2b2d30, rally:0x2a6db5, pickup:0x8e2f23, super:0xff7a1a };
 function roadCarMesh(ch){
-  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, car=stripCar("street", ROAD_PAINT[ch]||0xa32a26, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
+  var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, col=ROAD_PAINT[ch]||0xa32a26, n=SCB.n, car=sc_roadCar(ch, col, sp[3]), U;
+  if(car){ U=car.userData; car.traverse(function(o){ if(o.name==="sc_paint") roadFloodPatch(o.material); }); U.roadCh=ch; U.bSh=SCB.n; return car; }
+  car=stripCar("street", col, sp[3]); U=car.userData; U.bSh=n; var me=U.meta, B=U.bodyGroup;
   B.scale.set(sp[0], sp[1], sp[2]);
   for(var i=0;i<U.carriers.length;i++){ var C=U.carriers[i]; if(!C.userData.rear) C.position.x=me.xr+(me.xf-me.xr)*sp[0]; C.position.z*=sp[2]; }
   if(sp[4]){ var wm=new THREE.MeshStandardMaterial({color:sc(sp[4]>1?0x15171b:0xf0ede4), roughness:0.5, metalness:0.2}), g=new THREE.Group();
@@ -362,7 +364,7 @@ function roadUpdate(o, dt){
   else { if(W.skyKey!=null) roadSkyReset(W); if(W.tier!==GFX || W.night!==!!o.night) roadSetNight(W, !!o.night); }
   roadFloodSet(W, night);
   roadGhost(W, T, o.ghost);
-  var ch=o.ch||"coupe"; if(!ROAD.cars[ch]) ROAD.cars[ch]=roadCarMesh(ch);
+  var ch=o.ch||"coupe"; if(!ROAD.cars[ch] || (GFX!=="lite" && ROAD.cars[ch].userData.bSh!==SCB.n)){ ROAD.cars[ch]=roadCarMesh(ch); ROAD.carKey=""; }   /* again when a real body lands */
   var car=ROAD.cars[ch]; if(ROAD.carKey!==ch || car.parent!==W.scene){ if(ROAD.car && ROAD.car.parent) ROAD.car.parent.remove(ROAD.car); W.scene.add(car); ROAD.car=car; ROAD.carKey=ch; }
   var N=T.N, fi=((o.s||0)/T.ds%N+N)%N; if(o.pit) fi=((W.pit[0]+18.4)%N+N)%N;   // in the pits: parked at the first garage
   var h=roadHd(T, fi), v=Math.max(0,+o.v||0);

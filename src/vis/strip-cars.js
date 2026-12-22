@@ -26,7 +26,7 @@ function stripCar(body, color, tyreIn, hw){
     if(DRV[k]){ if(!drv){ drv=new THREE.Group(); drv.name="sc_driver"; inner.add(drv); }
       mesh=new THREE.Mesh(P.parts[k], DRV[k]); mesh.name="sc_"+k; mesh.castShadow=true; drv.add(mesh); continue; }
     var mat = k==="paint"?paint : (M[k]||M.black);
-    mesh=new THREE.Mesh(P.parts[k], mat); mesh.name="sc_"+k; mesh.castShadow=(k!=="glass"&&k!=="glassT"); mesh.receiveShadow=true; inner.add(mesh);
+    mesh=new THREE.Mesh(P.parts[k], mat); mesh.name="sc_"+k; mesh.castShadow=(k!=="glass"&&k!=="glassT"&&k!=="pane"&&k!=="lens"&&k!=="seam"); mesh.receiveShadow=true; inner.add(mesh);
   }
   if(P.liner && P.parts.paint){ mesh=new THREE.Mesh(P.parts.paint, M.liner); mesh.name="sc_liner"; mesh.receiveShadow=true; inner.add(mesh); }   /* the body's inside, seen through the open windows */
   /* v3: a flip-up body (funny car) is its own group hinged at the back, so the pits can lift it (userData.flip) */
@@ -217,7 +217,7 @@ function sc_mats(){
   function m(c, r, mt, ei, o){ var q=new THREE.MeshStandardMaterial({color:sc(c), roughness:r, metalness:mt, envMapIntensity:ei===undefined?1:ei}); if(env) q.envMap=env; if(o) for(var k in o) q[k]=o[k]; return q; }
   var M={};
   M.rubber=m(0x18181a, 0.82, 0.0, 0.45);
-  M.well=m(0x0a0a0b, 1.0, 0.0, 0.2);
+  M.well=m(0x0a0a0b, 1.0, 0.0, 0.2, {side:THREE.DoubleSide});
   M.black=m(0x1c1d20, 0.6, 0.1, 0.6);
   M.satin=m(0x111214, 0.42, 0.35, 0.9);
   M.glass=m(0x0c131a, 0.05, 0.75, 1.5, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
@@ -226,6 +226,8 @@ function sc_mats(){
   M.alu=m(0xcfd3d8, 0.2, 1.0, 1.15);
   M.barrel=m(0x7b8087, 0.45, 0.9, 0.8);
   M.rimBlack=m(0x1e2023, 0.35, 0.6, 0.9);
+  M.rimA=m(0xc9cdd2, 0.22, 1.0, 1.15); M.rimK=m(0x17181a, 0.38, 0.55, 1.0); M.rimC=m(0xf0f0f0, 0.08, 1.0, 1.25); M.rimG=m(0x4a4d51, 0.32, 0.85, 1.05); M.rimW=m(0xe9e7e0, 0.4, 0.1, 0.8);   /* cast wheels (car-wheels.js) */
+  [M.rimA,M.rimK,M.rimC,M.rimG,M.rimW].forEach(sc_shade);
   M.tube=m(0xaeb3b9, 0.32, 0.85, 1.0);
   M.engine=m(0x1a1b1e, 0.5, 0.3, 0.8);
   M.bag=m(0x1b1c20, 0.8, 0.0, 0.4);
@@ -242,6 +244,11 @@ function sc_mats(){
   /* Full / Ultra door cars: window openings in the body, see-through tinted glass with a black ceramic border (the frit), and
      a cabin behind it: the headliner and door cards (the body's own inside, drawn back faces only), dash, seats, floor */
   M.glassT=m(0xffffff, 0.02, 0.35, 2.0, {map:sc_fritTex(), transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+  M.seal=m(0x0b0b0c, 0.55, 0.0, 0.6);                 /* rubber round the glass and the lamps */
+  M.grille=m(0x060607, 0.7, 0.2, 0.35);
+  M.pane=m(0x161c20, 0.03, 0.2, 2.2, {transparent:true, opacity:0.55, depthWrite:false});   /* a real body's window glass: smoke tint, no picture */
+  M.lens=m(0xffffff, 0.03, 0.0, 2.2, {transparent:true, opacity:0.16, depthWrite:false});   /* the clear cover of a lamp; its reflector is the head material */
+  M.fog=m(0xd9dde0, 0.18, 0.85, 1.2); M.amber=m(0xc9560a, 0.2, 0.1, 1.2);
   M.liner=m(0x1e1f22, 0.92, 0.0, 0.25, {side:THREE.BackSide});
   M.cabin=m(0x232427, 0.85, 0.05, 0.4);
   M.seat=m(0x1a1b1e, 0.7, 0.0, 0.45);
@@ -257,12 +264,22 @@ function sc_paint(color){
 /* a paint of its own (not shared through the cache), for a vehicle that changes its colour in play: mud, a repaint */
 function sc_paintNew(color){
   var cc=GFX!=="lite", c=new THREE.Color(color).convertSRGBToLinear(), lum=0.2126*c.r+0.7152*c.g+0.0722*c.b;
+  /* the clear coat adds light of its own, so the colour under it is set deeper than the swatch: white stays white, the rest is richer */
+  if(cc) c.setRGB(Math.pow(c.r,1.22)*0.86, Math.pow(c.g,1.22)*0.86, Math.pow(c.b,1.22)*0.86);
   /* v3: Full / Ultra paint is a clear coat over a satin base (a second, sharp highlight); Lite keeps the single-lobe paint */
-  var q=cc?new THREE.MeshPhysicalMaterial({color:c, roughness:0.42, metalness:lum<0.02?0.3:0.12, envMapIntensity:lum<0.02?1.45:1.1, clearcoat:1, clearcoatRoughness:0.06})
+  var q=cc?new THREE.MeshPhysicalMaterial({color:c, roughness:0.38, metalness:lum<0.02?0.3:lum>0.6?0.05:0.28, envMapIntensity:lum<0.02?1.45:1.15, clearcoat:1, clearcoatRoughness:0.06})
     :new THREE.MeshStandardMaterial({color:c, roughness:0.2, metalness:lum<0.02?0.35:0.22, envMapIntensity:lum<0.02?1.5:1.15});
   var env=sc_env(); if(env) q.envMap=env;
+  if(cc) sc_shade(q);
   skinPatch(q, "paint", 0.16, 0.45, 0.28, 0);       /* Full / Ultra: the orange peel of sprayed paint, seen in the clear coat's reflections */
   return q;
+}
+/* the shade baked into a real body's corners (car-shells.js): it rides in the zone attribute, 0 on everything else */
+function sc_shade(q){
+  q.onBeforeCompile=function(sh){
+    sh.vertexShader="attribute float zone;\nvarying float vShd;\n"+sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvShd = clamp(-zone*2.04, 0.0, 1.0);");
+    sh.fragmentShader="varying float vShd;\n"+sh.fragmentShader.replace("#include <tonemapping_fragment>", "gl_FragColor.rgb *= 1.0 - 0.8*vShd;\n#include <tonemapping_fragment>"); };
+  q.customProgramCacheKey=function(){ return "scShd"; };
 }
 function sc_canvas(w,h){ var c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
 function sc_ctex(c, srgb){ return ctex(c, srgb, 4); }
@@ -630,10 +647,11 @@ function sc_ringGeo(r, rimR){ var key="lr"+r3(r)+"_"+r3(rimR); if(SC.geo[key]) r
   for(var i=0;i<p.count;i++){ var x=p.getX(i), y=p.getY(i), rr=Math.sqrt(x*x+y*y), a=Math.atan2(y,x), t=(rr-ri)/(ro-ri), R=0.3125+t*(0.4648-0.3125); uv.setXY(i, 0.5+Math.cos(a)*R, 0.5+Math.sin(a)*R); }
   g.rotateX(-PI/2); return (SC.geo[key]=g); }
 function sc_wheel(ws, M){
+  var hi=sc_rimsReady();
   var car=new THREE.Group(), hold=new THREE.Group(), spin=new THREE.Group(), cont=new THREE.Group();
   hold.rotation.x=PI/2; spin.rotation.x=PI/2; cont.rotation.x=ws.z<0?PI:0;
-  var ty=new THREE.Mesh(sc_tyreGeo(ws.r, ws.w, ws.rimR), M.rubber); ty.castShadow=true; ty.receiveShadow=true; hold.add(ty);
-  var rg=sc_rimGeo(ws.rimR, ws.w, ws.style, ws.brake), rim=new THREE.Mesh(rg.rim, M[ws.rimMat]||M.alu), inn=new THREE.Mesh(rg.inner, ws.brake?M.rotor:M.barrel);
+  var ty=new THREE.Mesh(GFX!=="lite"?sc_tyre2(ws.r, ws.w, ws.rimR, ws.tread):sc_tyreGeo(ws.r, ws.w, ws.rimR), M.rubber); ty.castShadow=true; ty.receiveShadow=true; hold.add(ty);
+  var rg=(hi?sc_rim2:sc_rimGeo)(ws.rimR, ws.w, ws.style, ws.brake), rim=new THREE.Mesh(rg.rim, M[hi&&SCW_MAT[ws.rimMat]||ws.rimMat]||M.alu), inn=new THREE.Mesh(rg.inner, ws.brake?M.rotor:M.barrel);
   rim.castShadow=true; cont.add(rim); cont.add(inn);
   var lt=new THREE.Group(), lm=new THREE.Mesh(sc_ringGeo(ws.r, ws.rimR), M.letters); lm.position.y=ws.w/2+0.0035; lm.renderOrder=2; lt.add(lm); if(ws.letters) cont.add(lt);
   spin.add(cont); car.add(hold); car.add(spin);
@@ -699,7 +717,8 @@ function sc_hw(hw, body){
   H.boost=a!=="na"; H.turbo=(a==="turbo"||a==="twin");
   var E=hw.eng&&typeof hw.eng==="object"?hw.eng:null, ek=E&&/^(i|v|flat|rotary|two)$/.test(E.kind)?E.kind:"v";
   H.eng={kind:ek, n:Math.max(1,Math.min(18,(+(E&&E.n)||8)|0)), rotors:Math.max(1,Math.min(4,(+(E&&E.rotors)||2)|0))};
-  H.key=[a, H.ic?1:0, H.diesel?1:0, st, H.lite?1:0, ek+H.eng.n+(ek==="rotary"?"r"+H.eng.rotors:"")].join(",");
+  H.road=hw.road&&SC_ROAD[hw.road]?hw.road:"";      /* a road, hill or oval car: its own wheels, no strip hardware (car-shells.js) */
+  H.key=[a, H.road, H.ic?1:0, H.diesel?1:0, st, H.lite?1:0, ek+H.eng.n+(ek==="rotary"?"r"+H.eng.rotors:"")].join(",");
   return H;
 }
 /* door-car shells: loft rows (see sc_def) + where the glass, wheels and hood hardware go */
@@ -734,13 +753,13 @@ function sc_ic(B, x, y, w, h){
 
 /* --- body packs (cached geometry per body + tyre) --------------------------- */
 function sc_pack(body, tIn, H){
-  var key=body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
+  var key=(body!=="rail"&&body!=="funny"&&(H?!H.lite:GFX!=="lite")&&sc_body2(body, H?H.style:"")?"b|":"")+body+"|"+tIn+(H?"|"+H.key:(GFX!=="lite"?"|d":""));   /* no hw (road, hill, oval): Full / Ultra get the cabin, Lite does not */ if(SC.geo[key]) return SC.geo[key];
   var rr=tIn*0.0254/2, B=sc_bin(), me, res={parts:{}, decals:[], tail:null, head:null};
   var tails=[], heads=[]; SC.lite=!!(H && H.lite);
   if(body==="rail") me=H?sc_tfrail(B, rr, tails, heads, res, H):sc_rail(B, rr, tails, heads, res, H);
   else if(body==="funny") me=sc_funny(B, rr, tails, heads, res, H||sc_hw({asp:"blower"}, "funny"));
   else me=sc_door(B, body, rr, tails, heads, res, H, tIn);
-  if(body!=="rail") sc_skirt(B, me);   /* fix pack: side skirts under the sill (strip-ground.js) */
+  if(body!=="rail" && !me.CB) sc_skirt(B, me);   /* fix pack: side skirts under the sill (strip-ground.js) */
   SC.lite=false;
   if(H && H.lite) [B, res.flipB].forEach(sc_liteBins);   /* v3: Lite folds the extra trim materials into their base ones (no extra draw calls) */
   for(var k in B) if(k!=="add" && B[k].length) res.parts[k]=sc_merge(B[k]);
@@ -802,11 +821,15 @@ function sc_doorHw(B, D, H, kind, body, hx, hood, slope, cowl, cF, gates){
 function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var I=new THREE.Matrix4(), gs=body==="gasser", ps=body==="prostock", st=body==="street"||gs, ol=body==="outlaw", pm=body==="promod"||ps;
   var SY=H?sc_shell(body, H.style):null;   /* v2: the rival's (or your) shell; null = the v1.5 car (v3: every class has shells, pm "modern" = null) */
+  /* Full / Ultra: a real body (car-shells.js) once its file is in; it brings its own measurements, so everything hung on the car below still fits */
+  var CB=(H?!H.lite:GFX!=="lite")?sc_body2(body, H?H.style:""):null;
+  if(CB) SY=Object.assign({}, SY||{}, CB.meta, {rear:null, rows:null, spoilerRoof:false});
   var rr0=SY&&SY.rr0?SY.rr0:st?0.343:ol?0.381:0.419, lift=(rr-rr0)*0.7;
-  var fr=SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
+  var fr=H&&H.road?rr:SY&&SY.fr?(SY.fr<0?rr:SY.fr):st?clamp(rr*0.94,0.3,0.335):0.335, xr=SY?SY.xr:pm?-1.34:-1.28, xf=SY?SY.xf:pm?1.40:1.27, rows;
   /* v2 tyre-size cue: the rear tyre gets wider with its height, and a fat tyre on a street car gets flared tubs */
   var rwH=H?(st?clamp(0.2+(tIn-24)*0.025,0.2,0.37):ol?clamp(0.28+(tIn-28)*0.025,0.28,0.42):clamp(0.36+(tIn-31)*0.025,0.36,0.46)):0;
-  if(SY && SY.rows) rows=SY.rows.map(function(r){ return r.slice(); });
+  if(CB) rows=CB.rows.map(function(r){ return r.slice(); });
+  else if(SY && SY.rows) rows=SY.rows.map(function(r){ return r.slice(); });
   else if(pm) rows=[
     [-2.42,.36,.84,.90,.86,.82,.02],[-2.32,.28,.95,1.0,.94,.88,.02],[-1.95,.22,.985,1.03,.97,.90,.03],[-1.50,.20,.975,1.07,.97,.78,.05],
     [-0.90,.19,.935,1.19,.965,.665,.05],[-0.20,.19,.91,1.215,.96,.645,.05],[0.22,.185,.90,1.12,.958,.72,.05],[0.64,.18,.885,.945,.955,.84,.04],
@@ -815,15 +838,16 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     [-2.28,.34,.80,.85,.82,.78,.02],[-2.20,.27,.88,.94,.875,.83,.02],[-1.95,.22,.90,.97,.895,.84,.03],[-1.55,.20,.91,1.02,.90,.78,.04],
     [-1.05,.19,.915,1.17,.905,.69,.05],[-0.50,.19,.92,1.305,.905,.645,.05],[0.18,.19,.92,1.315,.905,.64,.05],[0.62,.19,.915,1.12,.905,.73,.05],
     [0.98,.19,.905,.97,.90,.81,.04],[1.40,.20,.875,.93,.895,.835,.03],[1.95,.22,.78,.82,.88,.82,.03],[2.18,.26,.67,.70,.835,.78,.02],[2.29,.32,.59,.61,.77,.71,.02]];
-  if(ol) rows.forEach(function(r){ if(r[3]>1.1) r[3]-=0.055*clamp((r[3]-1.1)/0.2,0,1); });   /* chopped roof */
+  if(ol && !CB) rows.forEach(function(r){ if(r[3]>1.1) r[3]-=0.055*clamp((r[3]-1.1)/0.2,0,1); });   /* chopped roof */
   var xR=rows[0][0], xF=rows[rows.length-1][0];
   var gapR=SY&&SY.gapR?SY.gapR:pm?0.045:0.05, gapF=0.05;
   var flares=[]; if(!st) flares.push({x:xr, span:pm?0.75:0.6, amt:pm?0.035:0.025, up:0.03});
   if(H && st && rwH>0.285) flares.push({x:xr, span:0.62, amt:(rwH-0.26)*0.75, up:0.025});
   if(SY && SY.flares) flares=flares.concat(SY.flares);
   if(SY && SY.gapF) gapF=SY.gapF;
-  var rake=SY&&SY.rake!=null?SY.rake:ol?-0.012:pm?-0.006:0;
-  var D=sc_def(rows, {arches:[{x:xr, y:rr, R:rr+gapR},{x:xf, y:fr, R:fr+gapF}], rake:rake, rakeX:xr, lift:lift+(ol?0.02:0)+(SY&&SY.lift||0), flares:flares, sub:(H && !H.lite)?3:2});
+  var rake=H&&H.road?0:SY&&SY.rake!=null?SY.rake:ol?-0.012:pm?-0.006:0;
+  if(CB) lift+=(ol?0.02:0)+(SY.lift||0);
+  var D=CB?sc_def(rows, {rake:rake, rakeX:xr, lift:lift, sub:1}):sc_def(rows, {arches:[{x:xr, y:rr, R:rr+gapR},{x:xf, y:fr, R:fr+gapF}], rake:rake, rakeX:xr, lift:lift+(ol?0.02:0)+(SY&&SY.lift||0), flares:flares, sub:(H && !H.lite)?3:2});
   var P={}, R=new Float32Array(40), v=new THREE.Vector3();
   /* glass: windshield, backlight, door + quarter glass both sides */
   var roofF=SY?SY.roofF:pm?-0.2:0.18, cowl=SY?SY.cowl:pm?0.64:0.98, roofR=SY?SY.roofR:pm?-0.9:-0.5, deck=SY?SY.deck:pm?-1.5:-1.62;
@@ -833,25 +857,30 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   [[dG0,dG1],[qG0,qG1]].forEach(function(r){ if(r[0]==null) return; WIN.push({x0:r[0], x1:r[1], k0:5.42, k1:7.7}, {x0:r[0], x1:r[1], k0:12.3, k1:14.58, L:true}); });
   /* Full / Ultra: the windows are open in the body, the glass is see-through and there is a cabin behind it (Lite: the old dark glass) */
   var det=H?!H.lite:GFX!=="lite";
-  var L=sc_loft(D, det?WIN:null);
+  var L, G;
+  if(CB){ G=sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:lift, rake:rake}); sc_bodyAdd(B, G, tails, heads, res);
+    L={capF:Object.assign({x:xF}, sc_params(D, xF, {})), capR:Object.assign({x:xR}, sc_params(D, xR, {}))}; }
+  else { L=sc_loft(D, det?WIN:null);
   B.add("paint", L.paint); B.add("well", L.well);
   WIN.forEach(function(w){ B.add(det?"glassT":"glass", sc_patch(D, w.x0, w.x1, w.k0, w.k1, 0.006, w.L?"L":null)); });
   /* door shut lines */
   [dG1+0.02, dG0-0.1].concat(SY&&SY.seams||[]).forEach(function(x){ B.add("seam", sc_patch(D, x, x+0.009, 1.6, 5.2, 0.002)); B.add("seam", sc_patch(D, x, x+0.009, 14.8, 18.4, 0.002)); });
+  }
   if(det) res.liner=true;
-  if(det) sc_detail(B, D, {body:body, st:st, ol:ol, pm:pm, gs:gs, SY:SY, H:H, rows:rows, cowl:cowl, roofF:roofF, roofR:roofR, deck:deck, dG0:dG0, dG1:dG1, xr:xr, xf:xf, rr:rr, fr:fr});
+  if(det) sc_detail(B, D, {CB:!!CB, body:body, st:st, ol:ol, pm:pm, gs:gs, SY:SY, H:H, rows:rows, cowl:cowl, roofF:roofF, roofR:roofR, deck:deck, dG0:dG0, dG1:dG1, xr:xr, xf:xf, rr:rr, fr:fr});
   /* door decals + windshield banner */
   var dx0=SY&&SY.door?SY.door[0]:pm?-0.5:-0.42, dx1=SY&&SY.door?SY.door[1]:pm?0.5:0.58;
-  sc_decal(res, sc_patch(D, dx0, dx1, 2.3, 4.75, 0.004, null, 0.5)); sc_decal(res, sc_patch(D, dx0, dx1, 15.25, 17.7, 0.004, "L", 0.5));
-  sc_decal(res, sc_patch(D, roofF+0.02, roofF+0.17, 8.3, 11.7, 0.009, "K", 0.5), "banner");
-  var hoodK=sc_hoodKind(H, body);   /* v2: what sits on the hood (scoop, blower, cowl...) */
+  if(!CB){ sc_decal(res, sc_patch(D, dx0, dx1, 2.3, 4.75, 0.004, null, 0.5)); sc_decal(res, sc_patch(D, dx0, dx1, 15.25, 17.7, 0.004, "L", 0.5));
+  sc_decal(res, sc_patch(D, roofF+0.02, roofF+0.17, 8.3, 11.7, 0.009, "K", 0.5), "banner"); }
+  var hoodK=sc_hoodKind(H, body); if((CB||(H&&H.road)) && st && (hoodK==="cowl"||hoodK==="bulge")) hoodK="none";   /* v2: what sits on the hood (scoop, blower, cowl...) */
   var hdF=rows[rows.length-1][0];
-  res.hood=SY&&SY.hood?sc_patch(D, SY.hood[0], SY.hood[1], 8.45, 11.55, 0.012, "K", 0.5):pm?sc_patch(D, 1.45, 2.12, 8.45, 11.55, 0.012, "K", 0.5):(ol||(H && st && hoodK!=="none"))?sc_patch(D, hdF-0.5, hdF-0.1, 8.5, 11.5, 0.012, "K", 0.5):sc_patch(D, cowl+0.12, cowl+0.68, 8.45, 11.55, 0.012, "K", 0.5);
-  if(SY && SY.bed) B.add("well", sc_patch(D, rows[0][0]+0.12, deck-0.1, 8.3, 11.7, 0.004));   /* pickup bed */   /* primary sponsor on the hood, clear of the outlaw scoop / promod blower (hidden until there is one) */
-  if(pm && !(SY && SY.noCarbonHood)) B.add("carbon", sc_patch(D, cowl+0.02, hdF-0.24, 7.4, 12.6, 0.003));
+  if(!CB) res.hood=SY&&SY.hood?sc_patch(D, SY.hood[0], SY.hood[1], 8.45, 11.55, 0.012, "K", 0.5):pm?sc_patch(D, 1.45, 2.12, 8.45, 11.55, 0.012, "K", 0.5):(ol||(H && st && hoodK!=="none"))?sc_patch(D, hdF-0.5, hdF-0.1, 8.5, 11.5, 0.012, "K", 0.5):sc_patch(D, cowl+0.12, cowl+0.68, 8.45, 11.55, 0.012, "K", 0.5);
+  if(SY && SY.bed && !CB) B.add("well", sc_patch(D, rows[0][0]+0.12, deck-0.1, 8.3, 11.7, 0.004));   /* pickup bed */   /* primary sponsor on the hood, clear of the outlaw scoop / promod blower (hidden until there is one) */
+  if(pm && !CB && !(SY && SY.noCarbonHood)) B.add("carbon", sc_patch(D, cowl+0.02, hdF-0.24, 7.4, 12.6, 0.003));
   /* front + rear caps: lamps, grille, bumpers (v3: a shell with its own fascia, bumpers and mirrors dresses itself) */
   var cF=L.capF, cR=L.capR, hy=lerp(cF.zb,cF.ys,0.72), ly=lerp(cF.zb,cF.ys,0.3);
-  if(SY && SY.dress) SY.dress({B:B, D:D, cF:cF, cR:cR, tails:tails, heads:heads, H:H, body:body, cowl:cowl, xR:xR, xF:xF, xr:xr, xf:xf, rr:rr, fr:fr, SY:SY, deck:deck, roofR:roofR, roofF:roofF, dG0:dG0, qG0:qG0});
+  if(CB){}   /* its lamps, grille, bumpers and mirrors are in the file */
+  else if(SY && SY.dress) SY.dress({B:B, D:D, cF:cF, cR:cR, tails:tails, heads:heads, H:H, body:body, cowl:cowl, xR:xR, xF:xF, xr:xr, xf:xf, rr:rr, fr:fr, SY:SY, deck:deck, roofR:roofR, roofF:roofF, dG0:dG0, qG0:qG0});
   else {
   var hl=sc_rbox(0.03, pm?0.08:0.1, pm?0.26:0.3, 0.012);
   [-1,1].forEach(function(sd){
@@ -878,16 +907,18 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   });
   }
   /* inner wheel-well liners (stop see-through under the arches) */
-  [[xr,rr+gapR,rr],[xf,fr+gapF,fr]].forEach(function(a){ var s=new THREE.Shape(); s.absarc(0,0,a[1],0,PI,false); s.lineTo(-a[1],0);
+  if(!CB) [[xr,rr+gapR,rr],[xf,fr+gapF,fr]].forEach(function(a){ var s=new THREE.Shape(); s.absarc(0,0,a[1],0,PI,false); s.lineTo(-a[1],0);
     var lg=new THREE.ShapeGeometry(s,8); [-1,1].forEach(function(sd){ B.add("well", lg, sc_M(a[0], a[2], sd*0.36, 0, sd>0?0:PI, 0)); }); });
   /* wheels */
-  var rw=H?rwH:st?0.26:ol?0.34:0.43, fw=SY&&SY.fw?(SY.fw<0?rw:SY.fw):st?0.225:0.115;
-  sc_params(D, xr, P); var zr=P.w-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
+  var RD=H&&H.road?SC_ROAD[H.road]:null, rw=RD?clamp(0.2+(tIn-24)*0.012,0.2,0.29):H?rwH:st?0.26:ol?0.34:0.43, fw=RD?rw*0.96:SY&&SY.fw?(SY.fw<0?rw:SY.fw):st?0.225:0.115;
+  sc_params(D, xr, P); var zr=P.w-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=RD?P.w-0.03-fw/2:SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
   var wh=[], brk=det;
   [-1,1].forEach(function(sd){
     wh.push({x:xr, z:sd*zr, r:rr, w:rw, rimR:pm?0.205:0.19, style:SY&&SY.rimR?SY.rimR:st?"star":pm?"bead":"weld", rimMat:SY&&SY.rimMat?SY.rimMat:pm?"rimBlack":"alu", rear:true, letters:true, brake:brk});
     wh.push({x:xf, z:sd*zf, r:fr, w:fw, rimR:0.19, style:SY&&SY.rimF?SY.rimF:st?"star":"weld", rimMat:SY&&SY.rimMat?SY.rimMat:pm?"rimBlack":"alu", rear:false, letters:SY&&SY.lettersF!=null?SY.lettersF:st, brake:brk});
   });
+  if(RD) wh.forEach(function(q){ q.style=RD.rim; q.rimMat=RD.mat; q.rimR=RD.rimR; q.tread=!RD.slick; q.letters=!!RD.slick; });
+  if(RD && RD.flaps) wh.forEach(function(q){ B.add("black", sc_rbox(0.012,0.26,q.w+0.03,0.004), sc_M(q.x-q.r-0.075, 0.27, q.z, 0,0,-0.08)); });   /* mud flaps */
   if(brk) sc_calipers(B, wh, true);
   if(SY && SY.chassis) SY.chassis({B:B, D:D, H:H, xr:xr, xf:xf, rr:rr, fr:fr, zf:zf, zr:zr, fw:fw, rw:rw, cF:cF, cR:cR});
   /* hood: outlaw scoop, promod blower + injector hat */
@@ -907,7 +938,8 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   }
   /* rear: spoiler (street/outlaw) or big wing (promod) */
   sc_params(D, xR+0.2, P); var dk=P.yt;
-  if(SY && SY.rear) SY.rear({B:B, D:D, xR:xR, dk:dk, tails:tails, H:H, body:body, roofR:roofR});   /* v3: the shell's own spoiler / wing / nothing */
+  if(CB){}   /* its spoiler is in the file */
+  else if(SY && SY.rear) SY.rear({B:B, D:D, xR:xR, dk:dk, tails:tails, H:H, body:body, roofR:roofR});   /* v3: the shell's own spoiler / wing / nothing */
   else if(SY && SY.bed){}   /* pickup: no deck spoiler */
   else if(!pm){
     B.add("paint", sc_foil(0.24, 0.06, 1.5), sc_M(xR+0.14, dk+0.1, 0, 0,0,-0.08));
@@ -939,8 +971,9 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("well", new THREE.CircleGeometry(0.06,14), sc_M(pD.x+0.03, pD.y, pD.z, 0,-PI/2,0));
     tips.push(pD); dirs.push(new THREE.Vector3(-1,-0.08,0).normalize());
   } else if(st){
-    [-1,1].forEach(function(sd){ var p=new THREE.Vector3(xR-0.04, cR.zb-0.06, sd*0.52);
-      B.add("chrome", new THREE.CylinderGeometry(0.045,0.045,0.22,12,1,true), sc_M(p.x+0.1, p.y, p.z, 0,0,PI/2));
+    [-1,1].forEach(function(sd){ var p=new THREE.Vector3(xR+(CB?0.12:-0.04), cR.zb-(CB?0.03:0.06), sd*0.52), pl=CB?0.4:0.22;
+      B.add("chrome", new THREE.CylinderGeometry(0.045,0.045,pl,CB?18:12,1,true), sc_M(p.x+pl/2-0.01, p.y, p.z, 0,0,PI/2));
+      if(CB) sc_pipeEnd(B, "chrome", new THREE.Vector3(p.x+1,p.y,p.z), p, 0.043); else
       B.add("well", new THREE.CircleGeometry(0.04,12), sc_M(p.x+0.03, p.y, p.z, 0,-PI/2,0));
       tips.push(p); dirs.push(new THREE.Vector3(-1,0,0)); });
   } else {
@@ -977,7 +1010,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     B.add("paint", sc_rbox(0.03, 0.2, 0.3, 0.012), sc_M(xR-0.2, py, 0));
     anchor=new THREE.Vector3(xR-0.2, py, 0);
   } else anchor=new THREE.Vector3(xR-0.05, cR.zb+0.05, 0);
-  return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
+  return { CB:!!CB, xR:xR, xF:xF, deckY:dk, sill:sc_params(D, (xr+xf)/2, P).zb, chin:sc_params(D, xF-0.2, P).zb, half:rows[Math.floor(rows.length*0.8)][4], rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
     squat:st?deg(1.6):deg(0.7), squatDrop:st?0.035:0.015, shiftKick:st?0.22:0.12, pitchW:st?6.5:8.5, droop:st?0.07:0.04, wrinkle:st?0.55:1,
     chuteLen:pm?5.2:4.4, chuteRise:pm?0.45:0.35, chuteR:pm?0.95:0.8, flames:SY&&SY.flames?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):null,
     headers:SY&&(SY.flames||ps)?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):undefined };   /* v3: night header flames (dragfx) for gassers + pro stock */
@@ -998,7 +1031,7 @@ function sc_detail(B, D, o){
   /* floor, firewall, dash */
   var yD=at(o.cowl).yt-0.05, xb=Math.max(o.deck+0.03, xH-(road?0.95:0.42)), xF=o.cowl-0.06;
   B.add("cabin", sc_rbox(xF-xb, 0.03, wIn*2, 0.01), sc_M((xF+xb)/2, fl, 0));
-  var wD=at(o.cowl-0.2).w-0.06;
+  var wD=o.CB?o.SY.dash:at(o.cowl-0.2).w-0.06;
   B.add("cabin", sc_prof([[0,0],[-0.34,-0.02],[-0.41,-0.08],[-0.39,-0.25],[-0.2,-0.3],[0,-0.32]], wD*2, 0.02), sc_M(o.cowl-0.02, yD, 0));
   B.add("cabin", sc_rbox(0.04, Math.max(0.05, yD-0.3-fl), wD*2, 0.01), sc_M(o.cowl-0.1, (yD-0.3+fl)/2, 0));
   B.add("cabin", sc_rbox(0.16, 0.07, 0.34, 0.02), sc_M(o.cowl-0.36, yD+0.015, zD));                  /* gauge binnacle */
@@ -1056,6 +1089,7 @@ function sc_detail(B, D, o){
       [0.2, 0.4].forEach(function(h, j){ B.add("tube", sc_cyl(0.02, 8), sc_rodM(V(xh, fl+(j?0.18:0.42), -zb), V(xp, fl+h+0.08, -zp))); }); }
   }
   /* door handles (street, outlaw, gasser; pro mods run flush doors) */
+  if(o.CB) return;   /* a real body has its own handles and shut lines */
   if(!o.pm){ var x0=o.dG0-0.06, x1=o.dG0+0.08;
     B.add("seam", sc_patch(D, x0, x1, 4.5, 4.78, 0.003)); B.add("seam", sc_patch(D, x0, x1, 15.22, 15.5, 0.003));
     B.add("chromeT", sc_patch(D, x0+0.012, x1-0.012, 4.58, 4.7, 0.009)); B.add("chromeT", sc_patch(D, x0+0.012, x1-0.012, 15.3, 15.42, 0.009)); }
