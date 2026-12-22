@@ -82,7 +82,7 @@ function engBolts(B, c){
     B.push(bi.matrix); setZone(3);
     covL=c.bankLen*0.97;
     /* a single-cam cover only carries its hold-down bolts on one side in bank.js: mirror them onto the other */
-    if(c.sohc && !c.dohc && !c.pushrod){
+    if(!B.cast.cover && c.sohc && !c.dohc && !c.pushrod){
       for(j=0;j<4;j++) B.hw("hex", (-1.5+j)*covL*0.28, bi.covY+bi.coverH*0.55, -bi.zs*bi.covW*0.44, 0,0,0, bore*0.075);
     }
     /* the cam-end flange of a pushrod / twin-cam cover: a bolt through each corner of the gasket flange */
@@ -90,7 +90,7 @@ function engBolts(B, c){
       zf = bi.covW*0.555; yf = bi.covY + bi.coverH*0.10;
       for(sg=-1;sg<=1;sg+=2) for(j=-1;j<=1;j+=2) B.hw("hex", j*covL*0.5, yf, sg*zf, 0,0,0, bore*0.075);
     }
-    if(ful && c.dohc && c.head!=="billet_hemi"){
+    if(ful && !B.cast.camcase && c.dohc && c.head!=="billet_hemi"){
       /* timing-case bolts round the edge of the chain / belt case, heads facing forward */
       var tcX=c.bankLen*0.5+bore*0.14, tcTop=bi.covY+bi.coverH*0.5+bore*0.34, tcBot=-bore*0.40, tw=Math.max(c.bankW*0.92, bi.covW*0.96)*0.5-bore*0.11;
       var ys=[tcBot+bore*0.22, (tcBot+tcTop)*0.5-bore*0.10, tcTop-bore*0.16];

@@ -287,7 +287,7 @@ function buildBank(B, p, extras){
   var coilLoom = null, injLoomEnd = null;       /* wiring ends (engine space) for the harness trunk (Full / Ultra) */
 
   /* what a casting needs to know about this bank, on top of the engine itself (castDraw, castings.js) */
-  var cc = { zs:zs, bankW:bankW, skirt:skirt, barrelH:barrelH, headKey:p.headKey, headH:headH, coverH:coverH }, castHead=false, castCover=false, i;
+  var cc = { zs:zs, bankW:bankW, skirt:skirt, barrelH:barrelH, headKey:p.headKey, headH:headH, coverH:coverH }, castHead=false, castCover=false, castCam=false, i;
   if(!castDraw("bank", B, cc)){
   /* cylinder barrel / block deck */
   B.add(p.blockKey, RBOX(bankLen, barrelH, bankW, 0.03), 0, skirt+barrelH/2, 0);
@@ -379,12 +379,11 @@ function buildBank(B, p, extras){
 
   /* ---------- cam cover / rocker cover ---------- */
   var covY = headY + headH;
-  var covW, covL=bankLen*0.97;
+  var covL=bankLen*0.97, covW=headW*(p.pushrod ? 0.74 : p.sohc ? 0.80 : p.head==="billet_hemi" ? 0.96 : 0.90);
+  cc.covY=covY; cc.covW=covW; cc.covL=covL;
+  castCover=castDraw("cover", B, cc);   /* the cover itself and its bolts; the filler, breather, coils and plug tubes below stand on either */
   if(p.pushrod){
     /* tall, slab-sided rocker cover with a filler cap */
-    covW = headW*0.74;
-    cc.covY=covY; cc.covW=covW; cc.covL=covL;
-    castCover=castDraw("cover", B, cc);
     if(!castCover){
     /* bolt flange, slab body, crowned top */
     B.add("wrinkle", BOX(covL*1.03, coverH*0.10, covW*1.16), 0, covY+coverH*0.05, 0);
@@ -404,40 +403,45 @@ function buildBank(B, p, extras){
     }
   } else if(p.sohc){
     /* single cam hump, narrow */
-    covW = headW*0.80;
+    if(!castCover){
     B.add("wrinkle", RBOX(covL, coverH*0.55, covW, 0.04), 0, covY+coverH*0.275, 0);
     B.add("wrinkle", CYL(covW*0.30, covW*0.30, covL, 20, false), 0, covY+coverH*0.50, 0, 0,0,PI/2);
     B.add("wrinkle", BOX(covL*0.35, coverH*0.30, covW*0.62), -covL*0.10, covY+coverH*0.74, 0);
+    }
     B.add("malu", CYL(bore*0.15,bore*0.17,bore*0.12,14), covL*0.26, covY+coverH*0.80+bore*0.04, Z(covW*0.22));
     if(DET){   /* the cap proper stands on the hump (the v1.5 one sits half inside it) */
       var capS=covY+coverH*0.50+Math.sqrt(Math.pow(covW*0.30,2)-Math.pow(covW*0.22,2));
       B.add("malu", CYL(bore*0.15,bore*0.16,bore*0.10,14), covL*0.26, capS+bore*0.02, Z(covW*0.22));
       capDetail(B, covL*0.26, capS+bore*0.07, Z(covW*0.22), bore*0.15, bore);
     }
-    for(i=0;i<4;i++){
+    if(!castCover) for(i=0;i<4;i++){
       var sx2=(-1.5+i)*covL*0.28;
       p.boltXf.push(new THREE.Matrix4().makeTranslation(sx2, covY+coverH*0.55, Z(covW*0.44)).premultiply(p.matrix));
     }
   } else if(p.head==="billet_hemi"){
     /* hemi: one wide polished dome, plugs straight down the centre through tubes */
-    covW = headW*0.96;
+    if(!castCover){
     B.add("wrinkle", BOX(covL*1.04, coverH*0.10, covW*1.10), 0, covY+coverH*0.05, 0);
     B.addM("palu", CYL(covW*0.50, covW*0.50, covL, 26, false), mkM(0, covY+coverH*0.36, 0, 0,0,PI/2, 0.62,1,0.98));   /* sx squashes world Y: a low, full-width dome */
     B.add("palu", BOX(covL, coverH*0.34, covW*0.98), 0, covY+coverH*0.20, 0);
+    }
     for(var hp=0; hp<(DZ?0:p.per); hp++){
       var hx=-bankLen/2 + bspace*(hp+0.5);
       B.add("malu", CYL(bore*0.11,bore*0.11,coverH*0.30,12), hx, covY+coverH*1.30, 0);     /* plug tube standing out of the dome crown */
       B.add("dark", CYL(bore*0.06,bore*0.06,coverH*0.12,10), hx, covY+coverH*1.50, 0);
+      if(castCover) continue;
       B.add("steel", CYL(bore*0.05,bore*0.05,bore*0.06,8), hx-bspace*0.36, covY+coverH*0.10+bore*0.03, Z(covW*0.52));
       B.add("steel", CYL(bore*0.05,bore*0.05,bore*0.06,8), hx-bspace*0.36, covY+coverH*0.10+bore*0.03, Z(-covW*0.52));
     }
     /* raised cast rib each side of the plug row, half-sunk in the dome */
+    if(!castCover){
     B.add("palu", BOX(covL*0.92, coverH*0.08, bore*0.10), 0, covY+coverH*1.24, Z( covW*0.16));
     B.add("palu", BOX(covL*0.92, coverH*0.08, bore*0.10), 0, covY+coverH*1.24, Z(-covW*0.16));
+    }
   } else {
     /* DOHC: two cam humps with a plug valley between them */
-    covW = headW*0.90;
     var humpR = covW*0.245;
+    if(!castCover){
     /* bolt-down flange skirt */
     B.add("wrinkle", BOX(covL*1.04, coverH*0.10, covW*1.10), 0, covY+coverH*0.05, 0);
     B.add("wrinkle", RBOX(covL, coverH*0.44, covW, 0.035), 0, covY+coverH*0.26, 0);
@@ -447,6 +451,7 @@ function buildBank(B, p, extras){
     B.add("wrinkle", BOX(covL, coverH*0.46, covW*0.52), 0, covY+coverH*0.44, 0);
     /* cast rib + name pad running down the saddle */
     B.add("wrinkle", BOX(covL*0.90, coverH*0.10, covW*0.30), 0, covY+coverH*0.70, 0);
+    }
     /* coil-on-plug packs sunk into the saddle */
     for(i=0;i<per && !DZ;i++){
       var cx=-bankLen/2 + bspace*(i+0.5);
@@ -460,7 +465,7 @@ function buildBank(B, p, extras){
       B.add("malu", CYL(bore*0.15,bore*0.16,bore*0.09,14), -covL*0.34, capD+bore*0.015, Z(covW*0.255));
       capDetail(B, -covL*0.34, capD+bore*0.06, Z(covW*0.255), bore*0.15, bore);
     }
-    for(i=0;i<5;i++){
+    if(!castCover) for(i=0;i<5;i++){
       var bx3=(-2+i)*covL*0.22;
       p.boltXf.push(new THREE.Matrix4().makeTranslation(bx3, covY+coverH*0.52, Z(covW*0.45)).premultiply(p.matrix));
       p.boltXf.push(new THREE.Matrix4().makeTranslation(bx3, covY+coverH*0.52, Z(-covW*0.45)).premultiply(p.matrix));
@@ -477,11 +482,12 @@ function buildBank(B, p, extras){
     /* timing chain / belt case, as wide as the cam cover so both sprockets sit behind it */
     var tcFace = bankLen*0.50 + bore*0.14;
     var tcTop=covY+coverH*0.5+bore*0.34, tcBot=-bore*0.40;
-    B.add("calu", RBOX(bore*0.14, tcTop-tcBot, Math.max(bankW*0.92, covW*0.96), 0.03), bankLen*0.50+bore*0.07, (tcTop+tcBot)/2, 0);
+    castCam=castDraw("camcase", B, Object.assign(cc, { tcTop:tcTop, tcBot:tcBot, camY:covY+coverH*0.50, camZ:nCam===1?0:covW*0.30 }));   /* the case and the round sprocket housings on it */
+    if(!castCam) B.add("calu", RBOX(bore*0.14, tcTop-tcBot, Math.max(bankW*0.92, covW*0.96), 0.03), bankLen*0.50+bore*0.07, (tcTop+tcBot)/2, 0);
     for(var cI=0; cI<nCam; cI++){
       var cz = nCam===1 ? 0 : (cI? covW*0.30 : -covW*0.30);
       /* sprocket housing cast proud of the case: one cam or two reads from the front */
-      B.add("calu", CYL(bore*0.27,bore*0.27,bore*0.05,22,false,2.4), tcFace+bore*0.025, covY+coverH*0.50, Z(cz), 0,0,PI/2);
+      if(!castCam) B.add("calu", CYL(bore*0.27,bore*0.27,bore*0.05,22,false,2.4), tcFace+bore*0.025, covY+coverH*0.50, Z(cz), 0,0,PI/2);
       if(DET) B.add("turned", DISC(bore*0.25), tcFace+bore*0.0515, covY+coverH*0.50, Z(cz), 0,PI/2,0);   /* machined boss face */
       if(p.vvt){
         B.add("malu", CYL(bore*0.17,bore*0.17,bore*0.05,18), tcFace+bore*0.075, covY+coverH*0.50, Z(cz), 0,0,PI/2);
