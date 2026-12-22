@@ -31,7 +31,7 @@ function bogStart(){
     run.on=true;
     if(BR.failed)run.rpm=Math.max(0,run.rpm-380);else if(st.done||st.stalled)run.rpm=st.stalled?Math.max(0,run.rpm-260):run.rpm+(veh.idle-run.rpm)*Math.min(1,dt*3);else run.rpm=st.rpm;
     run.load=BR.failed||st.done?0:st.foot;
-    $("rpmLbl").textContent=Math.round(run.rpm/10)*10;
+    tachNum(run.rpm);
     $("testProg").style.width=Math.min(100,100*Math.max(0,st.x)/BR.night.len)+"%";
     const hold=st.cleared?2400:1800;
     if(!st.done||(now-BR.doneAt<hold&&!BR.skip)||(BR.failed&&run.rpm>0&&!BR.skip))requestAnimationFrame(step);else bogFinish();};

@@ -4,7 +4,7 @@
   <div id="view">
     <canvas id="gl"></canvas>
     <div id="hud">
-      <div class="brand">Prairie Engine Works<small id="weekLbl">TEST CELL</small></div>
+      <div class="brand">Prairie Engine Works<small id="weekLbl"></small></div>
       <div class="right">
         <div class="cash"><b id="cashLbl">$20,000</b><span id="repLbl">Rep 0</span><em id="lgBadge" hidden></em></div>
       </div>
@@ -23,7 +23,7 @@
     </div>
     <div id="tag">—</div>
     <div id="fpsHud" aria-hidden="true"></div>
-    <div id="rpmbox"><b id="rpmLbl">0</b><span>RPM</span></div>
+    <div id="rpmbox"><svg id="tach" viewBox="0 0 120 120" aria-hidden="true"></svg><i id="tachN" aria-hidden="true"></i><b id="rpmLbl">0</b><span>rpm</span></div>
     <div id="stripHud" hidden></div>
     <div id="flash"></div>
     <div id="stripCap" aria-live="polite" hidden></div>
@@ -42,7 +42,7 @@
         <div><b id="sCost">$0</b><span>unit cost</span></div>
       </div>
       <p class="clsline" id="clsBuild" hidden></p>
-      <div class="sec acc" id="presetAcc"><button class="acch" data-sec="Base engines" aria-expanded="false"><span class="t">Base engines</span><span class="sum" id="presetSum"></span><span class="chev"></span></button><div class="accb">
+      <div class="sec acc" id="presetAcc"><button class="acch" data-sec="Base engines" aria-expanded="false"><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 12h18M8 8v12M16 8v12"/><path d="M9 8V5h6v3"/></svg><span class="t">Base engines</span><span class="sum" id="presetSum"></span><span class="chev"></span></button><div class="accb">
         <div class="pbar"><div class="chips" id="pAvail"><button class="chip on" data-pa="avail">Available</button><button class="chip" data-pa="all">All</button></div><span class="cnt" id="presetCnt"></span><button class="preset-reset" id="pReset" hidden>Reset</button></div>
         <details class="pmore" id="pMore"><summary>Sort &amp; filter <span id="pMoreSum"></span></summary>
         <div class="seg n4" id="pSort"><button data-ps="layout">Layout<small>by cylinders</small></button><button data-ps="size">Size<small>displacement</small></button><button data-ps="power">Power<small>hp</small></button><button data-ps="class">Class<small>what it's for</small></button></div>
@@ -51,8 +51,8 @@
         </details>
         <div id="presets"></div></div></div>
       <div id="buildForm"></div>
-      <div class="sec acc" id="swapAcc"><button class="acch" data-sec="Swap" aria-expanded="false"><span class="t">Swap · put it in a car</span><span class="sum" id="swapSum"></span><span class="chev"></span></button><div class="accb" id="swapBody"></div></div>
-      <div class="sec acc" id="bpAcc"><button class="acch" data-sec="Blueprints" aria-expanded="false"><span class="t">Blueprints</span><span class="sum" id="bpSum">none saved</span><span class="chev"></span></button><div class="accb">
+      <div class="sec acc" id="swapAcc"><button class="acch" data-sec="Swap" aria-expanded="false"><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-3l3-1 2-4h7l3 4 3 1v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg><span class="t">Swap · put it in a car</span><span class="sum" id="swapSum"></span><span class="chev"></span></button><div class="accb" id="swapBody"></div></div>
+      <div class="sec acc" id="bpAcc"><button class="acch" data-sec="Blueprints" aria-expanded="false"><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8.5 17V9H15v4H8.5M12 13v4"/></svg><span class="t">Blueprints</span><span class="sum" id="bpSum">none saved</span><span class="chev"></span></button><div class="accb">
         <div id="bpList"></div>
         <button class="btn sm info" id="saveBp">Save blueprint</button>
       </div></div>
@@ -116,7 +116,7 @@
       <div id="e24Ctl" style="display:none"><div id="e24Hud"></div><div class="row e24spd" id="e24Spd"></div></div>
       <div id="e24Side" style="display:none"></div>
       <div id="evCtls">
-        <div id="dragCtl" style="display:none"><div class="dsteps" id="dragSteps" hidden><i>1 BURNOUT</i><b>›</b><i>2 STAGE</i><b>›</b><i>3 LAUNCH</i></div><button class="btn pri" id="dragBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">LAUNCH</button><div class="peaks" id="dragLive"></div></div>
+        <div id="dragCtl" style="display:none"><div class="dsteps" id="dragSteps" style="visibility:hidden"><i>1. Burnout</i><i>2. Stage</i><i>3. Launch</i></div><button class="btn pri" id="dragBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">LAUNCH</button><div class="peaks" id="dragLive"></div></div>
         <div id="pullCtl" style="display:none"><div id="pullLive"></div><button class="btn" id="killBtn" style="display:none">KILL SWITCH<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.85;font-weight:500">it's running away, tap now</small></button><button class="btn pri" id="pullBtn" style="width:100%;font-size:22px;padding:14px 0;min-height:72px;flex-direction:column;gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none">HOLD TO PULL</button></div>
         <div id="roadCtl" style="display:none"><div id="roadLive"></div><div class="row rdbtns"><button class="btn pri" id="roadSkip">SKIP ▸▸</button><button class="btn" id="roadSpd">2×</button><button class="btn" id="roadCamB">Cam · Auto</button></div></div>
         <div id="hillCtl" style="display:none"><div id="hillLive"></div><div class="row hlbtns"><button class="btn" id="hillLift">LIFT</button><button class="btn pri" id="hillPush">PUSH</button></div><div class="row rdbtns"><button class="btn" id="hillSkip">SKIP ▸▸</button><button class="btn" id="hillSpdB">4×</button><button class="btn" id="hillCamB">Cam · Auto</button></div></div>
@@ -345,7 +345,7 @@
            keeping its own look): one big button (Career on a first visit, then Continue), this game's extras, then the row every game
            shares, Saves · Settings · Help, in that order, and the studio foot. introPaint (app/boot.js) fills #introCont. -->
       <div class="modebox" id="introFirst">
-        <button data-mode="career"><b>Career</b><small>$20,000, a chassis dyno and five tired stock engines. Build for race teams a season at a time.</small></button>
+        <button data-mode="career" class="hcont"><b>Career</b><small>$20,000, a chassis dyno and five tired stock engines. Build for race teams a season at a time.</small></button>
         <button data-mode="sandbox"><b>Test cell</b><small>Every part unlocked and no bills. Break whatever you like.</small></button>
       </div>
       <div class="modebox" id="introCont" hidden></div>

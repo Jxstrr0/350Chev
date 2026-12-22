@@ -21,6 +21,7 @@ css/ui-team.css
 css/ui-evhub.css
 css/ui-glass.css
 css/ui-daily.css
+css/ui-steel.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
@@ -109,6 +110,7 @@ vis/photo.js
 vis/teardown.js
 html/ld-vis.html
 app/state.js
+app/tach.js
 app/analytics.js
 app/build.js
 app/test.js

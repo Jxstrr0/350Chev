@@ -514,11 +514,11 @@ function pcWeekAfter(){if(!career())return;pcRefill();}
 function pcWaiting(){if(!career())return "";const p=pcS(),d=pcDueNow();if(d.length)return d.map(T=>`Round ${T.round+1}${pcTeams().length>1?" for "+T.team:""} is due this week`).join(" · ");if(pcFull())return "";return p.offers.length?`${p.offers.length} team${p.offers.length===1?"":"s"} calling`:"";}
 /* the strip at the top of the race board: the engine's state for the team, and when the next round is */
 function pcStrip(){const T=pcBenchTeam(),cert=C().cert,h=cfgHash(S.cfg),certOk=!!(cert&&cert.ok&&cert.hash===h);
-  if(!T)return{cls:certOk?"ok":"none",txt:certOk?"CERTIFIED":"NO CERT",tip:certOk?"Certified on the dyno: it can race the events and go to a team.":"Run a dyno pull in Test to certify this build.",when:"No team",whenTip:"Sign a team below"};
+  if(!T)return{cls:certOk?"ok":"none",txt:certOk?"Certified":"Not certified",tip:certOk?"Certified on the dyno: it can race the events and go to a team.":"Run a dyno pull in Test to certify this build.",when:"No team",whenTip:"Sign a team below"};
   const c=pcChecks(T),N=pcTeam(),due=C().week>=N.due,wk=N.due-C().week,two=pcTeams().length>1;
   const hard=c.res?pcHard(T,c.res):[],why=c.o.find(x=>!x.ok),wait=C().week>=T.due?pcWaiting1(T):"";
   const note=wait?`${two?T.team+": ":""}Race round ${T.round+1} puts the ${wait} in. Close week ${T.hash==null||T.broken?"sits the round out":"races the season engine as it stands"}.`:"";
-  return{note,cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"READY":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"OVER BUDGET":"NOT READY",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
+  return{note,cls:c.ok?"ok":hard.length||c.need>pcLeft(T)?"bad":"none",txt:c.ok?"Ready":hard.length?pcHardWord(hard):c.need>pcLeft(T)?"Over budget":"Not ready",why:c.ok||!why?"":(two?T.team+": ":"")+(hard.length?hard[0].t:why.t),tip:(two?T.team+": ":"")+((c.o.find(x=>!x.ok)||{}).t||"Ready for race day"),
     when:due?`R${N.round+1} this week`:`R${N.round+1} in ${wk} wk`,whenTip:`${two?N.team+": ":""}Round ${N.round+1} of ${PC_ROUNDS} · race week ${N.due}`};}
 const pcFieldTxt=T=>pcK(T).fieldTxt(T,PC_EVENTS[T.ev]);
 const pcWhere=T=>pcK(T).where(T);
@@ -543,7 +543,7 @@ function pcHardAll(T,res){const E=PC_EVENTS[T.ev],o=[];if(!E||!res)return o;
   try{const ak=pcRuleChk(T,res);if(ak)o.push(ak);}catch(e){}
   return o;}
 const pcHard=(T,res)=>pcHardAll(T,res).filter(x=>!x.ok);
-const pcHardWord=bad=>bad.some(x=>x.lim)?"OVER CLASS LIMIT":"NOT CLASS LEGAL";
+const pcHardWord=bad=>bad.some(x=>x.lim)?"Over class limit":"Not class legal";
 /* the class rules on an offer and at the top of a team's card, each ticked or crossed for the bench engine, so a limit shows
    before signing, building and paying for a pull (a play-tester certified a 3.8 L engine for a 3.3 L class). Never folded. */
 function pcRulesHtml(T){if(!quick)return"";const r=pcHardAll(T,quick);if(!r.length)return"";const bad=r.some(x=>!x.ok);
@@ -557,7 +557,7 @@ function pcLimitGate(cost){if(!career()||!quick)return true;const T=pcBenchTeam(
 /* the one-line class warning on Build and Test while a team is signed: red when the bench build breaks a rule, quiet when a size limit is met */
 function pcLimitLine(){if(!career()||!quick)return{bad:false,html:""};const T=pcBenchTeam();if(!T)return{bad:false,html:""};
   const all=pcHardAll(T,quick),bad=all.filter(x=>!x.ok),lim=all.filter(x=>x.ok&&x.lim);
-  if(bad.length)return{bad:true,lim:bad.some(x=>x.lim),html:`<b>✗ ${pcHardWord(bad)==="OVER CLASS LIMIT"?"Over class limit":"Not class legal"}</b> for ${esc(T.team)} (${esc(PC_EVENTS[T.ev].n)}): ${esc(bad.map(x=>x.t).join("; "))}. It can't race there as built.`};
+  if(bad.length)return{bad:true,lim:bad.some(x=>x.lim),html:`<b>✗ ${pcHardWord(bad)}</b> for ${esc(T.team)} (${esc(PC_EVENTS[T.ev].n)}): ${esc(bad.map(x=>x.t).join("; "))}. It can't race there as built.`};
   return{bad:false,html:lim.length?`✓ ${esc(T.team)}'s class: ${esc(lim.map(x=>x.t).join("; "))}.`:""};}
 /* where the driver's ask stands with the engine on the bench (the veteran's podium can't be known till race day) */
 function pcMidNow(T,c){if(T.mid!=="ask"||!c.res)return"";const same=T.hash!=null&&T.hash===cfgHash(S.cfg),wear=same?T.wear:0,ok=x=>x?"✓ ":"✗ ";
@@ -614,10 +614,10 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   pcShowRender();pcFitRender();
 }
 /* the header's week line, and the build cost in red when it is more than the team has left */
-function pcHud(){if(!career())return;const T=pcBenchTeam();let over=false,t=`WEEK ${C().week}`;
-  if(T){const nd=pcNeed(T,quick?Math.round(quick.cost):0),left=pcLeft(T);over=nd.need>left;const TT=pcTeams().sort((a,b)=>a.due-b.due),two=TT.length>1;t+=" · "+TT.map(x=>`R${x.round+1}${two?"":"/"+PC_ROUNDS} ${C().week>=x.due?"THIS WEEK":"WK "+x.due}`).join(" · ");}
-  else t+=" · NO TEAM";
-  $("weekLbl").textContent=t+(dev()?" · DEV":"");const sc=$("sCost");if(sc)sc.classList.toggle("critc",over);
+function pcHud(){if(!career())return;const T=pcBenchTeam();let over=false,t=`Week ${C().week}`;
+  if(T){const nd=pcNeed(T,quick?Math.round(quick.cost):0),left=pcLeft(T);over=nd.need>left;const TT=pcTeams().sort((a,b)=>a.due-b.due),two=TT.length>1;t+=" · "+TT.map(x=>`R${x.round+1}${two?"":"/"+PC_ROUNDS} ${C().week>=x.due?"this week":"wk "+x.due}`).join(" · ");}
+  else t+=" · no team";
+  $("weekLbl").textContent=t+(dev()?" · dev":"");const sc=$("sCost");if(sc)sc.classList.toggle("critc",over);
   /* the class limit, on Build under the numbers and on Test above the run button */
   const L=pcLimitLine(),sd=$("sDisp");if(sd)sd.classList.toggle("critc",!!(L.bad&&L.lim));
   for(const id of ["clsBuild","clsTest"]){const el=$(id);if(!el)continue;el.hidden=!L.html||(id==="clsTest"&&!L.bad);el.classList.toggle("bad",L.bad);if(el._h!==L.html){el._h=L.html;el.innerHTML=L.html;}}}

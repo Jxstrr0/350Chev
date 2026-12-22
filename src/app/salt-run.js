@@ -36,7 +36,7 @@ function saltStart(){
     run.on=true;
     if(SR.failed)run.rpm=Math.max(0,run.rpm-380);else if(st.done)run.rpm+=(veh.idle-run.rpm)*Math.min(1,rdt*3);else run.rpm=st.rpm;
     run.load=SR.failed||st.done?0:(st.phase==="run"?st.foot:0.1);
-    $("rpmLbl").textContent=Math.round(run.rpm/10)*10;
+    tachNum(run.rpm);
     $("testProg").style.width=Math.min(100,100*st.x/p.xEnd)+"%";
     if(!st.done||(now-SR.doneAt<2200&&!SR.skip))requestAnimationFrame(step);else saltFinish();};
   requestAnimationFrame(step);

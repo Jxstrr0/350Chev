@@ -238,7 +238,7 @@ $("runTest").addEventListener("click",()=>{
     if(t>failAt&&!failed){failed=true;failRpm=run.rpm;run.fail=true;run.failKind=failKind;failFlash();}
     if(failed){const f=(t-failAt)/16.7,late=failKind==="seize"?865*Math.max(0,f-96):failKind==="knock"?95*Math.max(0,f-72):0;   // rpm lost a 60th of a second; a seizure locks at 1.6 s, a burnt piston lets go at 1.2 s
       run.rpm=Math.max(0,failRpm-rpmDecay*f-late);if(run.rpm>400&&(failKind==="knock"||failKind==="steam"))run.rpm+=(Math.random()-0.5)*120;}
-    run.on=!failed||run.rpm>0;$("rpmLbl").textContent=label||Math.round(run.rpm/10)*10;
+    run.on=!failed||run.rpm>0;tachNum(run.rpm,label);
     if(env.testType==="pull"&&drawn!==Math.min(N,i+1))drawChart(res,drawn=Math.min(N,i+1));
     monLive({res,upto:env.testType==="pull"?Math.min(N,i+1):null,rpm:run.rpm,right:label||Math.round(res.power[Math.min(N-1,i)]||0)+" HP",fail:failed});   // the garage monitor, throttled inside
     if(t<end)requestAnimationFrame(step);
