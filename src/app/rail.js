@@ -12,7 +12,7 @@ const RAIL_MQ=matchMedia("(min-width:1100px)");
 function railCol(){return document.documentElement.classList.contains("desk")&&RAIL_MQ.matches;}
 function railW(){const r=$("rail");return r&&railCol()?r.offsetWidth:0;}
 /* top edge of the docked sheet (phone or narrow desktop), for anything that keeps itself above the panel's foot */
-function railTop(){const r=$("rail");if(!r||railCol()||!r.offsetParent)return Infinity;return r.getBoundingClientRect().top;}
+function railTop(){const r=$("rail");if(!r||railCol()||sideOn()||!r.offsetParent)return Infinity;return r.getBoundingClientRect().top;}
 function railSched(){if(!RL||RL.raf)return;RL.raf=requestAnimationFrame(()=>{RL.raf=0;try{railRender();}catch(e){console.warn("rail",e);}});}
 function railOpen(on){if(!RL)return;on=on==null?!RL.open:!!on;if(on&&$("app").classList.contains("rkrun"))on=false;RL.open=on;$("rail").classList.toggle("open",on);$("rlGrab").setAttribute("aria-expanded",String(on));$("rlGrab").setAttribute("aria-label",on?"Hide results":"Show results");railSched();}
 const RL_TN={pull:"dyno pull",endurance:"endurance",overrev:"over-rev"};

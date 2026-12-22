@@ -34,7 +34,11 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-boxer.glb` | Engine castings: flat-engine crankcase, cylinders, bell flange, breather, plenum, carburettor manifold, throttle body, trumpet | Longlight Interactive | `tools/castings/boxer.py` | CC0 |
 | `cast-rotary.glb` | Engine castings: rotor housing, side housings, inlet flange, front cover | Longlight Interactive | `tools/castings/rotary.py` | CC0 |
 | `cast-two.glb` | Engine castings: two-stroke cases, covers, cylinders, fins, heads, cylinder block, reed block, carburettor, throttle body, trumpet | Longlight Interactive | `tools/castings/two.py` | CC0 |
+| `cast-pan.glb` | Engine castings: oil pans | Longlight Interactive | `tools/castings/pan.py` | CC0 |
+| `cast-exh.glb` | Engine castings: exhaust manifolds, outlets, heat shield, header flange | Longlight Interactive | `tools/castings/exh.py` | CC0 |
+| `cast-blow.glb` | Engine castings: supercharger cases, noses, lid, manifold, injector hat | Longlight Interactive | `tools/castings/blow.py` | CC0 |
 | `folk.glb` | Salt-flat people: four MakeHuman bodies standing, hands on hips and sitting, with a cap that comes and goes (game colours painted per person) | MakeHuman community (bodies, clothes, hair) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 | `pit-crew.glb` | Two pit crew, kneeling with a tyre gauge and leaning on the car, with their own textures and a bending spine | MakeHuman community (bodies, clothes, hair, textures) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
+| `venue-kit.glb` | The things round a track: grandstand bay, timing tower, floodlight pole, gantry, transporter, trailers, parked race car, pickup, ambulance, bleacher, pit garage, concession, canopy, golf cart, toilet, flag, speaker, tyre stack, bin, table | Longlight Interactive | `tools/blender/venue-kit.py` | CC0 |
 
 CC0 needs no credit, but we give it anyway. A CC-BY model must be listed here with its author and a link, and the same line goes in the game's credits.

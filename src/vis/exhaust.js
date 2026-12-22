@@ -15,30 +15,35 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
   if(exh==="cast_log" || exh==="cast_tubular"){
     var thick = exh==="cast_log" ? bore*0.30 : bore*0.20;
     var logZ  = exhZ + Z(bore*0.34);
+    /* where the manifold lets out: to each turbo, or one downpipe */
+    var outs=[]; if(tFeed>1) for(i=0;i<tFeed;i++) outs.push(-bankLen/2 + bspace*(i*per/2 + per/4)); else outs.push(-bankLen*0.10);
+    var castMan = castDraw("manifold", B, { portY:portY, exhZ:exhZ, zs:zs, tub:exh==="cast_tubular", outs:outs, turbo:!!tFeed });
     /* the log itself */
-    if(exh==="cast_log"){
+    if(castMan){ /* log, ports, outlets and shield in one go */ }
+    else if(exh==="cast_log"){
       B.add("castexh", RBOX(bankLen*0.92, thick*1.55, thick*1.5, 0.03), 0, portY, logZ);
     } else {
       B.add("castexh", CYL(thick*0.8, thick*0.8, bankLen*0.92, 14, false, 2.4), 0, portY, logZ, 0,0,PI/2);
     }
     for(i=0;i<per;i++){
       x=-bankLen/2 + bspace*(i+0.5);
-      B.add("castexh", CYL(bore*0.155,bore*0.175,bore*0.36,12,false,2.4), x, portY, exhZ+Z(bore*0.18), (PI/2)*zs, 0,0);
-      /* port flange */
-      B.add("castexh", BOX(bspace*0.44, headH*0.5, bore*0.05), x, portY, exhZ+Z(bore*0.02));
+      if(!castMan){
+        B.add("castexh", CYL(bore*0.155,bore*0.175,bore*0.36,12,false,2.4), x, portY, exhZ+Z(bore*0.18), (PI/2)*zs, 0,0);
+        /* port flange */
+        B.add("castexh", BOX(bspace*0.44, headH*0.5, bore*0.05), x, portY, exhZ+Z(bore*0.02));
+      }
       if(DET) exhPortHW(B, x, portY, exhZ, Z, zs, bspace, headH, bore);
     }
     var cz = logZ + Z(bore*0.34);
     if(p.bankIdx===0){   /* where a cracked manifold splits: round the neck of the (first) outlet, clear of the heat shield */
-      var ckx = (tFeed>1) ? -bankLen/2 + bspace*(per/4) : -bankLen*0.10;
+      var ckx = outs[0];
       CRACK={ pt:B.pt(ckx, portY+bore*0.205, cz+Z(bore*0.10)), dir:V3(0,1,0.35*zs).transformDirection(B.top()).normalize(), len:bore*0.56 };
     }
-    if(DET){
+    if(DET && !castMan){
       /* stamped heat shield over the manifold: a crowned top sheet and an outboard lip, split round every outlet */
       var shTop = portY + (exh==="cast_log" ? thick*0.78 : thick*0.80) + bore*0.07;
       var shZ0 = exhZ + Z(bore*0.14), shZ1 = logZ + Z((exh==="cast_log"?thick*0.75:thick*0.80) + bore*0.035);
-      var shL = bankLen*0.84, outs=[];
-      if(tFeed){ for(var to=0; to<tFeed; to++) outs.push((tFeed===1) ? -bankLen*0.10 : -bankLen/2 + bspace*(to*per/2 + per/4)); } else outs.push(-bankLen*0.10);
+      var shL = bankLen*0.84;
       B.add("shield", BOX(shL, bore*0.014, Math.abs(shZ1-shZ0)), 0, shTop, (shZ0+shZ1)/2);
       B.add("shield", BOX(shL, bore*0.014, bore*0.10), 0, shTop-bore*0.02, shZ0 - Z(bore*0.03), 0.45*zs,0,0);
       var segs=[[-shL/2, shL/2]];
@@ -46,25 +51,29 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
       segs.forEach(function(sg){ var sl=sg[1]-sg[0]; if(sl>bore*0.15) B.add("shield", BOX(sl, bore*0.20, bore*0.014), (sg[0]+sg[1])/2, shTop-bore*0.10, shZ1+Z(bore*0.01), -0.25*zs,0,0); });
       for(var sk=-1; sk<=1; sk+=2){ B.add("steel", CYL(bore*0.03,bore*0.03,bore*0.10,6), sk*shL*0.40, shTop-bore*0.05, (shZ0+shZ1)/2);
         B.hw("hex", sk*shL*0.40, shTop+bore*0.007, (shZ0+shZ1)/2, 0,0,0, bore*0.075); }
-      if(!tFeed) o2Sensor(B, V3(-bankLen*0.10+bore*0.26, portY+bore*0.16, cz), V3(0.35,1,0).normalize(), bore, zs);
     }
+    if(DET && !tFeed) o2Sensor(B, castMan ? V3(outs[0]+bore*0.06, portY+bore*0.20, cz-Z(bore*0.03)) : V3(-bankLen*0.10+bore*0.26, portY+bore*0.16, cz), V3(0.35,1,0).normalize(), bore, zs);
     if(tFeed){
       /* turbo manifold: an outlet stub and turbine flange per turbo, facing outboard */
       for(var tg=0; tg<tFeed; tg++){
-        var tx = (tFeed===1) ? -bankLen*0.10 : -bankLen/2 + bspace*(tg*per/2 + per/4);
-        B.add("castexh", CYL(bore*0.22,bore*0.24,bore*0.44,14,false,2.4), tx, portY, cz, (PI/2)*zs,0,0);
-        B.add("castexh", BOX(bore*0.58, bore*0.58, bore*0.07), tx, portY, cz+Z(bore*0.23));
+        var tx = outs[tg];
+        if(!castMan){
+          B.add("castexh", CYL(bore*0.22,bore*0.24,bore*0.44,14,false,2.4), tx, portY, cz, (PI/2)*zs,0,0);
+          B.add("castexh", BOX(bore*0.58, bore*0.58, bore*0.07), tx, portY, cz+Z(bore*0.23));
+        }
         feed(tx, portY, cz+Z(bore*0.27), 0,0,zs, bore*0.21);
       }
-      if(tFeed===2) B.add("castexh", BOX(bore*0.05, thick*1.62, thick*1.56), 0, portY, logZ);   /* divided log */
+      if(tFeed===2 && !castMan) B.add("castexh", BOX(bore*0.05, thick*1.62, thick*1.56), 0, portY, logZ);   /* divided log */
     } else {
       /* collector + downpipe */
-      B.add("castexh", CYL(bore*0.22,bore*0.22,bore*0.44,14,false,2.4), -bankLen*0.10, portY, cz, (PI/2)*zs,0,0);
+      if(!castMan) B.add("castexh", CYL(bore*0.22,bore*0.22,bore*0.44,14,false,2.4), -bankLen*0.10, portY, cz, (PI/2)*zs,0,0);
       var dnP=[
         V3(-bankLen*0.10, portY, cz+Z(bore*0.20)),
         V3(-bankLen*0.14, portY-p.deckH*0.35, cz+Z(bore*0.55)),
         V3(-bankLen*0.30, portY-p.deckH*0.95, cz+Z(bore*0.45))
       ];
+      if(castMan) dnP.splice(1, 0, V3(-bankLen*0.10, portY, cz+Z(bore*0.55)));   /* straight out of the flange first */
+      dnP=bendPts(dnP, bore*0.21);
       extras.push(pipeMesh(B, dnP, bore*0.21, "castexh"));
       exhTail(B, dnP, bore*0.21);
     }
@@ -80,7 +89,7 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
     for(i=0;i<per;i++){
       x=-bankLen/2 + bspace*(i+0.5);
       /* flange */
-      B.add("stainless", BOX(bspace*0.46, headH*0.52, bore*0.05), x, portY, exhZ+Z(bore*0.02));
+      if(!castDraw("hflange", B, { x:x, portY:portY, exhZ:exhZ, zs:zs })) B.add("stainless", BOX(bspace*0.46, headH*0.52, bore*0.05), x, portY, exhZ+Z(bore*0.02));
       if(DET) exhPortHW(B, x, portY, exhZ, Z, zs, bspace, headH, bore);
       var gi = Math.min(groups-1, Math.floor(i/gsize));
       var gStart = gi*gsize, gEnd = Math.min(per, gStart+gsize);
@@ -106,6 +115,11 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
           V3(collX, collY+bore*0.14, collZ)
         ];
       }
+      if(DET){   /* the pipes come into the collector side by side, straight down, not all to one point */
+        var nIn=gEnd-gStart, ca=((i-gStart)+0.5)/nIn*TAU+PI/2, cq=nIn<2 ? 0 : prim*(nIn<3?0.95:nIn<4?1.10:1.25), cIn=pts[pts.length-1];
+        cIn.x+=Math.cos(ca)*cq; cIn.z+=Z(Math.sin(ca)*cq); cIn.y=collY+bore*0.12;
+        pts.splice(pts.length-1, 0, cIn.clone().setY(collY+bore*0.34));
+      }
       extras.push(pipeMesh(B, pts, prim, "stainless", equal?26:18));
     }
     /* merge collector(s) */
@@ -113,7 +127,14 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
       var gS=gj*gsize, gE=Math.min(per,gS+gsize);
       var cX=(-bankLen/2 + bspace*((gS+gE)/2)) - bspace*0.5;
       var nP=gE-gS, cr=prim*Math.sqrt(nP)*0.92;
-      if(equal){
+      if(DET){
+        /* a sleeve round the bundle, then the merge cone down to the outlet */
+        var cT=prim*(nP<2?1.15:nP<3?1.95:nP<4?2.10:2.28);
+        B.add("steel", CYL(cT, cT, bore*0.10, 24, true, 1.0), cX, collY+bore*0.15, collZ);
+        B.add("steel", CONE(cT, cr*0.66, bore*0.42, 24, 1.0), cX, collY-bore*0.11, collZ);
+        B.add("steel", TOR(cr*0.67, bore*0.020, 6, 20), cX, collY-bore*0.32, collZ, PI/2,0,0);
+        if(equal) B.add("steel", CYL(cr*0.66, cr*0.66, bore*0.20, 20, false, 1.0), cX, collY-bore*0.40, collZ);
+      } else if(equal){
         B.add("stainless", CONE(cr, cr*0.66, bore*0.34, 16, 1.0), cX, collY, collZ, 0,0,0);
         B.add("stainless", CYL(cr*0.72, cr*0.72, bore*0.34, 16, false, 1.0), cX, collY-bore*0.32, collZ);
       } else {
@@ -122,10 +143,9 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
       var cBot = collY - bore*(equal?0.49:0.36);
       if(p.bankIdx===0 && gj===0) CRACK={ pt:B.pt(cX, collY-bore*0.10, collZ+Z(cr*0.86)), dir:V3(0,0.2,zs).transformDirection(B.top()).normalize(), len:bore*0.40 };
       if(DET && !tFeed) o2Sensor(B, V3(cX, collY-bore*(equal?0.26:0.18), collZ+Z(cr*0.80)), V3(0,0.45,zs).normalize(), bore, zs);
-      if(DET && equal){ B.add("stainless", TOR(cr*0.72, bore*0.018, 5, 18), cX, collY-bore*0.45, collZ, PI/2,0,0); }    /* slip-joint collar */
       if(tFeed){
         /* turbine flange straight off the merge */
-        B.add("stainless", BOX(cr*1.9, bore*0.06, cr*1.9), cX, cBot, collZ);
+        B.add(DET?"steel":"stainless", BOX(cr*1.9, bore*0.06, cr*1.9), cX, cBot, collZ);
         feed(cX, cBot-bore*0.03, collZ, 0,-1,0, cr*0.72);
       } else {
         /* tail: on a V the bank tilt already carries it low, so it runs back instead of down */
@@ -134,6 +154,7 @@ function buildExhaust(B, p, extras, exhZ, headY, headH, Z){
           V3(cX-bore*0.34, collY-bore*(vee?0.25:1.15), collZ+Z(bore*0.10)),
           V3(-bankLen*0.52, collY-bore*(vee?0.30:1.55), collZ-Z(bore*0.05))
         ];
+        tlP=bendPts(tlP, cr*0.62);
         extras.push(pipeMesh(B, tlP, cr*0.62, "stainless"));
         exhTail(B, tlP, cr*0.62);
       }

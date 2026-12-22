@@ -22,6 +22,7 @@ css/ui-evhub.css
 css/ui-glass.css
 css/ui-daily.css
 css/ui-steel.css
+css/ui-side.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
@@ -73,12 +74,16 @@ vis/cast-hemi.js
 vis/cast-boxer.js
 vis/cast-rotary.js
 vis/cast-two.js
+vis/cast-pan.js
+vis/cast-exh.js
+vis/cast-blow.js
 vis/garage.js
 vis/particles.js
 vis/loop.js
 vis/scn.js
 scenes.js: vis/strip.js
 scenes.js: vis/strip-venue.js
+scenes.js: vis/venue-kit.js
 scenes.js: vis/trees.js
 scenes.js: vis/strip-cars.js
 scenes.js: vis/strip-cars-shells.js
