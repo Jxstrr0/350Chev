@@ -177,6 +177,7 @@ const ENGINE_VIS = {
     if(PITS.cam) PITS.dirty=2;
     frameEngine();
   },
+  roomReady: roomReady,   /* (cb, ms): when the room is in, or ms later (vis/room.js) */
   setQuality: function(q){
     var want = (q==="ultra") ? "ultra" : (q==="full") ? "full" : "lite";
     if(!renderer){ GFX=want; return; }

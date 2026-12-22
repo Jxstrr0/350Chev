@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.206.0*/
+/*pew-scenes 1.76.207.0*/
 
 
 
@@ -7867,7 +7867,7 @@ function saltComposer(){
       
       SALT.hasDepth=false;
       if(THREE.DepthTexture && (renderer.capabilities.isWebGL2 || renderer.extensions.has("WEBGL_depth_texture"))){
-        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; SALT.hasDepth=true; }
+        var dt=C.renderTarget2.depthTexture=new THREE.DepthTexture(); dt.type=THREE.UnsignedIntType; C.renderTarget2.stencilBuffer=false; SALT.hasDepth=true; }
       var hp=new THREE.ShaderPass(SALT_SHIMMER_SHADER); C.addPass(hp); SALT.shimmer=hp;
       var bp=fxBloom(0.22, 0.4, 0.93); C.addPass(bp); SALT.bloom=bp;
       fxFinish(C, bp);

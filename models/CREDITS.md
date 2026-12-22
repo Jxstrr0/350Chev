@@ -47,3 +47,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `venue-kit.glb` | The things round a track: grandstand bay, press box, light tower and mast, tyre wall, barn, grain elevator, dock, boathouse, reeds, timing tower, floodlight pole, gantry, transporter, trailers, parked race car, pickup, ambulance, bleacher, pit garage, concession, canopy, golf cart, toilet, flag, speaker, tyre stack, bin, table | Longlight Interactive | `tools/blender/venue-kit.py` | CC0 |
 
 CC0 needs no credit, but we give it anyway. A CC-BY model must be listed here with its author and a link, and the same line goes in the game's credits.
+
+## The rooms (our own)
+
+`room-shop0.bin`, `room-shop1.bin`, `room-shop2.bin` (the garage in its three sizes, with every machine it can hold), `room-cell.bin` (the test cell) and `room-trophy.bin` (the trophy room): modelled and lit in Blender by `tools/blender/rooms.py`, our own work (Longlight Interactive, CC0). Shapes whose corners carry their paint and the light on them, packed with gzip; read by `src/vis/room.js` on every tier, Lite included.

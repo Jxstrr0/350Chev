@@ -711,15 +711,15 @@ function fnConcrete0(u,v,o){
   var l=86+(agg-0.5)*16+(fine-0.5)*11+(broad-0.5)*13;
   /* expansion joints on the tile edges */
   var jx=Math.min(u,1-u), jy=Math.min(v,1-v);
-  var joint=(1-smoothstep(0.004,0.013,jx))+(1-smoothstep(0.004,0.013,jy));
+  var joint=(1-smoothstep(0.0015,0.0045,jx))+(1-smoothstep(0.0015,0.0045,jy));
   joint=clamp(joint,0,1);
   /* oil stains */
   var stain=smoothstep(0.62,0.86,fbm(u,v,3,6,1531))*smoothstep(0.4,0.7,fbm(u,v,2,3,1541));
   /* tyre marks: broad dark streaks along v */
   var tyre=smoothstep(0.72,0.9,fbm(u,v*0.14,2,18,1551))*0.55;
-  l -= stain*70 + tyre*36 + joint*54;
+  l -= stain*40 + tyre*36 + joint*26;
   o[0]=l*1.0; o[1]=l*0.99; o[2]=l*0.96;
-  o[3]=agg*0.30+fine*0.12+broad*0.58 - joint*0.9;
+  o[3]=agg*0.30+fine*0.12+broad*0.58 - joint*0.4;
   o[4]=clamp(0.62+(agg-0.5)*0.16 - stain*0.20 + joint*0.24,0.3,1);
   o[5]=0.03;
 }
@@ -735,8 +735,8 @@ function fnConcrete(u,v,o,i,j){
   var sf=fbm(u,v,3,3,1571), seal=smoothstep(0.54,0.575,sf), lap=seal*(1-smoothstep(0.575,0.60,sf));
   l = l*(1-seal*0.075) - lap*4;
   /* expansion joints on the tile edges, chipped */
-  var jx=Math.min(u,1-u), jy=Math.min(v,1-v), cj=(fine-0.5)*0.012;
-  var joint=clamp((1-smoothstep(0.004,0.013,jx+cj))+(1-smoothstep(0.004,0.013,jy+cj)),0,1);
+  var jx=Math.min(u,1-u), jy=Math.min(v,1-v), cj=(fine-0.5)*0.004;
+  var joint=clamp((1-smoothstep(0.0015,0.0045,jx+cj))+(1-smoothstep(0.0015,0.0045,jy+cj)),0,1);
   /* oil stains: dark core, a faint ring round it */
   var sn=fbm(u,v,3,6,1531), sm=fbm(u,v,2,3,1541);
   var stain=smoothstep(0.62,0.86,sn)*smoothstep(0.4,0.7,sm), ring=smoothstep(0.55,0.62,sn)*(1-smoothstep(0.62,0.7,sn))*smoothstep(0.4,0.7,sm);
@@ -745,10 +745,10 @@ function fnConcrete(u,v,o,i,j){
   /* aggregate speckle, pores, hairline cracks */
   var spk=smoothstep(0.70,0.90,vnoise(u*100,v*100,100,1581)), prs=smoothstep(0.78,0.92,vnoise(u*130,v*130,130,1583));
   var cr=(1-smoothstep(0.0,0.014,Math.abs(fbm(u,v,2,7,1591)-0.5)))*smoothstep(0.5,0.68,fbm(u,v,2,2,1593));
-  l += spk*6 - prs*9 - cr*16 - stain*68 - ring*8 - tyre*36 - joint*54;
+  l += spk*6 - prs*9 - cr*16 - stain*40 - ring*8 - tyre*36 - joint*26;
   if(HQ>1) l += (vnoise(u*260,v*260,260,1597)-0.5)*5;
   o[0]=l*1.0; o[1]=l*0.99; o[2]=l*0.96;
-  o[3]=agg*0.26+fine*0.10+broad*0.50+tw*0.06 - joint*0.9 - prs*0.12 - cr*0.45 - seal*0.04;
+  o[3]=agg*0.26+fine*0.10+broad*0.50+tw*0.06 - joint*0.4 - prs*0.12 - cr*0.45 - seal*0.04;
   o[4]=clamp(0.64+(agg-0.5)*0.16 - stain*0.22 - seal*0.14 + joint*0.24 + tyre*0.10 + prs*0.10,0.3,1);
   o[5]=0.03;
 }
@@ -829,98 +829,6 @@ function fnCinderBlock(u,v,o,i,j){
   o[3]=0.15+grit*0.38+broad*0.36 - mortar*0.60 - pore*0.25 - pore2*0.10;
   o[4]=clamp(0.72+(grit-0.5)*0.16+mortar*0.14+pore*0.12,0,1);
   o[5]=0.02;
-}
-/* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
-function fnCorrugated0(u,v,o){       /* roll-up door: vertical ribs + slats */
-  var rib=Math.sin(u*PI*2*9);
-  var slat=wrap(v*7,1);
-  var seam=1-smoothstep(0.01,0.05,Math.min(slat,1-slat));
-  var n=fbm(u,v,3,50,1801);
-  var scuff=smoothstep(0.6,0.86,fbm(u,v,3,12,1811))*(1-smoothstep(0.0,0.4,v));
-  var l=96+rib*15+(n-0.5)*12 - seam*34 - scuff*28;
-  o[0]=l*0.96; o[1]=l*0.99; o[2]=l*1.05;
-  o[3]=(rib*0.5+0.5)*0.7+n*0.3 - seam*0.5;
-  o[4]=clamp(0.44+(n-0.5)*0.14+scuff*0.2,0.1,1);
-  o[5]=0.55;
-}
-/* hi-res set (Full / Ultra, painted in the background): the detailed painter */
-function fnCorrugated(u,v,o,i,j){       /* roll-up door: vertical ribs + slats; rust weeping from the seams, scratches, dents */
-  if(HQ<=1) return fnCorrugated0(u,v,o,i,j);
-  var rib=Math.sin(u*PI*2*9);
-  var sr=Math.floor(v*7), slat=wrap(v*7,1), sh=hashi(sr,3,1821);
-  var seam=1-smoothstep(0.01,0.05,Math.min(slat,1-slat));
-  var n=fbm(u,v,3,50,1801), dent=fbm(u,v,3,6,1823);
-  var scuff=smoothstep(0.6,0.86,fbm(u,v,3,12,1811))*(1-smoothstep(0.0,0.4,v));
-  var rusty=smoothstep(0.50,0.75,fbm(u,v,3,9,1827))*clamp(seam*0.9+(1-smoothstep(0.0,0.25,v))*0.6,0,1);
-  var scr=smoothstep(0.88,0.96,vnoiseA(u,v,4,170,1831));
-  var l=96+rib*15+(n-0.5)*12+(sh-0.5)*8+(dent-0.5)*10 - seam*34 - scuff*28 + scr*22;
-  o[0]=lerp(l*0.96,112,rusty*0.7); o[1]=lerp(l*0.99,64,rusty*0.7); o[2]=lerp(l*1.05,38,rusty*0.7);
-  o[3]=(rib*0.5+0.5)*0.7+n*0.2+dent*0.1 - seam*0.5 - scr*0.08;
-  o[4]=clamp(0.44+(n-0.5)*0.14+scuff*0.2+rusty*0.3-scr*0.08,0.1,1);
-  o[5]=0.55*(1-rusty*0.7)+scr*0.2;
-}
-/* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
-function fnDiamondPlate0(u,v,o){
-  var s=6;
-  var uu=wrap(u*s,1), vv=wrap(v*s,1);
-  var cell=Math.floor(v*s);
-  var a=wrap(uu+ (cell%2?0.5:0),1);
-  /* two opposing diagonal lozenges per cell */
-  var d1=Math.abs((a*2-1)+(vv*2-1)*0.55);
-  var d2=Math.abs((a*2-1)-(vv*2-1)*0.55);
-  var lug=Math.max(1-smoothstep(0.15,0.42,d1)*1.0, 1-smoothstep(0.15,0.42,d2));
-  lug *= 1-smoothstep(0.3,0.48,Math.abs(vv-0.5));
-  var n=fbm(u,v,3,80,1901);
-  var l=94+lug*40+(n-0.5)*12;
-  o[0]=l; o[1]=l*1.01; o[2]=l*1.05;
-  o[3]=lug*0.85+n*0.15;
-  o[4]=clamp(0.40-lug*0.12+(n-0.5)*0.1,0.1,1); o[5]=0.9;
-}
-/* hi-res set (Full / Ultra, painted in the background): the detailed painter */
-function fnDiamondPlate(u,v,o,i,j){
-  if(HQ<=1) return fnDiamondPlate0(u,v,o,i,j);
-  var s=6;
-  var uu=wrap(u*s,1), vv=wrap(v*s,1);
-  var cell=Math.floor(v*s);
-  var a=wrap(uu+ (cell%2?0.5:0),1);
-  /* two opposing diagonal lozenges per cell */
-  var d1=Math.abs((a*2-1)+(vv*2-1)*0.55);
-  var d2=Math.abs((a*2-1)-(vv*2-1)*0.55);
-  var lug=Math.max(1-smoothstep(0.15,0.42,d1)*1.0, 1-smoothstep(0.15,0.42,d2));
-  lug *= 1-smoothstep(0.3,0.48,Math.abs(vv-0.5));
-  var n=fbm(u,v,3,80,1901), dirt=fbm(u,v,3,12,1903), wear=smoothstep(0.45,0.8,fbm(u,v,3,7,1907));
-  var scr=smoothstep(0.86,0.95,vnoiseA(u,v,5,230,1911))+smoothstep(0.88,0.96,vnoiseA(u,v,230,5,1913));
-  /* tops polished bright by boots, dirt packed into the valleys */
-  var l=94+lug*40+(n-0.5)*12 + lug*wear*22 - (1-lug)*dirt*26 + scr*14;
-  o[0]=l; o[1]=l*1.01; o[2]=l*1.05;
-  o[3]=lug*0.85+n*0.15-scr*0.05;
-  o[4]=clamp(0.40-lug*0.12-lug*wear*0.14+(1-lug)*dirt*0.2+(n-0.5)*0.1,0.1,1); o[5]=0.9-(1-lug)*dirt*0.3;
-}
-/* base set (Lite, and the first paint on Full / Ultra): the original, cheap painter */
-function fnPegboard0(u,v,o){
-  var s=26;
-  var hu=wrap(u*s,1)-0.5, hv=wrap(v*s,1)-0.5;
-  var d=Math.sqrt(hu*hu+hv*hv);
-  var hole=1-smoothstep(0.12,0.20,d);
-  var n=fbm(u,v,3,50,2001);
-  var l=116+(n-0.5)*17 - hole*88;
-  o[0]=l*1.02; o[1]=l*0.92; o[2]=l*0.76;
-  o[3]=n*0.4 - hole*0.9;
-  o[4]=0.78+(n-0.5)*0.1; o[5]=0.02;
-}
-/* hi-res set (Full / Ultra, painted in the background): the detailed painter */
-function fnPegboard(u,v,o,i,j){
-  if(HQ<=1) return fnPegboard0(u,v,o,i,j);
-  var s=26;
-  var hu=wrap(u*s,1)-0.5, hv=wrap(v*s,1)-0.5;
-  var d=Math.sqrt(hu*hu+hv*hv);
-  var hole=1-smoothstep(0.12,0.20,d);
-  var rim=smoothstep(0.20,0.27,d)*(1-smoothstep(0.27,0.36,d));      /* worn, greasy rim round each hole */
-  var n=fbm(u,v,3,50,2001), fib=hashi(i,j,2003), dirt=fbm(u,v,3,6,2005);
-  var l=116+(n-0.5)*17+(fib-0.5)*12 - hole*88 - rim*10*dirt - dirt*8;
-  o[0]=l*1.02; o[1]=l*0.92; o[2]=l*0.76;
-  o[3]=0.2+n*0.3+fib*0.08 - hole*0.95 + rim*0.06;
-  o[4]=0.78+(n-0.5)*0.1-rim*0.08; o[5]=0.02;
 }
 /* distance to a knot at (cx,cy): wrapped on the unit square and stretched along the grain (u) */
 function knotD(u,v,cx,cy){ var du=Math.abs(u-cx), dv=Math.abs(v-cy); if(du>0.5) du=1-du; if(dv>0.5) dv=1-dv; du*=0.45; return Math.sqrt(du*du+dv*dv); }
@@ -1113,9 +1021,6 @@ function buildMaterials(){
   MAT.concrete    = pmat(L, fnConcrete,      {ns:0.55,env:0.35, hero:true});   /* hero: the Ultra floor goes to 2048 */
   MAT.tile        = pmat(L, fnTileFloor,     {tint:0xc6cacd, ns:0.3, env:0.7});
   MAT.block       = pmat(L, fnCinderBlock,   {ns:0.55,env:0.3});
-  MAT.door        = pmat(S, fnCorrugated,    {ns:1.4, env:0.7});
-  MAT.plate       = pmat(S, fnDiamondPlate,  {ns:1.0, env:0.6});
-  MAT.peg         = pmat(S, fnPegboard,      {ns:1.2, env:0.4});
   MAT.wood        = pmat(S, fnWood,          {ns:0.8, env:0.4});
   MAT.panel       = pmat(S, fnPaintedSteelPanel,{ns:0.25, env:0.9});
   MAT.glass       = pmat(64, fnGlassish,     {ns:0.2, env:1.6, transparent:true, opacity:0.28});
@@ -1133,15 +1038,9 @@ function buildMaterials(){
   /* anti-tiling layer (Full / Ultra) on the garage's repeating surfaces: (macro tint, mid-scale breakup, roughness) */
   aaPatch(MAT.concrete, 0.26, 0.15, 0.20, ["shop", 1.5, 0.8]);   /* floor uv: 1 per 3 m (vis/garage.js), the shop tile is 2 m */ aaPatch(MAT.tile, 0.12, 0.08, 0.12); aaPatch(MAT.block, 0.20, 0.12, 0.14);
   aaPatch(MAT.blockPaint, 0.20, 0.12, 0.14); aaPatch(MAT.blockWhite, 0.16, 0.10, 0.14);
-  aaPatch(MAT.door, 0.14, 0.08, 0.14); aaPatch(MAT.plate, 0.14, 0.08, 0.12); aaPatch(MAT.peg, 0.16, 0.10, 0.10);
   aaPatch(MAT.wood, 0.20, 0.10, 0.10); aaPatch(MAT.woodDark, 0.20, 0.10, 0.10); aaPatch(MAT.panel, 0.12, 0.08, 0.12);
 
   /* emissive / flat helpers */
-  MAT.lamp   = new THREE.MeshStandardMaterial({color:sc(0xfff6e4), emissive:sc(0xfff2dc), emissiveIntensity:2.3, roughness:0.4});
-  MAT.lampCool=new THREE.MeshStandardMaterial({color:sc(0xeaf4ff), emissive:sc(0xdcecff), emissiveIntensity:2.6, roughness:0.4});
-  MAT.screenAmber=new THREE.MeshStandardMaterial({color:sc(0x100c04), emissive:sc(0xffa42a), emissiveIntensity:1.5, roughness:0.3});
-  MAT.screenBlue =new THREE.MeshStandardMaterial({color:sc(0x04080f), emissive:sc(0x36a8ff), emissiveIntensity:1.5, roughness:0.3});
-  MAT.screenGreen=new THREE.MeshStandardMaterial({color:sc(0x04100a), emissive:sc(0x54d68e), emissiveIntensity:1.3, roughness:0.3});
   MAT.rubberFlat =new THREE.MeshStandardMaterial({color:sc(0x17181a), roughness:0.92, metalness:0.02, envMapIntensity:0.35});
   MAT.blackPlast =new THREE.MeshStandardMaterial({color:sc(0x232529), roughness:0.66, metalness:0.06, envMapIntensity:0.5});
   MAT.chrome     =new THREE.MeshStandardMaterial({color:sc(0xbcc2c8), roughness:0.16, metalness:1.0});
@@ -1221,39 +1120,6 @@ function buildMaterials(){
     x.fillStyle="#cfe4f4"; x.font="700 34px monospace"; x.textAlign="left";
     x.fillText("DYNO", 14, 40);
   },{emissive:0xffffff, emissiveIntensity:0.85, emissiveMap:true, rough:0.3});
-
-  MAT.toolboard = drawMat(512,512,function(x,w,h){
-    /* pegboard base */
-    x.fillStyle="#8d6a45"; x.fillRect(0,0,w,h);
-    x.fillStyle="rgba(0,0,0,0.55)";
-    for(var j=0;j<26;j++)for(var i=0;i<26;i++){
-      x.beginPath(); x.arc((i+0.5)*w/26,(j+0.5)*h/26,2.4,0,TAU); x.fill();
-    }
-    /* hanging tools */
-    function wrench(cx,cy,len,wid,col){
-      x.save(); x.translate(cx,cy); x.fillStyle=col;
-      x.fillRect(-wid*0.28,0,wid*0.56,len);
-      x.beginPath(); x.arc(0,0,wid*0.72,0,TAU); x.fill();
-      x.beginPath(); x.arc(0,len,wid*0.6,0,TAU); x.fill();
-      x.globalCompositeOperation="destination-out";
-      x.beginPath(); x.arc(0,-wid*0.15,wid*0.36,0,TAU); x.fill();
-      x.beginPath(); x.arc(0,len+wid*0.1,wid*0.30,0,TAU); x.fill();
-      x.globalCompositeOperation="source-over"; x.restore();
-    }
-    for(var t=0;t<7;t++) wrench(46+t*36, 40, 120-t*7, 24-t*1.4, t%2?"#c9ced4":"#aeb4bb");
-    /* screwdrivers */
-    for(var s=0;s<6;s++){
-      x.fillStyle="#b9bec4"; x.fillRect(300+s*30, 210, 6, 96);
-      x.fillStyle=["#b8352c","#2c5fb8","#c9a227"][s%3]; x.fillRect(296+s*30, 306, 14, 52);
-    }
-    /* hammer + pliers block */
-    x.fillStyle="#7a5a3a"; x.fillRect(40,220,16,110);
-    x.fillStyle="#8f959c"; x.fillRect(24,206,50,26);
-    x.fillStyle="#9aa0a7"; x.fillRect(120,230,12,90); x.fillRect(148,230,12,90);
-    x.fillStyle="#b8352c"; x.fillRect(118,320,16,52); x.fillRect(146,320,16,52);
-    /* shadow under tools */
-    x.fillStyle="rgba(0,0,0,0.25)"; x.fillRect(0,h-16,w,16);
-  },{rough:0.8});
 }
 function sc(hex){ return new THREE.Color(hex).convertSRGBToLinear(); }
 /* clones copy userData but not onBeforeCompile: drop the heat flag so heatPatch() patches the clone too */
@@ -1859,7 +1725,7 @@ function buildEnvMap(renderer){
   return env;
 }
 
-/* v1.76.109: the garage's reflections come from a picture of the room, rendered in Blender (tools/blender/workshop-env.py)
+/* v1.76.109: the garage's reflections come from a picture of the room, rendered in Blender (tools/blender/rooms.py --mirror)
    and seen from where the engine sits: tex/env-workshop.jpg for the career workshop, tex/env-testcell.jpg for the test cell.
    The room drawn by buildEnvMap above stays as the first frame's reflection, the trophy room's, and the fallback when the
    picture cannot be fetched (offline on a first visit). Every tier gets it: one small image and one blur pass, the same
@@ -1898,7 +1764,7 @@ function contactShadow(parent, kind, x, z, w, d, k, ry, y){
   var q=new THREE.Mesh(g, m); q.rotation.set(-Math.PI/2, 0, ry||0); q.position.set(x, y==null?0.02:y, z); q.renderOrder=1; q.userData.ownGeo=true;
   parent.add(q); return q;
 }
-var ENV_LOG=8, ENV_PANO={ files:{workshop:"tex/env-workshop.jpg", testcell:"tex/env-testcell.jpg"}, gain:{workshop:1.0, testcell:1.0}, got:{}, want:null };
+var ENV_LOG=8, ENV_PANO={ files:{workshop:"tex/env-workshop.jpg", testcell:"tex/env-testcell.jpg"}, gain:{workshop:1.5, testcell:0.42}, got:{}, want:null };
 function envPanoBuild(tex, gain){
   var s=new THREE.Scene(), g=new THREE.SphereGeometry(50, 48, 24);
   var m=new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, uniforms:{ map:{value:tex}, gain:{value:gain} },

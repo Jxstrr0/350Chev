@@ -81,6 +81,7 @@ vis/cast-deltic.js
 vis/cast-pan.js
 vis/cast-exh.js
 vis/cast-blow.js
+vis/room.js
 vis/garage.js
 vis/particles.js
 vis/loop.js
