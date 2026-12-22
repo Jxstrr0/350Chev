@@ -193,8 +193,8 @@ html.desk.revs #phBtn{right:180px}
 @media (prefers-reduced-motion:reduce){#rpmbox{animation:none}}
 
 /* ---- an event under way: the panel clears down to the controls, and the readouts sit on one dark band ---- */
-html.runfull:not(.desk) #view{transition:none;flex:0 0 calc(100% - var(--rdock,290px) - 14px + var(--lap));min-height:190px}
-html.runfull:not(.desk) #panel{padding-top:12px;overflow:hidden}
+html.onevent.runfull:not(.desk) #app.rkrun #view{transition:none;flex:0 0 calc(100% - var(--rdock,290px) - 14px + var(--lap));min-height:190px}
+html.onevent.runfull:not(.desk) #app.rkrun #panel{padding-top:12px;overflow:hidden}
 /* the 24 Hours keeps its panel: the strategy calls and the log are under its speed keys */
 html.onevent:not(.runfull) #app.rkrun .evbusy :is(#evHead,#evTabs,#evSlot){display:none!important}
 html.runfull:not(.desk) .evbusy{visibility:hidden}
