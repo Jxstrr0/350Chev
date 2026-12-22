@@ -42,8 +42,8 @@
 /* the car show card (team-show.js): four score bars out of 25 */
 .pcshowb{display:grid;gap:4px;margin:8px 0}
 .pcshowb div{display:grid;grid-template-columns:92px 1fr 28px;align-items:center;gap:8px;font-size:12px}
-.pcshowb i{display:block;height:6px;border-radius:3px;background:var(--info);min-width:2px}
-.pcshowb b{text-align:right;font-family:"IBM Plex Mono",monospace}
+.pcshowb i{display:block;height:6px;border-radius:3px;background:var(--accent2);min-width:2px}
+.pcshowb b{text-align:right}
 /* Watch it (app/team-watch.js): the result card's buttons, and the Events tab while a team race replays (only its controls show) */
 #mkTeam .pcres .row{gap:8px;margin-top:8px}
 #tab-events.pcw>:not(#evCtls){display:none!important}

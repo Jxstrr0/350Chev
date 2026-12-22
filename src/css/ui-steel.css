@@ -1,0 +1,274 @@
+/* ===================== SHOP STEEL (1.76.186.0) =====================
+   PEW's one set of surfaces, type and controls, on every tab. Loaded last of the CSS, so it has the final word. The rules:
+   - Surfaces are painted steel, solid, in three steps: --soot (the bench top), --panel (a drawer front or a card) and --panel2 (a control
+     on it), each with a hairline edge. Blur is only for what floats over the 3D view or the page (HUD buttons, sheets, popups: ui-glass.css).
+   - Chakra Petch is for names, numbers and buttons; Barlow is for everything you read, in sentence case. IBM Plex Mono is only for paper
+     and codes: time slips, backup codes, engine codes.
+   - A cut corner means "this does the thing": the orange button, one to a screen. Everything else is a plain steel key. A buy or save
+     button in a list is a steel key with orange lettering, so a list of them doesn't shout.
+   - Orange is the pick and the main button. Green, amber and red are only ever a result.
+   - The foot of the phone screen is one solid console: the last result and Run on top, the tabs under it. Nothing shows through it. */
+:root{--soot:#121417;--panel:#1b1f23;--panel2:#262b31;--rule:#31373e;--steel:#4c535c;--edge:rgba(240,236,226,.09);--key-hi:rgba(255,255,255,.07);
+  --mono:"Barlow","Helvetica Neue",Arial,sans-serif;--paper:"IBM Plex Mono",Menlo,Consolas,monospace;
+  --pick:rgba(242,106,27,.15);--r:8px;--r-lg:12px;--lap:16px}
+:root[data-theme=light]{--soot:#eceae3;--panel:#fbfaf6;--panel2:#f0ede5;--rule:#d3cec2;--steel:#b3ad9f;--edge:rgba(19,21,25,.12);--key-hi:rgba(255,255,255,.8);--pick:rgba(242,106,27,.13);--muted:#55524d;--dim:#66635d}
+:root[data-theme=light] :is(#view,#intro,#evHud,#pitsOv){--soot:#121417;--panel:#1b1f23;--panel2:#262b31;--steel:#4c535c;--edge:rgba(240,236,226,.09);--key-hi:rgba(255,255,255,.07)}
+body{font-variant-numeric:tabular-nums}
+#app{overflow:clip}
+.tslip,.clcode code,.clin,textarea.code,#codeIn,.frlane textarea{font-family:var(--paper)}
+
+/* ---- type ---- */
+.sec>h2,.cgroup h3,.trsec h4,.rlsec h3,.goalsec,.evh-sub{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--chalk);line-height:1.2}
+.sec>h2::after,.cgroup h3::after,.evh-sub::after{content:none}
+.sec>h2 .cnt,.cgroup h3 span,.goalsec span{font-family:var(--body);font-size:13px;font-weight:400;color:var(--muted)}
+.rlsec h3{font-size:15px}
+.acch .t,.pgh,.sbf{text-transform:none;letter-spacing:0;font-size:15px}
+.pmore>summary{font-size:14px;letter-spacing:0;text-transform:none}
+.sbf{font-family:var(--display);font-weight:700;color:var(--chalk);border:0;margin-top:20px}
+.lbl{font-size:14.5px;font-weight:500;letter-spacing:0}
+.lbl .q{color:var(--muted);font-size:13px;letter-spacing:0}
+.hint{letter-spacing:0}
+#panel :is(span,small,i,em,b){letter-spacing:0}
+
+/* ---- the panel: a solid bench top with a rounded lip over the 3D view ---- */
+html:not(.desk) #panel,html[data-gfx]:not(.desk) #panel{background:var(--soot);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:16px 16px 0 0;padding-top:22px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 1px 0 rgba(var(--heat-rgb),calc(var(--glass-heat) * .9)),0 -8px 20px rgba(0,0,0,.35)}
+:root[data-theme=light]:not(.desk) #panel{box-shadow:inset 0 1px 0 #fff,0 -8px 20px rgba(19,21,25,.2)}
+#pgrab::after{top:-9px;width:36px;height:4px}
+
+/* ---- cards ---- */
+.card,.acc,.sfold,.goal,.slot,.sbrow,.preset,.peak,.stats div,.bp,.combo,.verdict,.rlv,.rlk,.rld div,.buyer,.st,.rvboard,.ddrow,.rtop,div.up,#setPane .msaves,.evc,.rn,.swsilw,.swres,.swbuy,.abslot{background:var(--panel);border:1px solid var(--edge);border-radius:var(--r-lg);box-shadow:none}
+.card{padding:16px;margin-bottom:12px}
+.card h3{font-size:18px;line-height:1.2}
+.card h3 span{font-size:14px}
+.money div,.stats div,.peak{border-radius:var(--r)}
+.money div{background:var(--soot)}
+:root[data-theme=light] .money div,:root[data-theme=light] .cstat{background:var(--panel2)}
+.card.spon.prim,.card.repeat,.card.fore,#mkTeam .pcr.job{border-width:1px}
+#mkTeam .pcmid{border:0;background:var(--soot)}
+#mkTeam :is(.pcchk,.pcrules,.pcmid,.pcend),.clsline.bad{border-radius:var(--r)}
+
+/* ---- keys: one cut-corner orange button, the rest steel ---- */
+.btn{border-radius:var(--r);font-weight:600;letter-spacing:0;transition:transform .09s ease,filter .15s,background-color .15s}
+.btn.pri,.btn.ok,.btn.danger{--c:9px;border-radius:0;text-shadow:none;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--hb) 88%,#fff),var(--hb));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18)}
+.btn.sm.pri,.btn.sm.ok,.btn.sm.danger{--c:7px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.btn.pri{--hb:var(--orange);--ht:#17110c}
+.btn.ok{--hb:#3fb877}
+.btn.danger{--hb:#c93a2c}
+.btn:is(.pri,.ok,.danger)::before,.btn:is(.pri,.ok,.danger)::after{display:none}
+.btn:not(.pri):not(.ok):not(.danger),.slot .acts button{--ht:var(--chalk);background:var(--panel2);color:var(--ht);border-radius:var(--r);clip-path:none;box-shadow:inset 0 1px 0 var(--key-hi),inset 0 0 0 1px var(--edge)}
+.btn.ghost:not(.pri):not(.ok):not(.danger){background:transparent;box-shadow:inset 0 0 0 1px var(--rule)}
+.btn:active,.btn:not(.pri):not(.ok):not(.danger):active{transform:scale(.97);filter:brightness(1.12)}
+.btn[disabled]{opacity:.5}
+/* a buy, hire or save button in a list */
+:is(#upgrades,#staff,#rnd,#prestige,#spons,.goal,.slot,.ddrow,.opt,#pcRoster .pcr+.pcr,.swbuy) .btn.pri,.slot .acts button.pri{clip-path:none;border-radius:var(--r);--ht:var(--orange2);color:var(--orange2);background:var(--pick);box-shadow:inset 0 0 0 1px rgba(242,106,27,.42)}
+:is(#upgrades,#staff,#rnd,#prestige) .btn.pri{font-variant-numeric:tabular-nums}
+.slot .acts button{letter-spacing:0;font-weight:600}
+
+/* ---- options (pick one part) and chips (switch something on) ---- */
+.seg button,.accb .seg button,.evpick button,.nud,.chip,.modebox button{background:var(--panel2);border:1px solid transparent;border-radius:var(--r);box-shadow:inset 0 1px 0 var(--key-hi);color:var(--chalk)}
+.seg button{font-size:14.5px}
+:root .seg button.on,:root[data-theme] .seg button.on,.modebox button.on{background:var(--pick);border-color:var(--orange);box-shadow:none;color:var(--chalk)}
+.seg button .d{font-family:var(--body);font-size:12.5px;font-weight:500}
+.seg button.on small{color:var(--chalk);opacity:.8}
+.seg button.on .d{color:var(--orange2);opacity:1}
+.chip{padding:8px 14px;color:var(--muted);font-weight:500}
+.chip.on{color:var(--chalk);background:var(--pick);border-color:var(--orange)}
+.nud{font-weight:600;color:var(--muted)}
+.nud:active{background:var(--orange);color:#17110c}
+/* Setup / Advanced / Results and the three dyno tests change the page, they don't pick a part: tabs on a rail */
+#evTabs,#testType,.achst{gap:0;padding:3px;background:var(--panel);border:1px solid var(--edge);border-radius:var(--r-lg)}
+:root :is(#evTabs,#testType,.achst) button{background:none;border:0;box-shadow:none;border-radius:9px;color:var(--muted)}
+:root :is(#evTabs,#testType,.achst) button.on,:root[data-theme] :is(#evTabs,#testType,.achst) button.on{background:var(--panel2);color:var(--chalk);box-shadow:inset 0 1px 0 var(--key-hi),inset 0 -2px 0 var(--orange),0 1px 3px rgba(0,0,0,.3)}
+#testType button{min-height:50px}
+
+/* ---- sliders: a machined fader cap with an orange witness line ---- */
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--panel2);box-shadow:inset 0 1px 2px rgba(0,0,0,.45),0 1px 0 var(--key-hi)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--panel2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--orange)}
+input[type=range]::-webkit-slider-thumb{width:22px;height:30px;margin-top:-12px;border-radius:5px;background:linear-gradient(90deg,transparent 10px,var(--orange) 10px 12px,transparent 12px),linear-gradient(180deg,#f3efe6,#b9b5ac);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-thumb{width:22px;height:30px;border-radius:5px;background:linear-gradient(90deg,transparent 10px,var(--orange) 10px 12px,transparent 12px),linear-gradient(180deg,#f3efe6,#b9b5ac);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.45)}
+input[type=range]:active::-webkit-slider-thumb{transform:none;background:linear-gradient(90deg,transparent 9px,var(--orange) 9px 13px,transparent 13px),linear-gradient(180deg,#fff,#d3cfc6)}
+.lbl b.tap{border-bottom:0;padding:3px 9px;margin:-3px 0;background:var(--panel);border-radius:6px;font-family:var(--display);font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px var(--edge)}
+.accb .lbl b.tap{background:var(--soot)}
+.lbl input.num{font-family:var(--display);font-size:16px}
+
+/* ---- the console: last result and Run, then the tabs ---- */
+html:not(.desk){--tabgap:0px;--tabsafe:max(4px,calc(env(safe-area-inset-bottom,0px) - 12px));--tabh:calc(54px + var(--tabsafe))}
+html:not(.desk) #tabs{left:0;right:0;bottom:0;height:var(--tabh);padding:0 6px var(--tabsafe);border-radius:0;background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--edge)}
+html:not(.desk) #tabs::before,html:not(.desk) #rail::before{content:none}
+#tabs button,html.desk #tabs button{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600}
+html:not(.desk) #tabs button:not(.on) svg{stroke-width:1.6}
+#tabs button.on svg{stroke:var(--orange2)}
+html:not(.desk) #tabBead{top:0;bottom:auto;height:3px;border-radius:0 0 3px 3px;background:var(--orange);box-shadow:0 2px 12px rgba(242,106,27,.55);clip-path:inset(0 22% -14px 22%)}
+#tabBead.ready{transition:transform .28s cubic-bezier(.3,1.2,.5,1)}
+html:not(.desk) #rail{left:0;right:0;bottom:var(--tabh);border-radius:14px 14px 0 0;background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--key-hi),0 -8px 20px rgba(0,0,0,.35),0 -1px 0 rgba(var(--heat-rgb),calc(var(--glass-heat) * .7))}
+#app{--rkh:64px}
+.rlgrab{display:flex;align-items:flex-start;justify-content:center}
+.rlgrab i{flex:none}
+html:not(.desk) .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk run" "chip run";gap:3px 12px;padding:12px 12px 8px 16px;align-content:center}
+html:not(.desk) .rlpk{align-items:baseline;gap:16px}
+.rlp b{font-size:21px}.rlp b i{font-family:var(--body);font-weight:500;font-size:13px;margin-left:3px}
+/* the verdict is a lamp and a word, not a pill */
+.rlchip,.mkc,.ecard .badge{border:0;padding:0;border-radius:0;background:none;box-shadow:none;font-family:var(--body);font-size:13px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;gap:7px;text-transform:none}
+.rlchip::before,.mkc::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+.rlchip.est::before,.rlchip:not([class*=" "])::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.rlchip{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;padding:1px}
+html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
+html:not(.desk) #rail.open .rlhead{grid-template-areas:"pk run" "chip run" "tag tag"}
+#app.rkrun .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk chip";padding-top:6px}
+.rlbody{padding-left:16px;padding-right:16px}
+
+/* ---- the engine plate over the 3D view ---- */
+#hud{background:linear-gradient(180deg,rgba(14,16,19,.82),rgba(14,16,19,0))}
+#hud .brand{letter-spacing:.02em;font-size:15.5px}
+#hud .brand small,#hud .cash span{font-size:13px;letter-spacing:0;text-transform:none}
+.ecard,html[data-gfx=lite] .ecard{background:rgba(18,20,23,.82);border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 16px rgba(0,0,0,.35);padding:8px 12px}
+.ecard .nm{letter-spacing:0;font-size:16px}
+.ecard .spec{font-family:var(--body);font-size:13px}
+.ecard .spec b{font-weight:600}
+.ecard .badge{color:var(--lc);gap:6px}
+.ecard .badge::before{width:8px;height:8px;box-shadow:0 0 7px var(--lc)}
+@media (max-width:899px){html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) #tag{right:206px}html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) #tag .ecard{padding:6px 10px;width:100%}}
+.ecard.inline{background:var(--soot);border:1px solid var(--edge);border-radius:var(--r)}
+.hudbtns>button,html[data-gfx=lite] .hudbtns>button,.hudbtns>.thr{background:rgba(18,20,23,.72);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.3)}
+.hudbtns>button::before{content:none}
+.hudbtns>button.on,html[data-gfx=lite] .hudbtns>button.on,#viewBtn.open,#setOpen.open{background:rgba(18,20,23,.82);color:var(--orange2);box-shadow:inset 0 0 0 1.5px rgba(242,106,27,.7),0 3px 10px rgba(0,0,0,.3)}
+.hudtray{border-radius:14px}
+
+/* ---- Build: the numbers on top, then a chest of drawers ---- */
+#tab-build .strip{position:sticky;top:-22px;margin:-22px -16px 14px;padding:16px 8px 8px;gap:0;background:var(--soot);border:0;border-radius:0;box-shadow:0 1px 0 var(--edge);z-index:3}
+html:not(.desk) #tab-build .strip{border-radius:16px 16px 0 0}
+html.desk #tab-build .strip{top:-16px;margin-top:-16px}
+.strip div{background:none;padding:4px 6px;text-align:left;border-left:1px solid var(--edge)}
+.strip div:first-child{border-left:0}
+.strip b{font-size:22px}
+.strip span{font-size:13px;letter-spacing:0}
+#tab-build .sec.acc{margin:0 0 3px;border-radius:4px}
+#tab-build #presetAcc{border-radius:12px 12px 4px 4px;margin-top:0}
+#tab-build #bpAcc{border-radius:4px 4px 12px 12px}
+#tab-build .acch{grid-template-columns:26px minmax(0,1fr) auto;grid-template-areas:"ico t chev" "ico sum chev";gap:1px 14px;padding:9px 16px 9px 14px;min-height:58px;align-content:center}
+#tab-build .acch .t{align-self:end;line-height:1.25;overflow:visible;white-space:normal}
+#tab-build .acch .sum{text-align:left;font-size:13px;line-height:1.3;align-self:start}
+#tab-build .acch .chev{align-self:center}
+.sic{grid-area:ico;align-self:center;width:26px;height:26px;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#tab-build .acc.open{border-color:var(--steel);border-radius:10px;margin:8px 0 11px}
+#tab-build .acc.open .sic{stroke:var(--orange2)}
+#tab-build .acc.open .acch{grid-template-areas:"ico t chev"}
+#tab-build .acc.open .acch .t{align-self:center;font-size:17px}
+.accb,.acc.open .accb{border-top:1px solid var(--edge);padding:10px 14px 14px}
+.accb .lbl{margin-top:16px;margin-bottom:6px}.accb>.lbl:first-child{margin-top:4px}
+.prow{background:var(--panel2);border:0;border-radius:var(--r);box-shadow:inset 0 1px 0 var(--key-hi)}
+.prow .pn b{font-size:15px}.prow .pn small,.prow .pm{font-size:13px;letter-spacing:0}
+.prow .pn small{color:var(--muted)}
+.pgh{border-bottom:1px solid var(--edge)}
+.pgh i,.pbar .cnt{font-size:13px}
+.sbs span,.sbn>small,.sbl{font-size:13px}
+
+/* ---- sheets and popups ---- */
+#sheet,#setPane,#rcBox,html[data-gfx=lite] #rcBox,#tourBox,#ffBox,#lesBox,#cmpPop{background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:16px}
+#sheet,#setPane{border-radius:16px 16px 0 0}
+#sheet::before,#setPane::before,#tourBox::before,#ffBox::before,#lesBox::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
+:root[data-theme=light] :is(#sheet,#setPane,#tourBox,#ffBox,#lesBox)::before{background:var(--edge)}
+#sheet h2,#setPane h2{font-size:20px}
+html.desk #sheet,html.desk #setPane{border-radius:16px}
+#toast{width:max-content;max-width:min(330px,88%)}
+#toast,:root[data-theme=light] #toast{background:#262b31;border-radius:10px;font-weight:500}
+#achToast{background:var(--panel2);border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge),0 10px 28px rgba(0,0,0,.4)}
+.opt{border-bottom:1px solid var(--edge);padding:14px 0}
+.opt .tag,.opt .tag.on{font-size:13px;letter-spacing:0}
+.opt .chips i{border-radius:5px;font-size:13px;letter-spacing:0;border-color:transparent}
+.opt p{line-height:1.45}
+
+/* ---- the tach: one round rev counter, at every venue (app/tach.js) ---- */
+#rpmbox{position:absolute;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:4;display:none;width:104px;height:104px;pointer-events:none;color:#f0ece2;text-align:center;animation:tachin .3s cubic-bezier(.2,1.2,.4,1)}
+#tach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font:600 11.5px/1 var(--display);text-anchor:middle;dominant-baseline:central;fill:#f0ece2}
+#tach .tf{fill:rgba(16,18,21,.84);stroke:rgba(240,236,226,.2);stroke-width:1.5;transition:stroke .12s}
+#tach path{fill:none}
+#tach .tm{stroke:rgba(240,236,226,.45);stroke-width:1.2}#tach .tt{stroke:#f0ece2;stroke-width:2.2}#tach .tr{stroke:#e5402e;stroke-width:6}
+#tach .tn{fill:var(--orange,#f26a1b)}#tach .th{fill:#2a2f35;stroke:rgba(240,236,226,.35)}
+#rpmbox.lit .tf{stroke:#ff4a36;stroke-width:4;fill:rgba(54,16,12,.88)}
+#rpmbox b{position:absolute;left:0;right:0;bottom:17px;font-family:var(--display);font-size:16px;line-height:1;font-weight:700}
+#rpmbox span{position:absolute;left:0;right:0;bottom:6px;font-size:10px;line-height:1;color:#b4b1aa}
+@keyframes tachin{from{opacity:0;transform:scale(.8)}}
+html.onevent.revs:not(.desk) #phBtn{right:124px;top:calc(10px + env(safe-area-inset-top,0px))}
+/* on the dyno it takes the place of the HUD's buttons, which come back when the pull ends */
+html.revs:not(.onevent) .hudbtns{opacity:0;visibility:hidden;transition:opacity .2s}
+html.revs:not(.onevent):not(.desk) #rpmbox{top:auto;bottom:26px}
+html.revs:not(.onevent):not(.desk) #hud .cash{opacity:0}
+html.desk #rpmbox{right:18px;top:18px;width:148px;height:148px}html.desk #rpmbox b{font-size:21px;bottom:22px}html.desk #rpmbox span{font-size:12px;bottom:8px}
+html.desk.revs #phBtn{right:180px}
+@media (prefers-reduced-motion:reduce){#rpmbox{animation:none}}
+
+/* ---- an event under way: the panel clears down to the controls, and the readouts sit on one dark band ---- */
+html.onevent:not(.desk) #app.rkrun:not(:has(#evHud[data-ev=e24Hud])) #view{flex:0 0 calc(100% - var(--rdock,290px) - 14px + var(--lap));min-height:190px}
+html.onevent:not(.desk) #app.rkrun:not(:has(#evHud[data-ev=e24Hud])) #panel{padding-top:12px;overflow:hidden}
+/* the 24 Hours keeps its panel: the strategy calls and the log are under its speed keys */
+#app.rkrun:has(#evHud[data-ev=e24Hud]) :is(#evHead,#evTabs,#evSlot){display:none!important}
+#app.rkrun .tabpage.evbusy,#app.rkrun .evbusy .drvrow{visibility:hidden}
+#app.rkrun .evbusy :is(#dragCtl,#pullCtl,#saltCtl,#bogCtl,#roadCtl,#e24Ctl,#hillCtl,#boatCtl,#ovalCtl,#e24Side,#pitsOv){visibility:visible}
+#evHud,#stripHud{background:linear-gradient(0deg,rgba(14,16,19,.94) 0,rgba(14,16,19,.84) 64%,rgba(14,16,19,0) 100%)}
+.dsteps{gap:4px;margin-bottom:8px;font-size:13px}
+.dsteps b{display:none}
+.dsteps i{flex:1;padding:7px 4px;border:0;border-top:3px solid var(--rule);border-radius:0;text-align:left;color:var(--dim);text-transform:none}
+.dsteps i.on{background:none;border-color:var(--orange);color:var(--chalk)}
+.dsteps i.done{border-color:rgba(242,106,27,.45);color:var(--muted);text-decoration:none}
+
+/* ---- event setup: the facts as one row of a spec plate, then the controls ---- */
+html:not(.desk) #evSlot .saltcls{gap:0;margin:0 0 12px;background:var(--panel);border:1px solid var(--edge);border-radius:var(--r-lg);overflow:hidden}
+html:not(.desk) #evSlot .saltcls>div{display:block;padding:9px 12px;background:none;border:0;border-left:1px solid var(--edge);border-radius:0;min-width:0}
+html:not(.desk) #evSlot .saltcls>div:first-child{border-left:0}
+html:not(.desk) #evSlot .saltcls span{display:block;font-size:13px}
+html:not(.desk) #evSlot .saltcls b{display:block;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#evHead .evht small{font-size:13px}
+
+/* the Shop's upgrade areas: one row that slides, the count beside the word */
+#upChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}#upChips::-webkit-scrollbar{display:none}
+#upChips button{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px}#upChips button small{margin:0}
+
+/* ---- the race board and the event cards ---- */
+.evh-hd{border-bottom:0;margin-bottom:8px;padding-bottom:4px}
+.evh-hd small{font-family:var(--body);font-size:14px;text-transform:none;color:var(--muted)}
+.evh-hd h2{font-size:32px;letter-spacing:0;text-transform:none}
+.evc{border-radius:var(--r-lg)}
+.evb{aspect-ratio:12/5}
+.evb::after{height:100%;background:linear-gradient(0deg,var(--panel) 0,rgba(27,31,35,0) 46%)}
+:root[data-theme=light] .evb::after{background:linear-gradient(0deg,rgba(19,21,25,.4),rgba(19,21,25,0) 46%)}
+:is(.evb,.pcban) img{filter:brightness(1.55) saturate(1.3) contrast(1.04)}   /* the banners were captured dark, to sit behind words; here they are the picture */
+.evx{padding:8px 16px 16px}
+.evn{font-size:21px;letter-spacing:0;text-transform:none}
+.evv{font-family:var(--body);font-size:13.5px;color:var(--muted)}
+.evd{color:var(--chalk);opacity:.86}
+.evs{border-top:1px solid var(--edge);margin-top:12px}
+.evs i{font-family:var(--body);font-size:13px;text-transform:none;color:var(--muted)}
+.evs b{font-size:15px}
+.evon{font-family:var(--body);font-weight:600;font-size:13px;text-transform:none;border-radius:6px}
+.mkstrip{padding:10px 16px;margin:0 -16px 8px;background:var(--soot)}
+/* the strip sticks under the board's own top padding, so this covers what scrolls through that gap */
+#evHub::before{content:"";position:sticky;top:calc(-1*max(18px,env(safe-area-inset-top)));display:block;height:max(18px,env(safe-area-inset-top));margin-top:calc(-1*max(18px,env(safe-area-inset-top)));background:var(--soot);z-index:3}
+.mks b{font-size:16px}
+.evtags em{border:0;border-radius:6px;background:color-mix(in srgb,currentColor 14%,transparent);font-size:13px}
+
+/* a tab's page arrives with one short lift */
+@media (prefers-reduced-motion:no-preference){.tabpage.on{animation:pagein .2s ease-out}}
+@keyframes pagein{from{opacity:.25;transform:translateY(6px)}}
+
+/* ---- the start screen: the engine up top, a solid sheet of steel under it with the choices ---- */
+#intro{background:linear-gradient(180deg,rgba(18,20,23,.1) 0,rgba(18,20,23,.16) calc(var(--stg) - 90px),var(--soot) var(--stg)) local}
+#intro h1{letter-spacing:0;line-height:.98}
+#introRev{font-size:14px;letter-spacing:0;text-transform:none;font-weight:500}
+#introRev span{border-radius:var(--r);background:rgba(18,20,23,.72)}
+#intro .modebox{gap:8px}
+#intro .modebox button{text-align:left;border-radius:var(--r);border:1px solid var(--edge);background:var(--panel);box-shadow:inset 0 1px 0 var(--key-hi);padding:14px 16px;min-height:0}
+#intro .modebox button b{font-family:var(--display);font-size:18px;letter-spacing:0;text-transform:none}
+#intro .modebox button small{font-size:14px;line-height:1.4;color:var(--muted)}
+:root[data-theme] #intro .modebox .hcont,#intro .modebox .hcont,:root[data-theme] #introFirst button:first-child,#introFirst button:first-child{border:0;border-radius:0;background:linear-gradient(180deg,#f8803c,var(--orange));color:#17110c;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18);padding:16px 18px}
+:root #intro .modebox .hcont b,:root #introFirst button:first-child b{font-size:22px;color:#17110c}
+:root #intro .modebox .hcont small,:root #introFirst button:first-child small,:root[data-theme] #intro .modebox .hcont small,:root[data-theme] #introFirst button:first-child small{color:#3a1c0a;opacity:1}
+#intro .hshared{gap:8px}
+#intro .hshared button{flex-direction:row;gap:8px;font-family:var(--display);border-radius:var(--r);border:0;background:var(--panel2);box-shadow:inset 0 1px 0 var(--key-hi),inset 0 0 0 1px var(--edge);letter-spacing:0;text-transform:none;font-size:14.5px}
+#intro .credit{letter-spacing:0;font-size:12.5px}
+html.desk #intro{background:linear-gradient(90deg,rgba(18,20,23,.04) 0,rgba(18,20,23,.2) 34%,var(--soot) 48%) local}
+html.desk #intro .modebox button{background:var(--panel);border-color:var(--edge)}
+#intro.seen .box{padding-bottom:8px}

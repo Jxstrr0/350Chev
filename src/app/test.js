@@ -302,10 +302,22 @@ function dsCursor(x,res,base,g){if(DS.rpm==null||testing||trackEvt(S.env.testTyp
   if(curves.torque)dot(g.YT(tq),"#f26a1b");if(curves.power)dot(g.YP(hp),g.INK);
   if(ax.length)rows.push(ax.join(" · "));
   if(base&&base.rpms.length>1){const j=dsNear(base.rpms,R[i]);if(Math.abs(base.rpms[j]-R[i])<=Math.abs(R[1]-R[0])){const sg=v=>(v>0?"+":v<0?"−":"±")+Math.abs(Math.round(v));rows.push(sg(hp-base.power[j])+" hp · "+sg(tq-base.torque[j])+" Nm vs baseline");}}
-  x.font="11px 'IBM Plex Mono',monospace";x.textBaseline="middle";let w=0;for(const t of rows)w=Math.max(w,x.measureText(t).width);
+  x.font="500 12px 'Barlow',sans-serif";x.textBaseline="middle";let w=0;for(const t of rows)w=Math.max(w,x.measureText(t).width);
   const lh=14,bw=w+12,bh=rows.length*lh+8,rt=px+10+bw<=g.padL+g.cw,bx=rt?px+8:Math.max(g.padL,px-8-bw),by=g.padT+16;
   x.fillStyle=light?"rgba(255,255,255,.86)":"rgba(9,12,17,.82)";x.fillRect(bx,by,bw,bh);x.strokeStyle=light?"rgba(19,21,25,.25)":"rgba(237,234,225,.22)";x.strokeRect(bx+.5,by+.5,bw-1,bh-1);
   x.textAlign="left";rows.forEach((t,k)=>{x.fillStyle=k===1?g.OR2:g.INK;x.globalAlpha=k?1:.95;x.fillText(t,bx+6,by+4+lh*k+lh/2);});
+  x.restore();}
+/* the top of a scale cut in four: room over the peak for its label, and round numbers on every line */
+const AX_STEP=[10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500,600,750,1000,1250,1500,2000,2500,3000,4000,5000];
+function axisTop(v){v*=1.14;return 4*(AX_STEP.find(s=>s*4>=v)||Math.ceil(v/4000)*1000);}
+/* the peaks marked on the curve the way a dyno sheet prints them: a ring on the point and the figure over it, power and torque kept apart */
+function peakTags(x,g){const T=[];const add=(on,v,rpm,u,y,c)=>{if(on&&v>0&&rpm)T.push({t:Math.round(v)+" "+u,s:"@ "+Math.round(rpm).toLocaleString(),px:g.X(rpm),py:y,c});};
+  add(curves.torque,g.res.peakTq,g.res.peakTqRpm,"Nm",g.YT(g.res.peakTq),g.OR2);add(curves.power,g.res.peakHp,g.res.peakHpRpm,"hp",g.YP(g.res.peakHp),g.INK);
+  x.save();x.lineJoin="round";x.textAlign="left";x.textBaseline="alphabetic";const B="700 13px 'Chakra Petch','Arial Narrow',sans-serif",A="500 11px 'Barlow',sans-serif";
+  for(const p of T){x.font=B;p.wt=x.measureText(p.t).width;x.font=A;p.w=p.wt+4+x.measureText(p.s).width;p.x=Math.max(g.padL+4,Math.min(g.padL+g.cw-p.w-4,p.px-p.w/2));p.y=Math.max(g.padT+12,p.py-10);}
+  if(T.length>1&&Math.abs(T[0].y-T[1].y)<17&&T[0].x<T[1].x+T[1].w+8&&T[1].x<T[0].x+T[0].w+8){const lo=T[0].py>=T[1].py?T[0]:T[1];lo.y=lo.py+22;}   // two peaks side by side: the lower one's label goes under its curve
+  for(const p of T){x.fillStyle=g.bg;x.strokeStyle=p.c;x.lineWidth=2;x.beginPath();x.arc(p.px,p.py,3.6,0,7);x.fill();x.stroke();
+    x.strokeStyle=g.bg;x.lineWidth=4;x.font=B;x.strokeText(p.t,p.x,p.y);x.fillStyle=p.c;x.fillText(p.t,p.x,p.y);x.font=A;x.strokeText(p.s,p.x+p.wt+4,p.y);x.globalAlpha=.75;x.fillText(p.s,p.x+p.wt+4,p.y);x.globalAlpha=1;}
   x.restore();}
 function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;}const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const W=o.w||chart.clientWidth,H=o.h||chart.clientHeight,dpr=o.w?chart.width/o.w:Math.min(devicePixelRatio,2);   // o.w/o.h: an offscreen canvas (the garage monitor) laid out at that size, whatever its pixel count
@@ -314,24 +326,26 @@ function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;}const
   const padL=34,padR=34,padT=12+(o.padT||0),padB=22,cw=W-padL-padR,ch=H-padT-padB;
   const base=curves.base&&S.base?S.base.res:null;
   const src=res||quick;const rmin=1000;const rmax=Math.max(4000,Math.ceil(Math.max(src.rpms[src.rpms.length-1],base?base.rpms[base.rpms.length-1]:0)/1000)*1000);
-  const tmax=Math.max(50,Math.ceil(Math.max(...src.torque,base?Math.max(...base.torque):0)*1.1/50)*50),pmax=Math.max(50,Math.ceil(Math.max(...src.power,base?Math.max(...base.power):0)*1.1/50)*50);
+  const tmax=axisTop(Math.max(...src.torque,base?Math.max(...base.torque):0)),pmax=axisTop(Math.max(...src.power,base?Math.max(...base.power):0));
   const X=r=>padL+(r-rmin)/(rmax-rmin)*cw,YT=v=>padT+ch-v/tmax*ch,YP=v=>padT+ch-v/pmax*ch,YN=f=>padT+ch-clamp(f,0,1)*ch;
-  x.font="10px 'IBM Plex Mono',monospace";x.textBaseline="middle";
+  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";
   x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.fillStyle="#9a9484";
   for(let r=rmin;r<=rmax;r+=1000){x.beginPath();x.moveTo(X(r),padT);x.lineTo(X(r),padT+ch);x.stroke();x.textAlign="center";x.fillText((r/1000)+"k",X(r),H-9);}
   for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();x.textAlign="right";x.fillStyle=OR2;x.fillText(Math.round(tmax*(1-i/4)),padL-4,y);x.textAlign="left";x.fillStyle=INK;x.fillText(Math.round(pmax*(1-i/4)),padL+cw+4,y);}
+  {const red=S.cfg.redline;if(red<rmax-50){x.fillStyle="rgba(238,90,94,.13)";x.fillRect(X(red),padT,X(rmax)-X(red),ch);x.fillStyle="#ee5a5e";x.fillRect(X(red),padT,1.5,ch);}}   // past the redline
   const dc=dynoCap();if(dc.hp<pmax){x.strokeStyle="rgba(238,90,94,.5)";x.setLineDash([4,4]);x.beginPath();x.moveTo(padL,YP(dc.hp));x.lineTo(padL+cw,YP(dc.hp));x.stroke();x.setLineDash([]);x.fillStyle="#ee5a5e";x.textAlign="right";x.fillText("dyno limit",padL+cw,YP(dc.hp)-7);}
   const line=(R,arr,Y,col,w,N,dash)=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin="round";x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<N;i++){const px=X(R.rpms[i]),py=Y(arr[i]);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();x.setLineDash([]);};
   if(base){const NB=base.rpms.length;if(curves.torque)line(base,base.torque,YT,"rgba(242,106,27,.45)",1.5,NB,[5,4]);if(curves.power)line(base,base.power,YP,INK_SOFT,1.5,NB,[5,4]);}
   if(!res){x.fillStyle="#6e6a60";x.textAlign="center";x.font="12px 'Barlow',sans-serif";x.fillText("Run the test to plot this design",padL+cw/2,padT+ch/2);return;}
   const N=upto==null?res.rpms.length:Math.min(res.rpms.length,upto);
-  if(N>1&&curves.torque){x.fillStyle="rgba(242,106,27,.10)";x.beginPath();x.moveTo(X(res.rpms[0]),padT+ch);for(let i=0;i<N;i++)x.lineTo(X(res.rpms[i]),YT(res.torque[i]));x.lineTo(X(res.rpms[N-1]),padT+ch);x.closePath();x.fill();}
-  if(curves.torque)line(res,res.torque,YT,"#f26a1b",2.2,N);
-  if(curves.power)line(res,res.power,YP,INK,2.2,N);
+  if(N>1&&curves.torque){{const gr=x.createLinearGradient(0,padT,0,padT+ch);gr.addColorStop(0,"rgba(242,106,27,.24)");gr.addColorStop(1,"rgba(242,106,27,.02)");x.fillStyle=gr;}x.beginPath();x.moveTo(X(res.rpms[0]),padT+ch);for(let i=0;i<N;i++)x.lineTo(X(res.rpms[i]),YT(res.torque[i]));x.lineTo(X(res.rpms[N-1]),padT+ch);x.closePath();x.fill();}
+  if(curves.torque)line(res,res.torque,YT,"#f26a1b",2.6,N);
+  if(curves.power)line(res,res.power,YP,INK,2.6,N);
   const aux=[["boost",res.boostCurve,3.5,"#78a9dd",pU(),v=>S.psi?bv(v):v.toFixed(2)],["ve",res.veCurve,1.3,"#5cbf8a","VE",v=>Math.round(v*100)+"%"],["egt",res.egtCurve,1200,"#e2b24a","°C",v=>Math.round(v)]];
   for(const [k,arr,mx,col,unit,f] of aux){if(!curves[k]||!arr)continue;line(res,arr.map(v=>v/mx),YN,col,1.4,N);if(N>0){x.fillStyle=col;x.textAlign="right";x.fillText(f(arr[N-1])+" "+unit,X(res.rpms[N-1])-3,YN(arr[N-1]/mx)-7);}}
   if(N>0&&N<res.rpms.length){x.fillStyle=INK;x.beginPath();x.arc(X(res.rpms[N-1]),YP(res.power[N-1]),3,0,7);x.fill();}
   x.fillStyle=OR2;x.textAlign="left";x.fillText("Nm",padL+2,padT+6);x.fillStyle=INK;x.textAlign="right";x.fillText("hp",padL+cw-2,padT+6);x.lineWidth=1;
+  if(upto==null&&!o.w&&(cv||DS.rpm==null))peakTags(x,{res,X,YT,YP,padT,padL,cw,INK,OR2,bg:getComputedStyle(document.documentElement).getPropertyValue("--panel").trim()||"#1b1f23"});
   if(!cv&&upto==null){DS.res=res;DS.map={rmin,rmax,padL,cw};dsCursor(x,res,base,{X,YT,YP,YN,padT,ch,padL,cw,INK,OR2,aux});}   // the main chart with a whole curve on it: it can be read by hand
 }
 /* ---- the workshop monitor in the garage ----
@@ -348,18 +362,18 @@ function monCanvas(){const tr=monTier(),T=MON_TIER[tr];if(!MON.cv||MON.tier!==tr
 function monPaint(fn){const cv=monCanvas(),x=cv.getContext("2d"),k=cv.width/MON_LAY.w;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);fn(cv,x,k);
   x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation="destination-over";x.fillStyle=MON_LAY.bg;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation="source-over";
   try{ENGINE_VIS.setScreen({dirty:true});}catch(e){}}
-function monHead(x,k,left,right,bad){x.setTransform(k,0,0,k,0,0);x.textBaseline="middle";x.font="700 17px 'IBM Plex Mono',monospace";x.textAlign="left";x.fillStyle=bad?MON_LAY.bad:MON_LAY.ink;x.fillText(left,8,15);x.textAlign="right";x.fillStyle=bad?MON_LAY.bad:MON_LAY.hot;x.fillText(right,MON_LAY.w-8,15);}
+function monHead(x,k,left,right,bad){x.setTransform(k,0,0,k,0,0);x.textBaseline="middle";x.font="700 18px 'Chakra Petch','Arial Narrow',sans-serif";x.textAlign="left";x.fillStyle=bad?MON_LAY.bad:MON_LAY.ink;x.fillText(left,8,15);x.textAlign="right";x.fillStyle=bad?MON_LAY.bad:MON_LAY.hot;x.fillText(right,MON_LAY.w-8,15);}
 function monChart(cv,res,upto){drawChart(res,upto,cv,{w:MON_LAY.w,h:MON_LAY.h,ink:MON_LAY.ink,padT:MON_LAY.head});}
 function monSaver(x,k){const L=MON_LAY;x.setTransform(k,0,0,k,0,0);x.textAlign="center";x.textBaseline="middle";
   x.fillStyle=L.ink;x.font="700 21px 'Chakra Petch','Arial Narrow',sans-serif";x.fillText("PRAIRIE ENGINE WORKS",L.w/2,L.h/2-12);
-  x.fillStyle=L.hot;x.fillRect(L.w/2-60,L.h/2+2,120,2);x.fillStyle="#9a9484";x.font="11px 'IBM Plex Mono',monospace";x.fillText("DYNO READY",L.w/2,L.h/2+18);}
+  x.fillStyle=L.hot;x.fillRect(L.w/2-60,L.h/2+2,120,2);x.fillStyle="#9a9484";x.font="500 12px 'Barlow',sans-serif";x.fillText("Dyno ready",L.w/2,L.h/2+18);}
 /* idle picture: called from renderTest and applyGfx; returns at once unless what it would show changed */
 function monIdle(){if(testing)return;const res=lastForChart(),tr=monTier();const key=[tr,res?S.last.hash+"|"+res.peakHp:"-",curves.torque,curves.power,curves.boost,curves.ve,curves.egt,curves.base&&S.base?1:0,S.psi?1:0].join("|");
   if(key===MON.key)return;MON.key=key;
-  monPaint((cv,x,k)=>{if(res&&res.rpms&&res.rpms.length){monChart(cv,res,null);monHead(x,k,`PEAK ${Math.round(res.peakHp)} HP`,`@ ${Math.round(res.peakHpRpm||0)} RPM`,false);}else monSaver(x,k);});}
+  monPaint((cv,x,k)=>{if(res&&res.rpms&&res.rpms.length){monChart(cv,res,null);monHead(x,k,`${Math.round(res.peakHp)} hp`,`@ ${Math.round(res.peakHpRpm||0).toLocaleString()} rpm`,false);}else monSaver(x,k);});}
 /* live picture, from the dyno run's frame loop: {res, upto (null = the whole curve), rpm, right (hp or hours), fail} */
 function monLive(o){const now=performance.now();if(now-MON.t<MON_TIER[monTier()].ms&&now>=MON.t)return;MON.t=now;MON.key="";
-  monPaint((cv,x,k)=>{monChart(cv,o.res,o.upto);monHead(x,k,`${Math.round(o.rpm/10)*10} RPM`,o.fail?"FAIL":o.right,!!o.fail);});}
+  monPaint((cv,x,k)=>{monChart(cv,o.res,o.upto);monHead(x,k,`${(Math.round(o.rpm/10)*10).toLocaleString()} rpm`,o.fail?"FAIL":o.right,!!o.fail);});}
 function monDollyOk(){return monTier()==="ultra"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{MON.key="";monIdle();}catch(e){}}).catch(()=>{});   // the first idle frame may have been drawn before the fonts arrived
 let testing=false;

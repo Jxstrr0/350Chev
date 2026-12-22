@@ -76,6 +76,7 @@ function tick(now){
   visLoad+=((on?load:0)-visLoad)*Math.min(1,dt*(strip?30:7));   // the throttle too: the lift on a shift and the stab at the green land with the picture
   rpm=visRpm;load=visLoad;on=visRpm>40;
   glassHeat(now,on?rpm:0,S.cfg.redline);   // the glass rims warm with the revs (state.js)
+  tachTick(on?rpm:0);   // and the round tach follows them (tach.js)
   /* anti-lag: fires on the lift after real load (end of a pull, the spin-down) — bangs in the sound, flame at the tip */
   let alsAct=0;{const a=alsOf(S.cfg);
     if(a&&testing&&DR&&DR.d&&S.env.testType==="drag")alsAct=DR.failed?0:DR.d.st.als||0;

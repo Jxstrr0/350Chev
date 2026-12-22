@@ -16,7 +16,7 @@
 .sbfind input,.sbfind select{min-height:44px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--chalk);font:inherit;font-size:14px;padding:0 10px}
 .sbfind input{flex:1 1 auto;min-width:0}
 .sbfind select{flex:1 1 40%;min-width:0;max-width:100%}
-.sbf{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 0;border-bottom:1px solid var(--rule);padding-bottom:4px}
+.sbf{font-size:12px;font-weight:600;letter-spacing:0;text-transform:uppercase;color:var(--muted);margin:14px 0 0;border-bottom:1px solid var(--rule);padding-bottom:4px}
 .sbf small{font-weight:400;letter-spacing:0;text-transform:none;color:var(--dim);margin-left:4px}
 .sbp .oh{align-items:flex-start}
 .sbt{flex:1 1 auto;min-width:0}
