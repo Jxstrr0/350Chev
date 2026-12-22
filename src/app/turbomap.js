@@ -1,4 +1,4 @@
-/* ===== THE COMPRESSOR MAP (since 1.76.201.0) =====
+/* ===== THE COMPRESSOR MAP (since 1.76.202.0) =====
    Analysis, for a turbo or centrifugal build: the wheel's own map (sim/compressor.js) with the line this engine walked over it on its
    last pull. Up is pressure ratio, across is air in lb/min corrected to sea level. The lighter the island, the cooler the squeeze.
    In app-late.js: the page only calls tmapCard behind a typeof guard. */

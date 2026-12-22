@@ -51,6 +51,8 @@ Also: a Settings pane (sound, display, graphics tier, theme, haptics, save slots
 
 Plain JavaScript with no DOM and no three.js; it runs in node. `simulate(cfg, env)` goes atmosphere, geometry, volumetric efficiency, boost model, calibration (fuel and ignition), then the cycle (four-stroke, the rotary cycle or the two-stroke cycle), the exhaust system, component loads, the tests, reliability, life and over-rev, and mass, cost and economy. It returns power and torque curves plus everything the UI reads (verdict, failure, loads, notes). A rotary's apex seals also wear (since 1.76.200.0): the rate follows contact pressure times sliding speed, and short oil, a hot lobe, seal bounce, a race port and thin knock margin each multiply it. Wear never fails a fresh engine on one pull; it shortens its life, lowers its reliability and can end an endurance run. The export object has 167 members.
 
+`cycle.js` follows one cylinder through its compression, burn and expansion by crank angle. `simulate()` takes the shape of what ignition timing does from it (torque, peak pressure, exhaust heat, octane, and knock being worst at low rpm), always against the same engine at best timing, so an engine at 0 degrees keeps the calibrated numbers. It covers petrol and gas piston engines; diesels and rotaries keep their own formulas, and `cycleTrace` draws the pressure graph for all of them. `compressor.js` holds one compressor map shared by every wheel: surge limits the boost low down, choke limits it up top, and the efficiency where the engine sits sets the charge heat.
+
 Content in the sim:
 
 | Table | Count | What |

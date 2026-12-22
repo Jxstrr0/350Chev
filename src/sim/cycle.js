@@ -1,5 +1,5 @@
   /* =====================================================================
-     8c.  THE CYLINDER, DEGREE BY DEGREE (since 1.76.200.0)
+     8c.  THE CYLINDER, DEGREE BY DEGREE (since 1.76.202.0)
           One cylinder is followed through compression, burn and expansion in small steps of crank angle: the piston
           sets the volume (rod length included), a Wiebe curve feeds the heat in, the walls take some back (Woschni)
           and the unburnt end gas ahead of the flame counts down to lighting by itself (Livengood-Wu with the Douglas

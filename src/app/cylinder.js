@@ -1,4 +1,4 @@
-/* ===== INSIDE THE CYLINDER (since 1.76.200.0) =====
+/* ===== INSIDE THE CYLINDER (since 1.76.202.0) =====
    The pressure graph: one cylinder through its compression, burn and expansion, drawn from SIM.cycleTrace (sim/cycle.js) at one rpm of a
    dyno result. Two places: a strip under the dyno curve (the Cylinder chip), which runs with the revs during a pull and follows the
    finger when the curve is read by hand, and a card in Analysis with its own rpm slider and a pressure against volume view.
