@@ -78,7 +78,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/accessories.js` | 7e front accessory drive (`buildFAD`), 7f fidelity detail (lettering, tags, wiring, PCV) |
 | `vis/room.js` | 8a. the rooms: loads `models/room-*.bin` (`roomLoad`, `roomParse`), their two materials and the floor's (`roomMats`, `roomFloor`), which machines show (`roomShow`) |
 | `vis/garage.js` | 8. the garage round the room (floor, sign, posters, dyno screen, trophies), the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
-| `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX and the damage camera (`failCam`) |
+| `vis/fx.js` | 9. the particle system every scene shares (`StripFx`: smoke, dust, flame, sparks, one draw a system), the smoke flipbook (`stripFlipUse`) and the drawn puff and flame |
+| `vis/particles.js` | 9. the garage's particles (`emit` / `PKIND`), the flash of a bang (`flashAt`), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
@@ -91,7 +92,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/car-gear.js` | Full / Ultra bolt-on parts from `models/car-gear.glb` (injector hats, scoops, blower, chute packs, driver, turbo wheel) and the race classes' two-colour paint (`SC_LIV`) |
 | `vis/car-wheels.js` | Full / Ultra wheels: spokes from `models/car-wheels.glb` repeated round, rim lip, barrel, bead lock and tyre turned in code |
 | `vis/strip-cars-classes.js` | the nitro classes: Top Fuel-scale rail, funny car with its flip-up body; header flame anchors |
-| `vis/strip-run.js` | strip particles, rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |
+| `vis/strip-run.js` | burnout smoke and rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |
 | `vis/pits.js` | race-night pits vignette (`PITS_MODELS` and `pitsModels`, the glTF props round the pit space on Full / Ultra) |
 | `vis/pull.js` | pull track scene (fairground, sled, chain, camera; `PULL_PROPS` and `pullProps`, the glTF trackside props on Full / Ultra) |
 | `vis/bog.js` | mud bog scene |
@@ -109,7 +110,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, psi display, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
 | `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
 | `app/build.js` | Build tab: `renderBuild`, segRow/sliderRow, SPECS, sheets, blueprints |
-| `app/bench.js` | Undo and Recent builds (1.76.208.0): `bhNote` (called by `save`), `bhUndo`, `benchPut` for anything that puts a whole other engine on the stand, the list under `pew2-recent` |
+| `app/bench.js` | Undo and Recent builds (1.76.210.0): `bhNote` (called by `save`), `bhUndo`, `benchPut` for anything that puts a whole other engine on the stand, the list under `pew2-recent` |
 | `app/test.js` | Test and Events tabs: env panel, car bodies/paint/rival looks, test/event picker (`evPickRender`, EV_T), Advanced folds, charts, `renderTest`, dyno tune map editor (MV, `renderMap`) |
 | `app/drag.js` | drag, what the page reads: the setup screen (`dragTuneHtml`, `rnPanel`…), wear and records (`recs`, `wearInfo`, `addWear`, `testSnap`), the timing slip card, race-night tables and helpers (`RN_*`, `rnRng`, `rnGauss`, `rnCur`) |
 | `app/drag-run.js` | (`app-late.js`) the drag pass itself (DR, `dragStart`/`dragFinish`, the hold button, the tree, nitrous), strip HUD, the slip picture and Share, race nights as they are run (`rnRace`, `rnAfterPass`, `rnLeave`); the page reaches it through `dragStart`, `dragPress`, `dragRelease`, `shareSlip`, `rnRunBtn` in `LATE_FNS`, and the drag setup screen waits for it (`LATE_EVTS`) |
@@ -175,7 +176,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
-| `vis/boat.js` | boat drags scene: the river course, water shader, both boats |
+| `vis/boat.js` | boat drags scene: the river course, water shader, the shoreline (`boatShore`, the same sum in the shader; `boatBankY`), docks and boathouses, both boats |
 | `vis/salt-cars.js` | the Bitterwater cars (altered, roadster, lakester, streamliner) |
 | `vis/salt-look.js` | salt flats light, mountains, heat shimmer / mirage post pass |
 | `vis/salt-event.js` | Speed Week: the pit town, return road, spectators |
