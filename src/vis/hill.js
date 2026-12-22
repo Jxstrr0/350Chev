@@ -58,7 +58,7 @@ function buildHillWorld(T){
   var sun=new THREE.DirectionalLight(0xfff0d8, 1.6); sun.shadow.mapSize.set(lite?512:2048,lite?512:2048); var shc=sun.shadow.camera; shc.left=-34; shc.right=34; shc.top=34; shc.bottom=-34; shc.near=1; shc.far=400; sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.04; sun.castShadow=!lite;
   if(ultra){ sun.shadow.mapSize.set(3072,3072); shc.left=shc.bottom=-48; shc.right=shc.top=48; }   /* Ultra: a wider sun shadow, still sharper than Full (3072, 4096 until 1.76.176.0, see ultraShadow) */
   S5.add(sun); S5.add(sun.target); W.sun=sun; W.sunDir=new THREE.Vector3(-0.35,0.62,0.7).normalize();
-  var sky=new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), hillSkyMat(T.id==="badlands"?0:1)); sky.frustumCulled=false; stripSkyLate(sky); S5.add(sky); W.sky=sky;
+  var sky=new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), hillSkyMat(T.id==="badlands"?0:1)); sky.frustumCulled=false; stripSkyLate(sky); sky.userData.drift={uAlt:0.02, uDrop:0.004}; S5.add(sky); W.sky=sky;
   S5.fog=new THREE.Fog(0xa8b8c8, 500, 6000); W.fog=S5.fog; W.horLin=new THREE.Color(0.6,0.68,0.76);
   S5.environment=stripEnv(false);
   /* terrain grid over the course box plus a margin */

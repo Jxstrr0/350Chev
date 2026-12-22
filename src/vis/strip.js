@@ -58,6 +58,15 @@ var STRIP_GLSL_NOISE=[
   "float sh(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }",
   "float sn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(sh(i),sh(i+vec2(1.0,0.0)),f.x), mix(sh(i+vec2(0.0,1.0)),sh(i+vec2(1.0,1.0)),f.x), f.y); }",
   "float sfbm(vec2 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*sn(p); p=p*2.03+vec2(17.1,9.3); a*=0.5; } return s; }"].join("\n");
+/* the same noise read from a small random picture: the smoothing is done on the way in, so one bilinear read blends the four corners that
+   sn() hashes one by one. tn() is for colours and mixes; a height that feeds a bump keeps sn(), because the picture's 256 steps would show
+   in its slope. snv(): four unrelated fields, one a channel. On Lite sn() is tn(). snf(): sn(), but only where its fade k leaves any of it to
+   see, which for the fine grain is the ground near the camera (0.5, the middle, everywhere else) */
+var STRIP_NO={u:null}, STRIP_GLSL_TN="uniform sampler2D uNo; vec4 snv(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return texture2D(uNo,(i+f+0.5)*0.015625); }\nfloat tn(vec2 p){ return snv(p).r; }\n",
+  STRIP_GLSL_SNF="\nfloat snf(vec2 p, float k){ return k>0.0?sn(p):0.5; }", STRIP_GLSL_NOISE_TN=STRIP_GLSL_TN+STRIP_GLSL_NOISE+STRIP_GLSL_SNF,
+  STRIP_GLSL_NOISE_LITE=STRIP_GLSL_TN+STRIP_GLSL_NOISE.replace(/float sn\(vec2 p\)\{.*\}/, "float sn(vec2 p){ return snv(p).r; }")+STRIP_GLSL_SNF;
+function noiseUni(){ if(STRIP_NO.u) return STRIP_NO.u; var d=new Uint8Array(64*64*4), i, v=7; for(i=0;i<d.length;i++){ v=(v*16807)%2147483647; d[i]=v>>8; }
+  var t=new THREE.DataTexture(d,64,64,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; return STRIP_NO.u={value:t}; }
 /* painted markings: a mask sampled from the decal atlas in a rotated rect (c centre, fw travel direction = top of the letters, hs half across/along, cell uv rect) */
 var STRIP_GLSL_DECAL=["uniform sampler2D uDecal;",
   "float dcl(vec2 p, vec2 c, vec2 fw, vec2 hs, vec4 cell){ vec2 d=p-c, rt=vec2(-fw.y,fw.x); vec2 q=vec2(dot(d,rt),dot(d,fw))/(2.0*hs)+0.5;",
@@ -216,7 +225,7 @@ var STRIP_GLSL_BAKE="vec2 gBk=vec2(0.0);\n"+STRIP_BAKES.map(function(b){ var u=b
    crust edges catch the sun; gFP is the world size of a pixel here, so a fine octave can fade out before it shimmers (aaf). stripMacro is
    a three-scale, never-repeating tint that keeps a long straight from reading as one tiled noise; gMacroK scales it per surface. */
 var STRIP_GLSL_DETAIL=[
-  "vec3 stripMacro(vec2 p){ float a=sn(p*0.0023+vec2(3.1,8.7)), b=sn(p*0.0091+vec2(19.3,4.4)), c=sn(p*0.037+vec2(7.7,13.1)), l=(a-0.5)*0.26+(b-0.5)*0.2+(c-0.5)*0.12;",
+  "vec3 stripMacro(vec2 p){ float a=tn(p*0.0023+vec2(3.1,8.7)), b=tn(p*0.0091+vec2(19.3,4.4)), c=tn(p*0.037+vec2(7.7,13.1)), l=(a-0.5)*0.26+(b-0.5)*0.2+(c-0.5)*0.12;",
   "  return vec3(1.0+l+(b-0.5)*0.05, 1.0+l, 1.0+l-(b-0.5)*0.06); }",
   "float aaf(float cell){ return 1.0-smoothstep(0.3*cell,0.85*cell,gFP); }",
   /* thin wandering lines (tar snakes, cracks, mud cracks): the contour of a warped noise; f frequency, w half width in noise units */
@@ -227,21 +236,21 @@ var STRIP_GLSL_DETAIL=[
   /* round blotches (oil, damp, scuffs) */
   "float sfBlot(vec2 p, float f, float lo, float hi, float s){ return smoothstep(lo,hi,sn(p*f+s)); }",
   /* grass: a multiplier on the venue's own green (tufts, blades, sun-cured patches); h = blade height for the bump */
-  "vec3 sfGrassFx(vec2 p, out float h){ float tuft=sn(p*7.0), blade=sn(p*29.0), clump=sn(p*0.9+5.0), dry=sn(p*0.17+11.0), fa=aaf(0.14), fb=aaf(0.034);",
+  "vec3 sfGrassFx(vec2 p, out float h){ float fa=aaf(0.14), fb=aaf(0.034), tuft=snf(p*7.0,fa), blade=snf(p*29.0,fb), clump=tn(p*0.9+5.0), dry=tn(p*0.17+11.0);",
   "  h=0.012*tuft*fa+0.006*blade*fb; float v=1.0+0.3*(clump-0.5)+0.14*(tuft-0.5)*fa+0.2*(blade-0.5)*fb;",
   "  return mix(vec3(v), v*vec3(1.5,1.32,0.6), smoothstep(0.62,0.86,dry)*0.4); }",
   /* packed dirt / clay: clods and crumbs; k = 0 smooth .. 1 loose and lumpy. Returns a multiplier; h = lump height */
-  "vec3 sfDirtFx(vec2 p, float k, out float h){ float cl=sn(p*vec2(5.0,6.5)+2.0), cr=sn(p*17.0), gr=sn(p*61.0), fa=aaf(0.06), fb=aaf(0.0165);",
+  "vec3 sfDirtFx(vec2 p, float k, out float h){ float fa=aaf(0.06), fb=aaf(0.0165), cl=sn(p*vec2(5.0,6.5)+2.0), cr=snf(p*17.0,fa), gr=snf(p*61.0,fb);",
   "  float lump=smoothstep(0.38,0.8,cl); h=k*(0.028*lump+0.012*cr*fa)+0.003*gr*fb; float v=1.0+0.28*k*(lump-0.4)+0.16*(cr-0.5)*fa+0.12*(gr-0.5)*fb;",
   "  return vec3(v, v*(1.0+0.05*(cl-0.5)), v*(1.0-0.06*(cl-0.5))); }",
   /* loose gravel: stones with a lit side; h = stone height. Multiplier on the lot's colour */
-  "vec3 sfGravelFx(vec2 p, out float h){ float s1=sn(p*26.0), s2=sn(p*71.0+4.0), fa=aaf(0.038), fb=aaf(0.014); h=0.02*smoothstep(0.35,0.85,s1)*fa+0.008*smoothstep(0.4,0.9,s2)*fb;",
-  "  float v=1.0+0.34*(s1-0.5)*fa+0.3*(s2-0.5)*fb; return vec3(v)*(1.0+0.1*(sn(p*3.0)-0.5)); }",
+  "vec3 sfGravelFx(vec2 p, out float h){ float fa=aaf(0.038), fb=aaf(0.014), s1=snf(p*26.0,fa), s2=snf(p*71.0+4.0,fb); h=0.02*smoothstep(0.35,0.85,s1)*fa+0.008*smoothstep(0.4,0.9,s2)*fb;",
+  "  float v=1.0+0.34*(s1-0.5)*fa+0.3*(s2-0.5)*fb; return vec3(v)*(1.0+0.1*(tn(p*3.0)-0.5)); }",
   /* road asphalt: grain bump, tar snakes, repair patches, oil. Multiplier on the asphalt colour; h = surface height; fine 0..1 near-camera weight */
-  "vec3 sfAsphFx(vec2 p, float fine, out float h){ float g1=sn(p*13.0), g2=sn(p*47.0), g3=sn(p*131.0), fa=aaf(0.077), fb=aaf(0.021), fc=aaf(0.0076);",
+  "vec3 sfAsphFx(vec2 p, float fine, out float h){ float fa=aaf(0.077), fb=aaf(0.021), fc=aaf(0.0076), g1=snf(p*13.0,fa), g2=snf(p*47.0,fb), g3=snf(p*131.0,fc);",
   "  h=0.0036*g1*fa+0.0014*g2*fb+0.0008*g3*fc; float v=1.0+0.05*(g2-0.5)*fb+0.07*(g1-0.5)*fa; vec3 bk=bkAsph(p,BK_FULL);",
-  "  float snake=sfLine(p*vec2(0.22,0.8),1.0,0.016,5.0)*smoothstep(0.52,0.72,sn(p*0.07+9.0))*aaf(0.022);",
-  "  float web=sfLine(p*1.6,1.0,0.014,17.0)*smoothstep(0.66,0.8,sn(p*0.11+4.0))*aaf(0.018);",
+  "  float kn=smoothstep(0.52,0.72,sn(p*0.07+9.0))*aaf(0.022), snake=kn>0.0?sfLine(p*vec2(0.22,0.8),1.0,0.016,5.0)*kn:0.0;",
+  "  float kw=smoothstep(0.66,0.8,sn(p*0.11+4.0))*aaf(0.018), web=kw>0.0?sfLine(p*1.6,1.0,0.014,17.0)*kw:0.0;",
   "  float cr=max(snake,web); v*=1.0-0.62*cr; h-=0.006*cr;",
   "  float pat=sfPatch(p,vec2(23.0,31.0),11.0,0.34); v*=1.0-0.2*pat; h-=0.0025*pat; h*=1.0-0.5*pat;",
   "  float oil=sfBlot(p*vec2(1.0,2.2),0.23,0.62,0.86,3.0)*0.5+sfBlot(p,1.1,0.66,0.9,8.0)*0.25; v*=1.0-0.4*oil;",
@@ -263,10 +272,12 @@ function stripSurfMat(glsl, extra, uni, post){
 /* the shared shader patch: world position varying, the noise kit, the surface function (a colour that multiplies diffuse, or a multiplier on a map),
    roughness, and (tier 1+) the macro tint + bump. The bump is added before any post.normal so the ripples sit on top of it. */
 function stripPatchSh(sh, glsl){
-  STRIP_BAKES.forEach(function(b){ if(glsl.indexOf(b[0])<0 && !(b[0]==="bkAsph" && GFX!=="lite" && glsl.indexOf("sfAsphFx")>=0)) return;
-    sh.uniforms[b[1]]=bakeUni(b[2]); if(b[4] && GFX!=="lite") sh.uniforms[b[1]+"n"]=bakeUni(b[2]+"-n"); });
+  var full=!!(sh.defines && sh.defines.STRIP_TIER);   /* what the shader was written for: a material made on Full keeps its detail when the player drops to Lite */
+  sh.uniforms.uNo=noiseUni();
+  STRIP_BAKES.forEach(function(b){ if(glsl.indexOf(b[0])<0 && !(b[0]==="bkAsph" && full && glsl.indexOf("sfAsphFx")>=0)) return;
+    sh.uniforms[b[1]]=bakeUni(b[2]); if(b[4] && full) sh.uniforms[b[1]+"n"]=bakeUni(b[2]+"-n"); });
   sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <project_vertex>", "#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;");
-  sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nfloat gRough; float gH=0.0, gHK=0.0, gFP=0.0, gMacroK=1.0; vec2 gBn=vec2(0.0);\n"+STRIP_GLSL_NOISE+"\n"+STRIP_GLSL_BAKE+"\n#if STRIP_TIER>=1\n"+STRIP_GLSL_DETAIL+"\n#endif\n"+glsl)
+  sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;\nfloat gRough; float gH=0.0, gHK=0.0, gFP=0.0, gMacroK=1.0; vec2 gBn=vec2(0.0);\n"+"#if STRIP_TIER>=1\n"+STRIP_GLSL_NOISE_TN+"\n#else\n"+STRIP_GLSL_NOISE_LITE+"\n#endif\n"+STRIP_GLSL_BAKE+"\n#if STRIP_TIER>=1\n"+STRIP_GLSL_DETAIL+"\n#endif\n"+glsl)
     .replace("#include <color_fragment>", "#include <color_fragment>\n#if STRIP_TIER>=1\ngFP=length(fwidth(vWp));\n#endif\ndiffuseColor.rgb*=stripSurf(vWp,gRough);\n#if STRIP_TIER>=1\ndiffuseColor.rgb*=mix(vec3(1.0),stripMacro(vWp.xz),gMacroK);\n#endif")
     .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=gRough;")
     .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n#if STRIP_TIER>=1\nif(gHK>0.0){ vec3 bSx=dFdx(-vViewPosition), bSy=dFdy(-vViewPosition); vec3 bR1=cross(bSy,normal), bR2=cross(normal,bSx); float bDet=dot(bSx,bR1)*faceDirection;\n  vec3 bGr=sign(bDet)*(dFdx(gH)*gHK*bR1+dFdy(gH)*gHK*bR2); float bL=length(bGr), bM=0.35*abs(bDet); if(bL>bM) bGr*=bM/bL; normal=normalize(abs(bDet)*normal-bGr); }\nnormal=normalize(normal+(viewMatrix*vec4(gBn.x,0.0,gBn.y,0.0)).xyz);\n#endif");
@@ -292,13 +303,48 @@ function stripMapMat(m, glsl, key, liteBk){
    stands first, and the ground skips what they hide. r128 otherwise sorts solid meshes by shader, not by distance. Depth decides every
    pixel either way, so the picture is the same. The ground pass is redone if the tier changes (new materials). */
 function stripSkyLate(sky){
-  sky.renderOrder=1000;
+  sky.renderOrder=1000; skyKeep(sky);
   sky.onBeforeRender=function(r, sc){
+    var kept=(GFX==="lite"||SKYC.mir) && skyKept(r, sky), k=sky.userData.kept; sky.geometry.drawRange.count=kept?0:Infinity; k.geometry.drawRange.count=kept?Infinity:0; k.material.uniforms.uLin.value=SKYC.mir?1:0;
     if(sc.userData.lateKey===GFX) return; sc.userData.lateKey=GFX;
     sc.traverse(function(o){ var m=o.material; if(!o.isMesh || !m || !m.defines || m.defines.STRIP_TIER===undefined || m.transparent || o.userData.late) return; o.userData.late=1; o.renderOrder+=100; });
   };
   return sky;
 }
+
+/* Lite: the sky drawn once and kept. Seen from the middle a sky is the same from anywhere, so on Lite its shader is run into the six faces
+   of a cube and the screen only reads that back, one texture read a pixel instead of the clouds, the horizon and the mountains worked out
+   again every frame. One cube serves whichever venue is on. A sky that changed (night, dusk, a picture landing) is drawn the ordinary way
+   until it has held still for a moment and the cube has been filled again, a strip or two a frame so nothing stutters. What moves slowly
+   and all the time (sky.userData.drift: {uniform: step}, the hill's mountains sinking as the car climbs) is refreshed in place, a step
+   too small to see at a time. Ultra's mirror of the river (SKYC.mir, vis/boat.js) reads the same cube: the chop breaks it up anyway. */
+var SKYC={rt:null, cam:null, sc:null, mesh:null, key:"", held:0, at:0, ok:false, mir:false, drift:"", vals:null, N:1024, STRIPS:8};
+function skyKeep(sky){
+  var m=new THREE.ShaderMaterial({ uniforms:{uC:{value:null}, uLin:{value:0}}, vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
+    fragmentShader:"uniform samplerCube uC; uniform float uLin; varying vec3 vDir; void main(){ vec3 c=textureCube(uC,vDir).rgb; if(uLin>0.5) c=pow(c,vec3(2.2)); gl_FragColor=vec4(c,1.0); }", side:THREE.BackSide, depthWrite:false });
+  var k=new THREE.Mesh(new THREE.BoxGeometry(2000,2000,2000), m); k.frustumCulled=false; k.renderOrder=1001; sky.userData.kept=k; sky.add(k);
+}
+function skyKept(r, sky){
+  var K=SKYC, U=sky.material.uniforms, D=sky.userData.drift||{}, key=sky.material.uuid, dk="", vals={}, n, v;
+  for(n in U){ v=U[n].value; if(D[n]){ vals[n]=Math.round(v/D[n])*D[n]; dk+=vals[n].toFixed(5)+"|"; } else key+="|"+(v&&v.isTexture?v.uuid:v&&v.toArray?v.toArray().join():v); }
+  if(!K.rt){ K.rt=new THREE.WebGLCubeRenderTarget(K.N, {format:THREE.RGBAFormat, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, generateMipmaps:false, encoding:THREE.sRGBEncoding, depthBuffer:false, stencilBuffer:false});
+    K.rt.scissorTest=true; K.cam=new THREE.PerspectiveCamera(90,1,1,9000); K.sc=new THREE.Scene(); K.mesh=new THREE.Mesh(new THREE.BoxGeometry(100,100,100)); K.mesh.frustumCulled=false; K.sc.add(K.mesh); }
+  var total=6*K.STRIPS, todo=0;
+  if(key!==K.key){ K.key=key; K.held=0; K.at=0; K.ok=false; return false; }
+  if(!K.ok){ if(++K.held<8) return false; todo=2; if(!K.at){ K.vals=vals; K.drift=dk; } }
+  else if(K.at<total) todo=1;
+  else if(dk!==K.drift){ K.at=0; K.vals=vals; K.drift=dk; todo=1; }
+  if(todo){
+    var was=r.getRenderTarget(), face=r.getActiveCubeFace(), clr=r.autoClear, sh=r.shadowMap.autoUpdate, keep={}, h=K.N/K.STRIPS;
+    for(n in K.vals){ keep[n]=U[n].value; U[n].value=K.vals[n]; }
+    r.autoClear=false; r.shadowMap.autoUpdate=false; K.mesh.material=sky.material;
+    for(;todo-- && K.at<total; K.at++){ var f=Math.floor(K.at/K.STRIPS), C=SKY_FACE[f]; K.cam.up.set(C[0],C[1],C[2]); K.cam.lookAt(C[3],C[4],C[5]); K.rt.scissor.set(0,(K.at%K.STRIPS)*h,K.N,h); r.setRenderTarget(K.rt,f); r.render(K.sc,K.cam); }
+    r.autoClear=clr; r.shadowMap.autoUpdate=sh; for(n in keep) U[n].value=keep[n]; r.setRenderTarget(was,face);
+    if(K.at>=total) K.ok=true;
+  }
+  sky.userData.kept.material.uniforms.uC.value=K.rt.texture; return K.ok;
+}
+var SKY_FACE=[[0,-1,0,1,0,0],[0,-1,0,-1,0,0],[0,0,1,0,1,0],[0,0,-1,0,-1,0],[0,-1,0,0,0,1],[0,-1,0,0,0,-1]];   /* each face's up and where it looks, as three.js's CubeCamera has them */
 
 /* The prairie horizon (tex/hz-prairie.jpg, tools/blender/horizon.py): a full circle of shelterbelts, farmsteads, far elevator towns and a
    low ridge, baked in Blender and drawn by the sky shader in the three degrees round the horizon line, so it costs no meshes, sits behind
@@ -331,7 +377,7 @@ var STRIP_GLSL_SK=["uniform sampler2D uSk;",
   " float v=clamp(sqrt(asin(h)*0.63662),0.003,0.997)*0.5, u=0.5+atan(d.x,-d.z)*0.15915494;",
   " vec3 a=texture2D(uSk,vec2(u,0.5+v)).rgb; float k=texture2D(uSk,vec2(u,v)).r; a*=a; lt=vec3(a.r,a.g,k*k)*vec3(0.6,1.0,0.6); float c=a.b;",
   "#ifdef SK_FINE",
-  " if(c>0.01 && c<0.99){ vec2 q=d.xz/(h+0.12); float n=sfbm(q*34.0+d.y*41.0); c=clamp(c+(n-0.47)*1.5*c*(1.0-c)*smoothstep(0.02,0.2,h),0.0,1.0); }",
+  " if(c>0.01 && c<0.99){ vec2 q=d.xz/(h+0.12); vec2 qf=q*34.0+d.y*41.0; float n=0.5*tn(qf)+0.25*tn(qf*2.03+vec2(17.1,9.3))+0.125*tn(qf*4.12+vec2(43.8,28.2))+0.0625*tn(qf*8.36+vec2(106.0,66.5)); c=clamp(c+(n-0.47)*1.5*c*(1.0-c)*smoothstep(0.02,0.2,h),0.0,1.0); }",
   "#endif",
   " return c; }"].join("\n");
 var STRIP_GLSL_HZ=[
@@ -342,9 +388,9 @@ var STRIP_GLSL_HZ=[
   "  col=mix(col, mix(hzC*hzL, col, hzM.g*0.92), hzM.r); }"].join("\n");
 /* --- sky dome: gradient, sun, prairie cumulus; the baked clouds, coloured for each; night: stars, moon, town glow on the horizon; the baked horizon band --- */
 function stripSkyMat(){
-  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uHz:hzUni(), uSk:skUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uSat:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
+  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uHz:hzUni(), uNo:noiseUni(), uSk:skUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uSat:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
-    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform float uSat; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE, STRIP_GLSL_SK,
+    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform float uSat; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE_TN, STRIP_GLSL_SK,
       "float h3(vec3 p){ p=fract(p*0.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }",
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
       " vec3 zen=vec3(0.05,0.155,0.46);",

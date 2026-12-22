@@ -89,10 +89,12 @@ function ultraBeam(mesh, base){
    - a pixel past the fade-out distance (the sky, the far end of the track) skips the 32 samples: its shading was multiplied by 0 anyway.
    - the picture and the shading are put together in one pass (the stock pass copied the picture, then blended the shading on top).
    - one walk over the scene a frame to hide what the normal/depth copy leaves out (the stock pass walked it twice more for lines and points). */
+var _aoE=new THREE.Vector3(), _aoS=new THREE.Sphere();
+function aoFar(q, eye, far){ var g=q.geometry; if(!q.frustumCulled||!g) return false; if(!g.boundingSphere) g.computeBoundingSphere(); _aoS.copy(g.boundingSphere).applyMatrix4(q.matrixWorld); return eye.distanceTo(_aoS.center)-_aoS.radius>far; }
 var ULTRA_AO_DIV=2;   /* the shading's resolution: 1 / this of the picture's, each way */
 function ultraSSAO(S, cam, w, h, o){
   var ao=new THREE.SSAOPass(S, cam, w, h), span=Math.max(1, cam.far-cam.near), D=ULTRA_AO_DIV;
-  ao.kernelRadius=o.r; ao.minDistance=o.min/span; ao.maxDistance=o.max/span; ao.output=THREE.SSAOPass.OUTPUT.Default;
+  ao.fadeFar=(o.f1||1e9)*1.3; ao.kernelRadius=o.r; ao.minDistance=o.min/span; ao.maxDistance=o.max/span; ao.output=THREE.SSAOPass.OUTPUT.Default;
   var dt=new THREE.DepthTexture(Math.max(1,Math.round(w/D)), Math.max(1,Math.round(h/D))); dt.type=THREE.UnsignedIntType; var nrt=ao.normalRenderTarget;
   nrt.depthTexture.dispose(); nrt.depthTexture=dt; ao.ssaoMaterial.uniforms.tDepth.value=dt; ao.depthRenderMaterial.uniforms.tDepth.value=dt;
   var sm=ao.ssaoMaterial, U=sm.uniforms; U.uK={value:o.k||1}; U.uFade={value:new THREE.Vector2(o.f0||1e9, o.f1||2e9)};
@@ -127,7 +129,8 @@ function ultraSSAO(S, cam, w, h, o){
     this.renderPass(rn, this.mixMaterial, this.renderToScreen ? null : writeBuffer); };
   ao.renderOverride=function(){   /* the normal/depth pass: no smoke, glass, lines or other see-through bits, and the shadow maps stay as the beauty pass drew them */
     if(this.reuse) return;
-    hidden.length=0; this.scene.traverseVisible(function(q){ var m=q.material; if(q.isLine || q.isPoints || ((q.isMesh||q.isSprite) && m && (m.transparent || m.depthWrite===false))) hidden.push(q); });
+    var eye=_aoE.setFromMatrixPosition(this.camera.matrixWorld), far=this.fadeFar||1e9;   /* nor anything wholly past the distance where the shading has faded out */
+    hidden.length=0; this.scene.traverseVisible(function(q){ var m=q.material; if(q.isLine || q.isPoints || ((q.isMesh||q.isSprite) && m && (m.transparent || m.depthWrite===false)) || (q.isMesh && aoFar(q, eye, far))) hidden.push(q); });
     hidden.forEach(function(q){ q.visible=false; }); var au=renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate=false;
     orig.apply(this, arguments);
     renderer.shadowMap.autoUpdate=au; hidden.forEach(function(q){ q.visible=true; }); };
