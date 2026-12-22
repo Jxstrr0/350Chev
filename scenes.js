@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.202.0*/
+/*pew-scenes 1.76.203.0*/
 
 
 
@@ -780,9 +780,9 @@ function stripBuildCrowd(S2, ppl, rng, o){
 }
 
 
-function venueCrowd(S3, pts, rng, stand){
+function venueCrowd(S3, pts, rng, stand, lit){
   var ppl=pts.map(function(p,i){ return {p:[p[0], p[1]+(stand?0.13:0), p[2]], r:i/pts.length, xx:p[0], card:0, stand:true}; });
-  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:{value:0}, stand:stand, faceCam:true});
+  var C=stripBuildCrowd(S3, ppl, rng, {u:{value:new THREE.Vector4(0,0,0,0)}, lit:{value:lit||0}, stand:stand, faceCam:true});
   return C;
 }
 
@@ -1135,13 +1135,13 @@ function treeMat(){
 }
 function treeShadowMat(){ return treeHook(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}), "treeShadow", ""); }
 
-function sceneTrees(S, pts, rng, shadow){
+function sceneTrees(S, pts, rng, shadow, mix){
   var n=pts.length, g=new THREE.PlaneGeometry(1,1), aT=new Float32Array(n*4), mm=new THREE.Matrix4(), cc=new THREE.Color(), bb=new THREE.Box3(), v=new THREE.Vector3(), top=0;
   if(!n) return null; treePic();
   g.attributes.position.array.fill(0);
   var im=new THREE.InstancedMesh(g, treeMat(), n);
   pts.forEach(function(p,q){
-    var patch=Math.floor(p[0]/70)*7.3+Math.floor(p[1]/70)*3.1, own=rng(q*5.7+0.4)<0.35, k=TREE_MIX[Math.floor(rng(own?q*2.3+0.9:patch+0.2)*0.9999*TREE_MIX.length)], C=TREE_CELLS[k];
+    var patch=Math.floor(p[0]/70)*7.3+Math.floor(p[1]/70)*3.1, own=rng(q*5.7+0.4)<0.35, k=(mix=mix||TREE_MIX)[Math.floor(rng(own?q*2.3+0.9:patch+0.2)*0.9999*mix.length)], C=TREE_CELLS[k];
     var h=p[2]*2.5*(k===2?0.82:1)*(0.88+0.24*rng(q*3.1+0.6))*C[2], w=h*C[1]/512, a=C[0]/1024, b=(C[0]+C[1])/1024, flip=rng(q*7.9+0.1)<0.5;
     aT[q*4]=flip?b:a; aT[q*4+1]=flip?a:b; aT[q*4+2]=w; aT[q*4+3]=h; top=Math.max(top,h);
     im.setMatrixAt(q, mm.makeTranslation(p[0], (p[3]||0)-0.12, p[1])); bb.expandByPoint(v.set(p[0],p[3]||0,p[1]));
@@ -9035,36 +9035,136 @@ function saltEventUpdate(o, dt, V, ph){
 
 
 
+var _hlC=new THREE.Color(), HILL_RG={u:null, want:null};
+function hillRangeUni(){
+  if(!HILL_RG.u){ var ph=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat); ph.needsUpdate=true; HILL_RG.u={value:ph}; }   
+  var f=GFX==="lite"?"tex/hz-range-lite.jpg":"tex/hz-range.jpg"; if(HILL_RG.want===f) return HILL_RG.u; HILL_RG.want=f;
+  new THREE.TextureLoader().load(f, function(t){ if(HILL_RG.want!==f) return; t.encoding=THREE.LinearEncoding; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
+    t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; var old=HILL_RG.u.value; HILL_RG.u.value=t; old.dispose(); }, undefined, function(){ if(HILL_RG.want===f) HILL_RG.want=null; });
+  return HILL_RG.u;
+}
 
-
-
-
-
-
-var HILL_RW=8, _hA=new THREE.Vector3(), _hB=new THREE.Vector3(), _hC=new THREE.Vector3(), _hW=new THREE.Vector3(0.8,0,-0.3);
-function hillSkyMat(){
-  return new THREE.ShaderMaterial({ uniforms:{ uSun:{value:new THREE.Vector3(-0.35,0.62,0.7).normalize()}, uAlt:{value:0} },
+function hillSkyMat(near){
+  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uSk:skUni(), uRg:hillRangeUni(), uSun:{value:new THREE.Vector3(-0.35,0.62,0.7).normalize()}, uAlt:{value:0}, uDrop:{value:0.738}, uNear:{value:near} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
-    fragmentShader:["uniform vec3 uSun; uniform float uAlt; varying vec3 vDir;",
-      "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
+    fragmentShader:["uniform sampler2D uRg; uniform vec3 uSun; uniform float uAlt; uniform float uDrop; uniform float uNear; varying vec3 vDir;", STRIP_GLSL_NOISE, STRIP_GLSL_SK,
+      "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0), open=1.0;",
       
-      " vec3 zen=mix(vec3(0.024,0.085,0.30),vec3(0.008,0.034,0.17),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt);",
-      " vec3 col=mix(hor,zen,pow(up,mix(0.5,0.38,uAlt))); col=mix(col,hor*0.85,smoothstep(0.0,-0.08,h));",
-      " float sd=max(dot(d,uSun),0.0); col+=vec3(1.0,0.86,0.62)*(pow(sd,6.0)*mix(0.18,0.08,uAlt)+pow(sd,60.0)*0.3); col+=vec3(1.0,0.95,0.85)*smoothstep(0.9996,0.9999,sd)*6.0;",
+      " vec3 zen=mix(vec3(0.030,0.105,0.36),vec3(0.010,0.045,0.22),uAlt), hor=mix(vec3(0.60,0.68,0.76),vec3(0.50,0.62,0.78),uAlt), col=vec3(0.0);",
+
+
+
+      " float e=asin(clamp(h,-1.0,1.0))*57.29578, u=0.5+atan(d.x,-d.z)*0.15915494;",
+      " float en=e-uDrop*2.87; en/=en<0.0?1.0-uDrop*0.786:1.4; float vn=(2.25-en)/11.25;",
+      
+      " float vk=uNear>0.5?smoothstep(0.82,1.02,vn):smoothstep(0.35,-0.25,e);",
+      " if(vk>0.0 && h<-0.004){ float km=(1.1-uDrop)/-h; vec2 q=d.xz*km; float a=sn(q*2.3)*0.6+sn(q*7.1+3.0)*0.4, b=sn(q*23.0+9.0);",
+      "  vec3 g=mix(vec3(0.040,0.050,0.020),vec3(0.165,0.135,0.055),smoothstep(0.36,0.68,a+0.3*(b-0.5)))*(0.7+0.6*b); col=vk*mix(g, hor*vec3(0.80,0.86,0.92), 1.0-exp(-km/30.0)); open=1.0-vk; }",
+      " if(vn>0.0 && uNear>0.5 && open>0.0){ float y=clamp(vn,0.004,0.996)/3.0; vec3 c=texture2D(uRg,vec2(u,0.66667-y)).rgb; vec2 m=texture2D(uRg,vec2(u,0.33333-y)).gb; c*=c;",
+      "  col+=open*m.x*mix(c, hor*vec3(0.82,0.93,1.05), m.y*mix(0.72,0.6,uAlt)); open*=1.0-m.x; }",
+      " float ef=e-uDrop*1.27; if(ef>0.0) ef/=1.6; float vf=(4.6-ef)/5.6;",
+      " if(vf>0.0 && open>0.004){ float y=clamp(vf,0.004,0.996)/3.0; vec3 c=texture2D(uRg,vec2(u,1.0-y)).rgb; float m=texture2D(uRg,vec2(u,0.33333-y)).r; c*=c;",
+      "  col+=open*m*mix(c, hor*vec3(0.80,0.92,1.06), mix(0.52,0.40,uAlt)); open*=1.0-m; }",
+      " if(open>0.004){ vec3 sk=mix(hor,zen,pow(up,mix(0.5,0.38,uAlt)));",
+      "  float sd=max(dot(d,uSun),0.0); sk+=vec3(1.0,0.86,0.62)*(pow(sd,6.0)*mix(0.18,0.08,uAlt)+pow(sd,60.0)*0.3);",
+      "  vec3 lt; float cl=skClouds(d,lt)*mix(0.9,0.55,uAlt); vec3 cc=vec3(1.5,1.38,1.2)*lt.r+vec3(0.50,0.58,0.70)*lt.g; sk=mix(sk,mix(cc,hor,exp(-h*9.0)*0.7),cl);",
+      "  col+=open*(sk+vec3(1.0,0.95,0.85)*smoothstep(0.9996,0.9999,sd)*6.0*(1.0-cl)); }",
       " gl_FragColor=linearToOutputTexel(vec4(col,1.0)); }"].join("\n"), side:THREE.BackSide, depthWrite:false });
 }
+
+
 var HILL_GLSL_TERR=[
+  "varying vec3 vHill;",
   "vec3 stripSurf(vec3 w, out float rough){",
-  "  vec2 p=w.xz; float d=length(p-cameraPosition.xz); float fine=1.0-smoothstep(25.0,140.0,d);",
-  "  float n=0.82+0.3*sn(p*0.045)+0.12*sn(p*0.31)*fine+0.07*sn(p*2.3)*fine;",
+  "  vec2 p=w.xz; float d=length(w-cameraPosition), n2=sn(p*0.07+3.0), n3=sn(p*0.31+7.0), f4=aaf(0.43), f3=aaf(3.2), n4=f4>0.0?sn(mat2(0.6,0.8,-0.8,0.6)*p*2.3):0.5;",
+  "  vec3 N=inverseTransformDirection(normalize(vNormal),viewMatrix); float slope=sqrt(max(0.0,1.0-N.y*N.y))/max(N.y,0.15);",
+  "  float wood=vHill.x, alp=vHill.y+(n2-0.5)*0.35+(n3-0.5)*0.25*f3; vec3 c=vec3(0.0); rough=0.95;",
   
-  "#if STRIP_TIER>=1",
-  "  float dh, gh; vec3 dm=sfDirtFx(p*0.8,0.6,dh), gm=sfGrassFx(p,gh); float rk=1.0-abs(2.0*sn(p*0.6+7.0)-1.0), rkf=aaf(0.5);",
-  "  gH=0.5*(dh+gh)+0.14*rk*rk*rkf; gHK=1.0; gMacroK=0.8; rough=0.95; return vec3(n)*(0.5*(dm+gm))*(1.0-0.16*rk*rkf);",
-  "#else",
-  "  rough=0.95; return vec3(n);",
-  "#endif",
-  "}"].join("\n");
+  "  float wd=smoothstep(0.28,0.62,wood+(n3-0.5)*0.45*f3), t1=smoothstep(0.35,0.75,alp)*(1.0-wd), t2=smoothstep(1.25,1.75,alp);",
+  "  float rk=smoothstep(0.62,0.92,slope+(n2-0.5)*0.55+(n3-0.5)*0.35*f3+0.14*alp)*(1.0-0.55*wd), gv=vHill.z>0.0?smoothstep(0.42,0.58,vHill.z+(n3-0.5)*0.5*f3+(n4-0.5)*0.3*f4):0.0;",
+  "  if(gv<1.0){",
+  "  vec3 tun=mix(vec3(0.105,0.083,0.040),vec3(0.165,0.118,0.062),n3); if(max(t2,rk)<1.0){ float gh; vec3 gm=sfGrassFx(p,gh);",
+  
+  "   float dry=smoothstep(0.30,0.74,sn(p*0.012)*0.45+n2*0.25+n3*0.18+n4*0.12); c=mix(mix(vec3(0.056,0.068,0.022),vec3(0.150,0.120,0.050),dry),tun,t1)*gm; gH=gh+0.05*n4*f4;",
+  
+  "   if(wd>0.0){ float dh, cr=sn(p*0.21), fc=aaf(4.8), farW=smoothstep(140.0,420.0,d); vec3 crown=vec3(0.016,0.028,0.014)*(0.75+0.9*cr*fc), dm=sfDirtFx(p*0.8,0.7,dh);",
+  "    c=mix(c, mix(mix(c*0.62,vec3(0.046,0.038,0.021)*dm,0.35+0.45*n3), crown, farW), wd); gH=mix(gH,mix(dh,2.2*cr*fc,farW),wd); } }",
+  
+  "  if(t2>0.0){ float vh, f1=aaf(0.77), f2=aaf(0.16), s1=sn(mat2(0.83,0.56,-0.56,0.83)*p*1.3+3.0), s2=sn(mat2(0.96,-0.28,0.28,0.96)*p*6.1); vec3 vm=sfGravelFx(p,vh);",
+  "   float stone=smoothstep(0.22,0.68,0.35*mix(0.5,s1,f1)+0.40*mix(0.5,n4,f4)+0.25*mix(0.5,s2,f2)+0.12*(n3-0.5));",
+  "   c=mix(c,mix(mix(vec3(0.085,0.065,0.050),tun*0.9,n2),mix(vec3(0.150,0.114,0.094),vec3(0.235,0.192,0.162),0.6*n3+0.4*s2),stone)*vm,t2); gH=mix(gH,vh+(0.09*stone+0.04*n4)*f4+0.02*s2*f2,t2); }",
+  
+  "  if(rk>0.0){ vec2 q=vec2(p.x*0.8+p.y*0.6, w.y*1.25+p.x*0.35-p.y*0.25); float j1=abs(2.0*sn(q*vec2(0.22,0.34))-1.0), j2=abs(2.0*sn(q.yx*vec2(0.75,0.6)+9.0)-1.0), j3=sn(q*3.1), fj=aaf(1.6);",
+  "   float crk=max(1.0-smoothstep(0.0,0.16,j1), (1.0-smoothstep(0.0,0.2,j2))*fj*0.8); vec3 rc=mix(vec3(0.135,0.105,0.088),vec3(0.27,0.215,0.18),0.55*sn(q*0.13+4.0)+0.45*mix(0.5,j3,f4))*(1.0-0.55*crk);",
+  "   c=mix(c,rc,rk); gH=mix(gH,1.1*smoothstep(0.0,0.35,j1)*f3+0.3*smoothstep(0.0,0.3,j2)*fj+0.06*j3*f4,rk); rough=mix(rough,0.85,rk); } }",
+  
+  "  if(gv>0.0){ float vh; vec3 vm=sfGravelFx(p,vh); c=mix(c,mix(vec3(0.105,0.090,0.074),vec3(0.175,0.152,0.126),0.5*n3+0.5*mix(0.5,n4,f4))*vm*vm,gv); gH=mix(gH,vh,gv); }",
+  "  gHK=1.0; gMacroK=0.6; return c; }"].join("\n");
+function hillLandMat(){
+  var m=stripSurfMat(HILL_GLSL_TERR), inner=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh){ inner(sh); sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aHill; varying vec3 vHill;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHill=aHill;"); };
+  m.customProgramCacheKey=function(){ return "hill_land"; };
+  return m;
+}
+
+function hillLiteCol(a, slope, n, out){
+  var wd=smoothstep(0.28,0.62,a[0]), t1=smoothstep(0.35,0.75,a[1])*(1-wd), t2=smoothstep(1.25,1.75,a[1]), rk=smoothstep(0.62,0.92,slope+(n-0.5)*0.5+0.14*a[1])*(1-0.55*wd), dry=smoothstep(0.35,0.62,n);
+  function mix3(r,g,b,t){ out.r=lerp(out.r,r,t); out.g=lerp(out.g,g,t); out.b=lerp(out.b,b,t); }
+  out.setRGB(lerp(0.050,0.150,dry), lerp(0.068,0.118,dry), lerp(0.020,0.050,dry)); mix3(0.038,0.048,0.022,wd); mix3(0.13,0.10,0.052,t1); mix3(0.20,0.16,0.13,t2); mix3(0.20,0.16,0.135,rk);
+  var k=(0.86+0.28*n)*1.3; mix3(0.14,0.12,0.10,a[2]||0); out.r*=k; out.g*=k; out.b*=k; return out; }
+
+function hillGrain(){ var c=newCanvas(256,256), x=c.getContext("2d"), im=x.createImageData(256,256), d=im.data;
+  for(var j=0;j<256;j++) for(var i=0;i<256;i++){ var v=150+105*clamp(0.5+1.5*(fbm(i/256,j/256,5,10,5)-0.5)+0.35*(hashi(i,j,3)-0.5),0,1), k=(j*256+i)*4; d[k]=d[k+1]=d[k+2]=v; d[k+3]=255; }
+  x.putImageData(im,0,0); return tex(c, false); }
+function hillUv(g){ var P=g.attributes.position, uv=new Float32Array(P.count*2), i; for(i=0;i<P.count;i++){ uv[i*2]=P.getX(i)/11; uv[i*2+1]=P.getZ(i)/11; } g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); }
+
+function hillKind(W, x, y, alt, slope){
+  var u=(x-W.box[0])/W.span, v=(y-W.box[1])/W.span, tl=W.T.tree, n=fbm(u,v,4,Math.round(W.span/620),21), n2=fbm(u,v,2,Math.round(W.span/260),33);
+  return [smoothstep(0.40,0.55,n)*(1-smoothstep(tl-190,tl+60,alt+(n2-0.5)*260))*(1-smoothstep(0.8,1.15,slope)), smoothstep(tl-60,tl+130,alt+(n2-0.5)*160)+smoothstep(tl+330,tl+640,alt+(n2-0.5)*200), 0]; }
+
+
+var HILL_MIX={ pikes:[3,4,3,4,4], thunder:[3,4,3,4,4], ghost:[3,4,3,4,0], kettle:[0,1,1,0,3,1], badlands:[1,2] };
+function hillTrees(W, S, rng, slopeAt){
+  var lite=W.tier==="lite", want=Math.round((lite?1500:W.tier==="ultra"?10000:7000)*clamp(W.T.len/20000,0.35,1)), T=W.T, tl=T.tree, cells={}, n=0, q, cs=lite?600:800;
+  for(q=0;q<want*5 && n<want;q++){ var s=q*1.37+0.21, ii=rng(s)*T.N, far=Math.pow(rng(s+2),1.7), lat=(rng(s+1)<0.5?-1:1)*(HILL_RW/2+8+far*(lite?300:520));
+    hillPt(W, ii, lat, 0, _hA); var x=_hA.x+W.ox, y=W.oy-_hA.z; if(W.near(x,y,HILL_RW/2+7)) continue;
+    var alt=W.gH(x,y); if(alt>tl+90) continue;
+    var sl=slopeAt(x,y), wood=hillKind(W,x,y,alt,sl)[0]; if(rng(s+3)>Math.max(wood*1.15, sl<0.7&&alt<tl-60?0.035:0)) continue;
+    var low=1-0.62*smoothstep(tl-260,tl+60,alt), k=Math.floor(_hA.x/cs)+"|"+Math.floor(_hA.z/cs); (cells[k]||(cells[k]=[])).push([_hA.x,_hA.z,(3.6+rng(s+4)*3.2)*low,W.landY(ii,lat)-0.2]); n++; }
+  W.trees=n; W.wood=[];
+  for(var c in cells){ var im=sceneTrees(S, cells[c], rng, !lite, HILL_MIX[T.id]); for(q=0;q<im.count;q++){ im.getColorAt(q,_hlC); _hlC.r*=0.74; _hlC.g*=0.70; _hlC.b*=0.56; im.setColorAt(q,_hlC); } W.wood.push(im); }   
+}
+
+function hillFolk(W, S, M, rng){
+  var V=W.kit=new VenueSet(S), T=W.T, hw=HILL_RW/2, pts=[], C=[0x7c2f2a,0x1d4787,0xe9e6dc,0x2a2c30,0xb8862f], q, sd;
+  function put(part, i, d, up, turn, c1, c2){ hillPt(W, i, d, up, _hA); V.place(part, _hA.x, _hA.y, _hA.z, hillHd(T, i)+(turn||0), {c1:c1, c2:c2}); }
+  function stand(i, d, n, wide, onLand){ for(var k=0;k<n;k++){ var ii=i+(rng(k*3.1+i)-0.5)*wide/T.ds, dd=d+(rng(k*5.7+i)-0.5)*3; hillPt(W, ii, dd, 0, _hA); pts.push([_hA.x, onLand?W.landY(ii,dd):_hA.y+0.02, _hA.z]); } }
+  var p=-HILL_LEAD-5;   
+  put("rig", p-4, 13, 0.03, 0.06, C[0], C[2]); put("rig", p+5, -14, 0.03, -0.05, C[1], C[2]); put("trailer", p-8, -13, 0.03, 0.1, C[2], C[3]); put("trailer", p+8, 12.5, 0.03, PI-0.05, C[3], C[4]);
+  put("canopy", p-3, 7, 0.03, 0, C[1]); put("canopy", p+2, 7.2, 0.03, 0.05, C[0]); put("canopy", p-1, -7.4, 0.03, 0, C[4]); put("truck", p+7, 6.4, 0.03, 0.1, C[2]); put("ambulance", p+9, -7, 0.03, PI);
+  stand(p, 5.2, 9, 24); stand(p+2, -5.4, 8, 22);
+  var iF=T.N-1; [[8,9,"truck",2],[8,13,"truck",0],[8,17,"truck",3],[14,9,"truck",4],[14,13,"ambulance",0],[14,-4,"canopy",1],[18,-4.4,"canopy",0]].forEach(function(o,j){   
+    var h=T.h[iF]; hillPt(W, iF, o[1], 0.03, _hA); V.place(o[2], _hA.x+Math.cos(h)*o[0], _hA.y, _hA.z-Math.sin(h)*o[0], h+(j%2?PI:0)+0.04*j, {c1:C[o[3]]}); });
+  var i9=T.N-1-Math.round(14/T.ds), h9=hillHd(T,i9); hillPt(W, i9, 0, 0, _hA); V.put("gantry", _hA.x, _hA.y, _hA.z, h9, {s:[1,0.76,0.63], cast:true});   
+  V.B.add("solid","box",[_hA.x,_hA.y+5.4,_hA.z],[0.5,1.1,hw*2+3.2],0x1a1a1c,[0,h9,0]); for(sd=-1;sd<=1;sd+=2){ hillPt(W, i9, sd*(hw+1.4), 2.8, _hA); V.B.add("metal","box",[_hA.x,_hA.y,_hA.z],[0.3,5.6,0.3],0x2b2d30); }
+  for(sd=-1;sd<=1;sd+=2) stand(i9-2, sd*(hw+4.4), W.tier==="lite"?10:22, 26, true);
+  T.corners.forEach(function(cn){ if(cn.name && cn.i1<T.N-8) stand(cn.i0-6, cn.side*(hw+7.5), 9, 16, true); });
+  V.close(M); W.crowd=venueCrowd(S, pts, rng, 1, 0.12);   
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+var HILL_CROWD={decay:0.4}, HILL_RW=8, _hA=new THREE.Vector3(), _hB=new THREE.Vector3(), _hC=new THREE.Vector3(), _hW=new THREE.Vector3(0.8,0,-0.3);
 
 
 var HILL_LEAD=24;
@@ -9102,22 +9202,16 @@ function hillTerrainFn(W){
       if(dm<70) h=lerp(T.z[j]-0.4, h, smoothstep(6,70,dm)); }
     return h; };
 }
-function hillTerrColor(alt, slope, n, out){   
-  var tl=smoothstep(3460,3640,alt+n*90), hi=smoothstep(3950,4250,alt+n*60), st=smoothstep(0.55,1.1,slope);
-  var r=lerp(0.17,0.30,tl), g=lerp(0.22,0.26,tl), b=lerp(0.11,0.17,tl);   
-  r=lerp(r,0.36,hi); g=lerp(g,0.30,hi); b=lerp(b,0.27,hi);
-  r=lerp(r,0.38,st*0.7); g=lerp(g,0.31,st*0.7); b=lerp(b,0.28,st*0.7);
-  var k=0.86+0.28*n; return out.setRGB(r*k,g*k,b*k).convertSRGBToLinear(); }
 function hillAsphaltTex(){ var t=roadAsphaltTex(), c=t.image, x=c.getContext("2d"); x.fillStyle="rgba(226,178,40,0.95)"; x.fillRect(119,0,5,512); x.fillRect(132,0,5,512); t.needsUpdate=true; return t; }
 function buildHillWorld(T){
   var lite=(GFX==="lite"), ultra=(GFX==="ultra"), N=T.N, ds=T.ds, hw=HILL_RW/2, i, q, k;
-  var W={T:T, scene:new THREE.Scene(), mats:{}, stations:[], tier:GFX, ox:(T.box[0]+T.box[2])/2, oy:(T.box[1]+T.box[3])/2, z0:T.z[0]}, S5=W.scene, M=W.mats;
+  var W={T:T, t:0, cheer:0, scene:new THREE.Scene(), mats:{}, stations:[], tier:GFX, ox:(T.box[0]+T.box[2])/2, oy:(T.box[1]+T.box[3])/2, z0:T.z[0]}, S5=W.scene, M=W.mats;
   var rng=function(s){ var t=Math.sin(s*127.1+3.7)*43758.5453; return t-Math.floor(t); };
   var hemi=new THREE.HemisphereLight(0xd6e4f6, 0x5f5444, 0.3); S5.add(hemi); W.hemi=hemi;
   var sun=new THREE.DirectionalLight(0xfff0d8, 1.6); sun.shadow.mapSize.set(lite?512:2048,lite?512:2048); var shc=sun.shadow.camera; shc.left=-34; shc.right=34; shc.top=34; shc.bottom=-34; shc.near=1; shc.far=400; sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.04; sun.castShadow=!lite;
   if(ultra){ sun.shadow.mapSize.set(3072,3072); shc.left=shc.bottom=-48; shc.right=shc.top=48; }   
   S5.add(sun); S5.add(sun.target); W.sun=sun; W.sunDir=new THREE.Vector3(-0.35,0.62,0.7).normalize();
-  var sky=new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), hillSkyMat()); sky.frustumCulled=false; stripSkyLate(sky); S5.add(sky); W.sky=sky;
+  var sky=new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), hillSkyMat(T.id==="badlands"?0:1)); sky.frustumCulled=false; stripSkyLate(sky); S5.add(sky); W.sky=sky;
   S5.fog=new THREE.Fog(0xa8b8c8, 500, 6000); W.fog=S5.fog; W.horLin=new THREE.Color(0.6,0.68,0.76);
   S5.environment=stripEnv(false);
   
@@ -9125,41 +9219,50 @@ function buildHillWorld(T){
   var Hf=hillTerrainFn(W), G=lite?110:ultra?280:190, cw=(W.box[2]-W.box[0])/G, ch2=(W.box[3]-W.box[1])/G, gh=new Float32Array((G+1)*(G+1));
   W.G=G; W.cw=cw; W.ch=ch2; W.gh=gh;
   var clampR=Math.max(cw,ch2)*1.05+hw;
-  for(var gy=0;gy<=G;gy++) for(var gx=0;gx<=G;gx++){ var x=W.box[0]+gx*cw, y=W.box[1]+gy*ch2, h=Hf(x,y), nr=W.near(x,y,clampR); if(nr) h=Math.min(h, T.z[nr.i]-1.3-0.04*nr.d); gh[gy*(G+1)+gx]=h; }
+  
+  var c0=Math.cos(T.h[0]), s0=Math.sin(T.h[0]), pad=function(x,y,h){ var lx=x-T.x[0], ly=y-T.y[0], al=-(lx*c0+ly*s0), d=Math.hypot(al-(HILL_LEAD+5)*T.ds, lx*s0-ly*c0); return al<0?h:lerp(T.z[0]-0.4, h, smoothstep(95,210,d)); };
+  for(var gy=0;gy<=G;gy++) for(var gx=0;gx<=G;gx++){ var x=W.box[0]+gx*cw, y=W.box[1]+gy*ch2, h=Hf(x,y), nr=W.near(x,y,clampR); if(nr) h=Math.min(h, T.z[nr.i]-1.3-0.04*nr.d); else h=pad(x,y,h); gh[gy*(G+1)+gx]=h; }
   
   W.gH=function(x,y){ var fx=clamp((x-W.box[0])/cw,0,G-1e-4), fy=clamp((y-W.box[1])/ch2,0,G-1e-4), ix=Math.floor(fx), iy=Math.floor(fy), u=fx-ix, v=fy-iy, R=G+1;
     var a=gh[iy*R+ix], b=gh[iy*R+ix+1], c=gh[(iy+1)*R+ix], d=gh[(iy+1)*R+ix+1]; return u+v<=1 ? a+(b-a)*u+(c-a)*v : d+(c-d)*(1-u)+(b-d)*(1-v); };
+  var kg=[], kindAt=function(x,y){ var fx=clamp((x-W.box[0])/cw,0,G-1e-4), fy=clamp((y-W.box[1])/ch2,0,G-1e-4), ix=Math.floor(fx), iy=Math.floor(fy), o=iy*(G+1)+ix, u=fx-ix, v=fy-iy, A=kg[o], B=kg[o+1], C=kg[o+G+1], D=kg[o+G+2];
+    return [0,1].map(function(q){ return lerp(lerp(A[q],B[q],u), lerp(C[q],D[q],u), v); }); };   
+  var slopeAt=function(x,y){ return Math.hypot((W.gH(x+cw,y)-W.gH(x-cw,y))/(2*cw), (W.gH(x,y+ch2)-W.gH(x,y-ch2))/(2*ch2)); };
+  var land=function(){ return lite?new THREE.MeshLambertMaterial({vertexColors:true, map:grain}):hillLandMat(); }, grain=lite?hillGrain():null;
   (function(){ var R=G+1, pos=new Float32Array(R*R*3), col=new Float32Array(R*R*3), idx=[], cc=new THREE.Color();
     for(var yy=0;yy<R;yy++) for(var xx=0;xx<R;xx++){ var o=yy*R+xx, x=W.box[0]+xx*cw, y=W.box[1]+yy*ch2, h=gh[o];
       pos[o*3]=x-W.ox; pos[o*3+1]=h-W.z0; pos[o*3+2]=-(y-W.oy);
       var sl=Math.hypot((gh[yy*R+Math.min(R-1,xx+1)]-gh[yy*R+Math.max(0,xx-1)])/(2*cw),(gh[Math.min(R-1,yy+1)*R+xx]-gh[Math.max(0,yy-1)*R+xx])/(2*ch2));
-      hillTerrColor(h, sl, fbm(xx/R,yy/R,3,9,4), cc); col[o*3]=cc.r; col[o*3+1]=cc.g; col[o*3+2]=cc.b; }
+      var kd=hillKind(W,x,y,h,sl); kg.push(kd); if(lite) hillLiteCol(kd, sl, fbm(xx/R,yy/R,3,9,4), cc).toArray(col,o*3); else col.set(kd,o*3); }
     for(yy=0;yy<G;yy++) for(xx=0;xx<G;xx++){ var a=yy*R+xx, b=a+1, c=a+R, d=c+1; idx.push(a,b,c, b,d,c); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("color",new THREE.BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var mat=lite?new THREE.MeshLambertMaterial({vertexColors:true}):stripSurfMat(HILL_GLSL_TERR,{vertexColors:true});
-    if(!lite) mat.customProgramCacheKey=function(){ return "hill_terr"; };
-    var tm=new THREE.Mesh(g, mat); tm.receiveShadow=!lite; S5.add(tm); W.terr=tm; if(lite||ultra) hillTiles(W, S5, tm, G); })();
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute(lite?"color":"aHill",new THREE.BufferAttribute(col,3)); if(lite) hillUv(g); g.setIndex(idx); g.computeVertexNormals();
+    var tm=new THREE.Mesh(g, land()); tm.receiveShadow=!lite; S5.add(tm); W.terr=tm; if(lite||ultra) hillTiles(W, S5, tm, G); })();
   
   M.asph=stripMapMat(new THREE.MeshStandardMaterial({map:hillAsphaltTex(), roughness:0.86, metalness:0, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}), ROAD_GLSL_ASPH, "hill_asph", 0.8);
-  M.verge=stripMapMat(new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}), ROAD_GLSL_GRAV, "hill_verge");
+  M.verge=land();
+  
+  W.vergeW=function(ii,sd){ var dr=W.drop[ii]||0, L=Math.sign(dr)===sd?(Math.abs(dr)===2?9:6):Math.min(48,Math.max(cw,ch2)*0.95), kc=T.k[Math.max(0,ii)]*sd;
+    return kc>0.004?Math.max(5.5, Math.min(L, 0.8/kc-hw)):L; };   
+  W.landY=function(i,d){ var ii=Math.round(clamp(i,0,N-1)), ad=Math.abs(d)-hw, L=W.vergeW(ii,d<0?-1:1), g; hillPt(W,i,d,0,_hC); g=W.gH(_hC.x+W.ox,W.oy-_hC.z)-W.z0;
+    return ad>=L?g:lerp(lerp(T.z[ii]-W.z0-0.2,g,0.1), g, clamp((ad-4.4)/(L-4.4),0,1)); }; M.verge.polygonOffset=true; M.verge.polygonOffsetFactor=-1; M.verge.polygonOffsetUnits=-1;
   (function(){ var step=lite?2:1, n=Math.floor((N-1+HILL_LEAD)/step)+1, pos=new Float32Array(n*6), nor=new Float32Array(n*6), uv=new Float32Array(n*4), idx=[];
     for(q=0;q<n;q++){ var ii=Math.min(N-1,q*step-HILL_LEAD); hillPt(W, ii, hw, 0.04, _hA); hillPt(W, ii, -hw, 0.04, _hB);
       pos.set([_hA.x,_hA.y,_hA.z,_hB.x,_hB.y,_hB.z], q*6); nor[q*6+1]=1; nor[q*6+4]=1; var vv=ii*ds/16; uv.set([0,vv,1,vv], q*4);
       if(q<n-1){ var a=q*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } }
     var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.BufferAttribute(nor,3)); g.setAttribute("uv",new THREE.BufferAttribute(uv,2)); g.setIndex(idx); g.computeBoundingSphere();
     var rd=new THREE.Mesh(g, M.asph); rd.receiveShadow=!lite; S5.add(rd); if(lite||ultra) hillSplit(W, S5, rd, "road"); })();
-  (function(){ var step=lite?4:2, gcol=sc(0x8a7f70), cc=new THREE.Color(), pos=[], col=[], idx=[], base=0;
-    [-1,1].forEach(function(sd){ for(var ii=-HILL_LEAD;ii<N;ii+=step){ var tz=T.z[Math.max(0,ii)], dr=W.drop[ii], isDrop=dr&&Math.sign(dr)===sd, Lv=isDrop?(Math.abs(dr)===2?9:6):Math.min(48,Math.max(cw,ch2)*0.95);
+  (function(){ var step=lite?4:2, cc=new THREE.Color(), pos=[], col=[], idx=[], base=0;
+    [-1,1].forEach(function(sd){ for(var ii=-HILL_LEAD;ii<N;ii+=step){ var tz=T.z[Math.max(0,ii)], Lv=W.vergeW(ii,sd);
         var offs=lite?[hw, hw+0.9, hw+3.2, hw+Lv]:[hw, hw+0.9, hw+2.6, hw+4.4, hw+Lv], nr=offs.length;
         for(var r=0;r<nr;r++){ hillPt(W, ii, sd*offs[r], 0, _hA); var cx=_hA.x+W.ox, cy=-_hA.z+W.oy, roadY=tz-W.z0, y;
           if(r<2) y=roadY+0.03-r*0.06; else if(r===nr-1) y=W.gH(cx,cy)-W.z0+0.05; else y=lerp(roadY-0.2, W.gH(cx,cy)-W.z0, r===2?0.04:0.1);
           pos.push(_hA.x,y,_hA.z);
-          if(r<nr-2||(lite&&r<2)) cc.copy(gcol).multiplyScalar(0.9+0.2*rng(ii*7+r)); else hillTerrColor(tz, 0.3, rng(ii), cc);
-          col.push(cc.r,cc.g,cc.b); }
+          var kd=kindAt(cx,cy); kd[2]=r<2?1:r===2?(lite?0.35:0.62):r===3&&!lite?0.2:0; if(r<nr-1) kd[0]*=0.4;
+          if(lite){ hillLiteCol(kd, 0.3, rng(ii), cc); col.push(cc.r,cc.g,cc.b); } else col.push(kd[0],kd[1],kd[2]); }
         if(ii+step<N){ var a=base, b=base+nr; for(var r2=0;r2<nr-1;r2++){ if(sd>0) idx.push(a+r2,b+r2,a+r2+1, a+r2+1,b+r2,b+r2+1); else idx.push(a+r2,a+r2+1,b+r2, a+r2+1,b+r2+1,b+r2); } }
         base+=nr; }
       base=pos.length/3; });
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
+    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute(lite?"color":"aHill",new THREE.Float32BufferAttribute(col,3)); if(lite) hillUv(g); g.setIndex(idx); g.computeVertexNormals();
     var vm=new THREE.Mesh(g, M.verge); vm.receiveShadow=!lite; S5.add(vm); if(lite||ultra) hillSplit(W, S5, vm, "verge"); })();
   var B=new StripBatch(), STEEL=0xa7acb1, POST=0x6e7276;
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86}); M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.38, metalness:0.7});
@@ -9181,50 +9284,33 @@ function buildHillWorld(T){
     var st=stripLabel("START", HILL_RW+2.6, 0.9); hillPt(W, 1.85, 0, 5.4, _hA); st.position.copy(_hA); st.rotation.y=h0-PI/2; S5.add(st); W.startSign=st;
     hillPt(W, 0, -(hw+6), 0, _hA); B.box("solid", _hA.x,_hA.y-0.95,_hA.z, 5.4,2,4.6, 0x6b675f, h0);   
     B.box("solidS", _hA.x,_hA.y+1.3,_hA.z, 3.2,2.6,2.4, 0xc9c1ad, h0); B.add("solidS","prism",[_hA.x,_hA.y+2.6,_hA.z],[3.6,1.0,2.8],0x5a3a2a,[0,h0,0]);
-    hillPt(W, -HILL_LEAD-5, 0, 0, _hA); B.box("solid", _hA.x,_hA.y-1.47,_hA.z, 26,3,22, 0x6b675f, h0);   
+    hillPt(W, -HILL_LEAD-5, 0, 0, _hA); B.box("solid", _hA.x,_hA.y-3.97,_hA.z, 50,8,38, 0x6b675f, h0);   
     hillPt(W, 2, 0, 0, _hA); W.startAt={p:_hA.clone(), h:h0};
     var iF=N-1, hF=T.h[iF], i9=Math.max(0,N-1-Math.round(14/ds));
-    [-1,1].forEach(function(sd){ hillPt(W, i9, sd*(hw+1.4), 0, _hA); B.add("metal","box",[_hA.x,_hA.y+2.8,_hA.z],[0.3,5.6,0.3],0x2b2d30); });
     var fin=stripLabel("SUMMIT · FINISH", HILL_RW+2.6, 0.9); hillPt(W, i9-0.15, 0, 5.4, _hA); fin.position.copy(_hA); fin.rotation.y=hillHd(T,i9)-PI/2; S5.add(fin);
-    hillPt(W, i9, 0, 5.4, _hA); B.add("solid","box",[_hA.x,_hA.y,_hA.z],[0.5,1.1,HILL_RW+3.2],0x1a1a1c,[0,hillHd(T,i9),0]);
     
     hillPt(W, iF, 34, 0, _hA); var by=T.z[iF]-W.z0, hx=_hA.x+Math.cos(hF)*28, hz=_hA.z-Math.sin(hF)*28;
     B.box("solidH", hx, by+2.2, hz, 30, 4.4, 14, 0x9a8f80, hF); B.box("solidH", hx, by+4.75, hz, 31.5, 0.7, 15.5, 0x4c4f53, hF);
     for(var w=-12;w<=12;w+=3){ B.box("solidH", hx+Math.cos(hF)*w+Math.sin(hF)*7.02, by+2.6, hz-Math.sin(hF)*w+Math.cos(hF)*7.02, 1.8, 1.4, 0.06, 0x2a3a48, hF); }
     W.houseAt={p:new THREE.Vector3(hx, by, hz), h:hF};
-    hillPt(W, iF, 14, 0, _hA); B.box("solid", _hA.x+Math.cos(hF)*12, by-0.15, _hA.z-Math.sin(hF)*12, 56, 0.4, 34, 0x6b675f, hF);
+    hillPt(W, iF, 22, 0, _hA); B.box("solid", _hA.x+Math.cos(hF)*16, by-1.45, _hA.z-Math.sin(hF)*16, 56, 3, 34, 0x6b675f, hF);   
+    hillPt(W, iF, -1, 0, _hA); B.box("solid", _hA.x+Math.cos(hF)*22, by-1.45, _hA.z-Math.sin(hF)*22, 44, 3, 14, 0x6b675f, hF);
     W.summit=new THREE.Vector3(hx, by+3, hz); })();
   var keep=STRIP.scene; STRIP.scene=S5; B.build("solid", M.solid, !lite); B.build("metal", M.metal, !lite);
   W.fb={start:[B.build("solidS", M.solid, !lite), B.build("metalS", M.metal, !lite)], summit:[B.build("solidH", M.solid, !lite)]}; STRIP.scene=keep;
+  hillTrees(W, S5, rng, slopeAt); hillFolk(W, S5, M, rng);
   
-  (function(){ var nT=lite?300:ultra?2400:1600, nR=lite?140:ultra?900:520, tp=[], rp=[], s, tries=0;
-    while((tp.length<nT||rp.length<nR) && tries++<(nT+nR)*12){ s=tries*1.37;
-      var ii=Math.floor(rng(s)*N), lat=(rng(s+1)<0.5?-1:1)*(hw+9+Math.pow(rng(s+2),2.2)*340); hillPt(W, ii, lat, 0, _hA);
-      var cx=_hA.x+W.ox, cy=-_hA.z+W.oy, nr=W.near(cx,cy,hw+7); if(nr) continue;
-      var gy=W.gH(cx,cy), alt=gy, tl=SIM_TREE+(rng(s+3)-0.5)*160;
-      if(alt<tl){ if(tp.length<nT && !(W.drop[ii]&&Math.abs(lat)<60&&rng(s+5)<0.7)) tp.push([_hA.x,gy-W.z0,_hA.z,0.7+rng(s+4)*0.7,alt]); }
-      else if(rp.length<nR){ var bp=T.sec[ii]===6?1.6:1; if(rng(s+6)<0.55*bp||Math.abs(lat)<60) rp.push([_hA.x,gy-W.z0,_hA.z,(0.5+Math.pow(rng(s+7),2.5)*3.2)*bp]); } }
-    var mm=new THREE.Matrix4(), cc=new THREE.Color(), qq=new THREE.Quaternion(), e=new THREE.Euler();
-    if(tp.length){ var fg=new THREE.ConeGeometry(2.1,6.5,lite?5:7); fg.translate(0,6.2,0); var f2=new THREE.ConeGeometry(1.5,4.6,lite?5:7); f2.translate(0,9.2,0);
-      var tg=new THREE.CylinderGeometry(0.22,0.3,3.6,5); tg.translate(0,1.8,0);
-      var foliage=new THREE.InstancedMesh(lite?fg:mergeHillGeos([fg,f2]), new THREE.MeshStandardMaterial({roughness:0.95}), tp.length), trunk=new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({color:sc(0x4a3626), roughness:1}), tp.length);
-      tp.forEach(function(p,j){ var sz=p[3]*(1-0.35*smoothstep(3300,3560,p[4])); mm.compose(_hA.set(p[0],p[1]-0.3,p[2]), qq.setFromEuler(e.set(0,rng(j)*6,0)), _hB.set(sz,sz*(0.9+rng(j+9)*0.35),sz));
-        foliage.setMatrixAt(j,mm); trunk.setMatrixAt(j,mm); cc.setHSL(0.30+rng(j+2)*0.06,0.38,0.12+rng(j+3)*0.06).convertSRGBToLinear(); foliage.setColorAt(j,cc); });
-      foliage.castShadow=trunk.castShadow=!lite; instCull(foliage); instCull(trunk); S5.add(foliage); S5.add(trunk); W.trees=tp.length; }
-    if(rp.length){ var rg=new THREE.DodecahedronGeometry(1,0), rocks=new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({roughness:0.92}), rp.length);
-      rp.forEach(function(p,j){ mm.compose(_hA.set(p[0],p[1]+p[3]*0.25,p[2]), qq.setFromEuler(e.set(rng(j)*3,rng(j+1)*3,rng(j+2)*3)), _hB.set(p[3]*(0.8+rng(j+3)*0.6),p[3]*(0.55+rng(j+4)*0.4),p[3]*(0.8+rng(j+5)*0.5)));
-        rocks.setMatrixAt(j,mm); cc.setHSL(0.07,0.08+rng(j+6)*0.06,0.3+rng(j+7)*0.12).convertSRGBToLinear(); rocks.setColorAt(j,cc); });
-      rocks.castShadow=!lite; instCull(rocks); S5.add(rocks); W.rocks=rp.length; }
-    W.inst={foliage:foliage, trunk:trunk, rocks:rocks};
-    if(lite||ultra) hillTreeCells(W, S5, tp, rp, foliage, trunk, rocks, ultra); })();
-  
-  (function(){ var seg=lite?96:160, R0=W.span*0.62+2500, pos=[], col=[], idx=[], cx=0, cz=0, c1=sc(0x5a5e5c), c2=sc(0x8a8e92), c3=sc(0xe8ecf0);
-    for(var s2=0;s2<=seg;s2++){ var a=s2/seg*TAU, hgt=900+500*Math.pow(0.5+0.5*Math.sin(a*3.0+1.1),2)+300*Math.sin(a*11.0+1.4)*Math.sin(a*5.0)+140*Math.sin(a*23.0), snow=hgt>1300;
-      pos.push(cx+Math.cos(a)*(R0-1500),-500,cz+Math.sin(a)*(R0-1500), cx+Math.cos(a)*R0,hgt,cz+Math.sin(a)*R0, cx+Math.cos(a)*(R0+900),hgt*0.5,cz+Math.sin(a)*(R0+900));
-      col.push(c1.r,c1.g,c1.b, (snow?c3:c2).r,(snow?c3:c2).g,(snow?c3:c2).b, c2.r,c2.g,c2.b); }
-    for(s2=0;s2<seg;s2++){ var a0=s2*3, b0=(s2+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide})); hm.frustumCulled=false; S5.add(hm); })();
+  (function(){ var nR=Math.round((lite?260:ultra?4200:2600)*clamp(T.len/20000,0.35,1)), rp=[], s, tries=0;
+    while(rp.length<nR && tries++<nR*12){ s=tries*1.37; var ii=Math.floor(rng(s)*N), lat=(rng(s+1)<0.5?-1:1)*(hw+6+Math.pow(rng(s+2),2.4)*300); hillPt(W, ii, lat, 0, _hA);
+      var cx=_hA.x+W.ox, cy=-_hA.z+W.oy; if(W.near(cx,cy,hw+5.5)) continue;
+      var gy=W.gH(cx,cy), bp=T.sec[ii]===6?1.6:1, up=gy>T.tree+(rng(s+3)-0.5)*160; if(rng(s+6)>(up?0.9:0.16)) continue;
+      rp.push([_hA.x,W.landY(ii,lat),_hA.z,(0.3+Math.pow(rng(s+7),4)*3.2)*bp]); }
+    var mm=new THREE.Matrix4(), cc=new THREE.Color(), qq=new THREE.Quaternion(), e=new THREE.Euler(); if(!rp.length) return;
+    var rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0), new THREE.MeshStandardMaterial({roughness:0.92}), rp.length);
+    rp.forEach(function(p,j){ mm.compose(_hA.set(p[0],p[1]+p[3]*0.18,p[2]), qq.setFromEuler(e.set(rng(j)*3,rng(j+1)*3,rng(j+2)*3)), _hB.set(p[3]*(0.8+rng(j+3)*0.6),p[3]*(0.55+rng(j+4)*0.4),p[3]*(0.8+rng(j+5)*0.5)));
+      rocks.setMatrixAt(j,mm); cc.setHSL(0.075,0.05+rng(j+6)*0.06,0.36+rng(j+7)*0.14).convertSRGBToLinear(); rocks.setColorAt(j,cc); });
+    rocks.castShadow=!lite; instCull(rocks); S5.add(rocks); W.rocks=rp.length;
+    hillRockCells(W, S5, rp, rocks); })();
   
   T.corners.forEach(function(cn, ci){ if(!(cn.name || ci%5===2)) return; var d=cn.side*(hw+16+(ci%3)*6); hillPt(W, cn.iA, d, 0, _hA); var gy=W.gH(_hA.x+W.ox, -_hA.z+W.oy)-W.z0;
     W.stations.push({i:cn.iA, d:d, y:Math.max(gy, T.z[cn.iA]-W.z0)+2.5+(ci%2)*2}); });
@@ -9232,7 +9318,6 @@ function buildHillWorld(T){
   if(!lite) hillModels(W);
   return W;
 }
-
 
 
 
@@ -9252,21 +9337,12 @@ function hillModels(W){
   
   modelGet("hillMarshal", function(src){ if(!live()) return; var T=W.T, hw=HILL_RW/2;
     T.corners.forEach(function(cn){ if(!cn.name || cn.i1>=T.N-8) return; var ii=Math.round((cn.i0+cn.iA)/2), d=cn.side*(hw+6.2); hillPt(W, ii, d, 0, _hA);
-      var o=src.clone(); o.position.set(_hA.x, W.gH(_hA.x+W.ox, -_hA.z+W.oy)-W.z0, _hA.z); o.rotation.y=hillHd(T, ii)+(cn.side>0?0:PI); o.name="model:hillMarshal"; W.scene.add(o); }); });
+      var o=src.clone(); o.position.set(_hA.x, W.landY(ii,d), _hA.z); o.rotation.y=hillHd(T, ii)+(cn.side>0?0:PI); o.name="model:hillMarshal"; W.scene.add(o); }); });
   
   var geoOf=function(src, name){ var g=null; src.traverse(function(o){ if(o.isMesh && o.name===name) g=o.geometry; }); return g; };
   var swap=function(m, g){ if(!m || !g) return; var sph=m.geometry.boundingSphere; m.geometry=instGeo(g, sph); };
-  var cells=W.lod?W.lod.cells:null, I=W.inst||{};
-  modelGet("hillRock", function(src){ if(!live()) return; var g=geoOf(src, "Rock"); if(!g) return;
-    if(cells) cells.forEach(function(c){ if(c.kind==="rock") swap(c.lo, g); }); else swap(I.rocks, g); });
-  modelGet("hillFir", function(src){ if(!live()) return; var fl=geoOf(src, "FirLo"), tl=geoOf(src, "TrunkLo"), fh=geoOf(src, "FirHi"), th=geoOf(src, "TrunkHi"); if(!fl||!tl) return;
-    if(cells) cells.forEach(function(c){ if(c.kind!=="tree") return; swap(c.lo, fl); swap(c.loT, tl); if(c.hi){ swap(c.hi, fh||fl); swap(c.hiT, th||tl); } });
-    else { swap(I.foliage, fl); swap(I.trunk, tl); } });
+  modelGet("hillRock", function(src){ if(!live()) return; var g=geoOf(src, "Rock"); if(g) W.lod.cells.forEach(function(c){ swap(c.lo, g); }); });
 }
-var SIM_TREE=3560;
-function mergeHillGeos(list){ var pos=[], nor=[], idx=[], off=0; list.forEach(function(g){ var gg=g.index?g:g; var P=gg.attributes.position, Nn=gg.attributes.normal; for(var j=0;j<P.count;j++){ pos.push(P.getX(j),P.getY(j),P.getZ(j)); nor.push(Nn.getX(j),Nn.getY(j),Nn.getZ(j)); }
-  if(gg.index){ var I=gg.index.array; for(j=0;j<I.length;j++) idx.push(I[j]+off); } else for(j=0;j<P.count;j++) idx.push(j+off); off+=P.count; });
-  var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3)); g.setIndex(idx); return g; }
 
 function hillCarMesh(ch, color, aero){
   var sp=ROAD_SHAPE[ch]||ROAD_SHAPE.coupe, real=sc_roadCar(ch, color, sp[3]), car=real||stripCar("street", color, sp[3]), U=car.userData, me=U.meta, B=U.bodyGroup;
@@ -9337,7 +9413,7 @@ function hillRender(){
   var W=HILL.W, cam=HILL.cam; if(!W||!cam) return;
   var C=(GFX!=="lite" && THREE.EffectComposer && THREE.RenderPass && THREE.ShaderPass) ? hillComposer() : null;
   if(C) W.fog.color.copy(W.horLin); else W.fog.color.copy(W.horLin).convertLinearToSRGB();
-  W.sky.position.copy(cam.position); if(W.fx) W.fx.mat.uniforms.uFog.value.copy(W.horLin);
+  W.sky.position.copy(cam.position); W.sky.material.uniforms.uDrop.value=0.738-cam.position.y/1000; if(W.fx) W.fx.mat.uniforms.uFog.value.copy(W.horLin);
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=0.95;
   if(W.lod) hillLodUpdate(W, cam);
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
@@ -9362,9 +9438,9 @@ function hillUpdate(o, dt){
   if(W.fx){ var dust=o.off?0.9:o.ev==="moment"?0.6:(+o.lat||0)>0.97&&v>15?0.15:0;
     if(dust>0 && Math.random()<dust*dt*40*(GFX==="lite"?0.5:1)){ hillPt(W, fi-1.4, (+o.d||0)+(Math.random()-0.5)*1.8, 0.3, _hA); W.fx.emit(_hA.x,_hA.y,_hA.z,(Math.random()-0.5)*1.2,0.6,(Math.random()-0.5)*1.2,2.2,0.8,4.2,0.72,0.66,0.56,0.32,{drag:0.5,buoy:0.1}); }
     W.fx.step(dt, _hW); }
-  hillDirect(o, dt, W, car);
+  hillDirect(o, dt, W, car); W.t+=dt; if(v>2 && ((o.s||0)<90 || o.done || fi>T.N-60)) W.cheer=1; crowdTick(W, dt, HILL_CROWD);
   
-  var alt=clamp((HILL.camPos.y+W.z0-2862)/1440,0,1.1); W.sky.material.uniforms.uAlt.value=alt; W.horLin.setRGB(lerp(0.6,0.52,alt),lerp(0.68,0.63,alt),lerp(0.76,0.78,alt)); W.fog.near=lerp(500,1100,alt); W.fog.far=lerp(6000,9000,alt); if(W.tier==="ultra"){ W.fog.near*=1.6; W.fog.far*=1.3; }   
+  var alt=clamp((HILL.camPos.y+W.z0-2862)/1440,0,1.1); W.sky.material.uniforms.uAlt.value=alt; W.horLin.setRGB(lerp(0.6,0.52,alt),lerp(0.68,0.63,alt),lerp(0.76,0.78,alt)); W.fog.near=lerp(700,1500,alt); W.fog.far=lerp(13000,20000,alt); if(W.tier==="ultra"){ W.fog.near*=1.6; W.fog.far*=1.3; }   
   var c=_hA.copy(car.position); W.sun.position.copy(c).addScaledVector(W.sunDir, 200); W.sun.target.position.copy(c); W.sun.target.updateMatrixWorld();
 }
 
@@ -9378,11 +9454,9 @@ function hillUpdate(o, dt){
 
 
 
-
-
-var HILL_LOD={ lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, road:0, tree:0, rock:0, near:450} };
+var HILL_LOD={ full:{cell:850, road:0}, lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, road:0} };
 var _hlA=new THREE.Vector3();
-function hillLodCfg(){ return GFX==="ultra"?HILL_LOD.ultra:HILL_LOD.lite; }
+function hillLodCfg(){ return HILL_LOD[GFX]; }
 
 function hillIdxSphere(P, idx){
   var x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9, i, v;
@@ -9415,42 +9489,21 @@ function hillTiles(W, S, tm, G){
   S.remove(tm); W.terr=null;
 }
 
-function hillUltraFir(){
-  var parts=[], c1=new THREE.ConeGeometry(2.3,5.0,10); c1.translate(0,5.2,0); parts.push(c1);
-  var c2=new THREE.ConeGeometry(1.75,4.2,10); c2.translate(0,7.6,0); parts.push(c2);
-  var c3=new THREE.ConeGeometry(1.15,3.4,9); c3.translate(0,10.0,0); parts.push(c3);
-  parts.forEach(function(g, j){ var P=g.attributes.position; for(var q=0;q<P.count;q++){ var x=P.getX(q), z=P.getZ(q), y=P.getY(q), r=Math.hypot(x,z);   
-    if(r>0.3){ var a=Math.atan2(z,x), k=0.86+0.22*Math.abs(Math.sin(a*5+j*1.7)); P.setXYZ(q, x*k, y-0.35*(k-0.86)*3, z*k); } } g.computeVertexNormals(); });
-  return mergeHillGeos(parts);
-}
-function hillTreeCells(W, S, tp, rp, foliage, trunk, rocks, ultra){
-  var L=hillLodInit(W), cs=L.cfg.cell, bx=W.box, x0=bx[0]-W.ox, z1=-(bx[1]-W.oy), nx=Math.ceil((bx[2]-bx[0])/cs), ny=Math.ceil((bx[3]-bx[1])/cs);
-  var hiF=ultra?hillUltraFir():null, hiT=null; if(ultra){ hiT=new THREE.CylinderGeometry(0.2,0.32,4.2,6); hiT.translate(0,2.1,0); }
-  var bin=function(list){ var B={}; list.forEach(function(p, j){ var cx=Math.floor((p[0]-x0)/cs), cz=Math.floor((z1-p[2])/cs); cx=clamp(cx,0,nx-1); cz=clamp(cz,0,ny-1); var k=cz*nx+cx; (B[k]||(B[k]=[])).push(j); }); return B; };
-  var mm=new THREE.Matrix4(), cc=new THREE.Color();
-  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(instGeo(base, sph), src.material, ids.length);
-    ids.forEach(function(j, q){ src.getMatrixAt(j, mm); m.setMatrixAt(q, mm); if(src.instanceColor){ src.getColorAt(j, cc); m.setColorAt(q, cc); } });
-    m.castShadow=cast; m.receiveShadow=src.receiveShadow; instCull(m, 0, base); S.add(m); return m; };
-  var sphOf=function(list, ids, up){ var a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=list[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
-    b.y+=up; a.x-=8; a.z-=8; b.x+=8; b.z+=8; var c=a.clone().add(b).multiplyScalar(0.5); return new THREE.Sphere(c, c.distanceTo(b)); };
-  if(foliage){ var TB=bin(tp);
-    for(var k in TB){ var ids=TB[k], sph=sphOf(tp, ids, 16), cell={kind:"tree", sph:sph};
-      cell.lo=cellMesh(foliage, foliage.geometry, ids, sph, foliage.castShadow); cell.loT=cellMesh(trunk, trunk.geometry, ids, sph, trunk.castShadow);
-      if(ultra){ cell.hi=cellMesh(foliage, hiF, ids, sph, true); cell.hiT=cellMesh(trunk, hiT, ids, sph, true); cell.loT.visible=false; cell.lo.castShadow=cell.loT.castShadow=false; }
-      L.cells.push(cell); }
-    S.remove(foliage); S.remove(trunk); }
-  if(rocks){ var RB=bin(rp);
-    for(var k2 in RB){ var ids2=RB[k2], sph2=sphOf(rp, ids2, 6); L.cells.push({kind:"rock", sph:sph2, lo:cellMesh(rocks, rocks.geometry, ids2, sph2, rocks.castShadow)}); }
-    S.remove(rocks); }
+function hillRockCells(W, S, rp, rocks){
+  var L=hillLodInit(W), cs=L.cfg.cell, B={}, mm=new THREE.Matrix4(), cc=new THREE.Color();
+  rp.forEach(function(p, j){ var k=Math.floor(p[0]/cs)+"|"+Math.floor(p[2]/cs); (B[k]||(B[k]=[])).push(j); });
+  for(var k in B){ var ids=B[k], a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=rp[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
+    a.subScalar(6); b.addScalar(6); var c=a.clone().add(b).multiplyScalar(0.5), sph=new THREE.Sphere(c, c.distanceTo(b)), m=new THREE.InstancedMesh(instGeo(rocks.geometry, sph), rocks.material, ids.length);
+    ids.forEach(function(j, q){ rocks.getMatrixAt(j, mm); m.setMatrixAt(q, mm); rocks.getColorAt(j, cc); m.setColorAt(q, cc); });
+    m.castShadow=rocks.castShadow; instCull(m, 0, rocks.geometry); S.add(m); L.cells.push({sph:sph, lo:m}); }
+  S.remove(rocks);
 }
 
 function hillLodUpdate(W, cam){
-  var L=W.lod; if(!L) return; var C=L.cfg, p=cam.position, i;
-  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr"||!C.road) continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
-  for(i=0;i<L.cells.length;i++){ var c=L.cells[i], d=c.sph.center.distanceTo(p)-c.sph.radius;
-    if(c.kind==="rock"){ if(C.rock) c.lo.visible=d<C.rock; continue; }
-    if(c.hi){ var near=d<C.near; c.hi.visible=c.hiT.visible=near; c.lo.visible=!near; }
-    else if(C.tree){ c.lo.visible=c.loT.visible=d<C.tree; } }
+  var L=W.lod; if(!L||!L.cfg.road) return; var C=L.cfg, p=cam.position, i;
+  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr") continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
+  for(i=0;i<L.cells.length;i++){ var c=L.cells[i]; c.lo.visible=c.sph.center.distanceTo(p)-c.sph.radius<C.rock; }
+  W.wood.forEach(function(m){ var b=m.geometry.boundingSphere; m.visible=b.center.distanceTo(p)-b.radius<C.tree; });
 }
 
 
