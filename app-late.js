@@ -1,4 +1,4 @@
-/*pew-late 1.76.201.0*/
+/*pew-late 1.76.202.0*/
 
 
 
@@ -234,10 +234,11 @@ function dragRelease(cancel){if(!DR||!DR.d)return;const d=DR.d,st=d.st,now=perfo
 (()=>{const b=$("dragBtn");
   holdBtn(b,()=>DR,dragPress,dragRelease,()=>{if(!DR.d)return;const st=DR.d.st;
     if(DR.auto&&!DR.failed&&(st.phase==="burnout"||st.phase==="staged"||st.phase==="run")){dragTakeOver();return;}
-    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run"){if(DR.veh.auto){dragLift(true);setTimeout(()=>dragLift(false),250);}else DR.d.shift();}else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
+    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run"){if(DR.veh.auto){dragLiftTap();}else DR.d.shift();}else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
 
 
 function dragLift(on){if(!DR||!DR.d||DR.auto||DR.failed&&on)return;const st=DR.d.st;if(on===st.lifting)return;if(DR.d.pedal(on)&&on)buzz([10]);}
+function dragLiftTap(){dragLift(true);setTimeout(()=>dragLift(false),250);}
 function dragRunBtn(st,veh){const b=$("dragBtn"),L=$("dragLift");
   if(st.spin&&!DR.spun&&!DR.auto)buzz([14]);DR.spun=st.spin;
   const lift=st.lifting?[st.spin?"LIFTING":"HOOKED: LET GO",st.spin?"still spinning":"back on the throttle"]:["HOLD TO LIFT",st.spin?"tyres are spinning: hold until they catch":"flat out · lift if the tyres spin"];
@@ -245,7 +246,7 @@ function dragRunBtn(st,veh){const b=$("dragBtn"),L=$("dragLift");
   const g=DR.auto?"":st.lifting?(st.spin?"lift":"hook"):st.spin?"spin":"",el=veh.auto?b:L;if(el&&el.dataset.grip!==g)el.dataset.grip=g;}
 
 function dragLiftBtn(){let b=$("dragLift");$("dragBtn").dataset.grip="";const on=DR&&!DR.veh.auto;if(!on){if(b)b.style.display="none";return;}
-  if(!b){b=document.createElement("button");b.id="dragLift";b.className="btn";$("dragBtn").insertAdjacentElement("afterend",b);holdBtn(b,()=>DR,()=>dragLift(true),()=>dragLift(false),()=>{dragLift(true);setTimeout(()=>dragLift(false),250);});}
+  if(!b){b=document.createElement("button");b.id="dragLift";b.className="btn";$("dragBtn").insertAdjacentElement("afterend",b);holdBtn(b,()=>DR,()=>dragLift(true),()=>dragLift(false),dragLiftTap);}
   b.style.display="";b.dataset.k=b.dataset.grip="";b.textContent="HOLD TO LIFT · once it's moving";}
 document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)||e.key.toLowerCase()!=="l"||holdKind()!=="drag"||!DR||DR.auto)return;e.preventDefault();dragLift(true);});
 document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="l"&&DR&&DR.d&&DR.d.st.lifting&&!DR.auto)dragLift(false);});
@@ -254,7 +255,7 @@ document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="l"&&DR&&DR.d&&DR
 function dragNotes(r,res,veh){if(r.et==null||r.broke)return;const lt=r.launch,two=lt.ctl!=="none",L=two?veh.twoStepRpm:veh.launchRpm,n=x=>x.toLocaleString("en-CA");
   const go=rpm=>SIM.dragPass(res,Object.assign({},veh,{auto:true,noFail:true,burnout:false,tyreTemp:lt.tyreTemp*(lt.brake==="line_lock"?1:0.6),holdTime:Math.min(lt.held||0,1.5),launchRpm:two?veh.launchRpm:rpm,twoStepRpm:two?rpm:veh.twoStepRpm}));
   r.tips=[];const base=go(L);if(base.et==null)return;let best=base.et,at=L;
-  for(const d of [-1600,-800,800,1600]){const rpm=Math.round((L+d)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)continue;const q=go(rpm);if(q.et!=null&&q.et<best){best=q.et;at=rpm;}}
+  for(const s of [-800,800])for(let i=1;i<3;i++){const rpm=Math.round((L+s*i)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)break;const q=go(rpm);if(q.et==null||q.et>=best)break;best=q.et;at=rpm;}
   if(base.et-best>=0.03)r.tips.push(`Launch rpm: this car wants about ${n(at)}, not ${n(L)}. That is worth ${(base.et-best).toFixed(2)} s here: ${at<L?"it leaves with less wheelspin":"it was falling below its power off the line"}.`);
   if(r.lifts&&!(r.auto&&r.auto.took==null)&&r.ft330&&base.ft330){const d=base.ft330.t-r.ft330.t;if(Math.abs(d)>=0.02)r.tips.push(d>0?`Good foot: lifting when it spun was worth ${d.toFixed(2)} s by 330 ft over staying in it.`:`Lifting cost ${(-d).toFixed(2)} s by 330 ft: only lift while the tyres are really spinning, and get straight back in it.`);}}
 function n2oVeh(env){const b=n2oBottleNow(env);const heat=(S.env.n2oHeater||"on")==="on";

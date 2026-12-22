@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.201.0";
+const VERSION="1.76.203.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -188,14 +188,14 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
   try{careerGuard();}catch(e){}
-  try{dragRemeasure();}catch(e){}   // race nights and engine bests from before the launch was rebuilt (below)
+  try{if(!(o.dragV>=2))dragRemeasure();}catch(e){}   // race nights and engine bests from before the launch was rebuilt (below)
   try{if(old&&old.cv===2&&!old.rotW)rotKeep();}catch(e){}   // a career from before rotaries wore their seals (below)
   try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
   return true;}
-/* the launch physics changed in 1.76.200.0 and every ET with it. All-time records stay as they were set. An engine's own best is
+/* the launch physics changed in 1.76.203.0 and every ET with it. All-time records stay as they were set. An engine's own best is
    cleared, so the next pass is measured against the same track, and a race night in progress (its rivals are paced off an old
    time) is called off with the entry given back and the night free to enter again. */
-function dragRemeasure(){if(S.dragV>=2)return;S.dragV=2;const K=S.career&&typeof S.career==="object"?S.career:null;
+function dragRemeasure(){S.dragV=2;const K=S.career&&typeof S.career==="object"?S.career:null;
   if(S.sbRecords&&typeof S.sbRecords==="object")delete S.sbRecords.eng;delete S.rnSb;if(!K)return;K.dragBest={};const N=K.rn;delete K.rn;
   if(!N||typeof N!=="object"||N.done||!(K.cash>-Infinity))return;const e=+N.entry;if(e>0&&e<1e6)K.cash+=e;
   if(K.rnDone&&typeof K.rnDone==="object")delete K.rnDone[N.fmt+(N.quick?"q":"")+":"+N.body];}

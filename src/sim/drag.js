@@ -31,7 +31,7 @@
   const dragMass = (mass, engKg) => Math.max(400, Math.round(+mass + (+engKg > 0 ? +engKg - DRAG_ENG_REF : 0)));
   const dtPart = o => o >= 1.9 ? "Snapped an axle" : o >= 1.6 ? "Stripped the gearbox" : "Exploded the clutch";   // by how far over it was
   const TYRES = { street: { mu: 1.28, n: "Street radial", heat: 0.02 }, radial: { mu: 1.85, n: "Drag radial", heat: 0.08 }, slick: { mu: 2.5, n: "Slick", heat: 0.08 } };
-  /* slip (1.76.198.0): at = the slip where the tyre grips best, gone = the share of that grip left once it is spinning hard,
+  /* slip (1.76.203.0): at = the slip where the tyre grips best, gone = the share of that grip left once it is spinning hard,
      fall = how much further it can slip before the grip goes. A street tyre lets go gently, a drag radial all at once, a slick
      wrinkles up and takes the most slip before it does. */
   TYRES.street.slip = { at: 0.10, gone: 0.78, fall: 0.18, grease: 0.10 }; TYRES.radial.slip = { at: 0.12, gone: 0.77, fall: 0.10, grease: 0.10 }; TYRES.slick.slip = { at: 0.18, gone: 0.83, fall: 0.25, grease: 0.06 };

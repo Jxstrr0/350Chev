@@ -35,7 +35,7 @@
     const rideMm = clamp(+v.rideH || 0, -60, 100);
     if (rideMm) v.cgH = clamp(v.cgH + rideMm / 1000, 0.2, 0.9);
     const peakTq = res.peakTq, clutchCap = peakTq * 1.8;
-    /* what has to be spun up as well as pushed along (1.76.198.0): the crank, flywheel and clutch (Ie, at engine speed), the driven
+    /* what has to be spun up as well as pushed along (1.76.203.0): the crank, flywheel and clutch (Ie, at engine speed), the driven
        wheels, tyres and axle (Jw) and the wheels that only roll (their weight counts about twice). In first gear a street car
        feels a quarter heavier than it is. */
     const Ie = DRAG_SPIN.eng0 + DRAG_SPIN.engL * ((res.VdEq || res.Vd) / 1000), wheelJ = DRAG_SPIN.wheel * Math.pow(v.tyreDia / 27, 4);
@@ -127,7 +127,7 @@
     const MH = MANIFOLD_HEAT[res.exhaust] || null;
     const hasEgtCurve = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
 
-    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, slipMax: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
+    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
       boost: 0, boostTarget: bT, tyreTemp: clamp(+v.tyreTemp || 0, 0, 1), burning: false, burnT: 0, overcook: 0, rolled: !v.burnout, rollIn: 0,
       launch: { armed: false, twoStep: twoStep, transBrake: transBrake, held: 0, retard: retard, pops: 0 },
       armedT: 0, egt: 420 + (+v.soakC || 0), egtPeak: 0, egtLine: 0, turbDose: 0, manDose: 0, lineHeat: 0, launchBoost: 0, launchRpmAct: 0,
@@ -269,7 +269,7 @@
         const dw = dt * (Td - F * rw) / (J + dt * dF * rw); st.ww = Math.max(0, st.ww + dw); F += dF * dw; F = clamp(F, -Fmax, Fmax); k = slipOf(st.ww); }
       st.F = F; st.slip = Math.max(0, k);
       // a tyre left spinning smears its own surface: the faster and the longer, the greasier, and it takes a second or two rolling to clean up
-      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5); st.slipMax = Math.max(st.slipMax, st.slip);
+      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5);
       st.spin = !inShift && st.slip > SL.at * 1.6 && st.ww * rw - st.v > 1; if (st.spin) st.spinTime += dt;
       if (psiShake > 0 && st.v > 6 && st.v < 45 && F > 0.5 * Fmax) { st.shakeT = (st.shakeT || 0) + dt * psiShake; F *= 1 - 0.38 * psiShake * (0.5 + 0.5 * Math.sin(st.t * 60)); }   // tyre shake: the soft sidewall winds up and lets go
       // front-end lift: share of the static front-axle load the launch force takes off the nose
@@ -446,12 +446,10 @@
     while (d.st.phase === "staged" && d.st.rollIn > 0) d.step(0.01);
     if (d.canArm) { const ht = veh && veh.holdTime != null ? +veh.holdTime : 1.2; if (ht > 0 && d.arm()) { let t = 0; while (t < ht) { d.step(0.01); t += 0.01; } } }
     if (d.n2o && veh.n2o.purge > 0) { d.purge(true); let t = 0; while (t < veh.n2o.purge) { d.step(0.01); t += 0.01; } d.purge(false); }   // a headless car purges before it leaves
-    d.launch(); const foot = veh && veh.pedal ? dragFoot(d) : null;
-    while (!d.st.done) { if (foot) { const w = foot(DRAG_TICK); if (w != null) d.pedal(w); } d.step(DRAG_TICK); } return d.result();
+    d.launch(); while (!d.st.done) d.step(DRAG_TICK); return d.result();   // flat-footed: a rival is paced off what a car runs with nobody saving a spin
   }
   /* a driver who pedals: sees the tyres go (st.slip past what they hold), lifts a moment later, and is back in it once they
-     have caught. Returns true to lift, false to go back in, null to leave the foot where it is. Used by the auto driver, the
-     hired drivers in the team series and the tuning notes. */
+     have caught. Returns true to lift, false to go back in, null to leave the foot where it is. */
   function dragFoot(d, react) {
     const st = d.st, at = d.slip.at, r = react > 0 ? react : 0.13; let since = 0, was = false;
     return h => {

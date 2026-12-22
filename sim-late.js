@@ -1,4 +1,4 @@
-/*pew-simlate 1.76.201.0*/
+/*pew-simlate 1.76.202.0*/
 
 
 
@@ -128,7 +128,7 @@
     const MH = MANIFOLD_HEAT[res.exhaust] || null;
     const hasEgtCurve = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
 
-    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, slipMax: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
+    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
       boost: 0, boostTarget: bT, tyreTemp: clamp(+v.tyreTemp || 0, 0, 1), burning: false, burnT: 0, overcook: 0, rolled: !v.burnout, rollIn: 0,
       launch: { armed: false, twoStep: twoStep, transBrake: transBrake, held: 0, retard: retard, pops: 0 },
       armedT: 0, egt: 420 + (+v.soakC || 0), egtPeak: 0, egtLine: 0, turbDose: 0, manDose: 0, lineHeat: 0, launchBoost: 0, launchRpmAct: 0,
@@ -270,7 +270,7 @@
         const dw = dt * (Td - F * rw) / (J + dt * dF * rw); st.ww = Math.max(0, st.ww + dw); F += dF * dw; F = clamp(F, -Fmax, Fmax); k = slipOf(st.ww); }
       st.F = F; st.slip = Math.max(0, k);
 
-      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5); st.slipMax = Math.max(st.slipMax, st.slip);
+      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5);
       st.spin = !inShift && st.slip > SL.at * 1.6 && st.ww * rw - st.v > 1; if (st.spin) st.spinTime += dt;
       if (psiShake > 0 && st.v > 6 && st.v < 45 && F > 0.5 * Fmax) { st.shakeT = (st.shakeT || 0) + dt * psiShake; F *= 1 - 0.38 * psiShake * (0.5 + 0.5 * Math.sin(st.t * 60)); }
 
@@ -447,10 +447,8 @@
     while (d.st.phase === "staged" && d.st.rollIn > 0) d.step(0.01);
     if (d.canArm) { const ht = veh && veh.holdTime != null ? +veh.holdTime : 1.2; if (ht > 0 && d.arm()) { let t = 0; while (t < ht) { d.step(0.01); t += 0.01; } } }
     if (d.n2o && veh.n2o.purge > 0) { d.purge(true); let t = 0; while (t < veh.n2o.purge) { d.step(0.01); t += 0.01; } d.purge(false); }
-    d.launch(); const foot = veh && veh.pedal ? dragFoot(d) : null;
-    while (!d.st.done) { if (foot) { const w = foot(DRAG_TICK); if (w != null) d.pedal(w); } d.step(DRAG_TICK); } return d.result();
+    d.launch(); while (!d.st.done) d.step(DRAG_TICK); return d.result();
   }
-
 
 
   function dragFoot(d, react) {
