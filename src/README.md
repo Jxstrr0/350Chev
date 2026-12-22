@@ -196,7 +196,7 @@ Files added after the map above was written (their place in the order is in `man
 | `app/evhub.js` | the Events landing: a full-screen programme of one card per event (`#evHub`), the event page's header bar with Back (`#evHead`), the entered event for the session (`EH.t`, not saved), the banner table `EV_BANNER` (one image per event, lazy), history entry for the phone's Back button |
 | `app/crate.js` | Crate engines (career, since 1.76.85.0): list the certified engine and a few buyers order one each week (`crateWeek` from Close week); demand and margin from power for the shop's tier (`CRATE_HP`), reliability and rep, pitched at 10-20% of a top open series' season pay; the card `#crateSec` at the foot of the Team tab |
 | `css/ui-evhub.css` | the Events landing cards and the event page's header bar |
-| `css/ui-team.css` | the team offer, season and result cards, budget bar, standings |
+| `css/ui-team.css` | the team offer, season and result cards, budget bar, standings, the race board's rows that open (`pcFold`) |
 | `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
 | `css/ui-steel.css` | **Shop steel**, the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
 | `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
