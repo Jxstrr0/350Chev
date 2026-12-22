@@ -8,7 +8,7 @@
 /* back-to-back launches: the turbine and manifold are still hot from the last hold (kept for the session, not saved) */
 const HOTLAP={};
 function soakFor(h){const x=HOTLAP[h];if(!x)return 0;return Math.max(0,(x.egt-420)*0.6*Math.exp(-(Date.now()-x.t)/90000));}
-function oppX(now){const R=DR&&DR.race,g0=R&&(R.ogreen!=null?R.ogreen:R.green);if(!R||g0==null)return 0;const tt=((now-g0)/1000-R.rt)/R.k;const tr=R.trace;if(tt<=0||!tr.length)return 0;let i=1;while(i<tr.length&&tr[i][0]<tt)i++;const a=tr[Math.max(0,i-1)],b=tr[Math.min(tr.length-1,i)];const f=b[0]>a[0]?(tt-a[0])/(b[0]-a[0]):0;return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,f));}
+function oppX(now){const R=DR&&DR.race,tt=oppT(now);if(!R)return 0;const tr=R.trace;if(tt<=0||!tr.length)return 0;let i=1;while(i<tr.length&&tr[i][0]<tt)i++;const a=tr[Math.max(0,i-1)],b=tr[Math.min(tr.length-1,i)];const f=b[0]>a[0]?(tt-a[0])/(b[0]-a[0]):0;return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,f));}
 /* the three steps before a pass (burnout, stage, launch): the strip over the big button lights the one you're on */
 function dragStepsShow(){const el=$("dragSteps");if(!el)return;const st=DR&&DR.d&&!DR.failed?DR.d.st:null,ph=st&&st.phase;
   const k=!st?0:ph==="burnout"?(st.burning||!(st.burnT>0)?1:2):ph==="staged"?(st.rolled?3:2):0;
@@ -44,7 +44,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   else{if(R){const ox=oppX(now),gap=(st.x-ox)*3.281;let mg=null;   // past the stripe the gap means nothing: once both are through, the margin
       if(m4&&!foul){if(n&&n.verdict&&n.verdict.margin!=null)mg=n.verdict.win?n.verdict.margin:-n.verdict.margin;else if(!n&&R.et!=null&&ox>=402.336)mg=(R.et+R.rt)-(m4.t+Math.max(0,R.rt0||0));}
       c.push(mg!=null?["gap","Margin",(mg>=0?"+":"−")+Math.abs(mg).toFixed(3).replace(/^0(?=\.)/,"")+"<i>s</i>",mg>=0?"good":"bad"]:["gap","vs "+esc(shOpp(R.name)),foul?"RED":m4&&gap<0?"—":(gap>=0?"+":"")+Math.round(gap)+"<i>ft</i>",foul||gap<0?"bad":"good"]);}
-    c.push(["et",m4?"ET":"Clock",m4?m4.t.toFixed(3):st.t.toFixed(2)+"<i>s</i>",st.spin&&!m4?"bad":""]);
+    c.push(["et",m4?"ET":"Clock",m4?m4.t.toFixed(3):st.clk.toFixed(2)+"<i>s</i>",st.spin&&!m4?"bad":""]);
     c.push(["mph",m4?"Trap mph":"mph",String(Math.round(m4?m4.mph:st.v*2.237)),""]);
     if(st.boostTarget>0)c.push(["boost","Boost",`${bv(st.boost)}<i>${pU()}</i>`,st.als>0.2?"hot":""]);}
   const z=st.n2oS;if(z){if(pre){const lp=Math.round(z.psi*(0.55+0.45*z.line));c.push(["n2o",z.purging?"Purging":z.line>=0.5?"N2O purged":"N2O · purge",`${lp}<i>psi</i><u><s style="transform:scaleX(${Math.min(1,z.psi/1100).toFixed(2)})"></s></u>`,z.purging?"info":z.line>=0.5?"good":"warn"]);}
@@ -59,7 +59,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   if(DR.failed)h=`<em class="l">${DR.failKind==="manifold"?"MANIFOLD CRACKED":DR.failKind==="turbo"?"TURBO GONE":DR.failKind==="backfire"?"INTAKE BACKFIRE":DR.failKind==="lean"?"MELTED A PISTON":"BROKE"}</em>`;
   else if(ph==="burnout")h=st.burning?`burning · ${st.burnT.toFixed(1)} s${st.burnT>4?" · too long, it's going greasy":st.burnT>2.5?" · that's about right":""}`:st.burnT>0?"tap to roll into the beams":"in the water box"+(DR.veh.transBrake==="line_lock"?" · line lock on":" · no line lock: it will creep");
   else if(ph==="staged")h=!st.rolled?"rolling into the beams":st.launch.armed?(st.launch.twoStep?"on the two-step":st.launch.transBrake?"on the trans-brake":"ALS armed: foot on the throttle")+` · ${st.launch.held.toFixed(1)} s`:R?(dtT<0?"wait for the ambers":dtT<1.5?"…":`<em class="o">GO</em>`):"time trial: leave when you like";
-  else if(ph==="run"){const m=st.marks.slice(-1)[0];h=st.spin?`<em class="l">SPIN</em>`:st.onBars?"on the bars":m?`${m.n} ${m.t.toFixed(2)} s`:`gear ${st.gear}`;}
+  else if(ph==="run"){const m=st.marks.slice(-1)[0];h=st.lifting?(st.spin?"lifted: wait for it":`<em class="w">HOOKED</em> back on it`):st.spin?`<em class="l">SPIN</em>`:st.onBars?"on the bars":m?`${m.n} ${m.t.toFixed(2)} s`:`gear ${st.gear}`;}
   else if(ph==="shutdown")h=(st.chuteOut?"chute out · ":"on the brakes · ")+Math.round(st.shutFt)+" ft";
   if(DR.auto&&!DR.failed&&(pre||ph==="run")){const w=DR.drv.say(d,dragTree(now));if(w)h="Auto · "+w;}
   if(!DR.failed&&(ph==="shutdown"||ph==="done")){let w=null;if(n&&n.verdict&&n.stage>=2)w=!!n.verdict.win;else if(R&&!n)w=!foul&&!!m4&&(R.et==null||m4.t+Math.max(0,R.rt0||0)<R.et+R.rt);
@@ -70,7 +70,7 @@ function shudFrame(st,now,dtT){if(!SH||!DR||!DR.d)return;const R=DR.race,n=DR.ni
   shudSet("bar",SH.bi,`scaleX(${f.toFixed(3)})`,"transform");shudSet("lim",SH.bar,f>0.965?"shr lim":"shr","cls");}
 /* the other lane's splits from its trace (the trace runs in its own time; R.k stretches it to the pass it made) */
 function dhudOppMarks(R){if(!R||!R.trace||!R.trace.length)return null;const tr=R.trace,k=R.k||1;
-  const at=x=>{for(let i=1;i<tr.length;i++)if(tr[i][1]>=x){const a=tr[i-1],b=tr[i],dt=Math.max(1e-3,(b[0]-a[0])*k),f=b[1]>a[1]?(x-a[1])/(b[1]-a[1]):0;return{t:+((a[0]+(b[0]-a[0])*f)*k).toFixed(3),mph:+((b[1]-a[1])/dt*2.23694).toFixed(1)};}return null;};
+  const at=x=>{for(let i=1;i<tr.length;i++)if(tr[i][1]>=x){const a=tr[i-1],b=tr[i],dt=Math.max(1e-3,(b[0]-a[0])*k),f=b[1]>a[1]?(x-a[1])/(b[1]-a[1]):0;return{t:+((a[0]+(b[0]-a[0])*f)*k-(R.ro||0)).toFixed(3),mph:+((b[1]-a[1])/dt*2.23694).toFixed(1)};}return null;};
   return{sixty:at(18.288),ft330:at(100.584),eighth:at(201.168),ft1000:at(304.8),et:R.et!=null?R.et:null,mph:R.et!=null?R.mph:null};}
 let DPREV;function dragPrev(){if(DPREV===undefined){const l=S.last;DPREV=l&&l.env&&l.env.testType==="drag"&&l.res&&l.res.drag&&!l.res.dragFailed&&l.res.drag.et!=null?{m:dragMarks(l.res.drag),mode:S.mode,car:S.career}:null;}
   return DPREV&&DPREV.mode===S.mode&&DPREV.car===S.career?DPREV.m:null;}   // another save slot or mode starts fresh
@@ -129,18 +129,18 @@ function dragStart(){
   const d=SIM.dragRun(res,Object.assign({},veh,{burnout:true,soakC:soak}));DR={d,res,env,veh,hk,soak,snap,last:performance.now(),failed:false,downAt:null,lastPtr:0};DR.hw=stripHw(snap.cfg);if(DR.hw.diesel)DR.hw.smoke=+Math.min(1,(res.smoke||0)/60).toFixed(2);
   if(dragAuto()){DR.auto=true;DR.drv=SIM.dragDriver(Math.floor(Math.random()*4294967296),res,veh);DR.vt=DR.last;}   // the auto driver: its own seeded hand, on its own fixed clock
   const dr=env.race==="daily"&&typeof dyRival==="function"?dyRival():null;   // the daily brief's rival (app/daily.js): its engine out of the crate, the same time on every phone
-  if(dr){DR.race={trace:oppTrace(dr.trace,Infinity,6,(dr.stock||30)+40),k:dy.B.rk,rt:dy.B.rt,et:dr.et,mph:dr.mph,foul:false,rt0:null,tree0:null,green:null,name:dy.B.rival,daily:true};
+  if(dr){DR.race={trace:oppTrace(dr.trace,Infinity,6,(dr.stock||30)+40),k:dy.B.rk,ro:(dr.ro||0)*dy.B.rk,rt:dy.B.rt,et:dr.et,mph:dr.mph,foul:false,rt0:null,tree0:null,green:null,name:dy.B.rival,daily:true};
     DR.race.look=rivalLook(dy.B.rival,"",veh.body,stripHw(dr.c));DR.race.fx=oppFx(dr.trace,dr.veh,rnHash(dy.B.rival+":"+dy.B.key));}
   const fl=!dr&&env.race==="friend"&&friendReady()?friendLane(env,veh):null;   // a friend's engine code (app/engcode.js): their engine in a car like yours, no dice on the car
   if(fl){const opp=SIM.dragPass(fl.res,Object.assign({},fl.veh,{auto:true,holdTime:1.1,noFail:true,dtCap:0,soakC:0,tyreTemp:fl.veh.transBrake==="line_lock"?0.85:0.36}));
-    DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
+    DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,ro:opp.ro||0,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
     DR.race.look=rivalLook(fl.name,"",veh.body,stripHw(fl.c));DR.race.fx=oppFx(opp.trace,fl.veh,rnHash(fl.name+":"+(opp.et||0)));}
   else if(!dr&&(env.race==="heads"||env.race==="friend")){
     // the other lane runs the same car and the same launch hardware, with a sensible hold and a tidy burnout
     const opp=SIM.dragPass(res,Object.assign({},veh,{auto:true,mass:veh.mass*(0.97+Math.random()*0.06),holdTime:0.9+Math.random()*0.5,noFail:true,dtCap:0,soakC:0,tyreTemp:veh.transBrake==="line_lock"?0.85:0.36}));const k=0.965+Math.random()*0.075;
-    DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};
+    DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,ro:(opp.ro||0)*k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};
     DR.race.look=rivalLook(DR.race.name,"",veh.body,DR.hw);DR.race.fx=oppFx(opp.trace,veh,rnHash(DR.race.name+":"+DR.race.k));}
-  n2oStart();
+  n2oStart();dragLiftBtn();
   ENGINE_VIS.stripRace&&ENGINE_VIS.stripRace(null);
   if(env.race==="night")rnRace();   // race night: the rival in the other lane
   annPass();   // the announcer: the night and the round, then the matchup (src/app/announcer.js)
@@ -187,10 +187,10 @@ function dragStart(){
     if(st.phase==="run"||st.phase==="shutdown"||st.phase==="done"){$("testProg").style.width=Math.min(100,100*st.x/402.336)+"%";
       const m=st.marks.slice(-1)[0];let lane="";if(R){const ox=oppX(now);
         const gap=(st.x-ox)*3.281;lane=`<div class="peak" style="grid-column:1/-1"><b style="color:${R.foul?"var(--crit)":gap>=0?"var(--good)":"var(--crit)"}">${R.foul?"RED LIGHT":(gap>=0?"+":"")+Math.round(gap)+"<i>ft</i>"}</b><span>${esc(R.name)} · RT ${R.rt0!=null?R.rt0.toFixed(3):"—"}</span></div>`;}
-      if(DR.hudOn)$("dragLive").innerHTML=lane+`<div class="peak"><b>${st.t.toFixed(2)}<i>s</i></b><span>${Math.round(st.x*3.281)} ft · gear ${st.gear}${st.spin?" · <span style=\"color:var(--crit)\">SPIN</span>":""}</span></div><div class="peak"><b>${Math.round(st.v*2.237)}<i>mph</i></b><span>${st.phase==="shutdown"?(st.chuteOut?"chute out · "+Math.round(st.shutFt)+" ft":"on the brakes · "+Math.round(st.shutFt)+" ft"):m?m.n+" "+m.t.toFixed(2)+" s":"—"}</span></div>${st.boostTarget>0?`<div class="peak"><b>${st.boost.toFixed(1)}<i>bar</i></b><span>boost${st.als>0.2?' · <span style="color:var(--orange)">ALS</span>':""}${st.onBars?" · on the bars":""}</span></div>`:""}${DR.res.als&&DR.res.als!=="off"&&st.phase==="run"?`<div class="peak" style="grid-column:1/-1"><b style="font-size:15px;color:var(--orange)">ALS armed</b><span>boost held through shifts · ${Math.round(st.egt)} °C at the turbine</span></div>`:""}`;
+      if(DR.hudOn)$("dragLive").innerHTML=lane+`<div class="peak"><b>${st.clk.toFixed(2)}<i>s</i></b><span>${Math.round(st.x*3.281)} ft · gear ${st.gear}${st.spin?" · <span style=\"color:var(--crit)\">SPIN</span>":""}</span></div><div class="peak"><b>${Math.round(st.v*2.237)}<i>mph</i></b><span>${st.phase==="shutdown"?(st.chuteOut?"chute out · "+Math.round(st.shutFt)+" ft":"on the brakes · "+Math.round(st.shutFt)+" ft"):m?m.n+" "+m.t.toFixed(2)+" s":"—"}</span></div>${st.boostTarget>0?`<div class="peak"><b>${st.boost.toFixed(1)}<i>bar</i></b><span>boost${st.als>0.2?' · <span style="color:var(--orange)">ALS</span>':""}${st.onBars?" · on the bars":""}</span></div>`:""}${DR.res.als&&DR.res.als!=="off"&&st.phase==="run"?`<div class="peak" style="grid-column:1/-1"><b style="font-size:15px;color:var(--orange)">ALS armed</b><span>boost held through shifts · ${Math.round(st.egt)} °C at the turbine</span></div>`:""}`;
       if(DR.failed)dragBtnText(DR.failKind==="manifold"?"MANIFOLD CRACKED":DR.failKind==="turbo"?"TURBO GONE":DR.failKind==="backfire"?"INTAKE BACKFIRE":DR.failKind==="lean"?"MELTED A PISTON":"BROKE");
       else if(st.phase==="shutdown"){if(DR.pb&&ENGINE_VIS.stripPb().shot==="crowd")dragBtnText(DR.pb.kind>1?"PERSONAL BEST":"ENGINE PB","tap to go back to the car");else dragBtnText(st.chuteOut?"CHUTE OUT":"SHUT DOWN");}
-      else if(!veh.auto)dragBtnText(st.gear<veh.gears?"SHIFT ▲":"FLAT OUT");else dragBtnText("RUNNING");}
+      else dragRunBtn(st,veh);}
     if(DR.n2o)n2oFrame(st,dt);
     if(DR.night)rnHud(st);
     if(DR.hudOn&&DR.auto&&!DR.failed&&st.phase!=="done"){const w=DR.drv.say(d,dragTree(now));if(w)$("dragLive").insertAdjacentHTML("afterbegin",`<div class="peak dauto" style="grid-column:1/-1;padding:6px 10px"><span style="margin:0">Auto · <b>${w}</b>: tap to take over</span></div>`);}
@@ -207,11 +207,11 @@ function dragAutoStep(now){const d=DR.d,H=SIM.DRAG_TICK;let st=d.st;if(now-DR.vt
   return st;}
 function dragAutoDo(a,vt){const d=DR.d;
   if(a==="burn")d.burn(true);else if(a==="unburn")d.burn(false);else if(a==="stage")dragStage();else if(a==="purge")n2oPurge(true);else if(a==="unpurge")n2oPurge(false);
-  else if(a==="arm"){if(d.arm())buzz([20]);}else if(a==="shift")d.shift();else if(a==="go"){const l=DR.last;dragGo(vt);DR.last=l;}}
+  else if(a==="arm"){if(d.arm())buzz([20]);}else if(a==="shift")d.shift();else if(a==="lift"||a==="unlift")d.pedal(a==="lift");else if(a==="go"){const l=DR.last;dragGo(vt);DR.last=l;}}
 function dragTakeOver(){const d=DR.d,st=d.st,R=DR.race;DR.auto=false;DR.took=st.phase==="run"?Math.round(st.x*3.28084):st.phase;
   DR.tookPre=st.phase==="burnout"||st.phase==="staged"&&(!R||R.tree0==null||performance.now()<R.tree0);   // took it before the tree lit: the light is yours
-  if(st.burning)d.burn(false);DR.downAt=null;if(st.launch.armed)d.disarm();if(st.n2oS&&st.n2oS.purging)n2oPurge(false);$("dragBtn").dataset.k="";
-  toast(st.phase==="run"?(DR.veh.auto?"You have it: the box shifts itself":"You have it: tap to shift"):st.phase==="burnout"?"You have it: hold to burn out, tap to stage":"You have it: "+(d.canArm?"hold to arm, let go on the green":DR.race?"tap on the green":"tap to go"));buzz([20]);}
+  if(st.burning)d.burn(false);DR.downAt=null;if(st.launch.armed)d.disarm();if(st.lifting)d.pedal(false);if(st.n2oS&&st.n2oS.purging)n2oPurge(false);$("dragBtn").dataset.k="";
+  toast(st.phase==="run"?(DR.veh.auto?"You have it: the box shifts, hold to lift if it spins":"You have it: tap to shift"):st.phase==="burnout"?"You have it: hold to burn out, tap to stage":"You have it: "+(d.canArm?"hold to arm, let go on the green":DR.race?"tap on the green":"tap to go"));buzz([20]);}
 function dragGo(now){const d=DR.d;if(d.st.phase!=="staged")return;const R=DR.race;
   if(R&&R.green==null&&R.tree0!=null&&now>=R.tree0+1500)R.green=R.tree0+1500;   // the green lit between frames: not a red light
   if(R){if(R.green==null){R.foul=true;R.rt0=R.tree0!=null?+((now-(R.tree0+1500))/1000).toFixed(3):-9.999;}
@@ -225,14 +225,38 @@ function dragPress(){if(!DR||!DR.d||DR.failed)return;const d=DR.d,st=d.st,now=pe
   if(st.phase==="staged"){if(!st.rolled)return;if(d.canArm){if(d.arm())buzz([20]);return;}dragGo(now);return;}
   if(st.phase==="shutdown"&&DR.pb){ENGINE_VIS.skipCut();return;}
   if(st.phase==="shutdown"&&DR.night&&DR.night.cheer){ENGINE_VIS.skipCut();return;}
-  if(st.phase==="run")d.shift();}
+  if(st.phase==="run"){if(DR.veh.auto)dragLift(true);else d.shift();}}
 function dragRelease(cancel){if(!DR||!DR.d)return;const d=DR.d,st=d.st,now=performance.now();
+  if(st.lifting&&!DR.auto&&DR.veh.auto){dragLift(false);return;}
   if(st.phase==="burnout"&&DR.downAt!=null){const held=now-DR.downAt;DR.downAt=null;d.burn(false);if(held<300&&!cancel)dragStage();return;}
   if(st.phase==="staged"&&st.launch.armed){if(cancel){d.disarm();return;}dragGo(now);}}
 (()=>{const b=$("dragBtn");
   holdBtn(b,()=>DR,dragPress,dragRelease,()=>{if(!DR.d)return;const st=DR.d.st;
     if(DR.auto&&!DR.failed&&(st.phase==="burnout"||st.phase==="staged"||st.phase==="run")){dragTakeOver();return;}
-    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run")DR.d.shift();else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
+    if(st.phase==="burnout")dragStage();else if(st.phase==="staged"){if(st.rolled)dragGo(performance.now());}else if(st.phase==="run"){if(DR.veh.auto){dragLiftTap();}else DR.d.shift();}else if(st.phase==="shutdown"&&DR.pb)ENGINE_VIS.skipCut();});})();
+/* the right foot in a pass: hold to come off the throttle, let go to get back in it. With the box shifting itself that is the big
+   button; with a manual box the big button shifts and LIFT is its own button under it. L on a keyboard, either way. */
+function dragLift(on){if(!DR||!DR.d||DR.auto||DR.failed&&on)return;const st=DR.d.st;if(on===st.lifting)return;if(DR.d.pedal(on)&&on)buzz([10]);}
+function dragLiftTap(){dragLift(true);setTimeout(()=>dragLift(false),250);}   // a plain click has no hold in it: a quarter-second lift
+function dragRunBtn(st,veh){const b=$("dragBtn"),L=$("dragLift");
+  if(st.spin&&!DR.spun&&!DR.auto)buzz([14]);DR.spun=st.spin;
+  const lift=st.lifting?[st.spin?"LIFTING":"HOOKED: LET GO",st.spin?"still spinning":"back on the throttle"]:["HOLD TO LIFT",st.spin?"tyres are spinning: hold until they catch":"flat out · lift if the tyres spin"];
+  if(veh.auto)dragBtnText(lift[0],lift[1]);else{dragBtnText(st.gear<veh.gears?"SHIFT ▲":"FLAT OUT");if(L&&L.dataset.k!==lift[0]+lift[1]){L.dataset.k=lift[0]+lift[1];L.textContent=lift[0]+(st.spin&&!st.lifting?" · tyres are spinning":"");}}
+  const g=DR.auto?"":st.lifting?(st.spin?"lift":"hook"):st.spin?"spin":"",el=veh.auto?b:L;if(el&&el.dataset.grip!==g)el.dataset.grip=g;}
+/* the LIFT button, only with a manual box and your own hands on it; it stays up for the whole run so the view doesn't resize */
+function dragLiftBtn(){let b=$("dragLift");$("dragBtn").dataset.grip="";const on=DR&&!DR.veh.auto;if(!on){if(b)b.style.display="none";return;}
+  if(!b){b=document.createElement("button");b.id="dragLift";b.className="btn";$("dragBtn").insertAdjacentElement("afterend",b);holdBtn(b,()=>DR,()=>dragLift(true),()=>dragLift(false),dragLiftTap);}
+  b.style.display="";b.dataset.k=b.dataset.grip="";b.textContent="HOLD TO LIFT · once it's moving";}
+document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target)||e.key.toLowerCase()!=="l"||holdKind()!=="drag"||!DR||DR.auto)return;e.preventDefault();dragLift(true);});
+document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="l"&&DR&&DR.d&&DR.d.st.lifting&&!DR.auto)dragLift(false);});
+/* after a pass: the same car run again without anyone in it, a little lower and a little higher off the line, and flat-footed if you
+   pedalled it. Says what a different launch rpm is worth and what the lift was worth; quiet when it is next to nothing. */
+function dragNotes(r,res,veh){if(r.et==null||r.broke)return;const lt=r.launch,two=lt.ctl!=="none",L=two?veh.twoStepRpm:veh.launchRpm,n=x=>x.toLocaleString("en-CA");
+  const go=rpm=>SIM.dragPass(res,Object.assign({},veh,{auto:true,noFail:true,burnout:false,tyreTemp:lt.tyreTemp*(lt.brake==="line_lock"?1:0.6),holdTime:Math.min(lt.held||0,1.5),launchRpm:two?veh.launchRpm:rpm,twoStepRpm:two?rpm:veh.twoStepRpm}));
+  r.tips=[];const base=go(L);if(base.et==null)return;let best=base.et,at=L;
+  for(const s of [-800,800])for(let i=1;i<3;i++){const rpm=Math.round((L+s*i)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)break;const q=go(rpm);if(q.et==null||q.et>=best)break;best=q.et;at=rpm;}
+  if(base.et-best>=0.03)r.tips.push(`Launch rpm: this car wants about ${n(at)}, not ${n(L)}. That is worth ${(base.et-best).toFixed(2)} s here: ${at<L?"it leaves with less wheelspin":"it was falling below its power off the line"}.`);
+  if(r.lifts&&!(r.auto&&r.auto.took==null)&&r.ft330&&base.ft330){const d=base.ft330.t-r.ft330.t;if(Math.abs(d)>=0.02)r.tips.push(d>0?`Good foot: lifting when it spun was worth ${d.toFixed(2)} s by 330 ft over staying in it.`:`Lifting cost ${(-d).toFixed(2)} s by 330 ft: only lift while the tyres are really spinning, and get straight back in it.`);}}
 function n2oVeh(env){const b=n2oBottleNow(env);const heat=(S.env.n2oHeater||"on")==="on";
   const psi=heat?b.psi+Math.round((Math.random()-0.5)*16):b.psi+Math.round((Math.random()-0.5)*50);   // a heater's thermostat holds it within a few psi; a bare bottle wanders
   return{act:S.env.n2oAct||"window",psi,line:0.15,purge:1};}
@@ -263,7 +287,7 @@ document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.ctrlKey||e.meta
   if(!testing&&n2oKit()&&$("intro").style.display==="none"){ENGINE_VIS.purge(0.8);sfx("purge");e.preventDefault();}});
 document.addEventListener("keyup",e=>{if(e.key.toLowerCase()==="p"&&DR&&DR.n2o&&!DR.auto)n2oPurge(false);});
 function dragFinish(){
-  const {d,res,env,snap}=DR;const r=d.result();if(DR.drv)r.auto=DR.took!=null?{took:DR.took,pre:!!DR.tookPre}:{};const failed=DR.failed;const same=testSame(snap);
+  const {d,res,env,snap}=DR;const r=d.result();if(DR.drv)r.auto=DR.took!=null?{took:DR.took,pre:!!DR.tookPre}:{};const failed=DR.failed;if(!failed)try{dragNotes(r,res,DR.veh);}catch(e){}const same=testSame(snap);
   const leave=()=>{if(testing)return;const b=ENGINE_VIS.stripBusy?ENGINE_VIS.stripBusy():0;if(b>0){setTimeout(leave,Math.min(1000,b*1000+60));return;}ENGINE_VIS.setStrip({on:false});$("app").classList.remove("onstrip");};
   setTimeout(leave,2200);
   testing=false;run.on=false;run.fail=false;run.rpm=0;$("rpmbox").style.display="none";$("dragCtl").style.display="none";$("testProg").classList.add("done");setTimeout(()=>{$("testProg").style.width="0";},700);ENGINE_VIS.setAutoRotate(null);if(!failed)sfx("bov");
@@ -307,7 +331,7 @@ function rnPrep(veh,res,env){rnVeh(veh);const N=rnLive();if(!N)return;env.race="
 /* set up the pass against the rival in the other lane (called from dragStart instead of the mirror opponent) */
 function rnRace(){const N=rnLive();if(!N)return;const i=rnOppIdx(N),rv=N.field[i-1],op=rnRivalAt(N,N.stage,i),br=N.fmt==="bracket"&&N.stage>=2;
   const k=op.et!=null?op.et/N.et0:rv.mean/N.et0;
-  DR.race={trace:rnOppTrace(N,op),k,rt:op.rt,et:op.et,mph:op.mph,foul:false,rt0:null,tree0:null,green:null,name:rv.name,ofoul:op.rt<0};
+  DR.race={trace:rnOppTrace(N,op),k,ro:(N.ro0||0)*k,rt:op.rt,et:op.et,mph:op.mph,foul:false,rt0:null,tree0:null,green:null,name:rv.name,ofoul:op.rt<0};
   DR.night={stage:N.stage,label:rnStageName(N,N.stage),opp:i,op,dialP:br?N.dial:null,dialO:br?op.dial:null,verdict:null};
   DR.race.look=rivalLook(rv.name,rv.car,N.body,null);DR.race.fx=rnOppFx(N,rv,op);
   if(br){const h=rnTreeOffsets(N.dial,op.dial);DR.race.hcP=h.p;DR.race.hcO=h.o;}}
@@ -357,7 +381,7 @@ function rnAfterPass(r,failed){const N=rnLive(),n=DR.night;if(!N||!n||n.stage!==
     else if(ri===2)rnFinish(N,1);
     else{N.stage++;N.rounds[ri+1]=rnNextPairs(N.rounds[ri]);rnResolve(N,ri+1);if(br)N.dial=N.dial||rnSuggest(N);}}
   r.night={fmt:N.fmt,stage:p.stage,seed:n.seed||null,label:n.label,opp:opName,car:rv.car,win,text,dialP:n.dialP,dialO:n.dialO,oppRt:n.op.rt,oppEt:n.op.et,oppMph:n.op.mph,oppBroke:!!n.op.broke,place:N.done?N.place:null};
-  if(r.race){r.race.won=win===true;if(v.margin!=null)r.race.margin=win?v.margin:-v.margin;}
+  if(r.race){r.race.won=win===true;if(v.margin!=null)r.race.margin=(win==null?v.win:win)?v.margin:-v.margin;}
   rnSetN(N);const msg=N.done?`${RN_PLACE[N.place].toUpperCase()}${N.paid?" · "+fmt$(N.paid):""}`:p.stage<2?`${n.label} · ${p.et!=null?p.et.toFixed(3):"NO TIME"}`:`${win?"WON":"OUT"} · ${n.label}`;
   setTimeout(()=>{if(r.pb)setTimeout(()=>toast(msg),2800);else toast(msg);},0);}   // after the pass's own toast (and a PB's)
 function rnFinish(N,place){if(N.done)return;N.done=true;N.place=place;N.out=place!==1;

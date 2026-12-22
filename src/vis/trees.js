@@ -54,14 +54,14 @@ function treeMat(){
       "normal=normalize((viewMatrix*vec4(vTr*tN.x+vec3(0.0,tN.y,0.0)+vTf*tN.z,0.0)).xyz);"].join("\n")); });
 }
 function treeShadowMat(){ return treeHook(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}), "treeShadow", ""); }
-/* plant a venue's trees: pts [[x, z, size, ground]], size 3 to 7 (a tree stands about 2.5 times that in metres); one draw */
-function sceneTrees(S, pts, rng, shadow){
+/* plant a venue's trees: pts [[x, z, size, ground]], size 3 to 7 (a tree stands about 2.5 times that in metres); one draw. mix: which kinds, if not TREE_MIX */
+function sceneTrees(S, pts, rng, shadow, mix){
   var n=pts.length, g=new THREE.PlaneGeometry(1,1), aT=new Float32Array(n*4), mm=new THREE.Matrix4(), cc=new THREE.Color(), bb=new THREE.Box3(), v=new THREE.Vector3(), top=0;
   if(!n) return null; treePic();
   g.attributes.position.array.fill(0);
   var im=new THREE.InstancedMesh(g, treeMat(), n);
   pts.forEach(function(p,q){
-    var patch=Math.floor(p[0]/70)*7.3+Math.floor(p[1]/70)*3.1, own=rng(q*5.7+0.4)<0.35, k=TREE_MIX[Math.floor(rng(own?q*2.3+0.9:patch+0.2)*0.9999*TREE_MIX.length)], C=TREE_CELLS[k];
+    var patch=Math.floor(p[0]/70)*7.3+Math.floor(p[1]/70)*3.1, own=rng(q*5.7+0.4)<0.35, k=(mix=mix||TREE_MIX)[Math.floor(rng(own?q*2.3+0.9:patch+0.2)*0.9999*mix.length)], C=TREE_CELLS[k];
     var h=p[2]*2.5*(k===2?0.82:1)*(0.88+0.24*rng(q*3.1+0.6))*C[2], w=h*C[1]/512, a=C[0]/1024, b=(C[0]+C[1])/1024, flip=rng(q*7.9+0.1)<0.5;
     aT[q*4]=flip?b:a; aT[q*4+1]=flip?a:b; aT[q*4+2]=w; aT[q*4+3]=h; top=Math.max(top,h);
     im.setMatrixAt(q, mm.makeTranslation(p[0], (p[3]||0)-0.12, p[1])); bb.expandByPoint(v.set(p[0],p[3]||0,p[1]));

@@ -357,13 +357,15 @@ const ENGINE_SIM = (function () {
     l19: { name: "ARP L19 studs", sub: "1500MPa 75kN each", info: "A vacuum-melt steel giving the highest clamp you can buy. It is prone to hydrogen embrittlement: keep it oiled and out of damp storage.", clampKn: 75, uts: 1500, pullOut: 1.25, cost: 780, req: "shop2" }
   };
 
-  /* ---- intake ---- */
+  /* ---- intake ----
+     rTune, amp: the runners' own wave, part of the calibration. cut: where the part's length puts its wave, as a share of the rpm the
+     cam is timed for (pipeRpm0 in sim/simulate.js): a maker cuts the pipes to suit the engine. The runner length slider starts from there */
   OPT.intake = {
-    carb: { name: "Carburettor", sub: "VE-0.05 tune 3200rpm", info: "One carburettor feeding a shared plenum. Fuel evaporating in the manifold genuinely cools the charge; distribution is uneven and it cannot meter alcohol.", veBonus: -0.05, rTune: 3200, amp: 0.05, loss: 1.35, wet: 1, cost: 260 },
-    single_tb: { name: "Single throttle body", sub: "VE 0.00 tune 4200rpm", info: "One throttle into a plenum, injectors at the ports. Simple, cheap, and the plenum smooths the pulses out. The road-car default.", veBonus: 0.0, rTune: 4200, amp: 0.06, loss: 1.0, wet: 0, cost: 380 },
-    itb: { name: "Individual throttles", sub: "VE+0.06 tune 6800rpm", info: "A butterfly per cylinder, right at the port. No shared plenum means no cross-talk and an instant throttle; idle and part load get difficult.", veBonus: 0.06, rTune: 6800, amp: 0.10, loss: 0.80, wet: 0, cost: 2200, req: "flow" },
-    plenum_long: { name: "Long runner plenum", sub: "VE+0.02 tune 3600rpm", info: "Long, narrow runners tune the resonance low and stuff the cylinder full in the mid-range. They choke off the top end.", veBonus: 0.02, rTune: 3600, amp: 0.11, loss: 1.05, wet: 0, cost: 460 },
-    plenum_short: { name: "Short runner plenum", sub: "VE+0.03 tune 6200rpm", info: "Short, fat runners move the resonant peak high up the rev range. Strong above the tuned point, soft below it.", veBonus: 0.03, rTune: 6200, amp: 0.10, loss: 0.92, wet: 0, cost: 520, req: "flow" }
+    carb: { name: "Carburettor", sub: "VE-0.05 tune 3200rpm", info: "One carburettor feeding a shared plenum. Fuel evaporating in the manifold genuinely cools the charge; distribution is uneven and it cannot meter alcohol.", veBonus: -0.05, rTune: 3200, cut: 0.85, amp: 0.05, loss: 1.35, wet: 1, cost: 260 },
+    single_tb: { name: "Single throttle body", sub: "VE 0.00 tune 4200rpm", info: "One throttle into a plenum, injectors at the ports. Simple, cheap, and the plenum smooths the pulses out. The road-car default.", veBonus: 0.0, rTune: 4200, cut: 0.92, amp: 0.06, loss: 1.0, wet: 0, cost: 380 },
+    itb: { name: "Individual throttles", sub: "VE+0.06 tune 6800rpm", info: "A butterfly per cylinder, right at the port. No shared plenum means no cross-talk and an instant throttle; idle and part load get difficult.", veBonus: 0.06, rTune: 6800, cut: 1.12, amp: 0.10, loss: 0.80, wet: 0, cost: 2200, req: "flow" },
+    plenum_long: { name: "Long runner plenum", sub: "VE+0.02 tune 3600rpm", info: "Long, narrow runners tune the resonance low and stuff the cylinder full in the mid-range. They choke off the top end.", veBonus: 0.02, rTune: 3600, cut: 0.8, amp: 0.11, loss: 1.05, wet: 0, cost: 460 },
+    plenum_short: { name: "Short runner plenum", sub: "VE+0.03 tune 6200rpm", info: "Short, fat runners move the resonant peak high up the rev range. Strong above the tuned point, soft below it.", veBonus: 0.03, rTune: 6200, cut: 1.08, amp: 0.10, loss: 0.92, wet: 0, cost: 520, req: "flow" }
   };
 
   /* ---- nitrous oxide ----
@@ -401,7 +403,7 @@ const ENGINE_SIM = (function () {
     small: { name: "Small turbo", sub: "26 lb/min  spool 0.82", info: "A small wheel that lights instantly and fills the mid-range, then runs out of breath and corks the engine up top.", maxFlow: 26, spoolFac: 0.82, chokeFac: 0.85, backP: 2.40, cost: 0 },
     medium: { name: "Medium turbo", sub: "40 lb/min  spool 1.10", info: "The all-rounder. Enough flow for a strong road engine, with boost arriving around three thousand on a two-litre.", maxFlow: 40, spoolFac: 1.10, chokeFac: 1.00, backP: 1.95, cost: 400 },
     large: { name: "Large turbo", sub: "58 lb/min  spool 1.52", info: "A big wheel with the flow for serious power, behind a housing large enough that nothing happens down low on a small engine.", maxFlow: 58, spoolFac: 1.52, chokeFac: 1.15, backP: 1.50, cost: 900 },
-    s66: { name: "66 mm smoker wheel", sub: "115 lb/min  spool 2.20", info: "The 2.6-inch pulling turbo: a 66 mm inducer to pass the tech card, a big exducer behind it and a ported map-width cover so it keeps flowing at 60 psi. Lazy off the line on anything but a big diesel.", maxFlow: 115, spoolFac: 2.20, chokeFac: 1.40, backP: 1.30, cost: 3800, req: "boost" },
+    s66: { name: "66 mm smoker wheel", sub: "115 lb/min  spool 2.20", info: "The 2.6-inch pulling turbo: a 66 mm inducer to pass the tech card, a big exducer behind it and a ported map-width cover so it keeps flowing at 60 psi. Lazy off the line on anything but a big diesel.", maxFlow: 115, surgeK: 0.6, spoolFac: 2.20, chokeFac: 1.40, backP: 1.30, cost: 3800, req: "boost" },
     huge: { name: "Huge turbo", sub: "84 lb/min  spool 2.05", info: "A competition wheel: enormous top-end flow and almost no backpressure once lit. On the street it is dead weight.", maxFlow: 84, spoolFac: 2.05, chokeFac: 1.30, backP: 1.20, cost: 2600, req: "shop2" },
     f88: { name: "88 mm frame", sub: "125 lb/min", info: "A billet 88 mm wheel in a T6 frame: the size that shows up under the bumper of every fast radial car. Nothing at all happens below four thousand.", maxFlow: 125, spoolFac: 2.75, chokeFac: 1.42, backP: 1.10, cost: 7200, req: "race" },
     f98: { name: "98 mm frame", sub: "165 lb/min", info: "A pair of these is what a three-thousand horsepower door car runs. The wheel takes a moment to come alive and then the tyres are the problem.", maxFlow: 165, spoolFac: 3.45, chokeFac: 1.55, backP: 1.02, cost: 14500, req: "race" }
@@ -657,8 +659,8 @@ const ENGINE_SIM = (function () {
   OPT.exhaust = {
     cast_log: { name: "Cast log manifold", sub: "VE-0.04  backP 1.00", info: "Cylinders dump into a shared cast gallery and fight each other for room. Compact, quiet, indestructible, and it strangles scavenging.", veBonus: -0.04, backP: 1.00, cost: 120, massKg: 8 },
     cast_tubular: { name: "Cast tubular", sub: "VE+0.01  backP 0.86", info: "Thin-wall tubular branches of roughly equal length. The factory compromise: most of the flow, none of the cracking.", veBonus: 0.01, backP: 0.86, cost: 340, massKg: 7 },
-    headers_equal: { name: "Equal-length headers", sub: "VE+0.04  backP 0.72", info: "Equal primary lengths, so every pulse reaches the collector at the same crank angle. Cleaner scavenging and a cleaner note.", veBonus: 0.04, backP: 0.72, cost: 780, massKg: 9, req: "flow" },
-    headers_merge: { name: "Merge-collector 4-1", sub: "VE+0.055 backP 0.66", info: "Stepped primaries into a tapered merge: the pulse leaving one cylinder pulls a real vacuum on the next during overlap. Peaky, and worth genuine power.", veBonus: 0.055, backP: 0.66, cost: 1250, massKg: 10, req: "flow" }
+    headers_equal: { name: "Equal-length headers", sub: "VE+0.04  backP 0.72", info: "Equal primary lengths, so every pulse reaches the collector at the same crank angle. Cleaner scavenging and a cleaner note.", veBonus: 0.04, cut: 1.0, amp: 0.045, backP: 0.72, cost: 780, massKg: 9, req: "flow" },
+    headers_merge: { name: "Merge-collector 4-1", sub: "VE+0.055 backP 0.66", info: "Stepped primaries into a tapered merge: the pulse leaving one cylinder pulls a real vacuum on the next during overlap. Peaky, and worth genuine power.", veBonus: 0.055, cut: 1.1, amp: 0.06, backP: 0.66, cost: 1250, massKg: 10, req: "flow" }
   };
 
   /* ---- exhaust system: everything after the manifold (or the turbine). The stock pipe, the OEM muffler, no cat and no
@@ -734,6 +736,11 @@ const ENGINE_SIM = (function () {
   const tsValves = (c) => isTwoStroke(c) && c.scav === "uniflow" && !(LAYOUTS[c.layout] || {}).opposed;   // opposed pistons: no valves at all
   const tsCase = (c) => isTwoStroke(c) && c.induct !== "blower";
   const fourPiston = (c) => !isRotary(c) && !isTwoStroke(c);
+  /* headers with their own primaries, and nothing in the way of the wave: a turbine takes it, a diesel has no overlap to use it.
+     The header length slider (cfg.hdrLen, % of the part's len) only counts here */
+  const hdrTuned = (c) => !isTwoStroke(c) && !isDiesel(c) && !isTurbo(c) && !!(OPT.exhaust[c.exhaust] || {}).amp;
+  const fmtLen = (tbl) => (v, c) => Math.round(pipeMm(c, tbl) * v / 100) + " mm, " + (Math.round(pipeRpm0(c, tbl) / v * 10) * 10).toLocaleString("en-US") + " rpm";
+  const mmPer = (tbl) => (c) => pipeMm(c, tbl) / 100;   // typed in mm, kept as % of the part's own length
   const notTwoStroke = (c) => !isTwoStroke(c), notTsCase = (c) => !tsCase(c);
   const pistonValves = (c) => !isRotary(c) && (!isTwoStroke(c) || tsValves(c));
   /* MORE FUELS: gaseous fuels (propane, CNG) and the flex blend. fuelOf() is the fuel the engine actually burns:
@@ -821,6 +828,7 @@ const ENGINE_SIM = (function () {
     {
       title: "Induction & boost", fields: [
         { key: "intake", type: "seg", label: "Intake system", optTable: "intake", showIf: notTwoStroke },
+        { key: "runLen", type: "slider", label: "Runner length", min: 60, max: 160, step: 1, nudge: 1, unit: "", fmt: fmtLen("intake"), per: mmPer("intake"), showIf: notTwoStroke },
         { key: "induct", type: "seg", label: "Induction", optTable: "induct", showIf: isTwoStroke },
         { key: "tsFuel", type: "seg", label: "Fuel delivery", optTable: "tsFuel", showIf: (c) => isTwoStroke(c) && !isDiesel(c) && !isGas(c) },
         { key: "asp", type: "seg", label: "Aspiration", optTable: "asp" },
@@ -832,7 +840,8 @@ const ENGINE_SIM = (function () {
         { key: "turbine", type: "seg", label: "Turbine geometry", optTable: "turbine", showIf: (c) => isBoosted(c) && OPT.asp[c.asp].kind === "turbo" },
         { key: "als", type: "seg", label: "Anti-lag", optTable: "als", showIf: (c) => isBoosted(c) && OPT.asp[c.asp].kind === "turbo" && !isDiesel(c) },
         { key: "ic", type: "seg", label: "Charge cooler", optTable: "ic", showIf: isBoosted },
-        { key: "exhaust", type: "seg", label: "Exhaust manifold", optTable: "exhaust", showIf: notTwoStroke }
+        { key: "exhaust", type: "seg", label: "Exhaust manifold", optTable: "exhaust", showIf: notTwoStroke },
+        { key: "hdrLen", type: "slider", label: "Header length", min: 60, max: 160, step: 1, nudge: 1, unit: "", fmt: fmtLen("exhaust"), per: mmPer("exhaust"), showIf: hdrTuned }
       ]
     },
     {
@@ -903,7 +912,7 @@ const ENGINE_SIM = (function () {
     piston: "cast_alu", pistonClearance: "standard", rings: "moly",
     rod: "pm_forged", rodBolts: "oem", crank: "cast_nodular", damper: "rubber",
     bearings: "bimetal", gasket: "composite", studs: "bolts_tty",
-    intake: "single_tb", asp: "na", turboSize: "medium", turbineMat: "cast_iron",
+    intake: "single_tb", runLen: 100, hdrLen: 100, asp: "na", turboSize: "medium", turbineMat: "cast_iron",
     ic: "none", boost: 0.6, nitrous: "none", fuel: "r91", timing: 0, lambda: 0.93,
     injectors: "i240", fuelPump: "p190", dInj: "rotary_ve", dNoz: "stock",
     oilGrade: "w5_30", oilSystem: "wet", oilSquirters: "none",

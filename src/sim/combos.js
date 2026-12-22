@@ -231,9 +231,10 @@
       add("good", "ITBs and a big cam",
         "With no shared plenum there is no cross-talk between cylinders during overlap, so a long-duration cam keeps a much cleaner signal and the throttle response is immediate.");
     }
-    if (cfg.intake === "plenum_long" && cfg.redline > 7500) {
+    const runTune = pipeRpm0(cfg, "intake") * 100 / (cfg.runLen || 100);
+    if (cfg.intake === "plenum_long" ? cfg.redline > 7500 : cfg.runLen > 100 && runTune < 0.6 * cfg.redline) {
       add("warn", "Long runners on a high-revving engine",
-        "A long runner tunes the Helmholtz resonance to around 3,600 rpm and then chokes. If the engine is meant to make its power at 8,000 you are leaving 10-15% of the top end on the table.");
+        "These runners are tuned to about " + (Math.round(runTune / 50) * 50).toLocaleString("en-US") + " rpm, and above that their wave comes back too late to help. With a " + cfg.redline.toLocaleString("en-US") + " rpm redline, shorter runners would give more at the top.");
     }
     if (cfg.rings === "cast" && boost > 0.5) {
       add("bad", "Cast iron top ring under boost",
@@ -466,15 +467,15 @@
     }
     if (cfg.cr > 13 && cfg.fuel === "r87") {
       add("bad", "Regular fuel at high compression",
-        "You are asking for well over 100 octane and buying 86.5 AKI. The knock control will retard everything it can and you will still be detonating at low rpm under load.");
+        "You are asking for well over 100 octane and buying 86.5 AKI. The knock control will retard everything it can and you will still be detonating at low rpm under load, where the last of the charge has the most time to light by itself.");
     }
     if (!dsl && cfg.timing > 6) {
       add("warn", "Timing advanced well past MBT",
-        "Past minimum-advance-for-best-torque you gain nothing and each extra degree adds roughly one octane number to the requirement. All you buy is peak pressure earlier in the stroke and heat into the piston.");
+        "Past minimum-advance-for-best-torque you gain nothing. Each extra degree lands the pressure sooner, before the crank can use it: about 4% more peak pressure on the rods, bearings and head studs, and close to one more octane number asked of the fuel.");
     }
     if (!dsl && cfg.timing < -6) {
       add("info", "Heavily retarded tune",
-        "Retard is the safe direction but it is expensive: work moves out of the cylinder and into the exhaust, so you lose torque and gain 12 °C of EGT per degree.");
+        "Retard is the safe direction: peak pressure drops about 3% a degree and the fuel is asked for less octane. The heat goes down the pipe instead, 12 to 15 °C a degree, and past about ten degrees the torque goes with it.");
     }
     /* --- always-on character notes ------------------------------------------- */
     add("info", "Bore/stroke character",
