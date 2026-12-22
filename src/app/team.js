@@ -394,7 +394,7 @@ function pcOvalDay(T,sat,cfg,o){const E=PC_EVENTS[T.ev],k=E.cls,tk=pcTk(T),st=PC
      range(T,E)              {lo, hi}: the field's power, for "where the engine would run"
      but(T,E,res,hp)         a class-rule note on that read (", but ..."), or ""
      rules(T,E,res,cfg)      the class rules on the race-day checklist, [{ok, t}] (cfg: the engine, the bench's when left out)
-     day(T,sat,cfg,o)        race day: {place, of, broke, why, lines, best, rpos (each rival's place, by index), sat, rel}
+     day(T,sat,cfg,o)        race day: {place, of, broke, why, lines, best, rpos (each rival's place, by index), rbest? (each rival's distance), sat, rel}
      pts(place)              the points for a place; placeTxt(out) the result in a few words
      slot(i,n)?              the place of the car that finished i-th (from 0) of n, if places aren't 1..n (the drag ladder)
      eff(out)                the place that counts for the podium, bonus and rep (99: nothing)
@@ -444,7 +444,7 @@ function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYL
   const base=out.sat?0:pl<=3?[4,3,2][pl-1]:pl<=Math.floor(out.of/2)?1:0;let rep=out.broke&&pl!==1?-Math.round(2*mult):Math.round(base*mult);
   if(mid==="ask"){const met=!out.sat&&pcAskMet(T,{rel:out.rel||0,hp:res?res.peakHp:0,wear0:T.wear,podium:podium!=null}),ap=met?Math.round(T.pay*PC_ASK*k/50)*50:0;
     fee+=ap;rep+=met?Math.round(2*mult):-Math.round(mult);out.lines.push(met?`${pcFirst(T)} got what they asked for: ${fmt$(ap)} from the team.`:`${pcFirst(T)} didn't get what they asked for.`);}
-  const sv=pcShop(T);if(sv&&!out.sat){const rp=out.rpos[T.shop.i],rv=T.rivals[T.shop.i];if(rp)out.lines.push(`${pcPoss(sv.name)} engine (${rv.n}): ${pcLow(K.placeTxt({place:rp,of:out.of,sat:false,broke:false}))}, ${rp>out.place?"behind yours":rp<out.place?"ahead of yours":"level with yours"}.`);}
+  const sv=pcShop(T);if(sv&&!out.sat){const rp=out.rpos[T.shop.i],rv=T.rivals[T.shop.i];if(rp)out.lines.push(`${pcPoss(sv.name)} engine (${rv.n}): ${pcLow(K.placeTxt({place:rp,of:out.of,sat:false,broke:false,best:out.rbest?out.rbest[T.shop.i]:null}))}, ${rp>out.place?"behind yours":rp<out.place?"ahead of yours":"level with yours"}.`);}
   if(!out.sat&&st.learn&&!pcSub(T))T.skill=+Math.min(st.cap||0.9,T.skill+st.learn).toFixed(2);
   C().cash+=fee+bonus;C().rep=Math.max(0,C().rep+rep);p.earned+=fee+bonus;
   if(!out.sat){p.raced++;if(pl===1)p.wins++;if(podium!=null)p.podiums++;T.wear+=PC_WEAR*st.wear*pcMap(T).wear*pcWearK();}
