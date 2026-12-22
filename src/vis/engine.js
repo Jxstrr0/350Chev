@@ -559,7 +559,10 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   DCTX.bore = bore;
 
   /* ---------- housings and side plates ---------- */
+  var cast = castDraw("rotary", B, { n:n, rw:rw, plateT:plateT, Hh:Hh, Hw:Hw, bspace:bspace, stackLen:stackLen, rx:rx, px:px, port:port, portY:Hh*0.40, portZ:Hw+bore*0.115,
+    sideKey:sideKey });   /* the whole stack, its bolts and the front cover as castings (castings.js) */
   setZone(2);
+  if(!cast){
   for(i=0;i<n;i++){
     B.add(houseKey, TROCHOID(Rr, ee, wall, rw*0.995, DET>0), rx(i), 0, 0);
     /* coolant-jacket ribs round the waist and cast bosses top and bottom */
@@ -589,12 +592,16 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
     if(DET){ B.hw("hex", xF+0.004, ty, tz, 0,0,-PI/2, bore*0.13); B.hw("hex", xR-0.004, ty, tz, 0,0,PI/2, bore*0.13); }
     else B.add("steel", CYL(bore*0.06,bore*0.06,bore*0.06,6), xF+bore*0.03, ty, tz, 0,0,PI/2);
   }
+  }
+  if(cast && port==="sidex") for(i=0;i<=n;i++) B.add(sideKey, RBOX(plateT*0.80, bore*0.26, bore*0.24, 0.03), px(i), -Hh*0.34, Hw+bore*0.06);   /* side exhaust */
 
   /* ---------- front cover, oil metering pump, e-shaft nose ---------- */
   setZone(7);
   var coverT=bore*0.42;
-  B.add("wrinkle", TROCHOID(Rr*0.92, ee, wall*0.6, coverT, DET>0), xF+coverT/2, -Hh*0.04, 0);
-  B.add("wrinkle", CYL(bore*0.42,bore*0.48,bore*0.20,22), xF+coverT+bore*0.08, 0, 0, 0,0,PI/2);       /* nose boss */
+  if(!cast){
+    B.add("wrinkle", TROCHOID(Rr*0.92, ee, wall*0.6, coverT, DET>0), xF+coverT/2, -Hh*0.04, 0);
+    B.add("wrinkle", CYL(bore*0.42,bore*0.48,bore*0.20,22), xF+coverT+bore*0.08, 0, 0, 0,0,PI/2);     /* nose boss */
+  }
   /* OMP: a little plunger pump on top of the front cover, its control rod to the throttle and a line to each housing */
   var ompY=Hh*0.70, ompX=xF+coverT*0.40;
   B.add("calu", BOX(bore*0.36, bore*0.26, bore*0.30), ompX, ompY+bore*0.10, bore*0.30);
@@ -622,7 +629,7 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   for(i=0;i<n;i++){
     for(k=0;k<2;k++){
       var pxx=rx(i)+(k?-1:1)*rw*0.18, pyy=plugY[k];
-      B.add("calu", BOX(rw*0.30, bore*0.22, bore*0.10), pxx, pyy, plugZ+bore*0.02);                     /* plug boss */
+      if(!cast) B.add("calu", BOX(rw*0.30, bore*0.22, bore*0.10), pxx, pyy, plugZ+bore*0.02);                     /* plug boss */
       B.add("steel", CYL(bore*0.07,bore*0.07,bore*0.06,6), pxx, pyy, plugZ-bore*0.03, PI/2,0,0);        /* hex */
       B.add(k ? "dark" : "wireRed", CYL(bore*0.055,bore*0.06,bore*0.16,10), pxx, pyy, plugZ-bore*0.14, PI/2,0,0);   /* boot: leading red, trailing black */
       if(DET) extras.push(hoseMesh([V3(pxx, pyy, plugZ-bore*0.22), V3(pxx, (pyy+coilY)/2, plugZ-bore*0.40), V3(rx(i)+(k?-1:1)*rw*0.12, coilY-bore*0.12, coilZ+bore*0.06)], bore*0.026, k ? MAT.dark : MAT.wireRed));
@@ -680,7 +687,7 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   LAST_PIPE_END=null;
   buildExhaust(B, exP, extras, Hw+bore*0.02, eHeadY, eHeadH, function(z){ return z; });
   var exhaustTip = LAST_PIPE_END ? LAST_PIPE_END.clone() : null;
-  for(i=0;i<n;i++) B.add(houseKey, BOX(rw*0.62, eHeadH*0.62, bore*0.10), rx(i), ePortY, Hw-bore*0.02);   /* exhaust port boss */
+  if(!cast) for(i=0;i<n;i++) B.add(houseKey, BOX(rw*0.62, eHeadH*0.62, bore*0.10), rx(i), ePortY, Hw-bore*0.02);   /* exhaust port boss */
 
   /* ---------- intake: the shared builder, aimed at the -Z flank ---------- */
   setZone(0);
@@ -722,7 +729,10 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
       {g:CYL(fwR,fwR,bore*0.12,30,false,1.6), m:new THREE.Matrix4().makeRotationZ(PI/2)},
       {g:TOR(fwR*0.99, bore*0.055, 8, 34, 1.6), m:new THREE.Matrix4().compose(V3(bore*0.05,0,0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0,PI/2,0)), V3(1,1,1))},
       {g:BOX(bore*0.10, fwR*0.50, fwR*0.80), m:mkM(bore*0.10, fwR*0.40, 0)}
-    ]), MAT.steel);
+    ].concat(DET ? [   /* the clutch's face, the hub and its bolts */
+      {g:TOR(fwR*0.76, bore*0.022, 5, 40, 1.6), m:mkM(-bore*0.06,0,0, 0,PI/2,0)}, {g:TOR(fwR*0.44, bore*0.022, 5, 30, 1.6), m:mkM(-bore*0.06,0,0, 0,PI/2,0)},
+      {g:CYL(fwR*0.30, fwR*0.33, bore*0.07, 24, false, 1.6), m:mkM(-bore*0.09,0,0, 0,0,PI/2)}, {g:CYL(bore*0.17, bore*0.17, bore*0.06, 6, false, 1.6), m:mkM(-bore*0.15,0,0, 0,0,PI/2)}
+    ].concat([0,1,2,3,4,5,6,7].map(function(q){ var fa=q/8*TAU; return {g:CYL(bore*0.055, bore*0.055, bore*0.05, 6, false, 6), m:mkM(-bore*0.08, Math.cos(fa)*fwR*0.88, Math.sin(fa)*fwR*0.88, 0,0,PI/2)}; })) : [])), MAT.steel);
   fw.position.set(fwX,0,0); fw.castShadow=true; fw.receiveShadow=true;
   extras.push(fw); anim.spin.push({o:fw, axis:"x", k:1});
 
@@ -811,19 +821,24 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
 
   /* ---------- crankcase ---------- */
   setZone(1);
-  var panBot=-caseR;
+  var tc={ dsl:dsl, big:big, finned:finned, vee:vee, a:a, caseR:caseR, caseW:caseW, bankLen:bankLen, bspace:bspace, per:per, blockKey:blockKey, headKey:headKey, y1:deckH, tsf:tsf };
+  var panBot=-caseR, castCase=castDraw("twoCase", B, tc);   /* cases and covers as castings (castings.js) */
   if(!big){
     /* a bike or sled motor: split cases round the flywheels, the gearbox lump behind, ignition and clutch covers */
+    if(!castCase){
     B.add(blockKey, CYL(caseR, caseR, bankLen, 30), 0, 0, 0, 0,0,PI/2);
     B.add(blockKey, RBOX(bankLen*0.94, caseR*1.25, caseR*1.7, 0.04), 0, -caseR*0.30, -caseR*0.95);
     B.add("wrinkle", CYL(caseR*0.92, caseR*0.98, bore*0.26, 28), bankLen/2+bore*0.12, -caseR*0.05, -caseR*0.10, 0,0,PI/2);   /* ignition (flywheel) cover */
     B.add("wrinkle", CYL(caseR*1.02, caseR*1.06, bore*0.26, 28), -bankLen/2-bore*0.12, -caseR*0.25, -caseR*0.55, 0,0,PI/2);  /* clutch cover */
+    }
     B.add("steel", CYL(bore*0.10, bore*0.10, bore*0.14, 10), bankLen/2+bore*0.30, -caseR*0.05, -caseR*0.10, 0,0,PI/2);
     panBot=-caseR*1.0;
     G.userData.seat = {x0:-bankLen*0.44, x1:bankLen*0.44, z0:-caseR*1.6, z1:-caseR*0.45, y:-caseR*0.925};   /* under the gearbox lump, clear of the round flywheel case */
   } else {
+    if(!castCase){
     B.add(blockKey, RBOX(bankLen+bore*0.30, caseR*2.0, caseW, 0.04), 0, -caseR*0.05, 0);
     B.add(blockKey, BOX(bore*0.16, caseR*2.1, caseW*1.05), -(bankLen+bore*0.30)/2-bore*0.06, -caseR*0.05, 0);
+    }
     if(dsl){ setZone(6); var panH=stroke*0.9; B.add("steel", RBOX(bankLen*0.94, panH, caseW*0.86, 0.03), 0, -caseR*1.05-panH/2, 0); panBot=-caseR*1.05-panH; setZone(1); }
     else panBot=-caseR*1.05;
     G.userData.seat = {x0:-bankLen*0.47, x1:bankLen*0.47, z0:-caseW*0.43, z1:caseW*0.43, y:panBot};
@@ -836,29 +851,32 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
     B.push(new THREE.Matrix4().makeRotationX(ang));
     setZone(2);
     var y0=vee?caseR*0.55:caseR*0.78, y1=deckH;
-    if(big) B.add(blockKey, RBOX(bankLen, y1-y0, bore*1.42, 0.03), 0, (y0+y1)/2, 0);
+    tc.zs=zs; tc.y0=y0; tc.y1=y1; tc.ey=(portTop+bdc)/2;
+    var castBank=big && castDraw("twoBank", B, tc);
+    if(big && !castBank) B.add(blockKey, RBOX(bankLen, y1-y0, bore*1.42, 0.03), 0, (y0+y1)/2, 0);
     if(blower) B.add(blockKey, BOX(bankLen*0.97, (trTop-bdc)+bore*0.30, bore*1.62), 0, (bdc+trTop)/2, 0);   /* the air box round the liner ports */
     for(ci=0; ci<per; ci++){
       var x=cx(ci);
-      if(!big){
+      tc.x=x; var castCyl=castDraw("twoCyl", B, tc);   /* the jug (or a block's cylinder) and its head */
+      if(!big && !castCyl){
         B.add(blockKey, CYL(bore*0.66, bore*0.70, y1-y0, 26), x, (y0+y1)/2, 0);
         if(finned) for(k=0;k<7;k++) B.add(blockKey, CYL(bore*1.00, bore*1.00, bore*0.032, 26), x, y0+(y1-y0)*(0.18+k*0.12), 0);
         else B.add(blockKey, CYL(bore*0.11, bore*0.11, bore*0.30, 10), x, y1-bore*0.30, -zs*bore*0.70, PI/2,0,0);   /* water outlet */
       }
       /* transfer ports: cast bulges either side of the bore, reaching up to the transfer timing */
-      if(!unif) for(k=-1;k<=1;k+=2) B.add(blockKey, RBOX(bore*0.22, Math.max(bore*0.3, trTop-y0+bore*0.10), bore*0.80, 0.02), x+k*bore*0.70, (y0+trTop)/2, -zs*bore*0.06);
+      if(!unif && !castCyl) for(k=-1;k<=1;k+=2) B.add(blockKey, RBOX(bore*0.22, Math.max(bore*0.3, trTop-y0+bore*0.10), bore*0.80, 0.02), x+k*bore*0.70, (y0+trTop)/2, -zs*bore*0.06);
       if(!unif){
         /* exhaust port: a spigot on the outside flank at the port's height, then a flange */
         var ey=(portTop+bdc)/2, eh=(portTop-bdc)+bore*0.16;
-        B.add(blockKey, BOX(bore*0.64, eh, bore*0.40), x, ey, zs*bore*0.70);
+        if(!castCyl) B.add(blockKey, BOX(bore*0.64, eh, bore*0.40), x, ey, zs*bore*0.70);
         B.add("steel", CYL(bore*0.27, bore*0.27, bore*0.07, 18), x, ey, zs*bore*0.92, PI/2,0,0);
         exPorts.push({bk:bk, ci:ci, x:x, y:ey, z:zs*bore*0.96, zs:zs, M:B.top().clone()});
       }
       /* head: a squish-band dome with a central plug (diesel: an injector), finned on an air-cooled engine */
       setZone(3);
       if(!unif){
-        B.add(headKey, CYL(bore*0.62, bore*0.70, bore*0.30, 26), x, y1+bore*0.15, 0);
-        if(finned) for(k=0;k<4;k++) B.add(headKey, BOX(bore*1.70, bore*0.03, bore*1.50), x, y1+bore*(0.06+k*0.075), 0);
+        if(!castCyl) B.add(headKey, CYL(bore*0.62, bore*0.70, bore*0.30, 26), x, y1+bore*0.15, 0);
+        if(finned && !castCyl) for(k=0;k<4;k++) B.add(headKey, BOX(bore*1.70, bore*0.03, bore*1.50), x, y1+bore*(0.06+k*0.075), 0);
         if(!dsl){
           B.add("steel", CYL(bore*0.075, bore*0.075, bore*0.12, 6), x, y1+bore*0.35, 0);
           B.add("wireRed", CYL(bore*0.065, bore*0.075, bore*0.22, 10), x, y1+bore*0.50, 0);
@@ -915,6 +933,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
   } else {
     for(i=0;i<inPorts.length;i++){
       var ip=inPorts[i];
+      if(castDraw("twoIn", B, Object.assign({ port:ip, iy:caseR*0.30, iz:-ip.zs*caseW*0.50 }, tc))) continue;   /* reed block and carburettor as castings */
       B.push(ip.M);
       var iz=-ip.zs*(vee?bore*0.10:caseW*0.50), iy=vee?y0Of(ip):caseR*0.30;
       if(vee){ iz=-ip.zs*bore*0.75; iy=caseR*0.65; }

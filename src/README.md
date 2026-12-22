@@ -153,6 +153,9 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/cast-dohc.js` | twin-cam heads, cam covers and chain cases (shapes from `tools/castings/dohc.py`) |
 | `vis/cast-sohc.js` | single-cam heads, cam covers and belt cases (shapes from `tools/castings/sohc.py`) |
 | `vis/cast-hemi.js` | billet hemi heads and covers (shapes from `tools/castings/hemi.py`) |
+| `vis/cast-boxer.js` | flat-engine block and intakes (shapes from `tools/castings/boxer.py`) |
+| `vis/cast-rotary.js` | rotary housings, side housings and front cover (shapes from `tools/castings/rotary.py`) |
+| `vis/cast-two.js` | petrol two-strokes: cases, jugs, heads, blocks, reeds and carburettors (shapes from `tools/castings/two.py`) |
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |

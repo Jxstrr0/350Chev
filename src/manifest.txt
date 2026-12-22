@@ -70,6 +70,9 @@ vis/cast-inline.js
 vis/cast-dohc.js
 vis/cast-sohc.js
 vis/cast-hemi.js
+vis/cast-boxer.js
+vis/cast-rotary.js
+vis/cast-two.js
 vis/garage.js
 vis/particles.js
 vis/loop.js
