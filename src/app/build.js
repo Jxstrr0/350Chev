@@ -6,13 +6,14 @@ function presetCls(p){return p.cls||CLS_DEFAULT[p.id]||"performance";}
 function presetDisp(p){const L=SIM.LAYOUTS[p.cfg.layout]||{n:4};if(p.cfg.cycle==="two"&&!L.rotary)return L.n*(L.opposed?2:1)*Math.PI/4*p.cfg.bore*p.cfg.bore*p.cfg.stroke/1e6;if(L.rotary)return L.n*3*Math.sqrt(3)*p.cfg.stroke*(p.cfg.ecc||15)*p.cfg.bore/1e6;   // Mazda: one chamber per rotor
   return L.n*Math.PI/4*p.cfg.bore*p.cfg.bore*p.cfg.stroke/1e6;}
 function renderPresets(){
+  const T=pfTeam();pfChips(T);if(T&&S.bOpen==="Base engines"){pfRender(T);return;}$("pMore").hidden=false;$("pfHint").hidden=true;   // the ones a signed team can race (app/team-fit.js)
   const sort=S.pSort||"layout", fam=S.pFam||"all", cls=S.pCls||"all";
   document.querySelectorAll("#pSort button").forEach(x=>x.classList.toggle("on",x.dataset.ps===sort));
   document.querySelectorAll("#pFam .chip").forEach(x=>x.classList.toggle("on",x.dataset.pf===fam));
   document.querySelectorAll("#pCls .chip").forEach(x=>x.classList.toggle("on",x.dataset.pc===cls));
   $("pReset").hidden=(sort==="layout"&&fam==="all"&&cls==="all");
   const showAll=!career()||!!S.pAll;$("pAvail").hidden=!career();   // sandbox: everything is available, so the chips would only hide
-  document.querySelectorAll("#pAvail .chip").forEach(x=>x.classList.toggle("on",(x.dataset.pa==="all")===showAll));
+  document.querySelectorAll("#pAvail [data-pa]").forEach(x=>x.classList.toggle("on",!T&&(x.dataset.pa==="all")===showAll));
   $("pMoreSum").textContent=({layout:"by layout",size:"by size",power:"by power",class:"by class"})[sort]+(fam!=="all"||cls!=="all"?" · filtered":"");
   const LORDER=["I1","I2","I3","I4","I5","I6","V4","V6","V8","V8F","V10","V12","F4","F6","R1","R2","R3","R4","D18"];
   let list=PRESETS.map((p,i)=>({p,i,disp:presetDisp(p),n:(SIM.LAYOUTS[p.cfg.layout]||{n:0}).n,cls:presetCls(p),fam:FAM_OF(p.cfg.layout),two:p.cfg.cycle==="two"}));
@@ -34,7 +35,7 @@ function renderPresets(){
   $("presetSum").textContent=(career()?`${avail} of ${PRESETS.length} buildable`:`${PRESETS.length} engines`)+(fam!=="all"||cls!=="all"?" · filtered":"");
 }
 const pgOpen={};   // picker group headers the player opened or closed (session only)
-$("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!b)return;S.pAll=b.dataset.pa==="all";renderPresets();save();});
+$("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!b)return;pfPick=-1;S.pAll=b.dataset.pa==="all";renderPresets();save();});
 $("presets").addEventListener("click",e=>{const g=e.target.closest("[data-pg]");if(!g)return;const o=g.getAttribute("aria-expanded")!=="true";pgOpen[g.dataset.pg]=o;g.setAttribute("aria-expanded",o);g.nextElementSibling.hidden=!o;});
 $("pSort").addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;S.pSort=b.dataset.ps;renderPresets();save();});
 $("pFam").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(!b)return;S.pFam=b.dataset.pf;renderPresets();save();});
@@ -147,7 +148,7 @@ function renderBuild(){
 // Base engines and the FORM sections share one accordion: opening one closes the rest
 function syncOpenSec(){const k=S.bOpen||"";for(const x in openSec)openSec[x]=false;if(k)openSec[k]=true;
   for(const id of ["presetAcc","swapAcc","bpAcc"]){const el=$(id),h=el&&el.querySelector("[data-sec]");if(!h)continue;const o=!!openSec[h.dataset.sec];el.classList.toggle("open",o);h.setAttribute("aria-expanded",o);}}
-function toggleSec(a){const key=a.dataset.sec,wasOpen=!!openSec[key];for(const k in openSec)openSec[k]=false;openSec[key]=!wasOpen;S.bOpen=openSec[key]?key:"";save();
+function toggleSec(a){const key=a.dataset.sec,wasOpen=!!openSec[key];for(const k in openSec)openSec[k]=false;openSec[key]=!wasOpen;S.bOpen=openSec[key]?key:"";save();if(S.bOpen==="Base engines"&&career())renderPresets();
     document.querySelectorAll("#tab-build .acc").forEach(el=>{const h=el.querySelector("[data-sec]"),k=h.dataset.sec;el.classList.toggle("open",!!openSec[k]);h.setAttribute("aria-expanded",!!openSec[k]);});
     if(openSec[key]){const sec=FORM.find(x=>x.title===key);if(sec){const ff=sec.fields.find(f=>FOCUS_OF[f.key]);if(ff)autoFocus(ff.key);}fillDeltas(a.parentElement);const pn=$("panel"),ar=a.getBoundingClientRect(),top=(document.querySelector("#tab-build .strip")||pn).getBoundingClientRect().bottom+8;if(ar.top<top)pn.scrollTop+=ar.top-top;}
     if(tourStep>=0)requestAnimationFrame(tourPlace);}

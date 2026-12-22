@@ -65,3 +65,39 @@ function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.s
   $("pcFitTxt").textContent=F.list.length?`Teams that want your certified ${engineName()} (${eng}) as it is. The pay is the series' usual; the budget covers this build. The offer stays while this engine is the certified one.`
     :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval and the hill.`;
   $("pcFit").innerHTML=F.list.map(T=>pcOffer(T)).join("");}
+
+/* ===================== BASE ENGINES THE SIGNED TEAM CAN RACE (Build, since 1.76.211.0, Kelbo, 22 December 2026) =====================
+   The other way round: a team is signed, so which stock engine can it race? With a team on the books Base engines opens on the ones
+   that pass as they come, strongest first, then the ones a single thing keeps out, with what it is. Engines the shop can't build yet
+   are left out. Available and All bring the whole list back. Each engine gets the same dyno pull as a blueprint card (bpSim, cached). */
+let pfPick=null;   // null: the bench's team, a number: that one of pcTeams(), -1: the player asked for the whole list. This visit only
+const PF_BTN='<button type="button" class="btn sm" data-pfgo>Show engines that fit</button>',PF_NEAR=8;
+function pfTeam(){if(!career()||tourStep>=0||pfPick===-1)return null;return pcTeams()[pfPick]||pcBenchTeam();}   // the tour points at a starter in the whole list
+/* everything that keeps an engine from racing for the team, in a few words each */
+function pfMiss(T,cfg,res){const st=PC_STYLES[T.style],cap=dynoCap(),cost=Math.round(res.cost),rel=Math.round(res.rel),nd=pcNeed(T,cost,cfg),left=pcLeft(T);
+  const o=pcHardAll(T,res,cfg).filter(x=>!x.ok).map(x=>x.t.replace(/^Team rule: /,""));
+  if(res.fails.length)o.push("Breaks on a dyno pull");
+  if(res.peakHp>cap.hp||cfg.redline>cap.rpm)o.push(`Too much for your dyno (${cap.hp.toLocaleString("en-CA")} hp, ${cap.rpm.toLocaleString("en-CA")} rpm)`);
+  if(st.rel&&rel<st.rel)o.push(`Reliability ${rel}%, and ${pcFirst(T)} wants ${st.rel}%`);
+  if(nd.need>left)o.push(`${nd.kind==="change"?"The engine change costs":"Parts cost"} ${fmt$(nd.need)}, and ${fmt$(left)} is left`);
+  return o;}
+function pfList(T){return PRESETS.map((p,i)=>({p,i})).filter(e=>!presetLocked(e.p.cfg)).map(e=>{const cfg=Object.assign({},SIM.DEFAULT_CFG,e.p.cfg);altFuelFill(cfg);
+  const res=bpSim(cfg,simEnv({testType:"pull"}));return Object.assign(e,{res,miss:pfMiss(T,cfg,res)});}).sort((a,b)=>b.res.peakHp-a.res.peakHp);}
+/* what the team needs, in one line */
+function pfNeeds(T,mid){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],lim=quick&&pcHardAll(T,quick).map(x=>/the class takes ([^)]+)/.exec(x.t)).find(Boolean),o=[];
+  if(lim)o.push(lim[1]);if(E.na)o.push("no boost or nitrous");if(st.rel)o.push(`reliability ${st.rel}% or better`);o.push(T.hash==null?`${fmt$(pcLeft(T))} for parts`:`${fmt$(pcLeft(T))} left for an engine change`);
+  const r=pcRuleTxt(T);return`${E.n}: ${o.join(", ")}. ${r?r+". ":""}The field makes about ${mid.toLocaleString("en-CA")} hp.`;}
+function pfChips(T){const h=career()&&tourStep<0?pcTeams().map((t,i)=>`<button class="chip${t===T?" on":""}" data-pf="${i}">Fits ${esc(t.team)}</button>`).join(""):"";if($("pfChips")._h!==h)$("pfChips").innerHTML=$("pfChips")._h=h;}
+function pfRender(T){const R=pcK(T).range(T,PC_EVENTS[T.ev]),mid=Math.round((R.lo+R.hi)/20)*10,all=pfList(T),fit=all.filter(e=>!e.miss.length),near=all.filter(e=>e.miss.length===1);
+  const gap=hp=>{const d=Math.round(hp-mid);return Math.abs(d)<=mid*0.03?"level with the field":`${Math.abs(d).toLocaleString("en-CA")} ${d>0?"over":"under"} the field`;};
+  const row=e=>`<button class="prow" data-p="${e.i}" data-id="${e.p.id}"><span class="pn"><b>${e.p.name}</b><small>${esc(e.miss[0]||`${e.p.cfg.layout} · rel ${Math.round(e.res.rel)} · ${fmt$(Math.round(e.res.cost))}`)}</small></span><span class="pm"><b>${Math.round(e.res.peakHp).toLocaleString("en-CA")} hp</b>${e.miss.length?"":gap(e.res.peakHp)}</span></button>`;
+  const group=(t,n,es)=>es.length?`<h3 class="sbf">${t} <small>${n}</small></h3><div class="plist">${es.map(row).join("")}</div>`:"";
+  $("pReset").hidden=true;$("pAvail").hidden=false;$("pMore").hidden=true;$("presetCnt").textContent="";$("presetSum").textContent=`${fit.length} fit ${T.team}`;
+  $("pAvail").querySelectorAll("[data-pa]").forEach(b=>b.classList.remove("on"));
+  $("pfHint").hidden=false;$("pfHint").textContent=pfNeeds(T,mid);
+  $("presets").innerHTML=(fit.length?group("Ready to race",fit.length,fit):`<p class="hint">Nothing your shop can build fits as it comes${near.length?". These are one change away":""}.</p>`)+group("One thing in the way",near.length>PF_NEAR?`strongest ${PF_NEAR} of ${near.length}`:near.length,near.slice(0,PF_NEAR));}
+$("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");if(!b)return;pfPick=+b.dataset.pf;renderPresets();});
+/* Show engines that fit: on the class warning (Build and Test) and on the team card */
+document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("[data-pfgo]"))return;if(testing){toast("Let the run finish first");return;}
+  const c=e.target.closest("[data-pct]");pfPick=c?+c.dataset.pct:null;S.bOpen="Base engines";syncOpenSec();save();tabScroll.build=0;if(curTab==="build")$("panel").scrollTop=0;showTab("build");if(curTab==="build")accIntoView();});
+function accIntoView(){const pn=$("panel"),st=document.querySelector("#tab-build .strip");pn.scrollTop+=$("presetAcc").getBoundingClientRect().top-st.getBoundingClientRect().bottom-8;}
