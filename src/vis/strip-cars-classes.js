@@ -122,11 +122,13 @@ function sc_tfrail(B, rr, tails, heads, res, H){
 function sc_funny(B, rr, tails, heads, res, H){
   var xr=-1.59, xf=1.59, fr=0.3, V=sc_V, FB=sc_bin(), i;
   res.flipB=FB;
-  var D=sc_def([
+  var CB=sc_body2("funny"), D=CB?sc_def(CB.rows, {sub:1}):sc_def([
     [-2.42,.30,.96,1.0,.88,.84,.02],[-2.34,.22,1.02,1.06,.93,.88,.02],[-1.85,.17,1.0,1.08,.96,.88,.03],[-1.40,.15,.97,1.12,.96,.78,.04],
     [-0.90,.14,.92,1.2,.95,.62,.04],[-0.30,.13,.87,1.18,.94,.6,.04],[0.20,.12,.82,.93,.93,.78,.03],[1.10,.10,.74,.80,.92,.84,.03],
     [2.20,.09,.58,.62,.88,.80,.02],[3.10,.08,.40,.43,.80,.70,.02],[3.48,.09,.24,.26,.66,.58,.01]],
     {arches:[{x:xr, y:rr, R:rr+0.04},{x:xf, y:fr, R:fr+0.05}], sub:H.lite?2:3});
+  if(CB){ sc_bodyAdd(FB, sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:0, rake:0}), tails, heads, res); res.decals.forEach(function(d){ d.flip=true; }); }
+  else {
   var L=sc_loft(D); FB.add("paint", L.paint); FB.add("carbonS", L.well);
   /* glass: windshield, backlight, small side glass; door decals and the hood patch ride on the body */
   FB.add("glass", sc_patch(D, -0.27, 0.17, 8.28, 11.72, 0.006));
@@ -140,6 +142,7 @@ function sc_funny(B, rr, tails, heads, res, H){
   FB.add("seam", sc_patch(D, -2.39, -2.38, 1.6, 18.4, 0.002));
   FB.add("carbonS", sc_prof([[0,0],[0.42,0],[0.46,0.03],[0,0.05]], 1.66, 0.006), sc_M(3.0, 0.04, 0));
   FB.add("well", sc_patch(D, 2.55, 3.0, 8.2, 9.2, 0.005)); FB.add("well", sc_patch(D, 2.55, 3.0, 10.8, 11.8, 0.005));   /* decal headlamps */
+  }
   var sx=-2.3, sP=sc_at(D, sx);
   FB.add("carbonS", sc_prof([[0.3,0],[0.0,0.2],[-0.32,0.42],[-0.38,0.4],[-0.06,0]], 1.86, 0.008), sc_M(sx, sP.yt-0.03, 0));
   [-1,1].forEach(function(sd){ FB.add("carbonS", sc_prof([[0.3,0],[-0.4,0.46],[-0.42,0.2],[-0.1,-0.06]], 0.014, 0.003), sc_M(sx, sP.yt-0.03, sd*0.93)); });
@@ -176,6 +179,6 @@ function sc_funny(B, rr, tails, heads, res, H){
     wh.push({x:xf, z:sd*0.7, r:fr, w:0.1, rimR:0.19, style:"weld", rimMat:"rimBlack", rear:false, letters:false});
   });
   if(brk) sc_calipers(B, wh);
-  return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.7, 0), anchor:V(-2.6,0.5,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
+  return { CB:!!CB, rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.7, 0), anchor:V(-2.6,0.5,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
     hinge:V(-2.4, 1.0, 0), squat:deg(0.6), squatDrop:0.012, shiftKick:0.1, pitchW:8.5, droop:0.035, wrinkle:1.15, chuteLen:5.4, chuteRise:0.5, chuteR:0.95 };
 }

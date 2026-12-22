@@ -11,6 +11,7 @@ Everything is ours: written as solids in Python and baked, no outside models.
 |---|---|
 | `tools/cars/carlib.py` | The kit: side view, plan view and section in, one body out. Bumpers, lamps, grilles, mirrors and handles are ready-made |
 | `tools/cars/street.py` | fox, coupe (90s F-body), gbody, nova, hatch, truck, roadster, super |
+| `tools/cars/race.py` | The race classes: modern, camaro69, c7 and willys (Pro Mod), prostock, tri55 and willys (gasser), funny. The Willys passes `wz` and `pipe`, how far out its wheels and headers sit, because its fenders stand clear of the body |
 | `tools/cars/wheels.py` | One slice of each wheel style, all in `models/car-wheels.glb` |
 | `tools/cars/preview.py` | A quick studio picture without the game |
 | `src/vis/car-shells.js` | Loads a body, fits it to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`) |
