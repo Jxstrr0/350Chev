@@ -1,5 +1,5 @@
 /* ===================== SHOP STEEL (1.76.189.0) =====================
-   PEW's one set of surfaces, type and controls, on every tab. Loaded last of the CSS, so it has the final word. The rules:
+   PEW's one set of surfaces, type and controls, on every tab. Loaded after every other CSS file but ui-side.css (a phone held sideways), so it has the final word. The rules:
    - Surfaces are painted steel, solid, in three steps: --soot (the bench top), --panel (a drawer front or a card) and --panel2 (a control
      on it), each with a hairline edge. Blur is only for what floats over the 3D view or the page (HUD buttons, sheets, popups: ui-glass.css).
    - Chakra Petch is for names, numbers and buttons; Barlow is for everything you read, in sentence case. IBM Plex Mono is only for paper
@@ -193,8 +193,8 @@ html.desk.revs #phBtn{right:180px}
 @media (prefers-reduced-motion:reduce){#rpmbox{animation:none}}
 
 /* ---- an event under way: the panel clears down to the controls, and the readouts sit on one dark band ---- */
-html.onevent.runfull:not(.desk) #app.rkrun #view{transition:none;flex:0 0 calc(100% - var(--rdock,290px) - 14px + var(--lap));min-height:190px}
-html.onevent.runfull:not(.desk) #app.rkrun #panel{padding-top:12px;overflow:hidden}
+html.onevent.runfull:not(.desk):not(.side) #app.rkrun #view{transition:none;flex:0 0 calc(100% - var(--rdock,290px) - 14px + var(--lap));min-height:190px}
+html.onevent.runfull:not(.desk):not(.side) #app.rkrun #panel{padding-top:12px;overflow:hidden}
 /* the 24 Hours keeps its panel: the strategy calls and the log are under its speed keys */
 html.onevent:not(.runfull) #app.rkrun .evbusy :is(#evHead,#evTabs,#evSlot){display:none!important}
 html.runfull:not(.desk) .evbusy{visibility:hidden}

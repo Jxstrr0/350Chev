@@ -50,7 +50,7 @@ html.troom #phBtn{display:none!important}
 #phSheetBox img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);object-fit:contain;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);background:#131519}
 #phSheetBox p{margin:0;font-size:13px;color:#b4b1aa;text-align:center}
 .phsb{display:flex;gap:8px;width:100%;max-width:520px;flex:none}
-.phsb button{flex:1 1 0;min-height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f0ece2;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.phsb button{flex:1 1 0;min-height:48px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f0ece2;font-family:var(--display);font-weight:700;font-size:16px;}
 .phsb button[hidden]{display:none}
 .phsb .phpri{background:#f26a1b;border-color:#f26a1b;color:#131519}
 @media (max-width:420px){.phact button{font-size:13px;letter-spacing:.02em}}
