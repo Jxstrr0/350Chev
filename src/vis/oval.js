@@ -199,7 +199,8 @@ function ovalSetNight(on){
 }
 /* ---- a stock car: the road test's muscle shape, a rear spoiler, number and livery from stripCar ---- */
 function ovalCarMesh(color, big){
-  var car=stripCar("street", color, 27), U=car.userData, B=U.bodyGroup;
+  var car=sc_roadCar("oval", color, 27); if(car) return ovalDress(car);
+  car=stripCar("street", color, 27); var U=car.userData, B=U.bodyGroup;
   B.scale.set(1.0, 0.94, 1.06);
   var wm=new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2}), g=new THREE.Group();
   var sp=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.05,1.65), wm); sp.position.set(-2.2,1.08,0); sp.rotation.z=0.22; g.add(sp);
@@ -208,7 +209,17 @@ function ovalCarMesh(color, big){
   car.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
   return car;
 }
+/* a real stock car: a tall blade across the deck, a carbon chin, and the window net side pipe */
+function ovalDress(car){
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
+  for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
+    for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
+  B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
+  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
+}
 function ovalGetCar(color){
+  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   /* a real body has landed: build them again */
   var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); OVAL.scene.add(c); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
   return c;
 }
