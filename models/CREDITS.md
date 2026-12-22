@@ -28,6 +28,7 @@ Keep this file in step with the folder: every model listed with its source, auth
 | `cast-ohv.glb` | Engine castings: pushrod cylinder head and rocker cover | Longlight Interactive | `tools/castings/ohv.py` | CC0 |
 | `cast-vee.glb` | Engine castings: V block, bell flange, mount pad, timing cover, plenum, throttle body, carburettor manifold | Longlight Interactive | `tools/castings/vee.py` | CC0 |
 | `cast-inline.glb` | Engine castings: inline block, bell flange, mount pad, timing cover, plenums, carburettor log, throttle bodies, trumpet | Longlight Interactive | `tools/castings/inline.py` | CC0 |
+| `cast-dohc.glb` | Engine castings: twin-cam cylinder head, cam cover, chain case | Longlight Interactive | `tools/castings/dohc.py` | CC0 |
 | `folk.glb` | Salt-flat people: four MakeHuman bodies standing, hands on hips and sitting, with a cap that comes and goes (game colours painted per person) | MakeHuman community (bodies, clothes, hair) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 | `pit-crew.glb` | Two pit crew, kneeling with a tyre gauge and leaning on the car, with their own textures and a bending spine | MakeHuman community (bodies, clothes, hair, textures) / Longlight Interactive (poses, pack) | [MakeHuman](http://www.makehumancommunity.org/) through MPFB, `tools/blender/people-models.py` | CC0 |
 

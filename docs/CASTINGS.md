@@ -1,7 +1,7 @@
 # Engine castings: how to make a family
 
 How the engine's blocks, heads, covers and intakes get real shapes on Full and Ultra (since 1.76.182.0). Lite keeps the plain boxes and downloads nothing.
-Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition) and **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V) and **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets).
+Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition), **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V), **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets) and **dohc** (twin-cam head, cam cover and chain case, any layout, petrol or diesel).
 
 ## The idea
 
@@ -43,6 +43,9 @@ A slot not asked for on your engines (a boxer case or intake) needs one `if(!cas
 ### Things that catch you out
 
 - **The cylinders are not centred.** The first starts at the bank's rear face (`-bankLen/2`); the spare 0.46 of a bore is all at the front. So the front end piece is stretched and the rear one is squeezed nearly flat. `castRow` lays the slices and both ends out for you; you give it the guides.
+- **A rear end that shows.** Give `castRow` a `cut`: how much of the first slice's rear wall the rear end takes over. It then keeps its true shape instead of being squeezed (`cast-dohc.js`).
+- **Painted parts chip along their edges**, and a rounded casting is all edge to the shader. Covers carry a low chip number (the last one in `coverFinish`, `core.js`); more than about 0.15 shows as white specks on black.
+- **Two cases on a V** cross at the crank. Keep that part of the outline round about the crank's axis and stand one a hair proud.
 - **Seams.** Parts that meet name the seam (`seam=`), and must share lim's y and z, the cell size and the same solid there. The outline is then locked and they overlap by a hair.
 - **Close the solid** where it will be seen. A face lying on the edge of `lim` is left open, which saves triangles where parts bury into each other.
 - **Things bolted on stay where they were**: port flanges, plug boots, coils, sensors, the oil filter, the lettering. Keep your faces within a few hundredths of a bore of the old box, or they float. The old box sizes are in the code you wrap.
@@ -58,6 +61,7 @@ A slot not asked for on your engines (a boxer case or intake) needs one `if(!cas
 - A `hex` bolt is 266 triangles, as much as a small casting. Use `rivet` (98) for the many small ones on a flange.
 - Measured on the small-block in the garage (software renderer, so relative only): a frame takes about 12 to 25% longer than with boxes, a rebuild about a quarter less time, and there are 40 to 50% fewer corners to work out, because `mergeGeos` now shares them.
 - The inline family, measured the same way on a four and a straight six: about 5 to 8% longer a frame on Full, about 3% on Ultra. The timing itself wanders by a few per cent.
+- The twin-cam parts (48 KB, 560 triangles a slice), timed on top of the inline block: about 5% longer a frame on Full, on a four and a straight six (middle of five or six runs each; single runs wandered by 10%). So an inline twin-cam costs roughly 10 to 13% more than plain boxes in all.
 
 ### Check before merging
 

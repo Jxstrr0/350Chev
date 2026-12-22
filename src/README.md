@@ -149,6 +149,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/cast-ohv.js` | pushrod heads and rocker covers (shapes from `tools/castings/ohv.py`) |
 | `vis/cast-vee.js` | V block, bell flange, timing cover and V intakes (shapes from `tools/castings/vee.py`) |
 | `vis/cast-inline.js` | inline block, bell flange, pushrod timing cover and inline intakes (shapes from `tools/castings/inline.py`) |
+| `vis/cast-dohc.js` | twin-cam heads, cam covers and chain cases (shapes from `tools/castings/dohc.py`) |
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |
