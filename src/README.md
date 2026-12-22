@@ -156,6 +156,9 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/cast-dohc.js` | twin-cam heads, cam covers and chain cases (shapes from `tools/castings/dohc.py`) |
 | `vis/cast-sohc.js` | single-cam heads, cam covers and belt cases (shapes from `tools/castings/sohc.py`) |
 | `vis/cast-hemi.js` | billet hemi heads and covers (shapes from `tools/castings/hemi.py`) |
+| `vis/cast-boxer.js` | flat-engine block and intakes (shapes from `tools/castings/boxer.py`) |
+| `vis/cast-rotary.js` | rotary housings, side housings and front cover (shapes from `tools/castings/rotary.py`) |
+| `vis/cast-two.js` | petrol two-strokes: cases, jugs, heads, blocks, reeds and carburettors (shapes from `tools/castings/two.py`) |
 | `vis/cast-pan.js` | oil pans: pressed steel, finned aluminium, dry sump (shapes from `tools/castings/pan.py`) |
 | `vis/cast-exh.js` | cast exhaust manifolds, outlets, heat shield, header flanges (shapes from `tools/castings/exh.py`) |
 | `vis/cast-blow.js` | Roots and screw supercharger cases, noses, lid, manifold, injector hat (shapes from `tools/castings/blow.py`) |

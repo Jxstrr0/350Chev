@@ -99,7 +99,7 @@ function castPut(B, F, name, o){
   var t=o.to||{}, X=castAxis(P.g.x,t.x,o.k), Y=castAxis(P.g.y,t.y,o.k), Z=castAxis(P.g.z,t.z,o.k), sx=o.sx||1, sz=o.sz||1, a=o.at||[0,0,0], i, h;
   B.addMir(o.mat||P.mat, castFit(P,X,Y,Z,o.first?"first":sx), a[0],a[1],a[2], 0,0,0, sx,1,sz);
   if(o.hw!==false) for(i=0;i<P.hw.length;i++){ h=P.hw[i];
-    B.hw(h[0], a[0]+sx*castAt(X,h[1]), a[1]+castAt(Y,h[2]), a[2]+sz*castAt(Z,h[3]), h[4]==="+z"?sz*PI/2:0, 0, h[4]==="+x"?-sx*PI/2:0, h[5]*o.k); }
+    B.hw(h[0], a[0]+sx*castAt(X,h[1]), a[1]+castAt(Y,h[2]), a[2]+sz*castAt(Z,h[3]), h[4]==="+z"?sz*PI/2:h[4]==="-z"?-sz*PI/2:0, 0, h[4]==="+x"?-sx*PI/2:0, h[5]*o.k); }
 }
 /* a long casting: n slices (<name>Slice) from x0 on, pitch apart, then <name>End on the front and, mirrored, on the rear.
    o is castPut's, less the x's: at:[y,z], y / z: guide targets every piece shares, sliceX(h): the slice's x guides (h = half the pitch),
@@ -129,16 +129,20 @@ function castJacket(B, F, c, y){
     sliceX:function(h){ return [-h,-0.26*b,0.26*b,h]; }, frontX:[0,0.11*b,0.36*b,0.46*b], rearX:[0,0.010*b,0.012*b,0.02*b]});
 }
 /* a cast runner along pts: a round pipe of radius r that swells into the plenum at its start and squares off to the port
-   (half width pw along x, half height ph) at its end. Same number of triangles as the plain tube it replaces */
-function castRunner(B, key, pts, r, pw, ph){
-  var cv=new THREE.CatmullRomCurve3(pts), ns=10, nr=12, pos=[], ix=[], i, j, X=V3(1,0,0);
+   (half width pw along x, half height ph) at its end. Same number of triangles as the plain tube it replaces, unless segs asks for more rings
+   (a long arch) */
+function castRunner(B, key, pts, r, pw, ph, segs){
+  var cv=new THREE.CatmullRomCurve3(pts), ns=segs||10, nr=12, nq=nr+1, len=cv.getLength(), pos=[], uv=[], ix=[], i, j, k, X=V3(1,0,0);
   for(i=0;i<=ns;i++){
     var u=i/ns, c=cv.getPointAt(u), t=cv.getTangentAt(u), a=X.clone().addScaledVector(t,-X.dot(t)).normalize(), b=t.clone().cross(a);
     var q=clamp((u-0.25)/0.65,0,1), s=smoothstep(0,1,q), f=1+0.45*Math.pow(1-Math.min(1,u/0.3),2), w=lerp(r,pw,s)*f, h=lerp(r,ph,s)*f, e=2/(2+3*q);
-    for(j=0;j<nr;j++){ var an=TAU*j/nr+0.2, co=Math.cos(an), si=Math.sin(an);
+    for(j=0;j<nq;j++){ var an=TAU*(j%nr)/nr+0.2, co=Math.cos(an), si=Math.sin(an);   /* the last corner of a ring stands on the first, so the texture can wrap round */
       var v=c.clone().addScaledVector(a, w*(co<0?-1:1)*Math.pow(Math.abs(co),e)).addScaledVector(b, h*(si<0?-1:1)*Math.pow(Math.abs(si),e)); pos.push(v.x,v.y,v.z);
-      if(i<ns){ var p0=i*nr+j, p1=i*nr+(j+1)%nr; ix.push(p0,p1,p0+nr, p1,p1+nr,p0+nr); } }
+      uv.push(u*len*TK, j/nr*TAU*r*TK);
+      if(i<ns && j<nr){ var p0=i*nq+j, p1=p0+1; ix.push(p0,p1,p0+nq, p1,p1+nq,p0+nq); } }
   }
-  var g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos),3)); g.setIndex(ix); g.computeVertexNormals();
-  B.addW(key, planarUV(g, TK));
+  var g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos),3)); g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uv),2));
+  g.setIndex(ix); g.computeVertexNormals();
+  var no=g.attributes.normal; for(i=0;i<=ns;i++){ j=i*nq; k=j+nr; c=V3(no.getX(j)+no.getX(k), no.getY(j)+no.getY(k), no.getZ(j)+no.getZ(k)).normalize(); no.setXYZ(j,c.x,c.y,c.z); no.setXYZ(k,c.x,c.y,c.z); }
+  B.addW(key, g);
 }

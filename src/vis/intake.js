@@ -30,11 +30,14 @@ function buildIntake(B, p, extras){
         var stZ  = boxer ? port.z : vzs*bore*0.46;
         var mid  = port.clone().addScaledVector(pDir, bore*0.28);
         var top  = V3(vx, vTop-bore*0.06, stZ);
-        extras.push(meshB(TUBE([port,mid,top], bore*0.165, 16, 10), MAT.anod));
         /* throttle body + velocity stack */
-        B.add("anod", CYL(bore*0.205,bore*0.205,bore*0.20,16,false,2.2), vx, vTop+bore*0.08, stZ);
-        B.add("malu", CONE(bore*0.31,bore*0.19,bore*0.26,18,2.2), vx, vTop+bore*0.31, stZ);
-        B.add("malu", TOR(bore*0.31, bore*0.028, 6, 20, 2.2), vx, vTop+bore*0.44, stZ, PI/2,0,0);
+        if(castDraw("stack", B, { x:vx, y:top.y-bore*0.04, z:stZ })) castRunner(B, "anod", [top,mid,port], bore*0.165, bspace*0.17, p.headH*0.19);   /* body and trumpet as castings (castings.js) */
+        else {
+          extras.push(meshB(TUBE([port,mid,top], bore*0.165, 16, 10), MAT.anod));
+          B.add("anod", CYL(bore*0.205,bore*0.205,bore*0.20,16,false,2.2), vx, vTop+bore*0.08, stZ);
+          B.add("malu", CONE(bore*0.31,bore*0.19,bore*0.26,18,2.2), vx, vTop+bore*0.31, stZ);
+          B.add("malu", TOR(bore*0.31, bore*0.028, 6, 20, 2.2), vx, vTop+bore*0.44, stZ, PI/2,0,0);
+        }
       }
       /* throttle linkage shaft down the bank */
       B.add("steel", CYL(bore*0.026,bore*0.026,bankLen*0.96,8,false,3.0), 0, vTop-bore*0.02, boxer ? stZ+vzs*bore*0.30 : stZ*1.55, 0,0,PI/2);
@@ -231,7 +234,10 @@ function buildIntake(B, p, extras){
           top = V3(xx, py - plH*0.20, zs2*Math.min(plW*0.36, Math.abs(pre.z)*0.9));
           mid = top.clone().lerp(pre, 0.5).add(V3(0, bore*0.06, 0));
         }
-        if(castPl) castRunner(B, "anod", [top,mid,pre,portP], bore*0.165, bspace*0.17, p.headH*0.19);
+        if(castPl && boxer && longR){   /* a round arch over to the head */
+          var arc=function(y, u){ return V3(xx, y, lerp(top.z, pre.z, u)); }, aY=mid.y+bore*0.06;
+          castRunner(B, "anod", [top, arc(aY-bore*0.10,0.30), arc(aY,0.58), arc(aY-bore*0.26,0.88), arc((aY+pre.y)*0.5-bore*0.10,1), pre, portP], bore*0.165, bspace*0.17, p.headH*0.19, 13);
+        } else if(castPl) castRunner(B, "anod", [top,mid,pre,portP], bore*0.165, bspace*0.17, p.headH*0.19);
         else extras.push(meshB(TUBE([top,mid,pre,portP], bore*0.155, 16, 9), MAT.anod));
       }
     }
