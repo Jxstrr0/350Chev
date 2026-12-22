@@ -194,6 +194,7 @@ function buildDriveHi(B, p, extras, q){
   B.add("steel", CYL(b*0.08,b*0.08,b*0.10,10), altX1+b*0.02, aY, aZ, 0,0,PI/2);
   B.add("wireRed", CYL(b*0.045,b*0.06,b*0.10,8), altX-altLen*0.52, aY+b*0.17, aZ-b*0.14, 0,0,PI/2);
   B.add("connGrey", BOX(b*0.10,b*0.12,b*0.16), altX-altLen*0.50, aY-b*0.14, aZ-b*0.12);
+  ENGD.alt={x:altX-altLen*0.52-b*0.05, y:aY+b*0.17, z:aZ-b*0.14};
   drvPulley(extras, rA, vb?b*0.17:W, vb?X-(ps?W/4:0):X, aY, aZ, K(rA), Object.assign({mark:true, hub:b*0.10}, vb?{kind:"vee",rows:1,t:t,vw:vw}:{kind:"rib"}));
   var La=lug(alt, loA, altR*1.17), Lb=lug(alt, hiA, altR*1.17);
 
@@ -210,7 +211,7 @@ function buildDriveHi(B, p, extras, q){
     B.add("calu", BOX(b*0.40,b*0.04,b*0.14), tx, thY-b*0.05, tz);
     B.hw("hex", tcF+b*0.03, thY-b*0.03, tz, 0,0,0, b*0.08); B.hw("hex", tcF+b*0.37, thY-b*0.03, tz, 0,0,0, b*0.08);
     B.add("calu", CYL(b*0.08,b*0.09,b*0.12,14), tx, thY+b*0.10, tz);
-    ENGD.pump={tcF:tcF, wpY:wpY, wpZ:wpZ, thY:thY, ve:ve, bx:bx};
+    ENGD.pump={tcF:tcF, wpY:wpY, wpZ:wpZ, thY:thY};
     drvPulley(extras, wr, W, X, wpY, wpZ, K(wr, wp.side), Object.assign({mark:true, hub:b*0.15, bolts:4, xw:-W*0.05}, vb?{kind:"vee",rows:ps?2:1,t:t,vw:vw}:{kind:wp.side<0?"flat":"rib"}));
   } else {
     if(!ve || /pushrod|hemi/.test(p.head))   /* an overhead-cam V has no cover up in the vee to bolt it to */
@@ -220,7 +221,7 @@ function buildDriveHi(B, p, extras, q){
 
   /* ---- power steering pump and its reservoir ---- */
   if(ps){
-    var sl=X-W/2-b*0.03-tcF;
+    var sl=X-W/2-b*0.03-tcF; ENGD.ps={x:tcF, y:sY, z:sZ, l:sl};
     if(!partAdd(B, "psPump", tcF, sY, sZ, 0,0,0, sl, b, b)) B.add("dark", CYL(b*0.28,b*0.28,sl*0.8,18), tcF+sl*0.4, sY, sZ, 0,0,PI/2);
     drvPulley(extras, rS, vb?b*0.17:W, vb?X+W/4:X, sY, sZ, K(rS), Object.assign({spokes:3, hub:b*0.12}, vb?{kind:"vee",rows:1,t:t,vw:vw}:{kind:"rib"}));
     var s1,s2;

@@ -157,7 +157,7 @@ function buildIntake(B, p, extras){
     LAST_PLEN = (vee||boxer) ? {x:0, z:0, top:carbY+bore*0.03, bot:carbY-bore*0.57, len:bankLen*0.50, w:bi0.headW*0.72}
                              : {x:0, z:carbZ, top:carbY+bore*0.03, bot:carbY-bore*0.27, len:bankLen*0.66, w:bore*0.75};
     if(blown) return;   /* the blower carries the hat instead */
-    LAST_PLEN = null;
+    LAST_PLEN = null; ENGD.carb={y:carbY, z:carbZ, len:bankLen*0.50};   /* its pad: the fuel line and the nitrous plate find it here */
     if(boosted) LAST_TB = {pt:V3(bore*1.40, carbY+bore*0.62, carbZ), dir:V3(1,0,0)};   /* blow-through hat: side inlet on the cleaner */
     /* carb body + air cleaner */
     B.add("malu", RBOX(bore*0.52, bore*0.34, bore*0.52, 0.03), 0, carbY+bore*0.16, carbZ);

@@ -172,8 +172,8 @@ function ignDistBuild(B, c, mc){
       /* plugs in the top of the head on a flat engine, clear of the pipes: the leads lie along the head just inside its cover */
       var hz=-info.headW*0.5, yr=cv-b*(0.42+s.col*0.09), px=cx-c.bspace*0.33;
       e=ignPlug(B, px, cv-b*0.13, hz*zs, -zs, 0.35, b);
-      pts.push(P(bk, x0+b*0.16+s.col*pitch, c.deckH*0.72, hz-b*0.42), P(bk, x0+b*0.30+s.col*pitch, yr-b*0.06, hz-b*0.10));
-      if(px-x0>c.bspace) pts.push(P(bk, (x0+px)/2, yr, hz-b*0.30), P(bk, px-b*0.45, yr+b*0.01, hz-b*0.30), P(bk, px-b*0.10, yr+b*0.10, hz-b*0.38));
+      if(px-x0>c.bspace) pts.push(P(bk, x0+b*0.20+s.col*pitch, c.deckH*0.66, hz-b*0.46), P(bk, x0+b*0.62+s.col*pitch, yr-b*0.12, hz-b*0.34), P(bk, (x0+px)/2+b*0.10, yr+b*0.02, hz-b*0.34), P(bk, px-b*0.40, yr+b*0.05, hz-b*0.40), P(bk, px-b*0.10, yr+b*0.13, hz-b*0.44));
+      else pts.push(P(bk, x0+b*0.16+s.col*pitch, c.deckH*0.72, hz-b*0.42), P(bk, x0+b*0.30+s.col*pitch, yr-b*0.06, hz-b*0.10));
     } else {
       if(kind==="side") pts.push(P(0, xc, c.deckH+b*0.06, -info.headW*0.5-b*0.30-ly), P(0, xc, cv-b*0.42, -info.headW*0.5-b*0.065-ly), P(0, xc, cv+b*0.06, -info.headW*0.5+b*0.02-ly), P(0, xc, cv+b*0.50, -b*0.675-ly));
       if(kind==="end") pts.push(P(0, x0-b*(0.62+0.05*s.col), cv+b*0.52+ly, w.z*0.55), P(0, x0-b*0.16, rowY+b*0.26+ly, w.z*0.92), P(0, x0+b*0.18, w.y+b*0.03, w.z));

@@ -537,13 +537,6 @@ function buildBank(B, p, extras){
       ihp.push(B.pt(-bankLen*0.47, ihy, ihz), B.pt(-bankLen*0.52-bore*0.10, ihy-bore*0.12, ihz));
       ignWire(B, "loom", ihp, bore*0.028);
       injLoomEnd = ihp[ihp.length-1];
-      if(DET>=2){
-        /* fuel pressure regulator + feed line down the rear of the head */
-        B.add("anod", CYL(bore*0.075,bore*0.075,bore*0.16,12), -bankLen*0.49-bore*0.06, headY+headH*0.72, inZ+Z(-bore*0.16), 0,0,PI/2);
-        B.add("dark", CYL(bore*0.05,bore*0.05,bore*0.05,10), -bankLen*0.49-bore*0.06, headY+headH*0.72+bore*0.09, inZ+Z(-bore*0.16));
-        hoseMesh([B.pt(-bankLen*0.49-bore*0.16, headY+headH*0.72, inZ+Z(-bore*0.16)), B.pt(-bankLen*0.52-bore*0.28, headY+headH*0.50, inZ+Z(-bore*0.18)),
-                  B.pt(-bankLen*0.52-bore*0.30, headY-headH*0.45, inZ+Z(-bore*0.10))], bore*0.022, MAT.steel);
-      }
     }
   }
 

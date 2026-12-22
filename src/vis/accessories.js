@@ -181,8 +181,8 @@ function buildFAD(B, p, extras){
     B.add("malu", CYL(bore*0.40,bore*0.40,bore*0.05,20), tX, tB+tH+bore*0.02, tZ);
     B.add("dark", CYL(bore*0.10,bore*0.10,bore*0.09,10), tX, tB+tH+bore*0.08, tZ);
     var pBack=pFront-stL*nSt;
-    extras.push(hoseMesh([ V3(pBack+stL*0.5, pY-pr, pZ), V3((pBack+tX)/2, pY-pr-bore*0.25, (pZ+tZ)/2), V3(tX, tB+tH*0.30, tZ+(tZ<0?bore*0.38:-bore*0.38)) ], bore*0.07));
-    extras.push(hoseMesh([ V3(tX, tB+tH*0.85, tZ+(tZ<0?bore*0.36:-bore*0.36)), V3((pBack+tX)/2, pY+bore*0.45, (pZ+tZ)/2), V3(pBack+stL*1.5, pY+pr, pZ) ], bore*0.07));
+    extras.push(braidMesh([ V3(pBack+stL*0.5, pY-pr, pZ), V3((pBack+tX)/2, pY-pr-bore*0.25, (pZ+tZ)/2), V3(tX, tB+tH*0.30, tZ+(tZ<0?bore*0.38:-bore*0.38)) ], bore*0.07, MAT.hose));
+    extras.push(braidMesh([ V3(tX, tB+tH*0.85, tZ+(tZ<0?bore*0.36:-bore*0.36)), V3((pBack+tX)/2, pY+bore*0.45, (pZ+tZ)/2), V3(pBack+stL*1.5, pY+pr, pZ) ], bore*0.07, MAT.hose));
   }
 
   /* ---- single central timing cover for a cam-in-block V (buildBank skips its per-bank one) ---- */
