@@ -119,6 +119,7 @@
 
   const SIM_OUT = {
     LAYOUTS: LAYOUTS, OPT: OPT, FORM: FORM,
+    pipeTuned: hdrTuned, pipeAsMade: (cfg, tbl, part) => fmtLen(tbl)(100, Object.assign({}, cfg, { [tbl]: part })),   // "420 mm, tuned 4,600 rpm"
     mapFromSliders: mapFromSliders, mapGrid: mapGrid, mapCell: mapCell, mapAutoTune: mapAutoTune, mapRespace: mapRespace, mapAxis: mapAxis, mapOk: mapOk, mapLook: mapLook, MAP_LOADS: MAP_LOADS,
     DEFAULT_CFG: DEFAULT_CFG, DEFAULT_ENV: DEFAULT_ENV, PRESETS: PRESETS, DRAG_TICK: DRAG_TICK, TYRES: TYRES, AERO: AERO, DRIVETRAIN: DRIVETRAIN, drivetrain: drivetrain, dtCapOf: dtCapOf, dragMass: dragMass, DRAG_ENG_REF: DRAG_ENG_REF, dtPart: dtPart,
     dragPrep: dragPrep, launchTech: launchTech, gearRatios: gearRatios, TURBO_MM: TURBO_MM, MANIFOLD_HEAT: MANIFOLD_HEAT,
