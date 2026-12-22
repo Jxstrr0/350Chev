@@ -113,6 +113,20 @@ function castRow(B, F, name, o){
   put(name+"End", o.x0+o.pitch*o.n, 1, o.frontX, o.endY||o.y);
   put(name+"End", o.x0, -1, o.rearX, o.endY||o.y, o.rearHw);
 }
+/* the block of any family, its two halves. o: y / endY: the guides that differ; bellTop: where the bell flange ends above the crankcase; mount:[y,z] of the pads
+   (all but the bell's in scene units). The spare 0.46 of a bore at the front, plus 0.13 of crankcase past either end, is the layout's own (bank.js, engine.js) */
+function castBlock(B, F, c, o){
+  var b=c.bore, r0=-c.bankLen/2, mx=r0+c.bspace*(Math.floor((c.per-1)/2)+0.5), s;   /* the mount goes in the middle of a panel */
+  castRow(B, F, "case", {k:b, mat:c.blockKey, n:c.per, pitch:c.bspace, x0:r0, y:o.y, sliceX:function(h){ return [-h,h]; },
+    frontX:[0,0.11*b,0.42*b,0.59*b], rearX:[0,0.04*b,0.07*b,0.13*b]});
+  castPut(B, F, "bell", {k:b, mat:c.blockKey, at:[r0-0.13*b,0,0], to:{y:[c.caseBot-0.10*b, c.caseBot, 0, c.caseTop+o.bellTop*b]}});
+  for(s=-1;s<=1;s+=2) castPut(B, F, "mount", {k:b, mat:c.blockKey, sz:s, at:[mx, o.mount[0], s*o.mount[1]]});
+}
+function castJacket(B, F, c, y){
+  var b=c.bore, H=c.barrelH;
+  castRow(B, F, "bank", {k:b, mat:c.blockKey, sz:c.zs, n:c.per, pitch:c.bspace, x0:-c.bankLen/2, at:[c.skirt,0], y:y, endY:[0,0.5*b,0.74*b,H-0.55*b,H],
+    sliceX:function(h){ return [-h,-0.26*b,0.26*b,h]; }, frontX:[0,0.11*b,0.36*b,0.46*b], rearX:[0,0.010*b,0.012*b,0.02*b]});
+}
 /* a cast runner along pts: a round pipe of radius r that swells into the plenum at its start and squares off to the port
    (half width pw along x, half height ph) at its end. Same number of triangles as the plain tube it replaces */
 function castRunner(B, key, pts, r, pw, ph){
