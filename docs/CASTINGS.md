@@ -30,13 +30,14 @@ Every slot's `c` holds the whole engine: `cfg, L, head, pushrod, sohc, dohc, vvt
 | `case` | engine.js | caseBot, caseTop, caseW |
 | `bank` | bank.js | zs, bankW, skirt, barrelH |
 | `head` | bank.js | as `bank`, plus headKey, headH, headY, headW |
-| `cover` | bank.js | as `head`, plus coverH, covY, covW, covL. Asked for pushrod heads only so far |
+| `cover` | bank.js | as `head`, plus coverH, covY, covW, covL. Asked for every head type: draw the cover and its bolts, the filler, coils and plug tubes stay |
+| `camcase` | bank.js | as `cover`, plus tcTop, tcBot, camY, camZ (0 with one cam). The chain or belt case on the front of a bank with its cam overhead, sprocket housings included |
 | `front` | accessories.js | tTop, tBot. The one cover of a cam-in-block V |
 | `plenum`, `carb` | intake.js | y, and len, w, h (plenum). V engines only so far |
 
 When two families want the same slot, the later line in `src/manifest.txt` draws it, so a special one (a diesel V block) goes after the general one and nobody edits `cast-vee.js` to make room. Still keep `when` narrow. What your draw returns (or `true`) stays in `B.cast[slot]` for the passes that come after. The `case` draw returns where the block's lettering goes, `{mark:{x,y,z,w,h}, castNo:{x,y,z}}`, or `false` for either to leave it off.
 
-A slot not asked for on your engines (a twin-cam cover, an inline intake, a boxer case) needs one `if(!castDraw(...)){ the plain shapes }` where the plain shapes are drawn. Put it round those shapes only, so two families working at once do not meet.
+A slot not asked for on your engines (an inline intake, a boxer case) needs one `if(!castDraw(...)){ the plain shapes }` where the plain shapes are drawn. Put it round those shapes only, so two families working at once do not meet.
 
 ### Things that catch you out
 
