@@ -147,10 +147,10 @@ function showTab(t,defer){if(t==="market"){t=career()?"events":"build";if(career
   const pn=$("panel");if(pn.scrollTop||tabScroll[t])pn.scrollTop=tabScroll[t]||0;   // (a page both at the top needs no scroll, so no forced layout here)
   requestAnimationFrame(()=>setTimeout(fin,0));setTimeout(fin,300);}   // the timer is for a hidden page, where frames don't come
 /* a run just finished: the verdict sits under the run button and the sound bench, often below the fold.
-   If it isn't fully in sight, bring it up just under the sticky strip (if this tab has one) — bench only. */
+   If it isn't fully in sight, bring it up to the top of the panel. Bench only. */
 function revealVerdict(){const pn=$("panel"),v=$("verdict").firstElementChild;if(ff||(curTab!=="test"&&curTab!=="events")||!v)return;
-  const pr=pn.getBoundingClientRect(),vr=v.getBoundingClientRect(),st=document.querySelector(".tabpage.on .strip"),sc=st&&st.offsetParent&&getComputedStyle(st);
-  const top=pr.top+pn.clientTop+(sc&&sc.position==="sticky"?parseFloat(getComputedStyle(pn).paddingTop)+(parseFloat(sc.top)||0)+st.offsetHeight:0)+8;
+  const pr=pn.getBoundingClientRect(),vr=v.getBoundingClientRect();
+  const top=pr.top+pn.clientTop+8;
   const dk=$("runDock"),dr=dk&&dk.offsetParent?dk.getBoundingClientRect():null,bot=Math.min(pr.bottom,tabsTop(),dr&&dr.top>pr.top?dr.top:Infinity)-8;
   if(vr.top>=top&&vr.bottom<=bot)return;pn.scrollTo({top:pn.scrollTop+vr.top-top,behavior:calmScroll()});}
 /* the floating tab bar's glass bead (css/ui-glass.css) slides under the active tab: its x and width come from that button.

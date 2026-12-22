@@ -101,4 +101,4 @@ $("pAvail").addEventListener("click",e=>{const b=e.target.closest("[data-pf]");i
 /* Show engines that fit: on the class warning (Build and Test) and on the team card */
 document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("[data-pfgo]"))return;if(testing){toast("Let the run finish first");return;}
   const c=e.target.closest("[data-pct]");pfPick=c?+c.dataset.pct:null;S.bOpen="Base engines";syncOpenSec();save();tabScroll.build=0;if(curTab==="build")$("panel").scrollTop=0;showTab("build");if(curTab==="build")accIntoView();});
-function accIntoView(){const pn=$("panel"),st=document.querySelector("#tab-build .strip");pn.scrollTop+=$("presetAcc").getBoundingClientRect().top-st.getBoundingClientRect().bottom-8;}
+function accIntoView(){const pn=$("panel");pn.scrollTop+=$("presetAcc").getBoundingClientRect().top-pn.getBoundingClientRect().top-12;}
