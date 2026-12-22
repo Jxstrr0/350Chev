@@ -613,7 +613,7 @@
     let cmpK = cmp ? 0.8 * g.Vd / 120 * air.p / (R_AIR * (air.T + 15)) * 132.28 * Math.sqrt(air.T / CMP_T0) * CMP_P0 / air.p / cmp.flow : 0;
     const etaCurve = [], cmpX = [], cmpPR = [];
     let cmpFlowU = 0, cmpFlowRpm = 0, cmpFlowLb = 0, surgeTo = 0;                    // how near choke it gets, and the last rpm the wheel would not hold the boost asked
-    let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 1500 rpm up
+    let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 2000 rpm up: nobody holds it flat out below that
     for (let rpm = 1000; rpm <= redline + 0.5; rpm += 100) {
       /* ---- charge path ---------------------------------------------- */
       const tmg = MAP ? tmgAt(rpm) : cfg.timing, lamC = !MAP ? cfg.lambda : dsl && mapLd < 1 ? Math.max(lamAt(rpm), mapLook(MAP, MAP.lam, rpm, 100) / mapLd) : lamAt(rpm), evapKr = MAP && !dsl ? evapCoolK(O.fu, lamC) : evapK;
@@ -737,7 +737,7 @@
       onReq -= O.block.k > 100 ? 0.4 : 0;                 // alu block pulls heat too
       if (rot) onReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamE, bBar);
       if (ts) onReq += TS_ON + (O.scv.on || 0);
-      if (rpm >= 1500 && onReq > knockWorst) { knockWorst = onReq; knockRpm = rpm; }
+      if (rpm >= 2000 && onReq > knockWorst) { knockWorst = onReq; knockRpm = rpm; }
       if (n2oOn && rpm >= n2oWin) onReq += clamp(9.0 * n2oBite, 2, 15) * (O.n2o.prog ? 0.85 : 1);  // oxygen in the chamber, not just air
       if (n2oDry && n2oLph > 0) onReq += 30 * Math.max(0, lamE - lamC);   // lean on nitrous: the burn runs away
       const margin = fuelON - onReq;

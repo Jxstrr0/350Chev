@@ -47,7 +47,7 @@ function cylSay(cfg,res,tr){const dsl=res.diesel,L=[],rot=isRot(cfg);
   if(tr.ghostWhy==="asked")L.push(`The knock sensor is pulling <b>${tr.retard.toFixed(1)}°</b> here. The dashed line is the spark you asked for${tr.knockAt!=null?`; the red dot, ${cylDeg(tr.knockAt)}, is where the last of the charge would light by itself`:""}.`);
   else if(tr.ghostWhy==="best"){const d=tr.peak-tr.ghost.peak,n=Math.round(Math.abs(d));L.push(tr.ign>0?`The spark is ${tr.ign.toFixed(1)}° early, so the pressure lands sooner and <b>${n} bar</b> higher than at best timing (dashed), for no more torque.`:`The burn is ${(-tr.ign).toFixed(1)}° late against best timing (dashed): <b>${n} bar</b> easier on the parts, more heat out the exhaust.`);}
   else L.push(dsl?"A diesel burns as it injects, so the pressure climbs off the compression and holds.":"The spark is at best timing: the pressure peaks just after the piston turns, when it can push the crank hardest.");
-  if(!dsl){const K=res.knockCurve,w=rot?-1:K.reduce((b,v,i)=>res.rpms[i]>=1500&&(b<0||v<K[b])?i:b,-1),m=K[dsNear(res.rpms,tr.rpm)];
+  if(!dsl){const K=res.knockCurve,w=rot?-1:K.reduce((b,v,i)=>res.rpms[i]>=2000&&(b<0||v<K[b])?i:b,-1),m=K[dsNear(res.rpms,tr.rpm)];
     L.push(`Knock margin here ${m>=0?"+":"−"}${Math.abs(m).toFixed(1)} octane${w>=0&&res.rpms[w]!==tr.rpm?`, tightest at ${res.rpms[w].toLocaleString()} rpm (${K[w]>=0?"+":"−"}${Math.abs(K[w]).toFixed(1)})`:""}.`);}
   return L.join(" ");}
 function cylCard(cfg,res){const sec=$("cylSec");if(!sec)return;const ok=!!(res&&res.ignCurve&&res.ignCurve.length>1);sec.hidden=!ok;if(!ok)return;
