@@ -88,6 +88,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/strip-cars.js` | drag cars: materials, sponsor livery, body loft, wheels, chute, body packs |
 | `vis/strip-cars-shells.js` | drag car shells per class (street Fox / G-body / Nova / F-body / hatch / diesel pickup, pro-mod Camaro / C7 / Willys, pro stock, gassers): loft rows, stance, fascia, mirrors |
 | `vis/car-shells.js` | real car bodies for Full / Ultra: loads `models/car-<name>.glb`, fits a body to the tyres and ride height, says which class wears which (`SCB_FOR`, `SC_ROAD`); the loft stands in until the file lands (`docs/CARS.md`) |
+| `vis/car-gear.js` | Full / Ultra bolt-on parts from `models/car-gear.glb` (injector hats, scoops, blower, chute packs, driver, turbo wheel) and the race classes' two-colour paint (`SC_LIV`) |
 | `vis/car-wheels.js` | Full / Ultra wheels: spokes from `models/car-wheels.glb` repeated round, rim lip, barrel, bead lock and tyre turned in code |
 | `vis/strip-cars-classes.js` | the nitro classes: Top Fuel-scale rail, funny car with its flip-up body; header flame anchors |
 | `vis/strip-run.js` | strip particles, rubber, scoreboards, day/night, effects, tree lights, crowd, camera cuts, post, after-the-pass show |

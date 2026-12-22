@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.204.0";
+const VERSION="1.76.207.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -163,7 +163,7 @@ function applyTheme(){const t=S.theme||"dark";const eff=t==="auto"?(window.match
   document.querySelectorAll("#themeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.theme===t));document.querySelectorAll("#hapSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.hap==="1")===(S.haptics!==false)));document.querySelectorAll("#puSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.pu==="psi")===!!S.psi));
   if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();}
 function buzz(ms){if(S.haptics===false||!navigator.vibrate)return;try{navigator.vibrate(ms);}catch(e){}}
-function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,theme:"dark",haptics:true,viewMini:false,psi:false};}
+function freshState(){return{mode:null,career:freshCareer(),cfg:Object.assign({},SIM.DEFAULT_CFG),env:Object.assign({},SIM.DEFAULT_ENV),blueprints:[],last:null,base:null,vol:60,sound:true,seen:false,name:null,heat:false,dragV:2,theme:"dark",haptics:true,viewMini:false,psi:false};}
 /* what this tab last read or wrote as the save. Anything else in storage came from another tab, and is never written over (app/savesafe.js) */
 let savSeen,savStale=false;
 function savMark(){savStale=false;try{savSeen=localStorage.getItem("pew2-save");}catch(e){savSeen=undefined;}}
@@ -188,9 +188,17 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
   try{careerGuard();}catch(e){}
+  try{if(!(o.dragV>=2))dragRemeasure();}catch(e){}   // race nights and engine bests from before the launch was rebuilt (below)
   try{if(old&&old.cv===2&&!old.rotW)rotKeep();}catch(e){}   // a career from before rotaries wore their seals (below)
   try{friendGuard();}catch(e){delete S.friend;}   // a friend's engine from an engine code (app/engcode.js) gets the same engine check   // a team, a result or a deal the game doesn't have is dropped (below)
   return true;}
+/* the launch physics changed in 1.76.204.0 and every ET with it. All-time records stay as they were set. An engine's own best is
+   cleared, so the next pass is measured against the same track, and a race night in progress (its rivals are paced off an old
+   time) is called off with the entry given back and the night free to enter again. */
+function dragRemeasure(){S.dragV=2;const K=S.career&&typeof S.career==="object"?S.career:null;
+  if(S.sbRecords&&typeof S.sbRecords==="object")delete S.sbRecords.eng;delete S.rnSb;if(!K)return;K.dragBest={};const N=K.rn;delete K.rn;
+  if(!N||typeof N!=="object"||N.done||!(K.cash>-Infinity))return;const e=+N.entry;if(e>0&&e<1e6)K.cash+=e;
+  if(K.rnDone&&typeof K.rnDone==="object")delete K.rnDone[N.fmt+(N.quick?"q":"")+":"+N.body];}
 /* raidGone (1.76.156.0): the Jackpine 500 rally raid (1.76.146.0 to 1.76.155.0) was taken back out (Kelbo, 3 December
    2026). A save from those versions can still hold its leftovers: the raid set up as the event, a raid in progress, its
    truck settings, records, achievements, trophies, the lesson, a last result, and the career's raid weeks and engine
@@ -345,7 +353,7 @@ const ROT_KEYS={ecc:1,rotPort:1,apexSeal:1,rotHousing:1,sidePlate:1,eshaft:1,oil
 const isRot=c=>!!(c&&SIM.isRotary&&SIM.isRotary(c));
 const TS_KEYS={cycle:1,scav:1,induct:1,tsFuel:1,xpipe:1,pipeRpm:1,ePort:1,tPort:1,pv:1,lube:1,premix:1,ccr:1};   // two-stroke parts: none of them part of a four-stroke's hash
 const isTs=c=>!!(c&&SIM.isTwoStroke&&SIM.isTwoStroke(c));
-const HASH_DEF={pipe:"stock",muffler:"stock",cat:"none",cutout:"none",turbine:"fixed",als:"off"};   // the exhaust system at its defaults is the engine every older hash was made from
+const HASH_DEF={pipe:"stock",muffler:"stock",cat:"none",cutout:"none",turbine:"fixed",als:"off",runLen:100,hdrLen:100};   // the exhaust system and the pipe lengths at their defaults are the engine every older hash was made from
 function cfgHash(c){const dsl=isCI(c.fuel),rot=isRot(c),ts=isTs(c);return JSON.stringify(Object.keys(c).filter(k=>!HASH_SKIP[k]&&!(!rot&&ROT_KEYS[k])&&!(!ts&&TS_KEYS[k])&&!(HASH_DEF[k]&&(!c[k]||c[k]===HASH_DEF[k]))&&!(k==="map"&&!c[k])&&!((k==="launchCtl"||k==="transBrake")&&(!c[k]||c[k]==="none"))&&!(!dsl&&(k==="dInj"||k==="dNoz"))&&!(k==="ethanolPct"&&c.fuel!=="flex")&&!(k==="gasSys"&&!isGasF(c.fuel))).sort().map(k=>c[k]));}
 // fuel families: compression-ignition fuels (diesel, B100) vs everything with a spark plug
 function isCI(f){const o=OPT.fuel[f];return !!(o&&o.ci);}
