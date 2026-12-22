@@ -978,12 +978,11 @@ function fnZinc(u,v,o){             /* zinc-plated fastener: faint yellow-blue p
   o[0]=l+(irr-0.5)*18; o[1]=l+(irr-0.5)*8; o[2]=l-(irr-0.5)*10;
   o[3]=n; o[4]=clamp(0.34+(n-0.5)*0.1,0,1); o[5]=1.0;
 }
-function fnBeltFlat(u,v,o){         /* flat belt back: rubber over a fabric weave (u along the belt, uv scaled to length) */
-  var wv=Math.abs(Math.sin(u*PI*90))*Math.abs(Math.sin(v*PI*14));
-  var n=fbm(u,v,2,40,2503);
-  var l=24+wv*9+(n-0.5)*6+beltPrint(u,v,0.1,0.4)*80;   /* the back face is v 0..0.5 (flatBeltGeo) */
+function fnBeltFlat(u,v,o){         /* flat belt: matt rubber, a faint grain (u along the belt, uv scaled to length); the ribs and teeth are real shape */
+  var n=fbm(u,v,2,40,2503), g=fbm(u,v,2,9,2507);
+  var l=25+(n-0.5)*6+(g-0.5)*5+beltPrint(u,v,0.1,0.4)*80;   /* the back face is v 0..0.5 (flatBeltGeo) */
   o[0]=l; o[1]=l; o[2]=l*1.05;
-  o[3]=wv*0.7+n*0.3; o[4]=0.74-wv*0.08; o[5]=0.02;
+  o[3]=n*0.35; o[4]=0.70+(g-0.5)*0.10; o[5]=0.02;
 }
 function fnHoseWrap(u,v,o){         /* moulded hose: fine helical wrap impressions (u along the hose, uv scaled to length) */
   var wrapL=0.5+0.5*Math.sin((u*40+v)*TAU);
@@ -1291,12 +1290,13 @@ function bendPts(pts, rad){
   while(out.length<9){ for(i=1,k=1;i<out.length;i++) if(out[i].distanceTo(out[i-1])>out[k].distanceTo(out[k-1])) k=i; out.splice(k,0,out[k].clone().lerp(out[k-1],0.5)); }
   return out;
 }
-/* a fine tube with rings only where it bends: a straight run keeps its two ends, a bend gets one every 7 degrees or so.
+/* a fine tube with rings only where it bends: a straight run keeps its two ends, a bend gets one every 7 degrees or so (tol, radians: thin wires ask for fewer).
    Same round section and smooth bends for about half the triangles (Full / Ultra pipes) */
-function TUBEB(pts,rad,tubular,radial){
-  var bent=pts.length>8, g=bent ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,"centripetal"), Math.max(tubular,120), rad, radial) : TUBE(pts,rad,tubular,radial);
-  if(bent) tubular=g.parameters.tubularSegments;
-  var T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(0.12);
+function TUBEB(pts,rad,tubular,radial,tol){
+  var bent=pts.length>8, cv=bent&&new THREE.CatmullRomCurve3(pts,false,"centripetal"), g;
+  if(bent){ if(tol) cv.arcLengthDivisions=pts.length*2; else tubular=Math.max(tubular,120); }   /* a thin wire can do with a coarser sweep */
+  g=bent ? new THREE.TubeGeometry(cv, tubular, rad, radial) : TUBE(pts,rad,tubular,radial);
+  var T=g.tangents, w=radial+1, keep=[0], i, j, k, idx=[], lim=Math.cos(tol||0.12);
   for(i=1;i<tubular;i++) if(T[keep[keep.length-1]].dot(T[i+1])<lim) keep.push(i);
   keep.push(tubular);
   ["position","normal","uv"].forEach(function(n){

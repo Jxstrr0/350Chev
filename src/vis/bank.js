@@ -532,83 +532,42 @@ function buildBank(B, p, extras){
       }
       /* injector harness: a loom above the rail with a tail over the rear of the head */
       var ihz=inZ+Z(-bore*0.23), ihy=headY+headH*0.72+bore*0.12;
-      var ihp=[B.pt(bankLen*0.47, ihy, ihz), B.pt(0, ihy+bore*0.01, ihz), B.pt(-bankLen*0.47, ihy, ihz), B.pt(-bankLen*0.52-bore*0.10, ihy-bore*0.12, ihz)];
-      B.addW("loom", uvByLength(TUBE(ihp, bore*0.032, 28, 6), 1/1.4));
+      var ihc=[]; for(i=0;i<per;i++) ihc.push(V3(-bankLen/2 + bspace*(i+0.5), headY+headH*0.78+bore*0.055, inZ+Z(-bore*0.17)));
+      var ihp=ignLoomRow(B, ihc, ihy, ihz, bore, bore*0.026);
+      ihp.push(B.pt(-bankLen*0.47, ihy, ihz), B.pt(-bankLen*0.52-bore*0.10, ihy-bore*0.12, ihz));
+      ignWire(B, "loom", ihp, bore*0.028);
       injLoomEnd = ihp[ihp.length-1];
-      if(DET>=2){
-        for(i=0;i<per;i++){
-          var px2=-bankLen/2 + bspace*(i+0.5);
-          B.addW("wireBlk", TUBE([B.pt(px2, headY+headH*0.78+bore*0.06, inZ+Z(-bore*0.18)), B.pt(px2+bore*0.03, ihy-bore*0.01, inZ+Z(-bore*0.21)), B.pt(px2+bore*0.08, ihy, ihz)], bore*0.011, 6, 4));
-        }
-        /* fuel pressure regulator + feed line down the rear of the head */
-        B.add("anod", CYL(bore*0.075,bore*0.075,bore*0.16,12), -bankLen*0.49-bore*0.06, headY+headH*0.72, inZ+Z(-bore*0.16), 0,0,PI/2);
-        B.add("dark", CYL(bore*0.05,bore*0.05,bore*0.05,10), -bankLen*0.49-bore*0.06, headY+headH*0.72+bore*0.09, inZ+Z(-bore*0.16));
-        hoseMesh([B.pt(-bankLen*0.49-bore*0.16, headY+headH*0.72, inZ+Z(-bore*0.16)), B.pt(-bankLen*0.52-bore*0.28, headY+headH*0.50, inZ+Z(-bore*0.18)),
-                  B.pt(-bankLen*0.52-bore*0.30, headY-headH*0.45, inZ+Z(-bore*0.10))], bore*0.022, MAT.steel);
-      }
     }
   }
 
   /* ---------- plug leads for 2-valve heads: coil-near-plug (GM LS style) ----------
      one coil per cylinder on a bracket along the outboard shoulder of the cover; a short
-     lead runs down the outside of the cover to the plug boot in the head flank */
-  if((p.pushrod || p.sohc) && !DZ){
+     lead runs down the outside of the cover to the plug boot in the head flank (Lite; Full and Ultra: ignition.js) */
+  if(!DET && (p.pushrod || p.sohc) && !DZ){
     var shY = covY + (p.pushrod ? coverH*0.82 : coverH*0.55);   /* cover body top beside the crown / cam hump */
     var cpZ = covW*0.40;
     B.add("steel", BOX(bankLen*0.88, bore*0.035, bore*0.24), 0, shY+bore*0.018, Z(cpZ));
     for(i=0;i<per;i++){
       var wx=-bankLen/2 + bspace*(i+0.5);
-      var mdl=partAdd(B, "coilNear", wx, shY+bore*0.155, Z(cpZ), 0,0,0, bspace*0.40, bore*0.24, zs*bore*0.22);   /* the modelled coil (engparts.js) */
-      if(!mdl){
-        B.add("blackPlast", BOX(bspace*0.40, bore*0.24, bore*0.22), wx, shY+bore*0.155, Z(cpZ));
-        B.add("blackPlast", CYL(bore*0.05,bore*0.05,bore*0.10,8), wx, shY+bore*0.155, Z(cpZ+bore*0.15), RX(PI/2),0,0);
-      }
+      B.add("blackPlast", BOX(bspace*0.40, bore*0.24, bore*0.22), wx, shY+bore*0.155, Z(cpZ));
+      B.add("blackPlast", CYL(bore*0.05,bore*0.05,bore*0.10,8), wx, shY+bore*0.155, Z(cpZ+bore*0.15), RX(PI/2),0,0);
       var a0=B.pt(wx, covY-headH*0.20, Z(covW*0.70));
       var a1=B.pt(wx, covY+coverH*0.30, Z(covW*0.78+bore*0.06));
       var a2=B.pt(wx, shY+bore*0.155, Z(cpZ+bore*0.20));
       extras.push(meshB(TUBE([a0,a1,a2], bore*0.045, 12, 7), MAT.wireRed));
-      if(!partAdd(B, "boot", wx, covY-headH*0.20, Z(covW*0.66), RX(PI/2),0,0, bore*0.07, bore*0.17, bore*0.07))
-        B.add("blackPlast", CYL(bore*0.065,bore*0.065,bore*0.14,10), wx, covY-headH*0.20, Z(covW*0.66), RX(PI/2),0,0);
-      if(DET){
-        if(!partAdd(B, "plug", wx-bspace*0.06, shY+bore*0.31, Z(cpZ-bore*0.04), 0,0,0, bspace*0.15, bore*0.075, zs*bore*0.12))
-          B.add("connGrey", BOX(bspace*0.14, bore*0.05, bore*0.10), wx-bspace*0.06, shY+bore*0.30, Z(cpZ-bore*0.04));
-        if(DET>=2) B.addW("wireBlk", TUBE([B.pt(wx-bspace*0.06, shY+bore*0.32, Z(cpZ-bore*0.08)), B.pt(wx-bspace*0.02, shY+bore*0.34, Z(cpZ-bore*0.13)), B.pt(wx+bspace*0.06, shY+bore*0.33, Z(cpZ-bore*0.16))], bore*0.011, 6, 4));
-        if(mdl){ B.hw("hex", wx+bspace*0.22, shY+bore*0.118, Z(cpZ+bore*0.022), 0,0,0, bore*0.06); B.hw("hex", wx-bspace*0.22, shY+bore*0.118, Z(cpZ+bore*0.022), 0,0,0, bore*0.06); }   /* a bolt through each lug */
-        else B.hw("hex", wx+bspace*0.15, shY+bore*0.035, Z(cpZ+bore*0.07), 0,0,0, bore*0.07);
-      }
+      B.add("blackPlast", CYL(bore*0.065,bore*0.065,bore*0.14,10), wx, covY-headH*0.20, Z(covW*0.66), RX(PI/2),0,0);
     }
-    if(DET) coilLoom = [B.pt(bankLen*0.45, shY+bore*0.33, Z(cpZ-bore*0.17)), B.pt(0, shY+bore*0.34, Z(cpZ-bore*0.17)), B.pt(-bankLen*0.45, shY+bore*0.33, Z(cpZ-bore*0.17))];
   }
-  if(DZ){ setZone(3); dzInfo = dieselHead(B, p, { covY:covY, covW:covW, coverH:coverH, headY:headY, headH:headH, headW:headW, Z:Z }); if(dzInfo.glowEnd) coilLoom = [dzInfo.glowEnd, dzInfo.glowEnd]; }
+  if(DZ){ setZone(3); dzInfo = dieselHead(B, p, { covY:covY, covW:covW, coverH:coverH, headY:headY, headH:headH, headW:headW, Z:Z }); if(dzInfo.glowEnd) coilLoom = [dzInfo.glowEnd]; }
   if(DET) setZone(3);     /* cover-top wiring and lettering belong to the head zone (tap / heat map) */
-  if(DET && p.dohc && p.head!=="billet_hemi" && !DZ){
-    /* coil-on-plug: a connector on every coil, pigtails into a loom along the saddle */
-    for(i=0;i<per;i++){
-      var ccx=-bankLen/2 + bspace*(i+0.5);
-      if(!partAdd(B, "plug", ccx-bspace*0.03, covY+coverH*1.01+bore*0.03, Z(-covW*0.07), 0,0,0, bspace*0.15, bore*0.075, zs*covW*0.11))
-        B.add("connGrey", BOX(bspace*0.14, bore*0.05, covW*0.10), ccx-bspace*0.03, covY+coverH*1.01+bore*0.022, Z(-covW*0.07));
-      if(DET>=2) B.addW("wireBlk", TUBE([B.pt(ccx-bspace*0.03, covY+coverH*1.01+bore*0.045, Z(-covW*0.11)), B.pt(ccx, covY+coverH*1.01+bore*0.05, Z(-covW*0.16)), B.pt(ccx+bspace*0.08, covY+coverH*1.0+bore*0.04, Z(-covW*0.19))], bore*0.011, 6, 4));
-      if(ENGP.parts) B.hw("hex", ccx+bspace*0.19, covY+coverH*0.785, Z(covW*0.05), 0,0,0, bore*0.06);   /* through the modelled coil's ear and bush */
-      else B.hw("hex", ccx+bspace*0.14, covY+coverH*1.01, Z(covW*0.05), 0,0,0, bore*0.06);
-    }
-    coilLoom = [B.pt(bankLen*0.46, covY+coverH*1.0+bore*0.04, Z(-covW*0.19)), B.pt(0, covY+coverH*1.0+bore*0.045, Z(-covW*0.19)), B.pt(-bankLen*0.46, covY+coverH*1.0+bore*0.04, Z(-covW*0.19))];
-  }
-  if(DET && p.head==="billet_hemi" && !DZ){
-    for(i=0;i<per;i++){
-      var hcx=-bankLen/2 + bspace*(i+0.5);
-      if(!partAdd(B, "plug", hcx, covY+coverH*1.56+bore*0.032, 0, 0,0,0, bore*0.12, bore*0.075, -zs*bore*0.12))
-        B.add("connGrey", BOX(bore*0.10, bore*0.05, bore*0.10), hcx, covY+coverH*1.56+bore*0.025, 0);
-      if(DET>=2) B.addW("wireBlk", TUBE([B.pt(hcx, covY+coverH*1.56+bore*0.05, Z(bore*0.03)), B.pt(hcx+bore*0.04, covY+coverH*1.58+bore*0.04, Z(bore*0.10)), B.pt(hcx+bore*0.10, covY+coverH*1.56+bore*0.03, Z(bore*0.16))], bore*0.011, 6, 4));
-    }
-    for(i=0;i<per;i+=2) B.add("steel", BOX(bore*0.03, coverH*0.30, bore*0.03), -bankLen/2 + bspace*(i+1), covY+coverH*1.40, Z(bore*0.16));
-    coilLoom = [B.pt(bankLen*0.46, covY+coverH*1.56+bore*0.02, Z(bore*0.16)), B.pt(0, covY+coverH*1.57+bore*0.02, Z(bore*0.16)), B.pt(-bankLen*0.46, covY+coverH*1.56+bore*0.02, Z(bore*0.16))];
-  }
-  if(DET && coilLoom && !DZ){
+  if(DET && !DZ && !ignDist()){   /* coils, leads and the coil loom (ignition.js); a distributor and its leads come after the intake (buildDetailPost) */
+    var ig={ covY:covY, covW:covW, coverH:coverH, headH:headH, headW:headW, Z:Z };
+    coilLoom = (p.pushrod||p.sohc) ? ignCoilNear(B, p, ig) : p.head==="billet_hemi" ? ignHemi(B, p, ig) : ignCop(B, p, ig);
     /* over the cover's rear edge, then straight down the head's rear face in the bank's own frame (it used to drop straight down in
        engine space, which on a tilted bank swung it off the face), ending where the harness trunk picks it up (buildDetailPost) */
-    var lc = coilLoom[2].clone().applyMatrix4(new THREE.Matrix4().copy(B.top()).invert());
+    var lc = coilLoom[coilLoom.length-1].clone().applyMatrix4(new THREE.Matrix4().copy(B.top()).invert());
     coilLoom.push(B.pt(-bankLen*0.49-bore*0.08, lc.y, lc.z), B.pt(-bankLen*0.505-bore*0.06, covY+coverH*0.10, lc.z));
-    B.addW("loom", uvByLength(TUBE(coilLoom, bore*0.036, 30, 6), 1/1.4));
+    ignWire(B, "loom", coilLoom, bore*0.030);
   }
   if(DET){ coverDecor(B, p, { covY:covY, covW:covW, covL:covL, coverH:coverH, headW:headW, zs:zs }); setZone(0); }
 

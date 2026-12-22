@@ -66,7 +66,7 @@ function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.s
     :`Nothing suits your certified ${engineName()} (${eng}) yet: ${F.why}. Teams want ${PC_FIT_REL.drag}% reliability on the strip, the water and the pull, ${PC_FIT_REL.bog}% in the bog, ${PC_FIT_REL.oval}% on the oval and the hill.`;
   $("pcFit").innerHTML=F.list.map(T=>pcOffer(T)).join("");}
 
-/* ===================== BASE ENGINES THE SIGNED TEAM CAN RACE (Build, since 1.76.211.0, Kelbo, 22 December 2026) =====================
+/* ===================== BASE ENGINES THE SIGNED TEAM CAN RACE (Build, since 1.76.212.0, Kelbo, 22 December 2026) =====================
    The other way round: a team is signed, so which stock engine can it race? With a team on the books Base engines opens on the ones
    that pass as they come, strongest first, then the ones a single thing keeps out, with what it is. Engines the shop can't build yet
    are left out. Available and All bring the whole list back. Each engine gets the same dyno pull as a blueprint card (bpSim, cached). */

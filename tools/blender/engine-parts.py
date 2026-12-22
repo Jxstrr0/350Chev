@@ -33,7 +33,10 @@ Sizes follow the plain shapes they replace, so a part drops in at the same place
   injector port fuel injector. Axis +Y from y = -0.5 (the nozzle) to 0.5 (the end in the rail), radius 1 at the coil body.
   alternator Axis +Y from y = -0.5 (the plastic rear cover) to 0.5 (the front bearing hub, behind the pulley), radius 1 at
           the end frames; the pivot lug is on +X. Vented frames with the copper windings showing through.
+  psPump  power steering pump and its reservoir (on +Y). Axis +X from x = 0 (back) to 1 (nose, behind the pulley); across it
+          the unit is the bore.
   starter starter motor, in the builder's own axes, unit = the bore: flange face at x = 0, motor to +X, solenoid on top.
+  distBody, distCap, distTower, coilCan  the distributor in pieces and a canister coil: see "ignition" below.
   waterPump belt-driven water pump body. Axis +X from x = 0 (flange) to 1 (bearing nose); across it the unit is the bore.
 
 Shapes are written in the game's axes (three.js: Y up) and turned into Blender's (Z up) as they are made, so the
@@ -271,31 +274,52 @@ def spokes(bm, n, r0, y0, r1, y1, w, t, phase=0.0):
         rbox(bm, ln, t, w, t * 0.25, T(ry=phase + i / n * TAU) @ T((r0 + r1) / 2, (y0 + y1) / 2, 0, rz=math.atan2(y1 - y0, r1 - r0)))
 
 
+# ============================================================================ FRONT DRIVE (src/vis/drive.js places these)
 def alternator():
     c, cu = bm_of("alternator", "calu"), bm_of("alternator", "copper")
     # the laminated stator, clamped between the two cast end frames
-    lathe(bm_of("alternator", "steel"), [(0.0, -0.13), (0.955, -0.13), (0.955, 0.13), (0.0, 0.13)], 24)
-    for s in (1, -1):
-        ring = [(0.90, 0.12), (1.0, 0.12), (1.0, 0.21), (0.97, 0.25), (0.90, 0.25), (0.90, 0.12)]
-        lathe(c, [(r, y * s) for (r, y) in ring], 24, cap=False)
-    # front frame: spokes over the windings to the bearing hub
-    spokes(c, 8, 0.97, 0.21, 0.38, 0.45, 0.20, 0.07)
-    lathe(c, [(0.0, 0.36), (0.42, 0.36), (0.42, 0.44), (0.34, 0.50), (0.0, 0.50)], 20)
-    lathe(cu, [(0.0, 0.10), (0.86, 0.10), (0.90, 0.22), (0.80, 0.32), (0.50, 0.35), (0.0, 0.35)], 24)
+    lathe(bm_of("alternator", "steel"), [(0.0, -0.12), (0.945, -0.12), (0.945, 0.12), (0.0, 0.12)], 28)
+    # front frame: a drum with a rolled shoulder, broad ribs over dark slots, the bearing hub
+    lathe(c, [(0.90, 0.10), (1.0, 0.10), (1.0, 0.25), (0.965, 0.315), (0.90, 0.345), (0.82, 0.355), (0.82, 0.30)], 28, cap=False)
+    lathe(c, [(0.90, -0.10), (1.0, -0.10), (1.0, -0.24), (0.96, -0.30), (0.86, -0.33), (0.86, -0.28)][::-1], 28, cap=False)
+    spokes(c, 12, 0.85, 0.318, 0.38, 0.40, 0.19, 0.06)
+    lathe(c, [(0.0, 0.34), (0.44, 0.34), (0.44, 0.415), (0.36, 0.44), (0.33, 0.50), (0.0, 0.50)], 22)
+    # what shows through the slots: the winding ends at the rim, the rotor and its fan in the middle
+    lathe(cu, [(0.62, 0.10), (0.84, 0.10), (0.84, 0.15), (0.76, 0.18), (0.62, 0.15)], 24, cap=False)
+    lathe(bm_of("alternator", "dark"), [(0.0, 0.16), (0.68, 0.16), (0.68, 0.25), (0.0, 0.25)], 20)
     # rear frame: shorter ribs down to the plastic cover over the rectifier and regulator
-    spokes(c, 8, 0.97, -0.21, 0.72, -0.40, 0.20, 0.07, TAU / 16)
-    lathe(cu, [(0.0, -0.34), (0.80, -0.34), (0.90, -0.24), (0.86, -0.10), (0.0, -0.10)], 24)
+    spokes(c, 10, 0.92, -0.31, 0.66, -0.42, 0.24, 0.06, TAU / 16)
+    lathe(cu, [(0.0, -0.32), (0.74, -0.32), (0.84, -0.24), (0.86, -0.10), (0.0, -0.10)], 24)
     lathe(bm_of("alternator", "blackPlast"), [(0.0, -0.50), (0.66, -0.50), (0.74, -0.46), (0.74, -0.30), (0.0, -0.30)], 20)
     # the four through-bolts that hold the frames together, in bosses on the rim
     for i in range(4):
         a = TAU / 8 + i * TAU / 4
-        m = T(math.cos(a) * 0.99, 0, -math.sin(a) * 0.99)
-        lathe(c, [(0.085, -0.25), (0.085, 0.25)], 8, m)
-        hexprof(bm_of("alternator", "zinc"), [(0.075, 0.25, 0.0), (0.075, 0.29, 0.5)], m)
+        m = T(math.cos(a) * 1.0, 0, -math.sin(a) * 1.0)
+        lathe(c, [(0.095, -0.24), (0.095, 0.27)], 8, m)
+        hexprof(bm_of("alternator", "zinc"), [(0.075, 0.27, 0.0), (0.075, 0.31, 0.5)], m, n=6)
     # pivot lug (+X, toward the bracket) and the adjuster lug opposite
     for (sx, r) in ((1, 0.17), (-1, 0.13)):
-        lathe(c, [(r, 0.10), (r, 0.36)], 12, T(sx * 1.17, 0, 0))
-        rbox(c, 0.30, 0.22, r * 1.5, 0.02, T(sx * 1.02, 0.23, 0))
+        lathe(c, [(r, 0.02), (r, 0.30)], 12, T(sx * 1.17, 0, 0))
+        rbox(c, 0.30, 0.22, r * 1.5, 0.02, T(sx * 1.02, 0.16, 0))
+
+
+def ps_pump():
+    """Power steering pump. Axis +X from x = 0 (the back, by the front cover) to x = 1 (the nose behind the pulley); across it the
+    unit is the bore. The reservoir stands on top (+Y) with its cap; the pressure union is on the back of the body, low."""
+    ax = lambda x=0, y=0, z=0: T(x, y, z, rz=-math.pi / 2)
+    c = bm_of("psPump", "calu")
+    lathe(c, [(0.0, 0.22), (0.20, 0.22), (0.265, 0.27), (0.265, 0.60), (0.24, 0.66), (0.15, 0.70), (0.13, 0.80), (0.13, 0.97), (0.10, 1.0), (0.0, 1.0)], 24, ax())
+    for i in range(3):                                                                              # flange lugs, front
+        a = 0.5 + i * TAU / 3
+        lathe(c, [(0.055, 0.44), (0.055, 0.68)], 10, ax(0, math.cos(a) * 0.275, math.sin(a) * 0.275))
+        hexprof(bm_of("psPump", "zinc"), [(0.045, 0.68, 0.0), (0.045, 0.73, 0.5)], ax(0, math.cos(a) * 0.275, math.sin(a) * 0.275), n=6)
+    # the reservoir: a rounded tank wrapped over the body, its seam, neck and ribbed cap
+    r = bm_of("psPump", "blackPlast")
+    k = [(0.0, 0.10), (0.17, 0.10), (0.225, 0.13), (0.235, 0.17), (0.235, 0.33), (0.25, 0.335), (0.25, 0.365), (0.235, 0.37), (0.235, 0.47), (0.20, 0.53), (0.09, 0.555), (0.085, 0.60), (0.0, 0.60)]
+    lathe(r, k, 22, T(0.36, 0.0, 0, sx=1.35))
+    lathe(bm_of("psPump", "dark"), [(0.0, 0.60), (0.115, 0.60), (0.125, 0.62), (0.125, 0.67), (0.105, 0.69), (0.0, 0.69)], 18, T(0.36, 0, 0, sx=1.35), sides=lambda i: 1.0 - 0.06 * (i % 2))
+    # pressure union on the back
+    hexprof(bm_of("psPump", "brass"), [(0.06, -0.02, 0.0), (0.06, 0.24, 0.0)], ax(0, -0.12, 0.08), n=6)
 
 
 def starter():
@@ -331,6 +355,48 @@ def water_pump():
     for i in range(4):                                                                              # gussets from the volute up the bearing snout
         a = TAU / 8 + i * TAU / 4
         rbox(c, 0.42, 0.20, 0.035, 0.008, T(rx=a) @ T(0.66, 0.20, 0, rz=-0.52))
+
+
+# ============================================================================================== ignition (src/vis/ignition.js)
+# Unit = the bore for all of them (the builder scales them evenly).
+def distributor():
+    """distBody: axis +Y from y = 0, the clamp's face on the engine; the vacuum canister is on +X. distCap: the cap on it, no towers.
+    distTower: one tower and the lead's boot on it, axis +Y, foot at y = 0: the builder stands one per cylinder round the cap and one in the middle."""
+    c = bm_of("distBody", "calu")
+    lathe(c, [(0.120, -0.10), (0.120, 0.0), (0.175, 0.0), (0.175, 0.035), (0.105, 0.045), (0.105, 0.120), (0.150, 0.190), (0.205, 0.225), (0.215, 0.250), (0.215, 0.335)], 20, cap=False)
+    z = bm_of("distBody", "zinc")
+    rbox(z, 0.13, 0.030, 0.36, 0.01, T(-0.06, 0.055, 0.13))                                       # hold-down fork
+    hexprof(z, [(0.045, 0.07, 0.0), (0.045, 0.115, 0.0), (0.038, 0.12, 0.6)], T(-0.06, 0, 0.26), n=6, base=False)
+    # vacuum advance: a pressed can on an arm, its hose nipple outward
+    ax = T(0.0, 0.265, 0, rz=-math.pi / 2)
+    rbox(z, 0.22, 0.030, 0.09, 0.008, T(0.27, 0.245, 0))
+    lathe(z, [(0.0, 0.325), (0.085, 0.325), (0.120, 0.345), (0.128, 0.365), (0.128, 0.380), (0.105, 0.410), (0.035, 0.425), (0.020, 0.430), (0.020, 0.480), (0.0, 0.480)], 14, ax)
+    b = bm_of("distCap", "blackPlast")
+    lathe(b, [(0.222, 0.325), (0.228, 0.345), (0.222, 0.360), (0.216, 0.480), (0.200, 0.515), (0.160, 0.530), (0.0, 0.530)], 20, cap=False)
+    for s in (1, -1):                                                                              # the spring clips
+        rbox(bm_of("distCap", "zinc"), 0.075, 0.20, 0.016, 0.005, T(0, 0.390, s * 0.228))
+        rbox(bm_of("distCap", "zinc"), 0.075, 0.016, 0.07, 0.005, T(0, 0.492, s * 0.200))
+
+
+def dist_tower():
+    lathe(bm_of("distTower", "blackPlast"), [(0.056, 0.0), (0.046, 0.075)], 8, cap=False)
+    lathe(bm_of("distTower", "rubberFlat"), [(0.052, 0.045), (0.060, 0.055), (0.060, 0.120), (0.050, 0.140), (0.048, 0.195), (0.038, 0.215), (0.0, 0.215)], 8)
+
+
+def coil_canister():
+    """An oil-filled canister coil standing on +Y from y = 0; the bracket's foot is on -Z. The lead leaves the tower at y = 0.74."""
+    lathe(bm_of("coilCan", "chrome"), [(0.0, 0.0), (0.135, 0.0), (0.150, 0.015), (0.150, 0.475), (0.160, 0.485), (0.160, 0.510), (0.145, 0.520)], 18, cap=False)
+    k = bm_of("coilCan", "blackPlast")
+    lathe(k, [(0.145, 0.515), (0.140, 0.545), (0.095, 0.560), (0.066, 0.590), (0.058, 0.660)], 14, cap=False)
+    lathe(bm_of("coilCan", "rubberFlat"), [(0.064, 0.620), (0.070, 0.630), (0.070, 0.690), (0.050, 0.715), (0.046, 0.755), (0.0, 0.755)], 10)
+    for s in (1, -1):
+        lathe(bm_of("coilCan", "brass"), [(0.016, 0.54), (0.016, 0.61), (0.0, 0.61)], 6, T(s * 0.105, 0, 0))
+        hexprof(bm_of("coilCan", "brass"), [(0.030, 0.555, 0.0), (0.030, 0.580, 0.0)], T(s * 0.105, 0, 0), n=6, base=False)
+    st = bm_of("coilCan", "steel")
+    lathe(st, [(0.151, 0.18), (0.158, 0.185), (0.158, 0.315), (0.151, 0.32)], 18, cap=False)            # the bracket's band, its ears and its foot
+    rbox(st, 0.030, 0.13, 0.10, 0.005, T(0.022, 0.25, -0.20))
+    rbox(st, 0.030, 0.13, 0.10, 0.005, T(-0.022, 0.25, -0.20))
+    rbox(st, 0.26, 0.13, 0.025, 0.006, T(0, 0.25, -0.255))
 
 
 # ---------------------------------------------------------------------------------------------- write
@@ -372,5 +438,6 @@ if __name__ == "__main__":
     hex_bolt(); stud_nut(); pulley_bolt(); rivet(); an_nut(); hose_clamp()
     coil_on_plug(); coil_near_plug(); wiring_plug(); plug_boot()
     oil_filter(); injector()
-    alternator(); starter(); water_pump()
+    alternator(); ps_pump(); starter(); water_pump()
+    distributor(); dist_tower(); coil_canister()
     write()
