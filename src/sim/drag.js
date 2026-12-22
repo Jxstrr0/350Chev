@@ -11,10 +11,10 @@
      veh.dtCap (engine-side N·m) is still honoured by the pass, the sled and the road for a driveline that does have a
      rating — a swap car's, say — but no tier sets one. */
   const DRIVETRAIN = {
-    stock: { n: "Stock", shift: 0.18, eta: 0.90, cost: 0, d: "matched to the engine · never the weak link" },
-    hd: { n: "HD", shift: 0.15, eta: 0.91, cost: 2800, d: "heavy clutch, built box, 9-inch · a little quicker through the gears" },
-    race: { n: "Race", shift: 0.11, eta: 0.92, cost: 9500, d: "multi-disc clutch, dog box, 9-inch / 14-bolt · fast shifts, less loss" },
-    pro: { n: "Pro", shift: 0.08, eta: 0.935, cost: 24000, d: "triple-disc, straight-cut dog box, spooled 14-bolt · snap shifts, least loss" } };
+    stock: { n: "Stock", shift: 0.18, eta: 0.86, cost: 0, d: "matched to the engine · never the weak link" },
+    hd: { n: "HD", shift: 0.15, eta: 0.87, cost: 2800, d: "heavy clutch, built box, 9-inch · a little quicker through the gears" },
+    race: { n: "Race", shift: 0.11, eta: 0.88, cost: 9500, d: "multi-disc clutch, dog box, 9-inch / 14-bolt · fast shifts, less loss" },
+    pro: { n: "Pro", shift: 0.08, eta: 0.894, cost: 24000, d: "triple-disc, straight-cut dog box, spooled 14-bolt · snap shifts, least loss" } };
   const drivetrain = id => DRIVETRAIN[id] || DRIVETRAIN.stock;
   /* the box's ratios: spaced evenly (geometrically) from 1st to top, unless veh.ratios gives every gear (custom spacing).
      Custom ratios are kept in order: each gear sits between the one before it and top. */
@@ -30,7 +30,18 @@
   const DRAG_ENG_REF = 230;
   const dragMass = (mass, engKg) => Math.max(400, Math.round(+mass + (+engKg > 0 ? +engKg - DRAG_ENG_REF : 0)));
   const dtPart = o => o >= 1.9 ? "Snapped an axle" : o >= 1.6 ? "Stripped the gearbox" : "Exploded the clutch";   // by how far over it was
-  const TYRES = { street: { mu: 1.18, n: "Street radial", heat: 0.02 }, radial: { mu: 1.7, n: "Drag radial", heat: 0.08 }, slick: { mu: 2.4, n: "Slick", heat: 0.08 } };
+  const TYRES = { street: { mu: 1.28, n: "Street radial", heat: 0.02 }, radial: { mu: 1.85, n: "Drag radial", heat: 0.08 }, slick: { mu: 2.5, n: "Slick", heat: 0.08 } };
+  /* slip (1.76.198.0): at = the slip where the tyre grips best, gone = the share of that grip left once it is spinning hard,
+     fall = how much further it can slip before the grip goes. A street tyre lets go gently, a drag radial all at once, a slick
+     wrinkles up and takes the most slip before it does. */
+  TYRES.street.slip = { at: 0.10, gone: 0.78, fall: 0.18, grease: 0.10 }; TYRES.radial.slip = { at: 0.12, gone: 0.77, fall: 0.10, grease: 0.10 }; TYRES.slick.slip = { at: 0.18, gone: 0.83, fall: 0.25, grease: 0.06 };
+  /* what spins: engine kg·m² (a fixed part plus so much a litre), one 27" wheel and tyre (it goes with the 4th power of height), how long the car takes to squat (s), and how
+     many metres of rubber the tyres can leave before the surface is as greasy as it gets (each tyre's `grease` is what that costs) */
+  const DRAG_SPIN = { eng0: 0.04, engL: 0.045, wheel: 1.2, squat: 0.09, smear: 18 };
+  /* the right foot: at softRpm and under it starts at `soft` throttle and takes `roll` seconds to reach the floor; from hardAt × redline it is flat at once.
+     Pedalling: off at `down` (throttle a second) to `hook` of what the tyres can take, and back in at `up` plus `grow` times the throttle it has. shiftBite: how far the clutch is out when a gear goes in. */
+  const DRAG_FOOT = { softRpm: 1200, hardAt: 0.65, soft: 0.35, roll: 1.4, down: 8, hook: 0.72, up: 0.25, grow: 1.1, min: 0.05, shiftBite: 0.45 };
+  const DRAG_ROLL = 0.3048, DRAG_TRAP = 20.1168;   // the foot of rollout before the clocks start, and the 66 ft each speed trap averages over (m)
   TYRES.street.psi = 32; TYRES.radial.psi = 16; TYRES.slick.psi = 8;   // where each tyre is set up to run (psi); veh.tyrePsi moves off it
   const AERO = {
     street: { cdA: 0.82, bite: 1.00, wb: 2.70, n: "Street body", d: "stock shell · no bars" },
@@ -114,9 +125,9 @@
      quickest: past where the next gear's wheel torque catches up, because a shift costs drive, and at the redline when
      it never does (never above it: since 1.76.103.0 the redline caps every shift point. That costs .01-.03 s a pass on
      most builds, and up to .2 s on one that is spinning its tyres at the top of a gear, which now changes up sooner). Launch rpm, the
-     nitrous switch and the chute are the car's set-up, not the driver's, so they stay as set; there is no pedal on a
-     drag pass, for the player or for it. Deterministic for a seed, on its own random stream.
+     nitrous switch and the chute are the car's set-up, not the driver's, so they stay as set. When the tyres go it pedals:
+     off a tenth or so later, back in once they catch (dragFoot). Deterministic for a seed, on its own random stream.
      tick(d, h, tree) runs before each step of the runner d and returns one press or null: "burn" / "unburn" / "stage" /
-     "purge" / "unpurge" / "arm" / "go" / "shift". tree: null on a time trial; on a tree, NaN while it is dark, then seconds
+     "purge" / "unpurge" / "arm" / "go" / "shift" / "lift" / "unlift". tree: null on a time trial; on a tree, NaN while it is dark, then seconds
      from the green (negative before it). say(d, tree) is the HUD's word for what it is doing. */
   const DRAG_TICK = 0.004;
