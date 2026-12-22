@@ -31,6 +31,7 @@ function bogtChromeTex(){
   [[0,"#8a929b"],[0.1,"#ffffff"],[0.17,"#c4cad1"],[0.3,"#5e646c"],[0.42,"#eef1f4"],[0.5,"#ffffff"],[0.58,"#aab1b9"],[0.7,"#565b62"],[0.82,"#e2e6ea"],[0.92,"#ffffff"],[1,"#8a929b"]].forEach(function(s){ g.addColorStop(s[0],s[1]); });
   x.fillStyle=g; x.fillRect(0,0,128,4); return (BOGT.tex.chrome=ctex(c));
 }
+function bogtChrome(){ return new THREE.MeshStandardMaterial({color:0xffffff, map:bogtChromeTex(), roughness:0.12, metalness:0.92, envMapIntensity:1.25}); }
 /* the sidewall: rubber everywhere, raised letters round the outer wall (v 0.2..0.8 = rim..shoulder, see bogTyreGeo; the rest stays plain) */
 function bogtSideTex(cls, kind, dia, wIn, rimIn, lite){
   var key="side"+cls+kind+(lite?"l":""); if(BOGT.tex[key]) return BOGT.tex[key];
@@ -53,8 +54,8 @@ function bogtLugBox(){
 }
 /* the tyre: a squared carcass (lathe, axle along y, outer wall +y) and its tread blocks seated INTO the carcass so nothing floats.
    kinds: mt = staggered street blocks; swamp = big staggered square blocks + side-biters; paddle = cupped scoops across a narrow tread */
-function bogTyreGeo(r, w, rimR, kind, lite){
-  var key="bt"+[r,w,rimR].map(r3).join("_")+kind+(lite?"l":""); if(BOGT.geo[key]) return BOGT.geo[key];
+function bogTyreGeo(r, w, rimR, kind, lite, dir){
+  var key="bt"+[r,w,rimR].map(r3).join("_")+kind+(lite?"l":dir||""); if(BOGT.geo[key]) return BOGT.geo[key];
   var hw=w/2, lugH=kind==="paddle"?r*0.13:kind==="swamp"?r*0.078:r*0.058, r0=r-lugH, sh=Math.min(0.06,(r0-rimR)*0.2), i, s;
   var pr=[[rimR+0.006,0.84],[lerp(rimR,r0,0.3),0.97],[lerp(rimR,r0,0.62),1],[lerp(rimR,r0,0.86),0.99],[r0-sh,0.95],[r0-sh*0.15,0.8]], pts=[];
   for(i=0;i<pr.length;i++) pts.push(new THREE.Vector2(pr[i][0], -hw*pr[i][1]));
@@ -84,6 +85,8 @@ function bogTyreGeo(r, w, rimR, kind, lite){
       plate(t, (base+r-lugH*0.35)/2, 0, 0, r-lugH*0.35-base, w*0.97, 0.032);                       /* the blade, root sunk into the carcass */
       plate(t, r-lugH*0.22, -0.018, -0.5, lugH*0.36, w*0.97, 0.028);                               /* the cupped lip, curling into the scoop */
       if(!lite) plate(t+0.5/n*TAU*0.18, (base+r0)/2+0.01, 0, 0.0, r0-base, w*0.97, 0.02); }           /* a rib at the root */
+  } else if(!lite){
+    parts.push({g:wk_tread(kind, r0, r, hw, sh, dir||1), m:new THREE.Matrix4()});   /* moulded lugs (work-bodies.js) */
   } else if(kind==="swamp"){
     var n2=18, pitch=TAU/n2; for(i=0;i<n2;i++){ var t2=i*pitch;
       for(s=-1;s<=1;s+=2){ var ts=t2+(s>0?0:pitch/2);
@@ -129,7 +132,7 @@ function bogRimGeo(rimR, w, style, hub, lite){
 function bogtWheel(r, w, rimR, kind, side, style, hub, mats, lite){
   var car=new THREE.Group(), spin=new THREE.Group(), cont=new THREE.Group();
   spin.rotation.x=PI/2; cont.rotation.x=side<0?PI:0;
-  var ty=new THREE.Mesh(bogTyreGeo(r,w,rimR,kind,lite), mats.tyre); ty.castShadow=true; ty.receiveShadow=true; cont.add(ty);
+  var ty=new THREE.Mesh(bogTyreGeo(r,w,rimR,kind,lite,side), mats.tyre); ty.castShadow=true; ty.receiveShadow=true; cont.add(ty);
   var rg=bogRimGeo(rimR, w, style, hub, lite);
   if(lite){ var one=new THREE.Mesh(mergeGeos([{g:rg.rim, m:new THREE.Matrix4()},{g:rg.inner, m:new THREE.Matrix4()}]), mats.rim); cont.add(one); }   /* Lite: rim + hub in one draw */
   else { var rim=new THREE.Mesh(rg.rim, mats.rim), inn=new THREE.Mesh(rg.inner, mats.cast); rim.castShadow=true; cont.add(rim); cont.add(inn); }
@@ -139,7 +142,7 @@ function bogtMats(color, spec, cls, kind, dia, wIn, lite){
   var M=sc_mats(), P=pullMats(), num=String(((color>>>0)%89)+11);
   var paint=sc_paintNew(color);   /* the strip cars' paint (a clear coat on Full / Ultra), one per truck: the bog muds it */
   return { paint:paint, black:M.black, satin:M.satin, glass:M.glass, lens:P.lens, tail:P.tail, cast:P.cast, orange:P.orange, white:P.white, suit:P.suit, helmet:P.helmet, alu:M.alu,
-    chrome:new THREE.MeshStandardMaterial({color:0xffffff, map:bogtChromeTex(), roughness:0.12, metalness:0.92, envMapIntensity:1.25}),
+    chrome:bogtChrome(),
     tube:new THREE.MeshStandardMaterial({color:sc(cls==="super"?0xb3b8be:0x16171a), roughness:0.36, metalness:cls==="super"?0.7:0.3}),
     rim:new THREE.MeshStandardMaterial({color:sc(spec.rimCol), roughness:spec.rim==="bead"&&cls==="super"?0.18:0.42, metalness:spec.rim==="bead"&&cls==="super"?0.95:0.35}),
     tyre:new THREE.MeshStandardMaterial({color:0xffffff, map:bogtSideTex(cls, kind, dia, wIn, spec.rimIn, lite), roughness:0.9, metalness:0}),
@@ -171,13 +174,14 @@ function bogTruck(cls, tyre, color, hw){
       var p0=Math.asin(dy/A[2]), n=lite?6:10; for(var q=0;q<=n;q++){ var ph=lerp(PI-p0, p0, q/n); pts.push([A[0]+Math.cos(ph)*A[2], A[1]+Math.sin(ph)*A[2]]); } });
     pts.push([x1,yb]); return pts.concat(top); }
   /* Rockwell-style axle: tube, offset top-loader pumpkin, hub reductions at the ends, the 4-link and coilovers up to the frame */
-  function rockwell(ax, fy, front, sgn){
+  function rockwell(ax, fy, front, sgn, tp){   /* tp: how far above the frame its coilovers reach */
+    tp=tp||0.42;
     var half=trR-tw/2-0.05; cyl("cast",ax,r,0,0.085,half*2,PI/2,0,0);
     sph("cast",ax,r-0.03,sgn*0.22,0.46,0.44,0.4); box("cast",ax+(front?-0.12:0.12),r+0.17,sgn*0.22,0.34,0.24,0.3);
     for(s=-1;s<=1;s+=2){ cyl("cast",ax,r,s*(half-0.04),0.16,0.16,PI/2,0,0);
       rod("satin",[ax,r-0.06,s*0.42],[ax+(front?-1:1)*1.05,fy-0.06,s*0.42],0.035); rod("satin",[ax,r+0.1,s*0.2],[ax+(front?-1:1)*0.85,fy,s*0.25],0.03);
-      rod("orange",[ax+(front?-0.1:0.1),r+0.12,s*(half-0.32)],[ax+(front?-0.28:0.28),fy+0.42,s*(half-0.42)],0.06);
-      rod("chrome",[ax+(front?-0.1:0.1),r+0.06,s*(half-0.32)],[ax+(front?-0.3:0.3),fy+0.5,s*(half-0.43)],0.022); }
+      rod("orange",[ax+(front?-0.1:0.1),r+0.12,s*(half-0.32)],[ax+(front?-0.28:0.28),fy+tp,s*(half-0.42)],0.06);
+      rod("chrome",[ax+(front?-0.1:0.1),r+0.06,s*(half-0.32)],[ax+(front?-0.3:0.3),fy+tp+0.08,s*(half-0.43)],0.022); }
     if(front){ rod("satin",[ax+0.16,r+0.16,-half+0.05],[ax+0.16,r+0.16,half-0.05],0.03);
       for(s=-1;s<=1;s+=2) box("satin",ax+0.08,r+0.2,s*(half-0.06),0.3,0.05,0.07);
       rod("chrome",[ax+0.2,r+0.24,-0.35],[ax+0.2,r+0.24,0.3],0.028); }
@@ -185,8 +189,11 @@ function bogTruck(cls, tyre, color, hw){
   function driver(x,y,z){ box("suit",x,y,z,0.32,0.42,0.36); bin.add("helmet", sp, mkM(x+0.05,y+0.33,z,0,0,0,0.27,0.29,0.27)); box("black",x+0.15,y+0.33,z,0.1,0.08,0.24); }
   function doorDecal(x,y,z,w,h){ for(s=-1;s<=1;s+=2){ var dg=new THREE.PlaneGeometry(w,h); if(s<0) dg.rotateY(PI); bin.add("decal", dg, mkM(x,y,s*z)); } }
   var U={kind:"truck", cls:cls, wheelsR:[], wheelsF:[], tips:[], dirs:[], flap:null, pitch:0, pv:0, spinR:0, spinF:0, hw:hw, tyreDia:dia};
-  var livSpots, front, top, back;
-  if(cls==="street"){
+  var livSpots, front, top, back, WF=wk_body(cls==="super"?"mudder":"square"), WK=null;   /* WF: the real body, once its file is in (work-bodies.js, Full / Ultra) */
+  if(WF){ wk_mats(mats); if(cls!=="super") wb=2.985;
+    WK=wk_bogTruck({bin:bin, U:U, box:box, rbox:rbox, cyl:cyl, rod:function(m,a,c,rr){ rod(m,a,c,rr,true); }}, WF, {cls:cls, r:r, tw:tw, trR:trR, wb:wb, asp:asp, diesel:diesel, rockwell:rockwell});
+    livSpots=WK.liv; front=WK.front; back=WK.back; top=WK.top; }
+  else if(cls==="street"){
     /* ---- plated square-body short-box, 4" lift, sits low on 35s under the flares ---- */
     var yb=0.8, ar=r+0.075, ay=r+0.02, BW=1.92;
     prof("paint", body2(1.0, 3.84, yb, [[wb,ay,ar]], [[3.86,1.28],[3.8,1.34],[2.5,1.39],[2.44,1.41],[1.0,1.41]]), BW, 0.03);
@@ -300,7 +307,7 @@ function bogTruck(cls, tyre, color, hw){
   }
   /* pivot about the rear axle centre */
   pivot.position.set(0, r, 0); body.position.set(0, -r, 0);
-  pullBinTo(bin, body, mats, true);
+  pullBinTo(bin, body, mats, true); if(WK) wk_liner(body, mats.paint, WK.cab[0], WK.cab[1], WK.cab[2]);
   var style=spec.rim, hub=cls!=="street";
   for(s=-1;s<=1;s+=2){
     var w1=bogtWheel(r, tw, rimR, kind, s, style, hub, mats, lite); w1.position.set(0, r, s*trR); g.add(w1); U.wheelsR.push(w1.userData.spin);
