@@ -26,6 +26,8 @@ css/ui-side.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
+sim/cycle.js
+sim/compressor.js
 sim/simulate.js
 sim/tests.js
 sim/combos.js
@@ -74,6 +76,8 @@ vis/cast-hemi.js
 vis/cast-boxer.js
 vis/cast-rotary.js
 vis/cast-two.js
+vis/cast-detroit.js
+vis/cast-deltic.js
 vis/cast-pan.js
 vis/cast-exh.js
 vis/cast-blow.js
@@ -107,6 +111,7 @@ scenes.js: vis/salt.js
 scenes.js: vis/salt-cars.js
 scenes.js: vis/salt-look.js
 scenes.js: vis/salt-event.js
+scenes.js: vis/hill-land.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
@@ -179,6 +184,8 @@ app/daily.js
 app/passport-stamp.js
 app/passport.js
 app-late.js: app/glossary.js
+app-late.js: app/turbomap.js
+app-late.js: app/cylinder.js
 app/late.js
 app/simlate.js
 app/pwa.js

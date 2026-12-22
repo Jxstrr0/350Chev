@@ -37,8 +37,8 @@
     const detUtil = (0.95 - knockMargin * 0.062) * (1 + 0.45 * (O.pis.brittle || 0) * clamp(-knockMargin / 4, 0, 1));
     if (!dsl) T("detonation", "Detonation margin", (knockMargin >= 0 ? "+" : "") + knockMargin.toFixed(1) + " ON margin",
       detUtil,
-      "Octane requirement " + knockOnReq.toFixed(0) + " from " + (cfg.cr).toFixed(1) + ":1 static (" + (cfg.cr * Math.pow((air.p + maxBoost * 1e5) / 101325, 0.24)).toFixed(1) + ":1 effective at " + maxBoost.toFixed(2) + " bar), " + maxChargeC.toFixed(0) + " °C charge and " + g.b.toFixed(0) + " mm bore; the fuel supplies " + fuelON.toFixed(0) + ".",
-      knockMargin < 0 ? "Raise the fuel's octane, drop compression or boost, or cool the charge." : "Margin is adequate: keep charge temperature down.");
+      "Octane requirement " + knockOnReq.toFixed(0) + " from " + (cfg.cr).toFixed(1) + ":1 static (" + (cfg.cr * Math.pow((air.p + maxBoost * 1e5) / 101325, 0.24)).toFixed(1) + ":1 effective at " + maxBoost.toFixed(2) + " bar), " + maxChargeC.toFixed(0) + " °C charge and " + g.b.toFixed(0) + " mm bore, at its tightest near " + (knockRpm || maxPmaxRpm).toLocaleString("en-US") + " rpm; the fuel supplies " + fuelON.toFixed(0) + ".",
+      knockMargin < 0 ? "Raise the fuel's octane, pull some timing, drop compression or boost, or cool the charge." : "Margin is adequate: keep charge temperature down.");
     if (flexW) T("flex_blend", "Winter blend", "E" + flexW.pct + " \u00b7 " + (flexW.margin >= 0 ? "+" : "") + flexW.margin.toFixed(1) + " ON",
       0.95 - (flexW.margin + 1) * 0.062,
       "Tuned at E" + flexW.nowPct + ", but the pump's winter blend can be as weak as E" + flexW.pct + ": less ethanol, a little less octane and less evaporative cooling, so the build needs " + flexW.onReq.toFixed(0) + " and gets " + flexW.fuelON.toFixed(0) + ". The sensor moves the timing" + (flexW.retardDeg > 0.5 ? ", pulling about " + flexW.retardDeg.toFixed(1) + "\u00b0 and " + (flexW.lossPct < 1 ? "under 1%" : flexW.lossPct.toFixed(0) + "%") + " of the power" + (flexW.margin < -1.8 ? " \u2014 and past that it runs out of timing to pull" : "") : ", and nothing has to give") + ".",
@@ -153,7 +153,8 @@
 
     T("valve_float", "Valve float", redline + " / " + floatRpm.toFixed(0) + " rpm",
       floatUtil,
-      "Spring rate " + O.spr.rate.toFixed(2) + "× against " + (massEff).toFixed(2) + "× reciprocating valvetrain mass on " + dvMm.toFixed(0) + " mm valves puts loss of control at " + floatRpm.toFixed(0) + " rpm; redline is " + redline + ".",
+      "Spring rate " + O.spr.rate.toFixed(2) + "× against " + (massEff).toFixed(2) + "× reciprocating valvetrain mass on " + dvMm.toFixed(0) + " mm valves puts loss of control at " + floatRpm.toFixed(0) + " rpm; redline is " + redline + "."
+      + (floatUtil > 1 ? " Past that the valves bounce and leak, and the curve falls away: at redline the cylinders fill to about " + Math.round(100 * floatVe(redline)) + "% of what they should." : ""),
       "Lighter valves and retainers, a higher spring rate, or a lower redline.");
 
     T("valve_piston", "Valve-to-piston", valvePistonMm.toFixed(2) + " mm · min 0.90",
@@ -180,11 +181,13 @@
 
     T("compressor_map", "Compressor flow", !boosted ? "no compressor"
         : (bm.kind === "roots" || bm.kind === "screw") ? maxFlowLb.toFixed(0) + " lb/min blower"
-        : maxFlowLb.toFixed(0) + " / " + compCap.toFixed(0) + " lb/min",
+        : surgeUtil > cmpFlowU ? "surges to " + surgeTo.toLocaleString("en-US") + " rpm" : cmpFlowLb.toFixed(0) + " / " + compCap.toFixed(0) + " lb/min",
       compUtil,
-      boosted ? ("Peak demand is about " + maxFlowLb.toFixed(0) + " lb/min (power ÷ 10) against " + compCap.toFixed(0) + " lb/min of wheel capacity; past the choke line the compressor just heats the air."
-      ) : "Naturally aspirated: no compressor in the system.",
-      "Step up a turbo size, or split the flow across two smaller units.");
+      pd && boosted ? "The blower turns with the crank and moves about " + maxFlowLb.toFixed(0) + " lb/min at the top end." : boosted ? (surgeUtil > cmpFlowU
+        ? "At " + cfg.boost.toFixed(2) + " bar the engine is too small a hole for this wheel: until " + surgeTo.toLocaleString("en-US") + " rpm the air stalls on the blades and flutters back, so the boost asked for isn't there and the thrust bearing takes the hammering."
+        : "The most the engine asks for is " + cmpFlowLb.toFixed(0) + " lb/min at " + cmpFlowRpm.toLocaleString("en-US") + " rpm (corrected to sea level air) against " + compCap.toFixed(0) + " lb/min of wheel; past the choke line the compressor passes no more and just heats the air."
+          + (surgeTo > 1500 ? " Below " + surgeTo.toLocaleString("en-US") + " rpm it sits on the surge line, so boost builds only as fast as the engine can swallow it." : "")) : "Naturally aspirated: no compressor in the system.",
+      surgeUtil > cmpFlowU ? "Step down a turbo size, or ask for less boost." : "Step up a turbo size, or split the flow across two smaller units.");
 
     T("turbine_temp", "Turbine inlet temp", (bm.kind === "turbo") ? maxEgt.toFixed(0) + " / " + O.tm.maxEgtC + " °C" : "no turbine",
       turbUtil,
@@ -225,6 +228,20 @@
       T("apex_seal", "Apex seal load", R.sealMPa.toFixed(0) + " / " + sl.fatigue + " MPa", R.sealUtil,
         "Peak chamber pressure of " + maxPmax.toFixed(0) + " bar" + (R.knockAmp > 1.01 ? ", hit " + R.knockAmp.toFixed(1) + "\u00d7 harder by knock," : "") + " bends each " + sl.thick + " mm seal across its slot at about " + R.sealMPa.toFixed(0) + " MPa once the combustion shock is counted; the " + sl.name + " lives with about " + sl.fatigue + " MPa. A cracked apex seal drops the compression on that face for good.",
         "Thicker or tougher seals (billet steel takes a knock event), less boost, or more octane so it never knocks.", true);
+      const W = {
+        revs: ["the revs: every extra thousand flings the seal harder and slides it faster", "Fewer revs, or lighter seals."],
+        oil: ["oil: the " + O.omp.name.toLowerCase() + " is at " + Math.round(R.oilUtil * 100) + "% of what it can deliver, and a dry seal scrubs", "Premix or an electronic pump, or fewer revs."],
+        heat: ["heat: the hot lobe runs near " + R.housingC.toFixed(0) + " \u00b0C and burns the oil film off the wall", "A bigger radiator, less boost, or housings that shed heat faster."],
+        port: ["the porting: the seals sweep across an open window with only a thin bridge or the port's edges to ride on", "A milder port, or fresh seals more often: a race port is a race engine's life."],
+        bounce: ["bounce: the seal is close to losing the housing, and it lands hard", "Lighter seals, a harder housing surface, or fewer revs."],
+        knock: ["knock: there is only " + (knockMargin >= 0 ? "+" : "") + knockMargin.toFixed(1) + " octane in hand, and each ping hammers the tips", "More octane, a cooler charge, or less boost."] }[R.wearWhy];
+      // wear never breaks a fresh engine on one pull, so it stops short of the limit here; wearU, uncapped, is what the hours count
+      const wearU = 0.82 * Math.pow(5000 / R.sealLifeH, 1 / 7);
+      T("seal_wear", "Apex seal wear", R.sealUmH.toFixed(2) + " \u00b5m/h \u00b7 " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " h", Math.min(0.99, wearU),
+        "The seals scrape round the housing on a film of oil too thin to keep them apart, so they always wear. " + sl.name + " on a " + O.rh.name.toLowerCase() + " housing loses about " + R.sealUmH.toFixed(2) + " \u00b5m an hour here. After about " + ROT_WEAR_MM.toFixed(0) + " mm it no longer seals, which is about " + (Math.round(R.sealLifeH / 10) * 10).toLocaleString("en-US") + " hours. "
+        + (W ? "What hurries it most is " + W[0] + "." : "Nothing is hurrying it: this is ordinary wear."),
+        W ? W[1] : "Premix and a bigger radiator: oil and cool water are what make seals last.", true);
+      Object.assign(tests[tests.length - 1], { wearU: wearU, slow: true });   // slow: takes hours, so the events' odds of something snapping mid-run leave it out; the pass budget and the reliability carry it
       T("housing_chatter", "Seal chatter", R.apexMs.toFixed(1) + " / " + R.chatterLim.toFixed(1) + " m/s", R.chatterUtil,
         "At " + redline + " rpm on the eccentric shaft the rotors turn " + R.rotorRpm + " rpm and the apex seals slide along the housing at " + R.apexMs.toFixed(1) + " m/s, flung outward at " + Math.round(R.apexG).toLocaleString("en-US") + " g. A " + sl.name + " on " + O.rh.name.toLowerCase() + " follows the surface to about " + R.chatterLim.toFixed(1) + " m/s; past that it bounces and hammers chatter marks into the housing.",
         "Lighter seals (ceramic or 2 mm), a harder housing surface, or fewer revs.", true);
@@ -297,12 +314,21 @@
       sumS += s;
     }
     const meanS = sumS / tests.length;
-    const rel = anyCrit ? 0 : clamp(100 * (0.55 * minS + 0.45 * meanS), 0, 100);
+    let rel = anyCrit ? 0 : clamp(100 * (0.55 * minS + 0.45 * meanS), 0, 100);
+    if (rot) {   // seals that won't see the usual hours: the shorter the life, the likelier they let go on any one day
+      const o = tests.filter(t => !t.slow).map(t => score(t.util));
+      RT.relBefore = anyCrit ? 0 : clamp(100 * (0.55 * Math.min.apply(null, o) + 0.45 * o.reduce((a, s) => a + s, 0) / o.length), 0, 100);   // the score without seal wear: what a career engine signed before 1.76.200.0 was sold on (rotKeep in app/state.js)
+      rel *= Math.pow(Math.min(1, RT.sealLifeH / ROT_LIFE_MIN), 0.3);
+    }
 
-    const worstUtil = tests.reduce((a, t) => Math.max(a, t.util), 0);
+    const worstUtil = tests.reduce((a, t) => t.slow ? a : Math.max(a, t.util), 0);   // seal wear has its own hours, below
     const sorted = tests.slice().sort((a, b) => b.util - a.util);
     const firstToFail = sorted[0] ? sorted[0].name : "—";
     let lifeHours = anyCrit ? 0 : clamp(5000 * Math.pow(0.82 / Math.max(0.4, worstUtil), 7), 1, 5000);
+    if (rot) {
+      RT.lifeBefore = lifeHours;
+      lifeHours = Math.min(lifeHours, clamp(RT.sealLifeH, 1, 5000));
+    }
     /* A race engine is not measured in hours of driving. Count passes instead:
        ten seconds at full load from a standing start, on fresh parts.       */
     const raceSpec = !!(O.rod.alu || (O.n2o.shotHp || 0) >= 250 || peakHp > 1200);
@@ -318,7 +344,7 @@
       const rate = {};
       for (let i = 0; i < tests.length; i++) {
         const t = tests[i];
-        rate[t.id] = clamp(Math.pow(t.util * lf / 0.82, 7) / 5000, 0, 1);
+        rate[t.id] = clamp(Math.pow((t.wearU || t.util) * lf / 0.82, 7) / 5000, 0, 1);
         damage[t.id] = 0;
       }
       const step = Math.max(1, Math.round(hours / 40));
@@ -428,8 +454,11 @@
       + (portInj ? L.n * 2 * (inj.perCyl || 1) * inj.cost : 0) + (gasF ? gs.cost : fpump.cost)   // primary and secondary injectors on every rotor
       + (vgtO ? vgtO.costPetrol * bm.units : 0) + (alsO ? alsO.cost : 0)
       + exP.pipe.cost + (exOpenH ? 0 : exRuns * (exP.muf.cost + exP.cat.cost) + exP.cut.cost);
+    /* a crankcase two-stroke needs a pressed-up crank on roller bearings and a sealed case for every cylinder, stronger the
+       harder it is tuned: no cast crank out of a road engine will do, whatever crank is ticked */
+    const tsCrankCost = tsCaseB ? 2200 * L.n * Math.pow(g.Vcyl * 1000 / 0.4, 0.6) * clamp(peakHp / (g.VdNom * 1000) / 150, 0.15, 1.6) : 0;
     if (ts) rawCost = O.lay.cost + O.block.costPerL * (g.VdNom * 1000) * 2 + O.headMat.cost * 0.4 + (tm.valves ? (O.valve.cost + O.spr.cost) * 2 * L.n + 800 : 0)
-      + L.n * (L.opposed ? 2 : 1) * (O.pis.cost + O.ring.cost + O.rod.cost + O.rb.cost) + O.crk.cost * (L.opposed ? 3 : 1) + O.dmp.cost + O.brg.cost + O.gsk.cost + O.std.cost
+      + L.n * (L.opposed ? 2 : 1) * (O.pis.cost + O.ring.cost + O.rod.cost + O.rb.cost) + Math.max(O.crk.cost * (L.opposed ? 3 : 1), tsCrankCost) + O.dmp.cost + O.brg.cost + O.gsk.cost + O.std.cost
       + O.scv.cost + O.ind2.cost * (tm.blower ? 1 : Math.max(1, L.n / 2)) + (dsl ? 0 : O.tsf.cost) + O.pvO.cost * L.n + (tsCaseB ? O.lubeO.cost : O.oil.cost + O.osys.cost + O.sq.cost)
       + O.asp.cost + (boosted ? O.ts.cost + O.tm.cost + O.icc.cost : 0) + O.cool.cost + O.xp.cost * (tm.chamber ? L.n : 1) + O.cov.cost
       + ((OPT.launchCtl[cfg.launchCtl] || OPT.launchCtl.none).cost + (OPT.transBrake[cfg.transBrake] || OPT.transBrake.none).cost)
@@ -586,8 +615,9 @@
 
     /* --- notes --------------------------------------------------------- */
     const notes = [];
-    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - 1 / (1 + 0.0018 * sq(maxRetard))) * 100).toFixed(1) + "% of indicated work thrown away.");
-    if (boosted && compUtil > 0.95) notes.push("The compressor is past its choke line; more boost pressure here just makes hot air.");
+    if (maxRetard > 0.5) notes.push("ECU is pulling " + maxRetard.toFixed(1) + "° of timing to stay off the knock limit: that is " + ((1 - (cyc ? cyc.work(-maxRetard) : 1 / (1 + 0.0018 * sq(maxRetard)))) * 100).toFixed(1) + "% of indicated work thrown away.");
+    if (boosted && cmpFlowU > 0.97) notes.push("The compressor is at its choke line; more boost pressure here just makes hot air.");
+    if (surgeUtil > 0.6) notes.push("The compressor surges below " + surgeTo.toLocaleString("en-US") + " rpm: the wheel is big for this engine at this boost.");
     if (!rot && !boosted && vm.rpmCam > redline * 0.95) notes.push("The cam is timed for more rpm than the redline allows: you are paying for duration you never use.");
     if (!rot && inRes) notes.push("A " + majorOrder + "th-order torsional resonance sits at " + resRpm.toFixed(0) + " rpm, inside the rev range.");
     if (!rot && hotMm < 0.030) notes.push("Running clearance is only " + (hotMm * 1000).toFixed(0) + " µm: a cold-start full-throttle pull will scuff it.");
@@ -651,7 +681,8 @@
       },
       knock: dsl ? { onRequired: null, margin: 99, retardDeg: 0, cetane: cetane } : { onRequired: knockOnReq, margin: knockMargin, retardDeg: maxRetard },
       diesel: dsl, smoke: Math.round(smokePk * 1000) / 10, smokeCurve: smokeCurve, clatter: clatter, lamCurve: lamCurve,
-      knockCurve: mgnCurve, retardCurve: rtdCurve, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
+      knockCurve: mgnCurve, retardCurve: rtdCurve, pmaxCurve: pmaxCurve, ignCurve: ignCurve, pManCurve: pManCurve,
+      cmp: cmp ? { x: cmpX, pr: cmpPR, eta: etaCurve, flow: cmp.flow, sk: cmp.sk, util: cmpFlowU, surgeTo: surgeTo, compound: cmp.compound, units: cmp.units } : null, mapCruise: MAP ? { rpm: nCr, load: dsl ? 0 : loadCr, lam: dsl ? lamCrD : lamCr, ign: dsl ? 0 : ignCr, misfire: misCr } : null,
       fuel: { duty: dutyPk, dutyRpm: dutyRpm, ccCyl: ccCylPk, load: pumpPk, loadRpm: pumpRpm, capLph: pumpCapPk, needLph: pumpNeedPk,
         injUtil: injUtil, pumpUtil: pumpUtil, lamTop: lamTop, leanRpm: leanRpm, portInj: portInj, lph: fuelLph,
         qDem: qDemPk, qCap: qCapPk, qRpm: qRpm, lamMin: dsl ? lamMin : lamTop, lamCruise: lamCrD, cruiseLph: ts ? lphTs : dsl ? lphD : rot ? lphRot : litresPerHour },

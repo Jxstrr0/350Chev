@@ -1,4 +1,4 @@
-/*pew-late 1.76.197.0*/
+/*pew-late 1.76.204.0*/
 
 
 
@@ -1826,13 +1826,14 @@ const GLOSSARY=[
 ["imep","IMEP","=IMEP|indicated mean effective pressure","Indicated mean effective pressure is what the gas actually pushes on the pistons, before friction and pumping losses are taken off. Brake pressure is IMEP minus those losses.","The gap between IMEP and BMEP is the engine wasting work on friction and breathing.","bmep,fmep,pmep"],
 ["fmep","FMEP","=FMEP|friction mean effective pressure","Friction mean effective pressure is the rubbing loss of rings, bearings, valvetrain and oil pump, expressed as a pressure. It rises with rpm and with thick, cold oil.","Friction is why a tight, high-revving build loses power at the top, and why oil grade and ring choice show up in the dyno numbers.","bmep,pmep"],
 ["pmep","PMEP","=PMEP|pumping mean effective pressure|pumping loss","Pumping mean effective pressure is the work the engine spends dragging air in past a throttle and pushing exhaust out. A throttled petrol engine at part load pays a lot; an open diesel pays little.","It is a big part of why diesels use less fuel at light load, and why restrictive manifolds cost power.","imep,fmep"],
-["mbt","MBT timing","=MBT|minimum advance for best torque|best torque timing","MBT is the spark timing that gives the most torque, just early enough that peak pressure lands a few degrees after top dead centre. Earlier than that adds knock risk without adding torque.","The ignition slider is measured against MBT: pull it back to protect a knocking engine, and the game shows the torque you gave up.","knock,injtiming"],
-["knock","Knock (detonation)","knock|knocking|detonation|pre-ignition|preignition","Knock is the end gas igniting by itself, before the flame front reaches it. The sharp pressure spike hammers pistons and can melt crowns and ring lands in seconds. Heat, boost, compression and low octane all bring it on.","It is the hard ceiling on petrol power. The Detonation margin test tells you how close you are, and the fixes are octane, an intercooler, retarded timing, a richer mixture or lower compression.","octane,mbt,crown,egt"],
+["mbt","MBT timing","=MBT|minimum advance for best torque|best torque timing","MBT is the spark timing that gives the most torque, just early enough that peak pressure lands about 14 degrees after top dead centre. Earlier than that raises the peak pressure and the knock risk without adding torque.","The ignition slider is measured against MBT: pull it back to protect a knocking engine, and the game shows the torque you gave up.","knock,injtiming"],
+["knock","Knock (detonation)","knock|knocking|detonation|pre-ignition|preignition","Knock is the end gas igniting by itself, before the flame front reaches it. The sharp pressure spike hammers pistons and can melt crowns and ring lands in seconds. Heat, boost, compression and low octane all bring it on, and it is worst at low rpm, where the end gas has the most time to light.","It is the hard ceiling on petrol power. The Detonation margin test tells you how close you are, and the fixes are octane, an intercooler, retarded timing, a richer mixture or lower compression.","octane,mbt,crown,egt"],
+["cylpress","Cylinder pressure","cylinder pressure|peak pressure","Cylinder pressure is what pushes the piston down. It climbs as the piston squeezes the charge, jumps as the charge burns, and falls as the piston runs away from it.","Inside the cylinder, in Analysis, draws it by crank angle and by volume at any rpm. The peak is what the head studs, rods and bearings have to hold; the area inside the work loop is the torque.","mbt,knock,imep"],
 ["octane","Octane (RON / MON)","octane|=RON|=MON|octane number|octane rating","Octane is a petrol's resistance to knock. RON is measured gently and MON under hotter, harder conditions; North American pump labels average the two. Higher is not more energy, only more resistance to self-ignition.","Each fuel in the game has an octane number, and the engine reports the octane it requires. Ethanol, methanol and race fuel buy knock margin that lets you run more boost and compression.","knock,cetane,cr"],
 ["cetane","Cetane number","cetane","Cetane is the opposite of octane: how quickly a diesel fuel ignites after injection. Higher cetane means shorter ignition delay, a smoother burn and easier cold starts.","Low-cetane fuel makes a diesel start hard and clatter. It appears in Analysis in place of the octane line.","octane,coldstart,injtiming"],
 ["cr","Compression ratio","compression ratio|static compression|=CR","The static compression ratio is the cylinder volume with the piston at the bottom divided by the volume at the top. More compression extracts more work from the fuel but raises the heat and the knock risk.","Petrol engines are limited by knock, so boost wants lower compression. A diesel needs 14 to 24:1 just to light the fuel by the heat of compression.","ecr,knock,boost"],
 ["ecr","Effective compression","effective compression|dynamic compression|effective CR|=ECR","Effective compression ratio counts only from the moment the intake valve closes, so a long cam with a late closing gives less than the static figure. Boost multiplies it again, since the cylinder is filled above atmospheric pressure.","This is the figure that actually decides knock and cylinder pressure, which is why big cams let you run more static compression.","cr,boost,knock"],
-["ve","Volumetric efficiency","volumetric efficiency|=VE","Volumetric efficiency is how much air an engine actually draws compared with the air its displacement could hold at atmospheric pressure. Good heads and tuned runners can pass 100 percent; a turbo takes it far beyond.","Power is air first, so VE is the heart of the dyno curve. Cam, valves, runners, intake and exhaust all move it, and it falls off as the valves run out of time at high rpm.","boost,bmep"],
+["ve","Volumetric efficiency","volumetric efficiency|=VE","Volumetric efficiency is how much air an engine actually draws compared with the air its displacement could hold at atmospheric pressure. Good heads and tuned runners can pass 100 percent; a turbo takes it far beyond.","Power is air first, so VE is the heart of the dyno curve. Cam, valves, runners, intake and exhaust all move it. Tuned runners and headers only work once the air is moving fast, so they do little low down, and VE falls off as the valves run out of time at high rpm.","boost,bmep"],
 ["boost","Boost","boost|boost pressure","Boost is how far above atmospheric pressure a turbo or blower pushes the intake air. 1 bar of boost roughly doubles the air in the cylinder.","More air burns more fuel for more power, and also more heat and pressure on everything downstream. Boost is why detonation, head lift and the gasket show up as limits.","pr,spool,ic,wastegate"],
 ["pr","Pressure ratio","pressure ratio|=PR","Pressure ratio is the absolute pressure after the compressor divided by the pressure before it. 1 bar of boost at sea level is a ratio of about 2.0.","Compressors are rated by flow at a pressure ratio. Ask for more ratio than the compressor can give and its efficiency collapses and the air comes out hot.","boost,inducer,compmap"],
 ["inducer","Inducer","inducer|inducer diameter","The inducer is the inlet side of a compressor wheel, where air enters. A bigger inducer swallows more air, so it is the number people quote for turbo frame size.","A bigger inducer moves more air at high boost but is slower to spin up. This is the trade between the small, medium and large turbo frames.","exducer,spool,compmap"],
@@ -1842,7 +1843,7 @@ const GLOSSARY=[
 ["bov","Blow-off valve","blow-off valve|blowoff valve|=BOV|diverter valve","A blow-off valve vents boost from the intake when the throttle snaps shut, so the compressor is not slammed against a closed throttle. That stops compressor surge and the fluttering sound.","It protects the compressor wheel and keeps the turbo spinning for quicker re-boost.","wastegate,compmap"],
 ["compound","Compound turbos","compound turbos|compound turbo|compound|triple turbo|triple-turbo|series turbos","Compound turbos run in series: a big low-pressure turbo feeds a small high-pressure turbo. The small one spools quickly and the big one carries the flow, so the pressure ratios multiply.","This is how diesel pulling trucks reach several bar of boost. It makes enormous cylinder pressure and demands a stout head, studs and gasket.","boost,pr,spool,pmax"],
 ["ic","Intercooler","intercooler|charge cooler|charge-air cooler|aftercooler|ice tank","An intercooler cools the compressed intake air. Cooler air is denser, so more of it fits in the cylinder, and it also lowers the temperature the cylinder starts from.","Cooling the charge is the cheapest knock margin you can buy, and it lifts power at the same boost.","boost,knock,ve"],
-["compmap","Compressor map","compressor map|compressor flow|surge","A compressor map plots how much air a compressor moves at each pressure ratio and how efficient it is there. Too little flow at high ratio causes surge; too much chokes it.","The Compressor flow test in the stress report is this check: does your turbo sit in its efficient island for the air and boost you asked for.","pr,inducer,bov"],
+["compmap","Compressor map","compressor map|compressor flow|surge","A compressor map plots how much air a compressor moves at each pressure ratio and how efficient it is there. Too little flow at high ratio and the air stalls on the blades and flutters back: that is surge. Too much and it chokes.","Analysis draws your wheel's map with the engine's line on it. A big wheel on a small engine rides the surge line at low rpm and can't build boost; a small one runs into choke up top.","pr,inducer,bov"],
 ["pmax","Peak cylinder pressure","peak cylinder pressure|cylinder pressure|firing pressure|=Pmax","The highest pressure reached in the cylinder during combustion, normally a few degrees after top dead centre. Boost and compression raise it directly.","It loads the crown, gasket, studs, head, bearings and rod. Many failures in the stress report are really this number passing a part's limit.","bmep,headlift,gasket,crown"],
 ["egt","Exhaust gas temperature","exhaust gas temperature|=EGT","EGT is how hot the gas is as it leaves the cylinders. It rises when the mixture is lean or the timing is late, because the heat is still being released as the exhaust valve opens.","High EGT cooks exhaust valves, manifolds and turbine wheels. A diesel's EGT is the direct limit on how much fuel it can burn.","lambda,turbine,valvetemp"],
 ["crown","Crown temperature","crown temperature|piston crown|crown temp|crown strength","The piston crown is the top face the flame touches. It is cooled mostly through the rings and from underneath by oil, so it runs far hotter than the block around it.","Past roughly the point where aluminium softens, crowns melt or hammer into a ring land. Oil squirters, forged alloys and cooler charge all bring it down.","ringland,knock,squirters"],
@@ -2139,9 +2140,9 @@ const LESSONS=[
   {tab:"build",sel:'[data-k="rotPort"]',up:1,lbl:1,title:"Porting",text:"Side ports idle and make torque; street and bridge ports open earlier and flow more; a peripheral port is a race engine that barely idles. Porting is the rotary's camshaft."},
   {tab:"build",sel:'[data-k="apexSeal"]',up:1,lbl:1,title:"Apex seals",text:"The three seals at the rotor tips are the rotary's weak point. Stock three-piece, two-piece, ceramic or billet: harder seals take boost and rpm and cost more, and a broken one takes the housing with it."},
   {tab:"build",sel:'[data-k="rotHousing"]',up:1,lbl:1,title:"Housing surface",text:"The seals run on the housing's inner surface. Chrome is stock, nikasil is tougher and ceramic is tougher again. Match the housing to the seals and the rpm you plan to use."},
-  {tab:"build",sel:'[data-k="oilMeter"]',up:1,lbl:1,title:"Oil for the seals",text:"The apex seals need oil in the chamber. The stock metering pump, an electronic pump, premix in the fuel, or the pump plus premix. More oil is more seal life and more smoke."},
+  {tab:"build",sel:'[data-k="oilMeter"]',up:1,lbl:1,title:"Oil for the seals",text:"The apex seals need oil in the chamber. The stock metering pump, an electronic pump, premix in the fuel, or the pump plus premix. More oil is more seal life and more smoke. The seals scrape round on a film thinner than their own roughness, so they always wear: short oil, a hot housing, knock and high revs each make it quicker."},
   {tab:"build",sel:"#r-redline",up:1,lbl:1,title:"Redline",text:"No valves to float, so a rotary's limit is seal speed and housing heat. The port timing decides where the power lives; set the redline a little past it."},
-  {tab:"test",sel:"#rlRun",title:"Pull it",text:"Arm the dyno and pull. The curve is flat and the number is low for the displacement, which is normal: a rotary makes its power with rpm. Check the seal and housing lines in the stress report."}]},
+  {tab:"test",sel:"#rlRun",title:"Pull it",text:"Arm the dyno and pull. The curve is flat and the number is low for the displacement, which is normal: a rotary makes its power with rpm. Check the seal and housing lines in the stress report. Apex seal wear gives the hours left in a set of seals and what is using them up."}]},
  {id:"twostroke",name:"Two-strokes 101",sub:"scavenging, ports, power valve, the pipe",preset:"ktm250sx",env:{testType:"pull"},steps:[
   {tab:"build",sel:'[data-k="cycle"]',up:1,lbl:1,title:"Every revolution fires",text:"This is a 250 cc motocross single. A two-stroke fires every turn of the crank, with no valves: the piston uncovers ports in the cylinder wall, and the crankcase pumps the next charge in. Twice the firing of a four-stroke from the same displacement, if the ports and the pipe agree."},
   {tab:"build",sel:'[data-k="scav"]',up:1,lbl:1,title:"Scavenging",text:"How the fresh charge pushes the spent one out. Loop scavenging is the modern norm; cross scavenging is old and simple; uniflow is a diesel's trick with exhaust valves in the head."},
@@ -2213,5 +2214,105 @@ $("sheetBody").addEventListener("click",e=>{const b=e.target.closest("[data-les]
 [$("panel"),$("setPane")].forEach(el=>el.addEventListener("click",e=>{if(!LS)return;const b=e.target.closest(LS_WALK);if(!b)return;if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}lsEnd(false);},true));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lsSafeSave();});window.addEventListener("pagehide",lsSafeSave);
 window.addEventListener("resize",()=>{if(LS)lsPlace();});$("panel").addEventListener("scroll",()=>{if(LS)lsPlace();},{passive:true});
+
+
+
+
+const TM={res:null};
+function tmapCard(res){const s=$("tmapSec");if(!s)return;const on=!!(res&&res.cmp&&res.cmp.x.length>1);s.hidden=!on;TM.res=on?res:null;if(!on)return;
+  tmapDraw($("tmapCv"),res);$("tmapTxt").innerHTML=tmapSay(res);}
+function tmapSay(res){const m=res.cmp,i=dsNear(res.rpms,res.peakHpRpm),L=[],st=m.compound?Math.sqrt:v=>v;
+  L.push(`At peak power the ${m.units>1?"turbos move":"wheel moves"} <b>${Math.round(m.x[i]*m.flow)} lb/min</b> at <b>${st(m.pr[i]).toFixed(1)} to 1</b>${m.compound?" a stage":`, ${Math.round(m.eta[i]*100)}% efficient`}.`);
+  if(m.util>1)L.push("It asks for more air than the wheel can pass, so the boost sags and the charge comes out hot. A bigger wheel fixes it.");
+  else if(m.util>.9)L.push("That is close to choke: there is little left in this wheel.");
+  if(m.surgeTo>1500)L.push(`Until <b>${m.surgeTo.toLocaleString()} rpm</b> the line runs up against surge, where the engine can't swallow enough air to hold the boost you asked for. A smaller wheel, or less boost, brings it in sooner.`);
+  if(m.util<=.9&&m.surgeTo<=1500&&!m.compound)L.push("The line stays between surge and choke the whole way: the wheel fits the engine.");
+  if(m.compound)L.push("The small turbo carries the low revs, so the pair stays out of surge.");
+  return L.join(" ");}
+function tmapDraw(cv,res){const c=anaCv(cv);if(!c)return;const {x,W,H,INK,OR2,GRID,PNL}=c;
+  const m=res.cmp,st=m.compound?Math.sqrt:v=>v,pr=m.pr.map(st),top=Math.max(2.4,Math.max(...pr)*1.18),xm=Math.max(1.08,Math.max(...m.x)*1.06);
+  const pL=34,pR=10,pT=12,pB=34,cw=W-pL-pR,ch=H-pT-pB,X=v=>pL+v/xm*cw,Y=p=>pT+ch-(p-1)/(top-1)*ch;
+  
+  const q=3;for(let py=pT;py<pT+ch;py+=q){const p=1+(pT+ch-py-q/2)/ch*(top-1),a=SIM.cmpSurge(p,m.sk),b=SIM.cmpChoke(p),x0=X(a),x1=Math.min(pL+cw,X(b));
+    for(let px=x0;px<x1;px+=q){const e=SIM.cmpEta((px+q/2-pL)/cw*xm,p,m.sk);x.fillStyle=e>.745?"rgba(79,193,176,.42)":e>.71?"rgba(79,193,176,.27)":e>.66?"rgba(79,193,176,.15)":"rgba(79,193,176,.07)";x.fillRect(px,py,Math.min(q,x1-px),Math.min(q,pT+ch-py));}}
+  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.fillStyle="#9a9484";x.strokeStyle=GRID;
+  const sp=top>5?2:top>2.9?1:.5;for(let p=1;p<=top;p+=sp){x.beginPath();x.moveTo(pL,Y(p));x.lineTo(pL+cw,Y(p));x.stroke();x.textAlign="right";x.fillText(p.toFixed(sp<1?1:0),pL-5,Y(p));}
+  const fl=m.flow*xm,sf=[5,10,20,25,50,100].find(s=>fl/s<=7)||200;for(let f=0;f<=fl;f+=sf){const px=X(f/m.flow);x.beginPath();x.moveTo(px,pT);x.lineTo(px,pT+ch);x.stroke();x.textAlign="center";x.fillText(f,px,pT+ch+10);}
+  x.textAlign="right";x.fillText("air, lb/min",pL+cw,H-7);x.textAlign="left";x.fillText("pressure ratio up the side",pL,H-7);
+  const edge=(f,c)=>{x.strokeStyle=c;x.lineWidth=1.6;x.beginPath();for(let i=0;i<=40;i++){const p=1+(top-1)*i/40;i?x.lineTo(X(f(p)),Y(p)):x.moveTo(X(f(p)),Y(p));}x.stroke();};
+  x.save();x.beginPath();x.rect(pL,pT,cw,ch);x.clip();edge(p=>SIM.cmpSurge(p,m.sk),"#ee5a5e");edge(SIM.cmpChoke,"#e2b24a");
+  x.strokeStyle="#f26a1b";x.lineWidth=2.6;x.lineJoin="round";x.beginPath();pr.forEach((p,i)=>i?x.lineTo(X(m.x[i]),Y(p)):x.moveTo(X(m.x[i]),Y(p)));x.stroke();x.restore();
+  const word=(t,px,py,c,al)=>{x.textAlign=al;x.lineWidth=3.5;x.strokeStyle=PNL;x.strokeText(t,px,py);x.fillStyle=c;x.fillText(t,px,py);};
+  const pw=1+(top-1)*.9;word("surge",Math.max(pL+34,X(SIM.cmpSurge(pw,m.sk))-6),Y(pw),"#ee5a5e","right");word("choke",Math.min(pL+cw-2,X(SIM.cmpChoke(pw))-6),Y(1+(top-1)*.1),"#e2b24a","right");
+  const R=res.rpms,stp=R[R.length-1]>5000?2000:1000;for(let i=0;i<R.length;i++){const pk=R[i]===res.peakHpRpm;if(R[i]%stp&&!pk)continue;x.fillStyle=pk?OR2:INK;x.beginPath();x.arc(X(m.x[i]),Y(pr[i]),pk?4.5:3,0,7);x.fill();
+    if(pk||Math.abs(R[i]-res.peakHpRpm)>stp*.4)word((R[i]/1000).toFixed(R[i]%1000?1:0)+"k",X(m.x[i])+(pk?0:7),Y(pr[i])+(pk?-12:9),pk?OR2:INK,pk?"center":"left");}}
+window.addEventListener("resize",()=>{if(curTab==="analysis"&&TM.res)tmapDraw($("tmapCv"),TM.res);});
+
+
+
+
+
+const CY={rpm:4000,view:"deg",tr:null,t:0};
+
+function cylTrace(cfg,res,rpm){if(!res||!res.ignCurve||!res.ignCurve.length)return null;
+  const i=dsNear(res.rpms,rpm);if(CY.tr&&CY.res===res&&CY.i===i)return CY.tr;
+  try{CY.tr=SIM.cycleTrace(cfg,res,res.rpms[i]);CY.res=res;CY.i=i;}catch(e){console.error("[cylinder]",e);CY.tr=null;}
+  return CY.tr;}
+const cylDeg=d=>{const v=Math.round(Math.abs(d));return v+"° "+(d<0?"before":"after")+" top";};
+
+function anaCv(cv){const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(devicePixelRatio,2),w=Math.round(W*dpr),h=Math.round(H*dpr);if(!W||!H)return null;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  const x=cv.getContext("2d"),css=getComputedStyle(cv),tk=(n,d)=>css.getPropertyValue(n).trim()||d;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  return {x,W,H,INK:tk("--ink","#edeae1"),OR2:tk("--orange2","#ff8f4d"),GRID:tk("--grid","rgba(255,255,255,.07)"),PNL:tk("--panel","#1b1f23")};}
+function cylDraw(cv,tr,view,top){const c=anaCv(cv);if(!c||!tr)return;
+  const {x,W,H,INK,OR2,GRID}=c,soft=INK.startsWith("#1")?"rgba(19,21,25,.55)":"rgba(237,234,225,.55)";
+  const pL=34,pR=10,pT=12,pB=22,cw=W-pL-pR,ch=H-pT-pB,pv=view==="pv",wide=tr.deg[tr.deg.length-1]>200;
+  const pmax=axisTop(Math.max(top||0,tr.peak,tr.ghost?tr.ghost.peak:0)),d0=wide?-150:-100,d1=wide?210:140;
+  const X=pv?v=>pL+(v/1.02)*cw:d=>pL+(d-d0)/(d1-d0)*cw,Y=p=>pT+ch-p/pmax*ch;
+  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.strokeStyle=GRID;x.fillStyle="#9a9484";
+  for(let i=0;i<=4;i++){const y=pT+ch*i/4;x.beginPath();x.moveTo(pL,y);x.lineTo(pL+cw,y);x.stroke();if(ch>90||i%2===0){x.textAlign="right";x.fillText(Math.round(pmax*(1-i/4)),pL-5,y);}}
+  if(pv){x.textAlign="left";x.fillText("piston at the top",pL,H-9);x.textAlign="right";x.fillText("at the bottom",pL+cw,H-9);}
+  else for(let d=Math.ceil(d0/(wide?60:30))*(wide?60:30);d<=d1;d+=wide?60:30){x.strokeStyle=d?GRID:soft;x.beginPath();x.moveTo(X(d),pT);x.lineTo(X(d),pT+ch);x.stroke();x.textAlign="center";x.fillText(d?(d>0?"+":"−")+Math.abs(d)+"°":"top",X(d),H-9);}
+  x.save();x.beginPath();x.rect(pL,pT-6,cw,ch+6);x.clip();
+  const path=(t,on)=>{x.beginPath();for(let i=0;i<t.bar.length;i++){const px=X(pv?t.vol[i]:t.deg[i]),py=Y(t.bar[i]);i?x.lineTo(px,py):x.moveTo(px,py);}if(on)on();};
+  x.lineJoin="round";
+  if(!pv){
+    const a=tr.burnt.findIndex(v=>v>.02),b=tr.burnt.findIndex(v=>v>.98),n=b<0?tr.deg.length-1:b;if(a>=0){x.fillStyle="rgba(242,106,27,.16)";x.beginPath();x.moveTo(X(tr.deg[a]),Y(0));for(let i=a;i<=n;i++)x.lineTo(X(tr.deg[i]),Y(tr.bar[i]));x.lineTo(X(tr.deg[n]),Y(0));x.fill();}
+  }else path(tr,()=>{x.closePath();x.fillStyle="rgba(242,106,27,.16)";x.fill();});
+  if(tr.ghost){x.setLineDash([4,4]);x.strokeStyle=soft;x.lineWidth=1.5;path(tr.ghost,()=>x.stroke());x.setLineDash([]);}
+  x.strokeStyle="#f26a1b";x.lineWidth=2.4;path(tr,()=>x.stroke());
+  const mark=(t,d,c,r)=>{let j=0;while(j<t.deg.length-1&&t.deg[j]<d)j++;x.fillStyle=c;x.beginPath();x.arc(X(pv?t.vol[j]:t.deg[j]),Y(t.bar[j]),r,0,7);x.fill();return [X(pv?t.vol[j]:t.deg[j]),Y(t.bar[j])];};
+  if(tr.knockAt!=null)mark(tr.ghost,tr.knockAt,"#ee5a5e",4.5);
+  const [mx,my]=mark(tr,tr.at,OR2,3.6);
+  x.restore();
+  x.font="700 13px 'Chakra Petch','Arial Narrow',sans-serif";x.fillStyle=OR2;x.textAlign="left";x.fillText(Math.round(tr.peak)+" bar",Math.min(mx+9,pL+cw-54),Math.max(pT+4,my-7));}
+
+function cylMini(res,upto){const w=$("cylwrap");if(!w)return;
+  const on=curves.cyl&&!!res&&!!res.ignCurve&&!trackEvt(S.env.testType);if(w.hidden===on)w.hidden=!on;if(!on)return;
+  const live=upto!=null,now=performance.now();if(live&&upto<res.rpms.length&&now-CY.t<50&&now>=CY.t)return;CY.t=now;
+  const cfg=S.last&&S.last.res===res?S.last.cfg:S.cfg,rpm=live?res.rpms[Math.max(0,Math.min(res.rpms.length,upto)-1)]:DS.rpm!=null?DS.rpm:res.peakTqRpm;
+  const tr=cylTrace(cfg,res,rpm);cylDraw($("cylMini"),tr,"deg",Math.max(...res.pmaxCurve));
+  $("cylCap").textContent=tr?`${tr.rpm.toLocaleString()} rpm: ${Math.round(tr.peak)} bar, ${cylDeg(tr.at)}${tr.retard>.3?`, spark pulled ${tr.retard.toFixed(1)}°`:""}`:"";}
+
+function cylSay(cfg,res,tr){const dsl=res.diesel,L=[],rot=isRot(cfg);
+  L.push(`Peak <b>${Math.round(tr.peak)} bar</b> at <b>${cylDeg(tr.at)}</b>, half the charge burnt by ${cylDeg(tr.ca50)}.`);
+  if(tr.ghostWhy==="asked")L.push(`The knock sensor is pulling <b>${tr.retard.toFixed(1)}°</b> here. The dashed line is the spark you asked for${tr.knockAt!=null?`; the red dot, ${cylDeg(tr.knockAt)}, is where the last of the charge would light by itself`:""}.`);
+  else if(tr.ghostWhy==="best"){const d=tr.peak-tr.ghost.peak,n=Math.round(Math.abs(d));L.push(tr.ign>0?`The spark is ${tr.ign.toFixed(1)}° early, so the pressure lands sooner and <b>${n} bar</b> higher than at best timing (dashed), for no more torque.`:`The burn is ${(-tr.ign).toFixed(1)}° late against best timing (dashed): <b>${n} bar</b> easier on the parts, more heat out the exhaust.`);}
+  else L.push(dsl?"A diesel burns as it injects, so the pressure climbs off the compression and holds.":"The spark is at best timing: the pressure peaks just after the piston turns, when it can push the crank hardest.");
+  if(!dsl){const K=res.knockCurve,w=rot?-1:K.reduce((b,v,i)=>res.rpms[i]>=2000&&(b<0||v<K[b])?i:b,-1),m=K[dsNear(res.rpms,tr.rpm)];
+    L.push(`Knock margin here ${m>=0?"+":"−"}${Math.abs(m).toFixed(1)} octane${w>=0&&res.rpms[w]!==tr.rpm?`, tightest at ${res.rpms[w].toLocaleString()} rpm (${K[w]>=0?"+":"−"}${Math.abs(K[w]).toFixed(1)})`:""}.`);}
+  return L.join(" ");}
+function cylCard(cfg,res){const sec=$("cylSec");if(!sec)return;const ok=!!(res&&res.ignCurve&&res.ignCurve.length>1);sec.hidden=!ok;if(!ok)return;
+  const R=res.rpms,rg=$("cylRpm");rg.min=R[0];rg.max=R[R.length-1];CY.cfg=cfg;CY.card=res;
+  if(!CY.set||CY.rpm>R[R.length-1])CY.rpm=res.peakTqRpm;rg.value=CY.rpm;
+  cylCardDraw();}
+function cylCardDraw(){const res=CY.card;if(!res)return;const tr=cylTrace(CY.cfg,res,CY.rpm);
+  $("v-cylrpm").textContent=(tr?tr.rpm:CY.rpm).toLocaleString()+" rpm";document.querySelectorAll("#cylView button").forEach(b=>b.classList.toggle("on",b.dataset.cyv===CY.view));
+  cylDraw($("cylBig"),tr,CY.view,Math.max(...res.pmaxCurve));$("cylTxt").innerHTML=tr?cylSay(CY.cfg,res,tr):"";}
+$("cylRpm").addEventListener("input",e=>{CY.rpm=+e.target.value;CY.set=true;cylCardDraw();});
+$("cylView").addEventListener("click",e=>{const b=e.target.closest("[data-cyv]");if(b){CY.view=b.dataset.cyv;cylCardDraw();}});
+$("cylSec").addEventListener("click",e=>{const n=e.target.closest("[data-cyr]");if(!n||!CY.card)return;const R=CY.card.rpms;CY.rpm=clamp(CY.rpm+ +n.dataset.cyr*100,R[0],R[R.length-1]);CY.set=true;$("cylRpm").value=CY.rpm;cylCardDraw();});
+window.addEventListener("resize",()=>{if(curTab==="analysis")cylCardDraw();});
+if(curTab==="analysis")renderAnalysis();else if(curTab==="test")chartRedraw();
 ;window.__pewLate=1;
 //# sourceURL=app-late.js

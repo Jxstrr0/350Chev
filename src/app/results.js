@@ -174,7 +174,7 @@ FAIL_VISUAL.vgt_vanes="turbo";FAIL_VISUAL.als_heat="turbo";
 FAIL_VISUAL.fuel_delivery="knock";   // a lean cylinder rattles, then the crown lets go and it smokes
 FAIL_VISUAL.cold_start="seize";      // a diesel that won't light just winds down on the starter
 Object.assign(FAIL_VISUAL,{ts_seize:"seize",port_wear:"knock",crank_seals:"seize",pipe_crack:"steam",plug_foul:"seize",scav_air:"seize"});   // two-stroke: a seizure locks it, a cracked pipe hisses
-Object.assign(FAIL_VISUAL,{apex_seal:"knock",housing_chatter:"knock",carbon_seals:"knock",oil_metering:"seize",coolant_seal:"steam",eshaft:"crank"});   // rotary: a broken seal rattles and smokes, a blown O-ring steams
+Object.assign(FAIL_VISUAL,{apex_seal:"knock",housing_chatter:"knock",carbon_seals:"knock",oil_metering:"seize",coolant_seal:"steam",eshaft:"crank",seal_wear:"knock"});   // rotary: a broken or worn-out seal rattles and smokes, a blown O-ring steams
 function failKindOf(res,env){
   let id=null;
   if(env.testType==="overrev"&&res.overrev&&!res.overrev.survived){const e=(res.overrev.events||[]).join(" ");id=/Valve float/.test(e)?"valve_piston":/Rod beam/.test(e)?"rod_tension":/Rod bolts/.test(e)?"rod_bolts":/oil pressure/.test(e)?"bearing_load":/Apex seals/.test(e)?"apex_seal":/eccentric shaft/.test(e)?"eshaft":/Rotor bearings/.test(e)?"bearing_load":null;}
@@ -229,6 +229,7 @@ $("runTest").addEventListener("click",()=>{
   else{dur=1800;hold=1200;if(failing)failAt=dur+hold*0.45;}
   const end=failing?Math.max(dur+hold,failAt+2600):dur+hold;let failRpm=0,drawn=0;   // a failure gets time to play out: the camera swings to it and holds (failCam in vis/particles.js)
   sfx("start");if(typeof foley==="function")foley("dynoup");
+  if(env.testType==="pull"&&curves.cyl&&!ff&&typeof cylMini==="function")$("chartwrap").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});   // the curve and the pressure under it, both in sight
   $("testProg").classList.remove("done");
   if(env.testType==="pull"&&monDollyOk())ENGINE_VIS.setScreen({dolly:true});   // Ultra: the camera eases toward the garage monitor
   const step=()=>{const t=performance.now()-t0;let i=N;$("testProg").style.width=Math.min(100,100*t/end)+"%";
@@ -492,11 +493,12 @@ const TD_SKIP={layout:1,cycle:1,asp:1,cover:1,scav:1,induct:1,lube:1,launchCtl:1
 const TD_STEPS={redline:[-250,-500,-750,-1000,-1500,-2000],boost:[-0.1,-0.2,-0.3,-0.5,-0.75,-1],cr:[-0.25,-0.5,-1,-1.5,-2],timing:[-1,-2,-3,-5],lambda:[-0.02,-0.04,-0.06,-0.08]};
 function tdTry(L,f){
   const c0=L.cfg,env=simEnv(L.env||{}),base=SIM.simulate(c0,env),bt=base.tests.find(t=>t.id===f.id);
-  if(!bt||bt.status!=="crit")return null;
-  const bad=new Set(base.tests.filter(t=>t.status==="crit").map(t=>t.id)),out=[];
+  const broke=(r,t)=>t.status==="crit"||!!(r.endurance&&r.endurance.damage&&r.endurance.damage[t.id]>=1);   // over the limit, or worn out before the endurance run ended
+  if(!bt||!broke(base,bt))return null;
+  const bad=new Set(base.tests.filter(t=>broke(base,t)).map(t=>t.id)),out=[];
   const test=(k,v,label)=>{const c=Object.assign({},c0,{[k]:v});if(k==="fuel"&&fuelFamilyDefaults0(c,isCI(c0.fuel)))return;if(clampCfgLimits(c))return;
-    const q=SIM.simulate(c,env),t=q.tests.find(x=>x.id===f.id);if(!t||t.status==="crit")return;
-    let worse=false,cured=0;for(const x of q.tests){if(x.status==="crit"&&!bad.has(x.id))worse=true;}for(const id of bad)if(!q.tests.some(x=>x.id===id&&x.status==="crit"))cured++;
+    const q=SIM.simulate(c,env),t=q.tests.find(x=>x.id===f.id);if(!t||broke(q,t))return;
+    let worse=false,cured=0;for(const x of q.tests){if(broke(q,x)&&!bad.has(x.id))worse=true;}for(const id of bad)if(!q.tests.some(x=>x.id===id&&broke(q,x)))cured++;
     if(!worse)out.push({k,v,label,cured,hp:Math.round(base.peakHp-q.peakHp),cost:Math.round(q.cost-base.cost)});};
   for(const k in OPT){if(TD_SKIP[k]||!(k in c0))continue;for(const v in OPT[k]){const o=OPT[k][v];if(v===c0[k]||locked(o))continue;test(k,v,o.name);}}
   if(!mapHas())for(const k in TD_STEPS){const fl=sliderField(k);if(!fl||c0[k]==null||(fl.showIf&&!fl.showIf(c0)))continue;
@@ -527,6 +529,7 @@ function renderAnalysis(){
   const order={bad:0,warn:1,good:2,info:3};
   $("combos").innerHTML=combosNow.slice().sort((a,b)=>order[a.severity]-order[b.severity]).map(c=>`<details class="combo ${c.severity}" data-t="${c.title.replace(/"/g,"&quot;")}"${comboOpen.has(c.title)?" open":""}><summary><h3>${c.title}</h3></summary><p>${c.text}</p></details>`).join("")||`<p class="hint">Nothing notable: a conventional combination.</p>`;
   const r=(S.last&&S.last.hash===cfgHash(S.cfg))?S.last.res:quick;const T=r.thermals,L=r.loads,Cl=r.clearances,K=r.knock;
+  if(typeof cylCard==="function")cylCard(r===quick?S.cfg:S.last.cfg||S.cfg,r);if(typeof tmapCard==="function")tmapCard(r);
   const rows=[["Peak cylinder pressure",`${(L.pmaxMPa*10).toFixed(0)} bar`],K.onRequired==null?["Fuel cetane",`${K.cetane}`]:["Octane required",`${K.onRequired.toFixed(1)} (margin ${K.margin>=0?"+":""}${K.margin.toFixed(1)})`],...(r.diesel?[["Smoke (peak)",`${Math.round(r.smoke||0)}% · ${smokeWord(r)}`],["Clatter",`${Math.round((r.clatter||0)*100)}% · ${r.clatter>0.66?"loud":r.clatter>0.4?"audible":"quiet"}`],["Full-load λ (leanest / spool)",r.fuel?`${(+(r.fuel.lamTop||S.cfg.lambda)).toFixed(2)} / ${(r.fuel.lamMin||0).toFixed(2)}`:"—"],["Injection used",r.fuel?`${Math.round(r.fuel.injUtil*100)}%`:"—"]]:[["Knock retard",`${K.retardDeg.toFixed(1)}°`]]),["Piston crown",`${Math.round(T.crownC)} °C`],["Peak EGT",`${Math.round(T.egtPeakC)} °C`],["Charge temp",`${Math.round(T.chargeC)} °C`],["Heat to coolant",`${Math.round(T.coolantLoadKw)} kW`],["Mean piston speed",`${L.pistonSpeedMs.toFixed(1)} m/s`],["Piston accel",`${Math.round(L.pistonAccelG).toLocaleString()} g`],["Rod tension / comp",`${L.rodTensionKn.toFixed(0)} / ${L.rodCompKn.toFixed(0)} kN`],["Bearing load",`${L.bearingMPa.toFixed(0)} MPa`],["Oil film",`${L.filmUm.toFixed(2)} µm`],["Rod bolt stretch",`${L.boltStretchPct.toFixed(1)}%`],["Torsional margin",`${L.torsionalMarginPct.toFixed(0)}%`],["Cylinder wall",`${L.wallThicknessMm.toFixed(1)} mm`],["Piston clearance cold/hot",`${(Cl.coldMm*1000).toFixed(0)} / ${(Cl.hotMm*1000).toFixed(0)} µm`],["Ring gap set / needed",`${Cl.ringGapMm.toFixed(2)} / ${Cl.ringGapNeededMm.toFixed(2)} mm`],["Valve-to-piston",`${Cl.valvePistonMm.toFixed(1)} mm`],["Dry weight",`${Math.round(r.kg)} kg`],["Unit cost",fmt$(r.cost)]];
   if(r.rotary){const R=r.rotary;rows.splice(0,rows.length,   // a rotary: the eccentric shaft, the seals and the hot lobe instead of pistons and rods
     ["Eccentric shaft / rotors",`${R.eshaftRpm.toLocaleString()} / ${R.rotorRpm.toLocaleString()} rpm`],["Firing rate",`${Math.round(R.firingHz)}/s · ${R.rotors} rotor${R.rotors>1?"s":""}`],

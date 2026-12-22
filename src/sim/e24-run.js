@@ -42,7 +42,7 @@
     const gLat = clamp(0.8 * Lr.ayPk, 0.6, 1.35), endu = a => simulate(cfg, Object.assign({}, base, { testType: "endurance", loadProfile: "track", hours: 24, ambientC: a, gLat: gLat }));
     const hot = endu(31), cool = endu(11);
     const slope = Math.min(-1, (Ls.time - modes.race.lap) / (ROAD_TYRES.sport.mu - ROAD_TYRES.semi.mu));   // s of lap per unit of μ
-    const tests = hot.tests.map(t => { const c = cool.tests.find(x => x.id === t.id) || t; return { id: t.id, name: t.name, sub: t.sub, uH: t.util, uC: c.util, th: !!E24_THERM[t.id] }; });
+    const tests = hot.tests.map(t => { const c = cool.tests.find(x => x.id === t.id) || t; return { id: t.id, name: t.name, sub: t.sub, uH: t.wearU || t.util, uC: c.wearU || c.util, th: !!E24_THERM[t.id] }; });
     /* a swap: a radiator short of the sustained heat runs the cooling hot for 24 hours; a driveline past its rating is one more part that wears out */
     if (opt && opt.cool > 1) tests.forEach(t => { if (t.id === "cooling") { t.uH = Math.max(t.uH, 1.4 * opt.cool); t.uC = Math.max(t.uC, 1.25 * opt.cool); } });
     if (opt && opt.dl > 0) { const u = opt.dl <= 1 ? 0.75 * opt.dl : 1.5 * opt.dl; tests.push({ id: "swap_driveline", name: "Gearbox & axle", sub: "swap driveline", uH: u, uC: u, th: false }); }

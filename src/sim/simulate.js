@@ -42,8 +42,13 @@
 
   /* =====================================================================
      7.  Volumetric efficiency
-         VE = plateau * f_cam(rpm) * f_mach(Z) * f_runner(rpm)
+         VE = plateau(Z) * f_cam(rpm) * f_mach(Z) * f_runner(rpm, Z) * residual
          Z is the inlet Mach index (Taylor):  Z = Ap*MPS / (Cd*Aeff*a)
+         plateau is the head's own breathing plus what the intake and the
+         exhaust manifold add. What they add is the momentum of moving gas,
+         so it grows with gas speed squared and is only all there near Z_RAM
+         (about where a real engine makes peak power). A restriction (a log
+         manifold, a carburettor) costs the same at any speed.
      ===================================================================== */
   function veModel(cfg, g, hd, ink, exh) {
     const dv = hd.kv * g.b / 1000;                       // intake valve dia, m
@@ -54,12 +59,14 @@
     // port takes over.  Aeff is the real effective flow area, Cd included.
     const cf = 0.70 * (1 - Math.exp(-6.2 * liftRatio));
     const Aeff = nIV * (PI / 4 * dv * dv) * cf;
-    const plateau = clamp(hd.veBase + ink.veBonus + exh.veBonus, 0.60, 1.22);
+    const veHead = hd.veBase + Math.min(0, ink.veBonus) + Math.min(0, exh.veBonus);   // the head and its restrictions
+    const veRam = Math.max(0, ink.veBonus) + Math.max(0, exh.veBonus);                // what tuned pipes add at full gas speed
     const rpmCam = isDiesel(cfg) ? 0.7 * (2550 + cfg.cam * 64) : 2550 + cfg.cam * 64;   // rpm the cam timing is centred on (a diesel's lives low)
-    return { dv: dv, Aeff: Aeff, plateau: plateau, rpmCam: rpmCam, liftRatio: liftRatio };
+    return { dv: dv, Aeff: Aeff, veHead: veHead, veRam: veRam, rpmCam: rpmCam, liftRatio: liftRatio };
   }
 
-  const K_VE = 1.0;
+  const Z_RAM = 0.44;     // inlet Mach index at which runner and header tuning has built up in full
+  const K_RESID = 0.030;  // exhaust gas any petrol engine keeps in the cylinder
   // Boosted engines always carry residual dilution from exhaust backpressure and
   // always run retarded of MBT to hold peak pressure down; the amount grows only
   // weakly with boost because bigger turbines and better charge cooling offset it.
@@ -76,16 +83,19 @@
     const wHi = 1.16;
     const w = x < 1 ? wLo : wHi;
     const fCam = Math.exp(-0.5 * sq((x - 1) / w));
+    // a wave is only as strong as the gas that makes it: rho*u^2, so nothing at a crawl (a diesel's manifolds are rated in place)
+    const b = bBar || 0, dsl = isDiesel(cfg), ram = dsl ? 1 : Math.min(1, sq(Z / Z_RAM));
     // runner / plenum Helmholtz resonance
-    const ampEff = ink.amp / (1 + 1.2 * (bBar || 0));
+    const ampEff = ink.amp * ram / (1 + 1.2 * b);
     const fRun = 1 + ampEff * Math.exp(-0.5 * sq((rpm - ink.rTune) / (0.30 * ink.rTune)));
     // VVT/VVL widen the useful band by re-phasing (or swapping) the lobe
     let widen = 1;
     if (hd.vvl) widen = 1 + 0.11 * (1 - fCam);
     else if (hd.vvt) widen = 1 + 0.065 * (1 - fCam);
     // a diesel has no throttle, almost no overlap and runs boost above drive pressure, so it keeps no extra residual
-    const trap = (bBar > 0.001 && !isDiesel(cfg)) ? 1 / (1 + K_TRAP0 * clamp(bBar / 0.5, 0, 1) + K_TRAP1 * bBar) : 1;
-    return clamp(vm.plateau * fCam * fMach * fRun * widen * trap * K_VE, 0.15, 1.30);
+    const trap = dsl ? 1 : 1 / (1 + K_RESID + (K_TRAP0 - K_RESID) * clamp(b / 0.5, 0, 1) + K_TRAP1 * b);
+    const plateau = clamp(vm.veHead + vm.veRam * ram, 0.60, 1.22);
+    return clamp(plateau * fCam * fMach * fRun * widen * trap, 0.15, 1.30);
   }
 
   /* =====================================================================
@@ -268,6 +278,13 @@
   const ROT_VLIM = 55;       // m/s an OEM-mass seal follows on chrome before it bounces
   const ROT_HOUSE = 5.5;     // hot-lobe temperature rise vs heat flux
   const ROT_ESH = 2.1e-3;    // e-shaft deflection index -> um
+  /* apex seal wear (1.76.200.0): Archard's law, depth = k x contact pressure x sliding distance. The seal is pressed on the housing
+     by its spring, the gas behind it and its own weight flung outward, and it always runs in boundary or mixed lubrication
+     (SAE 2015-01-2035), so k climbs when the oil runs short, the hot lobe burns the film off, the seal bounces or the charge knocks.
+     ROT_WEAR sets the scale: a stock 12A or 13B kept inside its limits has about 5,000 h in it on the game's life scale. */
+  const ROT_WEAR = 1.3e-8;   // um/h per (N/m x m/s) / m of seal thickness, iron on chrome, well oiled
+  const ROT_WEAR_MM = 1.0;   // mm of tip a seal can lose before the spring no longer holds it out against the housing
+  const ROT_LIFE_MIN = 5000 * Math.pow(0.82, 7);   // h: the life every other part has at 100% of its limit
   const ROT_SKIP = { piston_speed: 1, crown_temp: 1, crown_pressure: 1, hot_clearance: 1, slap_blowby: 1, ring_gap: 1, rod_tension: 1,
     rod_buckling: 1, rod_bolts: 1, crank_fatigue: 1, torsional: 1, head_lift: 1, gasket_shear: 1, valve_float: 1, valve_piston: 1,
     valve_temp: 1, bore_distortion: 1, wall_thickness: 1, detonation: 1, preignition_egt: 1, bearing_load: 1, oil_film: 1 };
@@ -494,6 +511,11 @@
     const tsDr = [], tsTe = [], tsTune = [];
     let tsPipeT = 0.82 * 680, tsBoxPk = 0;
     const bm = boostModel(cfg, g);
+    if (bm.kind === "turbo") {   // thin air: less exhaust to drive the turbine, so the same boost comes later (as calibrated in the 500 m test cell)
+      const thin = Math.pow(95460 / air.p, 0.5);
+      bm.spool *= thin; if (bm.spool0) bm.spool0 *= thin;
+    }
+    const cmp = cmpWheels(bm);
     const boosted = bm.kind !== "na";
     const deckStiff = (cfg.blockMat === "alu_liners" || cfg.blockMat === "alu_nikasil") ? O.deck.stiff : 1.0;
     const blockStiff = O.block.stiff * deckStiff * (isDiesel(cfg) ? 1.5 : 1);   // a diesel block is a thicker casting with a deep skirt
@@ -542,7 +564,14 @@
     const n2oWin2 = n2oSt ? n2oWin + 0.15 * redline : 0;
     const N2O_RAIL = 1.18;                  // injector flow with the rail pressure raised ~40% while the shot is on
     let n2oLeanPk = 0;
-    const rpms = [], torque = [], power = [], boostCurve = [], veCurve = [], egtCurve = [], bmepArr = [];
+    /* ---- valve float: the rpm where the springs lose the valves. Past it they bounce off their seats, the charge leaks
+       back out and the torque falls off a cliff; below it nothing changes. --------------------------------------------- */
+    const massEff = 0.45 * O.valve.massFac + 0.55 * O.spr.massFac;
+    const floatRpm = O.hd.floatBase * Math.sqrt(O.spr.rate / massEff)
+      * (1 - 0.25 * (cfg.lift / 100 - 0.35)) * Math.pow(86 / g.b, 0.35);
+    const hasValves = !rot && (!ts || tm.valves);
+    const floatVe = rpm => !hasValves || rpm <= floatRpm ? 1 : 0.22 + 0.78 * Math.exp(-sq((rpm / floatRpm - 1) / 0.14));
+    const rpms = [], torque = [], power = [], boostCurve = [], veCurve = [], egtCurve = [], bmepArr = [], pmaxCurve = [], ignCurve = [], pManCurve = [];
     let peakHp = 0, peakHpRpm = 0, peakTq = 0, peakTqRpm = 0;
     let maxPmax = 0, maxPmaxRpm = 0, maxImep = 0, maxEgt = 0, maxRetard = 0;
     let maxChargeC = -273, maxBoost = 0, maxFlowLb = 0, flowAtPeak = 0;
@@ -578,17 +607,37 @@
     let exFlowPk = 0, exDpPk = 0, exDeltaPk = 0;
     const cetane = dsl ? (O.fu.cetane || 48) : 0;
 
+    const phaseAt = bBar => !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;   // how late a boosted engine burns
+    const cyc = dsl || rot ? null : cycModel(g, cfg.cr, O.hd.burn);   // what a degree of timing is worth in this cylinder (sim/cycle.js)
+    /* the engine's line on the compressor map. cmpK: the share of the wheels' flow it swallows per rpm and per unit of pressure ratio, taken from
+       the step before (the first is a guess at 80% filling) */
+    let cmpK = cmp ? 0.8 * g.Vd / 120 * air.p / (R_AIR * (air.T + 15)) * cmpCorr(air) / cmp.flow : 0;
+    const etaCurve = [], cmpX = [], cmpPR = [];
+    let cmpFlowU = 0, cmpFlowRpm = 0, cmpFlowLb = 0, surgeTo = 0;                    // how near choke it gets, and the last rpm the wheel would not hold the boost asked
+    let knockRpm = 0, knockWorst = -1e9;                              // where the fuel is closest to its limit, 2000 rpm up: nobody holds it flat out below that
     for (let rpm = 1000; rpm <= redline + 0.5; rpm += 100) {
       /* ---- charge path ---------------------------------------------- */
       const tmg = MAP ? tmgAt(rpm) : cfg.timing, lamC = !MAP ? cfg.lambda : dsl && mapLd < 1 ? Math.max(lamAt(rpm), mapLook(MAP, MAP.lam, rpm, 100) / mapLd) : lamAt(rpm), evapKr = MAP && !dsl ? evapCoolK(O.fu, lamC) : evapK;
-      const bFull = MAPB ? boostAt(rpm, Object.assign({}, bm, { target: mapRow(MAP, MAP.boost, rpm) }), cfg, g) : boostAt(rpm, bm, cfg, g);
+      let bFull = MAPB ? boostAt(rpm, Object.assign({}, bm, { target: mapRow(MAP, MAP.boost, rpm) }), cfg, g) : boostAt(rpm, bm, cfg, g);
+      let cmpKr = 0;
+      if (cmp) {
+        cmpKr = cmpK * rpm * (bm.seq && rpm < 1.9 * bm.spool ? 2 : 1);   // sequential twins: all the air through one of them until the changeover
+        const ask = 1 + bFull * 1e5 / air.p, hold = cmpHold(cmp, cmpKr);
+        let pr = ask;
+        if (ask > 0.7 * hold) pr = 1 + (ask - 1) / Math.pow(1 + Math.pow((ask - 1) / Math.max(1e-3, hold - 1), 5), 0.2);   // the surge line rounds the corner off
+        if (bFull > 0.15 && ask > hold * 1.03) surgeTo = rpm;
+        const fu = cmpKr * pr / cmpChoke(pr);
+        if (fu > cmpFlowU) { cmpFlowU = fu; cmpFlowRpm = rpm; cmpFlowLb = cmpKr * pr * cmp.flow; }
+        for (let n = 0; n < 3 && cmpKr * pr > 1.03 * cmpChoke(pr); n++) pr = Math.max(1.02, 1.03 * cmpChoke(pr) / cmpKr);   // choked: it passes no more, whatever the wastegate asks
+        bFull = Math.min(bFull, (pr - 1) * air.p / 1e5);
+      }
       const bBar = mapLd < 1 ? (dsl ? bFull * mapLd : Math.max(0, (air.p + bFull * 1e5) * mapLd - air.p) / 1e5) : bFull;
       const pManAbs0 = air.p + bBar * 1e5;
       const PR = pManAbs0 / air.p;
       let etaC = 0.72;
       if (bm.kind === "roots") etaC = 0.58;
       if (bm.kind === "screw") etaC = 0.70;
-      if (bm.kind === "centrifugal") etaC = 0.745;
+      if (cmp && !bm.compound) etaC = cmpEta(cmpKr * PR, PR, cmp.sk);
       let Tc2 = air.T;
       if (bBar > 0.001) {
         if (bm.compound) {
@@ -626,13 +675,17 @@
       const exM = (ts ? tb.dr : ve0) * rhoCharge * g.Vd * rpm / 120 * (1 + 1 / (O.fu.afr * cfg.lambda));
       let exDp = 0;
       if (exS) exDp = exS.delta(exM, air.p) * (bm.kind === "turbo" ? pManAbs0 / air.p : 1);
-      const ve = (gasF ? ve0 * gasVeK : ve0) * (exS ? clamp(1 - (0.10 + 0.25 * (ts ? 0.6 : rot ? clamp(rv.overlap / 0.4, 0, 1) : cfg.cam / 100)) * exDp / pMan, 0.75, 1.04) : 1);
+      const ve = (gasF ? ve0 * gasVeK : ve0) * (exS ? clamp(1 - (0.10 + 0.25 * (ts ? 0.6 : rot ? clamp(rv.overlap / 0.4, 0, 1) : cfg.cam / 100)) * exDp / pMan, 0.75, 1.04) : 1) * floatVe(rpm);
 
       /* ---- fuel delivery ------------------------------------------------
          The tune asks for air x fuel/air at the commanded lambda; nitrous
          fuel comes off the same pump. What the injectors and pump cannot
          deliver leans the mixture: lamE is what the cylinder actually burns. */
       const airKgS = ve * rhoCharge * g.Vd * rpm / 120;
+      if (cmp) {
+        cmpK = airKgS / (ts ? Math.max(0.3, tb.te) : 1) * cmpCorr(air) / cmp.flow / PR / rpm;
+        cmpX.push(cmpKr * PR); cmpPR.push(PR); etaCurve.push(etaC);
+      }
       // diesel: lambda follows the smoke limiter while the boost is not yet there
       const lamSet = (dsl && boosted ? lamC * Math.pow(clamp(rhoCharge / rhoFull, 0.05, 1), 1 - dInj.smokeLim) : lamC) * (dsl && dInj.rise ? 1 - dInj.rise * clamp(1 - rpm / redline, 0, 0.6) : 1);   // unit injectors: more fuel per stroke as the revs fall
       const needLph = kFuel * airKgS * (ts ? 1 + tm.sc * (1 / tb.te - 1) : 1) / (O.fu.afr * lamSet) * 3600 / fuelRho;   // two-stroke: the short-circuited charge carries its fuel out too
@@ -673,23 +726,24 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = (fd < 1 ? Math.max(air.T - 5, Tc3 - evapKr * fd) : Tcharge) - 273.15;   // less fuel, less evaporative cooling
+      const phaseRetard = phaseAt(bBar);
       let onReq = 89.6 + 3.0 * (crEff - 10.55)
         + 0.095 * (g.b - 86)
         + 0.135 * (chargeC - 35)
         + 0.10 * (env.coolantC - 90)
-        + 0.85 * tmg
+        + (cyc ? cyc.oct(tmg - phaseRetard, -phaseRetard, rpm) : 0.85 * tmg)
         - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1)
         - 6.0 * clamp(1.0 - lamE, -0.05, 0.22);
       onReq -= O.block.k > 100 ? 0.4 : 0;                 // alu block pulls heat too
       if (rot) onReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamE, bBar);
       if (ts) onReq += TS_ON + (O.scv.on || 0);
+      if (rpm >= 2000 && onReq > knockWorst) { knockWorst = onReq; knockRpm = rpm; }
       if (n2oOn && rpm >= n2oWin) onReq += clamp(9.0 * n2oBite, 2, 15) * (O.n2o.prog ? 0.85 : 1);  // oxygen in the chamber, not just air
       if (n2oDry && n2oLph > 0) onReq += 30 * Math.max(0, lamE - lamC);   // lean on nitrous: the burn runs away
       const margin = fuelON - onReq;
       let retard = 0;
       if (!dsl && margin < 0) retard = clamp(-margin * 1.55, 0, 14);
-      const phaseRetard = !dsl && bBar > 0.001 ? K_PHASE0 * clamp(bBar / 0.5, 0, 1) + K_PHASE1 * bBar : 0;
       const effTiming = tmg - retard - phaseRetard;
 
       /* ---- diesel ignition delay: fixed in ms (shorter with CR, cetane, boost heat and
@@ -709,7 +763,7 @@
         / (1 + 0.0018 * sq(tmg - lateDeg)) * (ts ? tm.etaK : 1) : ottoEta(cfg.cr, O.fu.gamma) * K_QUAL
         * (1 + (O.hd.burn - 1) * 0.55)
         * (1 - 0.0011 * (g.b - 86))
-        / (1 + 0.0018 * sq(effTiming)) * (ts ? tm.etaK : 1);
+        / (1 + 0.0018 * sq(phaseRetard)) * cyc.work(effTiming) / cyc.work(-phaseRetard) * (ts ? tm.etaK : 1);   // boost's own late burn as calibrated, the timing from the cylinder
       const fuelPerAir = 1 / (O.fu.afr * lamE);
       let imep = ve * rhoCharge * O.fu.lhv * fuelPerAir * (dsl ? etaCombD(lamE, dInj.etaB) : etaComb(lamE)) * eta_th * (rot ? 1 + 0.5 * (O.apex.seal - 1) : 1 + 0.5 * ((O.ring.seal || 1) - 1)); // Pa — ring (apex) seal sets blow-by
       if (O.fu.etaK) imep *= O.fu.etaK;                     // methane burns slowly: a little more of the work is lost to the walls
@@ -746,7 +800,7 @@
       const mps = 2 * (g.s / 1000) * rpm / 60;
       /* diesel: compression pressure plus the combustion rise; advance puts it nearer TDC. Boost
          heat shortens the delay, so less fuel goes off at once and the rise gets gentler.  */
-      const pmaxBar = dsl ? (pMan / 1e5 * Math.pow(cfg.cr, 1.32) + 3.2 * (imep / 1e5) * (1 + 0.03 * tmg) / (1 + 0.08 * bBar)) * (1 + (n2oDsl ? 0.55 : 0.30) * n2oFrac) : (rot ? ROT_PMAX : ts ? TS_PMAX : 1) * K_PMAX * (imep / 1e5) * Math.sqrt(cfg.cr) * (1 - 0.016 * retard)
+      const pmaxBar = dsl ? (pMan / 1e5 * Math.pow(cfg.cr, 1.32) + 3.2 * (imep / 1e5) * (1 + 0.03 * tmg) / (1 + 0.08 * bBar)) * (1 + (n2oDsl ? 0.55 : 0.30) * n2oFrac) : (rot ? ROT_PMAX : ts ? TS_PMAX : 1) * K_PMAX * (imep / 1e5) * Math.sqrt(cfg.cr) * (cyc ? cyc.peak(effTiming) / cyc.peak(-phaseRetard) : 1 - 0.016 * retard)
         * (1 + (O.n2o.prog ? 0.16 : 0.30) * n2oFrac);    // nitrous burns faster and peaks earlier
       let fmepBar = rot ? rotFmepBar(rpm, pmaxBar, g, O.apex) : FM_C + FM_P * pmaxBar + FM_S * mps + FM_S2 * mps * mps;
       fmepBar *= (0.86 + 0.14 * Math.pow(kvOil / 10.5, 0.55)) * O.oil.fricFac;
@@ -773,7 +827,7 @@
 
       /* ---- exhaust gas temperature -------------------------------------- */
       const lamT = clamp((lamE - 0.75) / 0.28, 0, 1.12);
-      let egt = 620 + 340 * lamT + 13 * retard + 0.010 * (rpm - 3000)
+      let egt = 620 + 340 * lamT + (cyc ? cyc.egt(effTiming) - cyc.egt(-phaseRetard) : 13 * retard) + 0.010 * (rpm - 3000)
         + 5.5 * clamp(bmepPa / 1e5 - 11, -6, 22) + 40 * bBar + 8 * (11 - cfg.cr)
         - 0.35 * (evapKr * fd) - 0.10 * (chargeC - 35) + 260 * n2oFrac;
       // diesel: hottest near lambda 1; past that the extra fuel cannot burn and only soaks up heat
@@ -794,6 +848,7 @@
       veCurve.push(ve);
       egtCurve.push(egt);
       bmepArr.push(bmepPa / 1e5);
+      pmaxCurve.push(pmaxBar); ignCurve.push(dsl ? tmg - lateDeg : effTiming); pManCurve.push(pMan / 1e5);   // what cycleTrace draws from
 
       if (hp > peakHp) { peakHp = hp; peakHpRpm = rpm; flowAtPeak = hp / 10; exFlowPk = exM; exDpPk = exS ? exS.dp(exM, air.p) : 0; exDeltaPk = exDp; }
       if (tq > peakTq) { peakTq = tq; peakTqRpm = rpm; }
@@ -810,12 +865,12 @@
     /* recompute the knock state at the peak-pressure point for reporting */
     let knockOnReq = 0, knockMargin = 0, flexW = null;
     if (!dsl) {
-      const rpm = maxPmaxRpm || peakTqRpm || 3000;
+      const rpm = (cyc && knockRpm) || maxPmaxRpm || peakTqRpm || 3000;
       const lamK = lamCurve[rpms.indexOf(rpm)] || lamAt(rpm), fdK = lamAt(rpm) / lamK;
-      const bBar = MAPB ? boostCurve[rpms.indexOf(rpm)] || 0 : boostAt(rpm, bm, cfg, g);
+      const bBar = boostCurve[rpms.indexOf(rpm)] || 0;
       const pManAbs0 = air.p + bBar * 1e5;
       const PR = pManAbs0 / air.p;
-      let etaC = bm.kind === "roots" ? 0.58 : bm.kind === "screw" ? 0.70 : bm.kind === "centrifugal" ? 0.745 : 0.72;
+      const etaC = bm.kind === "roots" ? 0.58 : bm.kind === "screw" ? 0.70 : cmp && !bm.compound ? etaCurve[rpms.indexOf(rpm)] || 0.72 : 0.72;
       const Tc2 = bBar > 0.001 ? air.T * (1 + (Math.pow(PR, 0.2857) - 1) / etaC) : air.T;
       const Tc3 = bBar > 0.001 ? Tc2 - O.icc.eff * (Tc2 - air.T) : air.T;
       const Tcharge = Math.max(air.T - 5, Tc3 - (MAP ? evapCoolK(O.fu, lamAt(rpm)) : evapK) * fdK);
@@ -823,8 +878,9 @@
       const dyn = ts ? 1 : rot ? rv.dyn(rpm) : 1 - 0.115 * (cfg.cam / 100) * clamp(1.6 - rpm / vm.rpmCam, 0, 1.1);
       const crEff = cfg.cr * Math.pow(pMan / 101325, 0.24) * dyn;
       const chargeC = Tcharge - 273.15;
+      const phR = phaseAt(bBar);
       knockOnReq = 89.6 + 3.0 * (crEff - 10.55) + 0.095 * (g.b - 86) + 0.135 * (chargeC - 35)
-        + 0.10 * (env.coolantC - 90) + 0.85 * tmgAt(rpm) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
+        + 0.10 * (env.coolantC - 90) + (cyc ? cyc.oct(tmgAt(rpm) - phR, -phR, rpm) : 0.85 * tmgAt(rpm)) - O.headMat.octane - (boosted ? O.icc.octane || 0 : 0)
         - 5.5 * (O.hd.burn - 1) - 6.0 * clamp(1.0 - lamK, -0.05, 0.22);
       knockOnReq -= O.block.k > 100 ? 0.4 : 0;
       if (rot) knockOnReq = rotOnReq(crEff, chargeC, env.coolantC, cfg.timing, lamK, bBar);
@@ -839,7 +895,7 @@
         const mW = onW0 - onW + (shop.octane || 0) - 0.8 * (O.ink.wet || 0);
         const rNow = clamp(-knockMargin * 1.55, 0, 14), rW = clamp(-mW * 1.55, 0, 14);
         flexW = { pct: fw.ePct, nowPct: O.fu.ePct, onReq: onW, fuelON: onW0, margin: mW, retardDeg: rW,
-          lossPct: Math.max(0, 100 * (1 - (1 + 0.0018 * sq(cfg.timing - rNow)) / (1 + 0.0018 * sq(cfg.timing - rW))) + 100 * (chW - chargeC) / (chW + 273.15)) };
+          lossPct: Math.max(0, 100 * (1 - (cyc ? cyc.work(cfg.timing - rW - phR) / cyc.work(cfg.timing - rNow - phR) : (1 + 0.0018 * sq(cfg.timing - rNow)) / (1 + 0.0018 * sq(cfg.timing - rW)))) + 100 * (chW - chargeC) / (chW + 273.15)) };
       }
     }
 
@@ -974,9 +1030,6 @@
       : cfg.blockMat === "alu_nikasil" ? 3.5 : 4.5;
 
     // --- valvetrain ---
-    const massEff = 0.45 * O.valve.massFac + 0.55 * O.spr.massFac;
-    const floatRpm = O.hd.floatBase * Math.sqrt(O.spr.rate / massEff)
-      * (1 - 0.25 * (cfg.lift / 100 - 0.35)) * Math.pow(86 / g.b, 0.35);
     const floatUtil = redline / floatRpm;
     const dvMm = O.hd.kv * g.b;
     const maxLiftMm = vm.liftRatio * dvMm;
@@ -1005,8 +1058,9 @@
 
     // --- compressor / turbine ---
     const pd = bm.kind === "roots" || bm.kind === "screw";
-    const compCap = boosted && !pd ? O.ts.maxFlow * bm.units * (bm.compound ? 1.42 : 1) * (bm.kind === "centrifugal" ? 1.35 : 1) : 999;   // a centrifugal head unit of a given wheel size flows a little more than the same turbo wheel (no turbine back-pressure)
-    const compUtil = boosted ? (pd ? 0.55 : maxFlowLb / compCap) : 0.15;
+    const compCap = cmp ? cmp.flow : 999;
+    const surgeUtil = surgeTo ? surgeTo / (0.9 * redline) : 0;       // surging through most of the revs is a wheel that will not live
+    const compUtil = boosted ? (pd ? 0.55 : Math.max(cmpFlowU, surgeUtil)) : 0.15;
     const turbUtil = (bm.kind === "turbo") ? maxEgt / O.tm.maxEgtC : (boosted ? 0.35 : 0.15);
 
     /* ---- rotary: apex seals, housings, eccentric shaft, rotor bearings, seal oiling ---- */
@@ -1047,6 +1101,20 @@
       // seal oiling: the apex and side seals live on oil burnt with the charge
       const oilDemand = Math.pow(redline / 7000, 1.6) * (1 + 0.35 * maxBoost) * Math.pow(Math.max(20, maxPmax) / 50, 0.4) * sl.wear;
       const oilUtil = 0.45 * oilDemand / om.cap;
+      // seal wear: what presses the tip on the housing (N per metre of seal) x how fast it slides, and what hurries it
+      const vMean = Rm * wR / 3;
+      const pressN = 500 + sl.dens * sl.thick / 1000 * 0.008 * vMean * wR / 3 + 0.06 * maxPmax * 1e5 * sl.thick / 1000;
+      const wearBy = {
+        revs: Math.pow(pressN * vMean / 68000, 1.2),                       // 1 = stock 3 mm seals at 7,000 rpm; past that the rubbing heats the tip too
+        oil: 0.85 + 1.3 * Math.pow(oilUtil, 3),
+        heat: Math.exp((housingC - 140) / 50),
+        port: 1 + 0.9 * pt.overlap,                                        // a bridge or peripheral port: the seal crosses an open window with less to stand on
+        bounce: 1 + 1.5 * Math.pow(vApex / chatterLim, 8),
+        knock: 1 + 0.8 * clamp((3 - knockMargin) / 3, 0, 3) * (0.6 + sl.brittle)
+      };
+      const sealUmH = ROT_WEAR * 68000 / (sl.thick / 1000) * wearBy.revs * wearBy.oil * wearBy.heat * wearBy.port * wearBy.bounce * wearBy.knock * sl.wear * hs.wear;
+      const sealLifeH = ROT_WEAR_MM * 1000 / sealUmH;
+      const wearWhy = Object.keys(wearBy).reduce((a, k) => wearBy[k] > wearBy[a] ? k : a, "revs");
       // carbon: rich, oily, never revved - the side seals stick in their grooves
       const profK = env.testType === "endurance" ? (env.loadProfile === "track" ? 0.75 : env.loadProfile === "highway" ? 1.35 : 1.0) : 1.0;
       const fuelK = O.fu.afr < 12 ? 0.70 : O.fu.ron >= 104 ? 1.20 : 1.0;
@@ -1055,7 +1123,9 @@
       const hotSpotR = housingC + 0.30 * maxEgt + 80, hotLimR = 640 + 4.0 * (fuelON - 91);
       RT = { rotors: L.n, VdNomL: g.VdNom * 1000, VdEqL: g.Vd * 1000, chamberCc: g.Vch * 1e6, eshaftRpm: redline, rotorRpm: Math.round(redline / 3),
         firingHz: L.n * redline / 60, apexMs: vApex, apexG: aApex / 9.81, knockAmp: knockAmp, sealMPa: sigSeal, sealUtil: sigSeal / sl.fatigue,
-        chatterLim: chatterLim, chatterUtil: vApex / chatterLim, housingC: housingC, oringLim: 200, bmep: bmepR,
+        sealUmH: sealUmH, sealLifeH: sealLifeH, wearBy: wearBy, wearWhy: wearBy[wearWhy] > 1.25 ? wearWhy : "",
+        chatterLim: chatterLim, chatterUtil: vApex / chatterLim, housingC: housingC, bmep: bmepR,
+        oringLim: 200 - 1.5 * Math.max(0, env.coolantC - 100),   // water past 100 C boils in the pockets round the hot lobe and the rubber cooks
         mRotor: mRotor, centKn: Fcent / 1000, gasKn: FgasR / 1000, eshaftUm: eshUm, eshaftMPa: eshMPa, eshaftUtil: eshUtil, supports: sup,
         brgMPa: brgMPa, brgLim: brgLimR, filmUm: filmR, oilUtil: oilUtil, carbon: carbon, det: detR, hotSpot: hotSpotR, hotLim: hotLimR,
         idleRpm: pt.idle, overlap: pt.overlap, egtC: maxEgt, oilL: om.oilL * (1 + 0.5 * maxBoost) * Math.pow(redline / 7000, 0.5) };

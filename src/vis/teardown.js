@@ -55,7 +55,7 @@ var TD_TXT_ID = {
 /* a rotary breaks different parts: failed test -> what tdRotary shows, and the same [part, what, fix] lines */
 var TD_ROT = { housing_chatter:"chatter", carbon_seals:"carbon", oil_metering:"dry", coolant_seal:"oring", cooling:"oring", steam:"oring", gasket_shear:"oring", head_lift:"oring",
   eshaft:"eshaft", rod:"eshaft", rod_tension:"eshaft", rod_buckling:"eshaft", rod_bolts:"eshaft", piston_speed:"eshaft", crank:"eshaft", crank_fatigue:"eshaft", torsional:"eshaft",
-  bearing_load:"rotbrg", oil_film:"rotbrg", oil_starvation:"rotbrg", worn:"rotbrg" };   /* the bolt-ons go by TD_MAP; anything else ends at the apex seals */
+  bearing_load:"rotbrg", oil_film:"rotbrg", oil_starvation:"rotbrg", seal_wear:"dry", worn:"dry" };   /* the bolt-ons go by TD_MAP; anything else ends at the apex seals */
 var TD_ROT_TXT = {
   apex:["Apex seal","An apex seal snapped at the rotor tip and the pieces went round with it, gouging the housing on the way out","Tougher seals, more octane so it never knocks, or less boost."],
   chatter:["Rotor housing","The apex seals skipped along the wall and hammered a washboard into the chrome","Lighter seals, a harder housing surface, or fewer revs."],
@@ -64,6 +64,11 @@ var TD_ROT_TXT = {
   oring:["Rotor housing \u00b7 hot lobe","The housing cracked between the spark plugs, where it fires every time, and the coolant O-ring cooked","A bigger radiator and oil cooler, or less boost."],
   eshaft:["Eccentric shaft","The shaft whipped between its bearings and cracked beside the rotor lobe","A billet shaft, a centre bearing on three or four rotors, or fewer revs."],
   rotbrg:["Rotor bearing","The oil film broke down and the rotor bearing spun: shell torn out, lobe scored and blued","Better bearings, thicker oil, a bigger oil cooler, or less load."]
+};
+/* the same picture, its own words */
+var TD_ROT_ID = {
+  seal_wear:["Apex seals","The seal tips scraped away on the housing until the springs could no longer hold them out, and the chambers leaked into each other","Premix, a bigger radiator, harder-wearing seals or housings, or fewer revs."],
+  worn:["Apex seals","The seals were past their hours: worn down, blued and leaking at every corner of the rotor","Freshen the engine before its wear runs out. Premix, cool water and fewer revs make the next set last."]
 };
 /* parts bolted to the outside, the same on any engine: the camera for each */
 var TD_BOLTON = { compressor:{th:0.15,ph:1.15,k:0.68}, turbine:{th:-0.35,ph:1.15,k:0.68}, manifold:{th:0.45,ph:1.05,k:0.85}, backfire:{th:0.6,ph:0.95,k:1.1} };
@@ -610,7 +615,7 @@ ENGINE_VIS.teardown=function(info){
   if(engineRoot) engineRoot.visible=false;
   camState.autoForce=false; camState.auto=false; camState.idle=0;
   tdFrame(false);
-  var tx=(info.rotary?TD_ROT_TXT[B.dmg]:TD_TXT_ID[String(info.failId||"")])||TD_TXT[B.dmg]||TD_TXT.ringland;
+  var tx=(info.rotary?TD_ROT_ID[info.failId]||TD_ROT_TXT[B.dmg]:TD_TXT_ID[String(info.failId||"")])||TD_TXT[B.dmg]||TD_TXT.ringland;
   return {dmg:B.dmg, part:tx[0], what:tx[1], fix:tx[2]};
 };
 ENGINE_VIS.teardownSpin=function(on){ if(!TD.on) return false; camState.autoForce=on?true:false; if(!on) camState.auto=false; return !!on; };

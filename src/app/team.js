@@ -292,7 +292,8 @@ function pcNeed(T,cost){const same=T.hash!=null&&T.hash===cfgHash(S.cfg);
   return{kind:"change",need:Math.round((cost*PC_TEAR+Math.max(0,cost-T.cost))*pcToolK())};}
 /* what stands between this build and race day: a certified pull of a new build, the money left, the class rules, what the style asks for */
 function pcChecks(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],h=cfgHash(S.cfg),same=T.hash!=null&&T.hash===h,cert=C().cert,certOk=!!(cert&&cert.ok&&cert.hash===h),o=[];
-  const res=certOk?cert.res:quick;
+  let res=certOk?cert.res:quick;
+  if(res&&same&&T.rotG)res=Object.assign({},res,{rel:Math.min(100,res.rel+T.rotG)});   // a rotary signed before seals wore (rotKeep, app/state.js)
   if(!res)return{ok:false,o:[{ok:false,t:"Certify this exact build on the dyno (Test tab)"}],res:null,cost:0,need:0,kind:"build"};
   const cost=Math.round(res.cost),nd=pcNeed(T,cost),left=pcLeft(T);
   if(!same)o.push({ok:certOk,t:certOk?"Certified on the dyno":cert&&cert.hash===h&&cert.why?`Not certified: ${cert.why}`:"Certify this exact build on the dyno (Test tab)"});
@@ -476,9 +477,9 @@ function pcSeasonEnd(T){const p=pcS(),st=PC_STYLES[T.style],mult=pcRepK(T),tab=p
 /* race day: pay for the build (or the change, or the rebuild), then run it. sat: sit the round out with no points.
    auto: Close week ran it, with the season engine as it stands (no new build, no freshen-up). */
 function pcRun(T,chk,sat,auto){let cfg=auto?Object.assign({},SIM.DEFAULT_CFG,T.cfg):S.cfg;const fresh=!!(chk&&chk.kind!=="none"),undo={spent:T.spent,wear:T.wear,broken:T.broken,engines:T.engines||0};
-  if(fresh){T.spent+=chk.need;T.wear=0;T.broken=false;T.engines=(T.engines||0)+1;if(chk.kind!=="fix"){T.hash=cfgHash(S.cfg);T.cost=chk.cost;T.cfg=Object.assign({},S.cfg);T.eng=engineName();}}
+  if(fresh){T.spent+=chk.need;T.wear=0;T.broken=false;T.engines=(T.engines||0)+1;if(chk.kind!=="fix"){delete T.rotG;T.hash=cfgHash(S.cfg);T.cost=chk.cost;T.cfg=Object.assign({},S.cfg);T.eng=engineName();}}
   if(T.revCap&&T.round>=T.revRd&&cfg.redline>T.revCap)cfg=Object.assign({},cfg,{redline:T.revCap});   // the series' rev limit (a beat)
-  const sub=pcSub(T),o={M:pcMap(T),sk:sub?PC_SUB_SK:Math.max(0.2,Math.min(0.98,T.skill+pcMapSk(T))),back:fresh&&T.engines>PC_ENGINES};
+  const sub=pcSub(T),mp=pcMap(T),o={M:T.rotG?Object.assign({},mp,{rel:mp.rel+T.rotG}):mp,sk:sub?PC_SUB_SK:Math.max(0.2,Math.min(0.98,T.skill+pcMapSk(T))),back:fresh&&T.engines>PC_ENGINES};
   let res=null,out;try{res=sat?null:SIM.simulate(cfg,stdEnv({testType:"pull"}));out=pcK(T).day(T,sat,cfg,o);}
   catch(e){console.error(e);if(fresh)Object.assign(T,undo);return false;}
   if(!sat&&sub)out.lines.splice(1,0,`${sub.n} drove in place of ${pcFirst(T)}.`);

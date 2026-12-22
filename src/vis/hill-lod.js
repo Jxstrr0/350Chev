@@ -4,16 +4,14 @@
    handful of whole-map meshes (one terrain grid, one road ribbon, one verge
    strip, one instanced forest), so every frame draws and shadows all of it.
    On Lite and Ultra the same geometry is cut into pieces the camera can cull:
-   terrain tiles, road / verge / rail runs along the course, trees and rocks in
-   ground cells. Lite also drops what is too far to see (road runs past
-   1.6 km, trees past 1.1 km, rocks past 0.9 km, all inside the haze). Ultra
-   keeps everything, adds a near-tree LOD (three-tier fir with a trunk inside
-   450 m, the plain two-cone fir beyond), and only the cells in the sun's
-   shadow box cast shadows. Full never calls any of this.
+   terrain tiles, road / verge / rail runs along the course. Rocks (and the
+   forest, hillTrees in hill-land.js) stand in ground cells on every tier. Lite
+   also drops what is too far to see (road runs past 1.6 km, trees past 1.1 km,
+   rocks past 0.9 km, all inside the haze).
    ==========================================================================*/
-var HILL_LOD={ lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, road:0, tree:0, rock:0, near:450} };
+var HILL_LOD={ full:{cell:850, road:0}, lite:{chunks:20, tile:37, cell:1500, road:1600, tree:1100, rock:900}, ultra:{chunks:40, tile:35, cell:850, road:0} };
 var _hlA=new THREE.Vector3();
-function hillLodCfg(){ return GFX==="ultra"?HILL_LOD.ultra:HILL_LOD.lite; }
+function hillLodCfg(){ return HILL_LOD[GFX]; }
 /* a bounding sphere round the vertices an index list uses */
 function hillIdxSphere(P, idx){
   var x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9, i, v;
@@ -45,41 +43,20 @@ function hillTiles(W, S, tm, G){
     hillPiece(S, tm, idx, "terr", W); }
   S.remove(tm); W.terr=null;
 }
-/* trees and rocks into ground cells; Ultra: a detailed near LOD */
-function hillUltraFir(){
-  var parts=[], c1=new THREE.ConeGeometry(2.3,5.0,10); c1.translate(0,5.2,0); parts.push(c1);
-  var c2=new THREE.ConeGeometry(1.75,4.2,10); c2.translate(0,7.6,0); parts.push(c2);
-  var c3=new THREE.ConeGeometry(1.15,3.4,9); c3.translate(0,10.0,0); parts.push(c3);
-  parts.forEach(function(g, j){ var P=g.attributes.position; for(var q=0;q<P.count;q++){ var x=P.getX(q), z=P.getZ(q), y=P.getY(q), r=Math.hypot(x,z);   /* ragged, drooping bough tips */
-    if(r>0.3){ var a=Math.atan2(z,x), k=0.86+0.22*Math.abs(Math.sin(a*5+j*1.7)); P.setXYZ(q, x*k, y-0.35*(k-0.86)*3, z*k); } } g.computeVertexNormals(); });
-  return mergeHillGeos(parts);
+/* rocks into ground cells */
+function hillRockCells(W, S, rp, rocks){
+  var L=hillLodInit(W), cs=L.cfg.cell, B={}, mm=new THREE.Matrix4(), cc=new THREE.Color();
+  rp.forEach(function(p, j){ var k=Math.floor(p[0]/cs)+"|"+Math.floor(p[2]/cs); (B[k]||(B[k]=[])).push(j); });
+  for(var k in B){ var ids=B[k], a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=rp[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
+    a.subScalar(6); b.addScalar(6); var c=a.clone().add(b).multiplyScalar(0.5), sph=new THREE.Sphere(c, c.distanceTo(b)), m=new THREE.InstancedMesh(instGeo(rocks.geometry, sph), rocks.material, ids.length);
+    ids.forEach(function(j, q){ rocks.getMatrixAt(j, mm); m.setMatrixAt(q, mm); rocks.getColorAt(j, cc); m.setColorAt(q, cc); });
+    m.castShadow=rocks.castShadow; instCull(m, 0, rocks.geometry); S.add(m); L.cells.push({sph:sph, lo:m}); }
+  S.remove(rocks);
 }
-function hillTreeCells(W, S, tp, rp, foliage, trunk, rocks, ultra){
-  var L=hillLodInit(W), cs=L.cfg.cell, bx=W.box, x0=bx[0]-W.ox, z1=-(bx[1]-W.oy), nx=Math.ceil((bx[2]-bx[0])/cs), ny=Math.ceil((bx[3]-bx[1])/cs);
-  var hiF=ultra?hillUltraFir():null, hiT=null; if(ultra){ hiT=new THREE.CylinderGeometry(0.2,0.32,4.2,6); hiT.translate(0,2.1,0); }
-  var bin=function(list){ var B={}; list.forEach(function(p, j){ var cx=Math.floor((p[0]-x0)/cs), cz=Math.floor((z1-p[2])/cs); cx=clamp(cx,0,nx-1); cz=clamp(cz,0,ny-1); var k=cz*nx+cx; (B[k]||(B[k]=[])).push(j); }); return B; };
-  var mm=new THREE.Matrix4(), cc=new THREE.Color();
-  var cellMesh=function(src, base, ids, sph, cast){ var m=new THREE.InstancedMesh(instGeo(base, sph), src.material, ids.length);
-    ids.forEach(function(j, q){ src.getMatrixAt(j, mm); m.setMatrixAt(q, mm); if(src.instanceColor){ src.getColorAt(j, cc); m.setColorAt(q, cc); } });
-    m.castShadow=cast; m.receiveShadow=src.receiveShadow; instCull(m, 0, base); S.add(m); return m; };
-  var sphOf=function(list, ids, up){ var a=new THREE.Vector3(1e9,1e9,1e9), b=new THREE.Vector3(-1e9,-1e9,-1e9); ids.forEach(function(j){ var p=list[j]; a.min(_hlA.set(p[0],p[1],p[2])); b.max(_hlA); });
-    b.y+=up; a.x-=8; a.z-=8; b.x+=8; b.z+=8; var c=a.clone().add(b).multiplyScalar(0.5); return new THREE.Sphere(c, c.distanceTo(b)); };
-  if(foliage){ var TB=bin(tp);
-    for(var k in TB){ var ids=TB[k], sph=sphOf(tp, ids, 16), cell={kind:"tree", sph:sph};
-      cell.lo=cellMesh(foliage, foliage.geometry, ids, sph, foliage.castShadow); cell.loT=cellMesh(trunk, trunk.geometry, ids, sph, trunk.castShadow);
-      if(ultra){ cell.hi=cellMesh(foliage, hiF, ids, sph, true); cell.hiT=cellMesh(trunk, hiT, ids, sph, true); cell.loT.visible=false; cell.lo.castShadow=cell.loT.castShadow=false; }
-      L.cells.push(cell); }
-    S.remove(foliage); S.remove(trunk); }
-  if(rocks){ var RB=bin(rp);
-    for(var k2 in RB){ var ids2=RB[k2], sph2=sphOf(rp, ids2, 6); L.cells.push({kind:"rock", sph:sph2, lo:cellMesh(rocks, rocks.geometry, ids2, sph2, rocks.castShadow)}); }
-    S.remove(rocks); }
-}
-/* per frame, before the render: distance culling (Lite), near/far LOD (Ultra) */
+/* per frame, before the render: what is too far to see (Lite) */
 function hillLodUpdate(W, cam){
-  var L=W.lod; if(!L) return; var C=L.cfg, p=cam.position, i;
-  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr"||!C.road) continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
-  for(i=0;i<L.cells.length;i++){ var c=L.cells[i], d=c.sph.center.distanceTo(p)-c.sph.radius;
-    if(c.kind==="rock"){ if(C.rock) c.lo.visible=d<C.rock; continue; }
-    if(c.hi){ var near=d<C.near; c.hi.visible=c.hiT.visible=near; c.lo.visible=!near; }
-    else if(C.tree){ c.lo.visible=c.loT.visible=d<C.tree; } }
+  var L=W.lod; if(!L||!L.cfg.road) return; var C=L.cfg, p=cam.position, i;
+  for(i=0;i<L.pieces.length;i++){ var P=L.pieces[i]; if(P.kind==="terr") continue; var s=P.m.geometry.boundingSphere; P.m.visible=s.center.distanceTo(p)-s.radius<C.road; }
+  for(i=0;i<L.cells.length;i++){ var c=L.cells[i]; c.lo.visible=c.sph.center.distanceTo(p)-c.sph.radius<C.rock; }
+  W.wood.forEach(function(m){ var b=m.geometry.boundingSphere; m.visible=b.center.distanceTo(p)-b.radius<C.tree; });
 }
