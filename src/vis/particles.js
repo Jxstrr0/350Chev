@@ -177,6 +177,7 @@ function rodHole(side){
 /* the same for something hung on the outside: look back at it from straight out */
 function failLookOut(p, up, near){ var c=enginePoint(0.5,0.5,0.5), x=p.x-c.x, z=p.z-c.z, l=Math.hypot(x,z); if(l<0.3){ x=0.4; z=1; l=1; } failLook(p, x/l, up, z/l, near); }
 function startFail(kind){
+  if(kind==="rod" && engineRoot.children[0] && engineRoot.children[0].userData.rotary) kind="knock";   /* no rods to throw: a rotary lets go at its seals */
   cleanupFail(); failView.off=true;
   failFx.kind = kind||"rod"; failFx.t=0; failFx.started=true; failFx.glow=0; failFx.rattle=0;
   var side = camera.position.z>=engineRoot.position.z?1:-1, p, v, i;

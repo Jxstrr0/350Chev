@@ -551,11 +551,12 @@ const ENGINE_SIM = (function () {
     billet: { name: "Billet steel seal", sub: "3 mm  fat 260  tough", info: "A one-piece seal machined from tool steel, the way the big-boost street rotary builders (Iannetti and the like) make them. Heavy and hard on a tired housing, but it takes a knock event and keeps sealing.", thick: 3, fatigue: 260, dens: 7800, brittle: 0.12, fric: 1.05, seal: 1.01, wear: 0.90, cost: 520, req: "race" }
   };
   /* rotor housings: chatter = how fast the seal can run before it bounces and marks the surface,
-     hotC = hot-lobe temperature offset, egtC = exhaust heat kept in the gas, cost per housing          */
+     hotC = hot-lobe temperature offset, egtC = exhaust heat kept in the gas, wear = how fast it takes the
+     seal tips down vs chrome, cost per housing                                                         */
   OPT.rotHousing = {
-    chrome: { name: "Hard-chrome lined", sub: "OEM  chatter 1.00", info: "An aluminium housing with a sprayed steel liner plated in hard chrome. Durable at stock revs; push past what the seals can follow and the chrome picks up chatter marks.", chatter: 1.00, hotC: 0, egtC: 0, massFac: 1.0, cost: 450 },
-    nikasil: { name: "Nikasil re-plated", sub: "chatter 1.18  -12 C", info: "Stripped and re-plated with nickel-silicon carbide: harder than chrome, holds oil better and carries heat to the coolant faster.", chatter: 1.18, hotC: -12, egtC: 0, massFac: 1.0, cost: 1100, req: "shop1" },
-    ceramic: { name: "Plasma ceramic coat", sub: "chatter 1.30  -35 C", info: "A plasma-sprayed ceramic running surface: the hardest there is, and it keeps combustion heat in the gas instead of the housing \u2014 cooler housings, hotter exhaust.", chatter: 1.30, hotC: -35, egtC: 25, massFac: 1.0, cost: 2600, req: "shop2" }
+    chrome: { name: "Hard-chrome lined", sub: "OEM  chatter 1.00", info: "An aluminium housing with a sprayed steel liner plated in hard chrome. Durable at stock revs; push past what the seals can follow and the chrome picks up chatter marks.", chatter: 1.00, hotC: 0, wear: 1.00, egtC: 0, massFac: 1.0, cost: 450 },
+    nikasil: { name: "Nikasil re-plated", sub: "chatter 1.18  -12 C", info: "Stripped and re-plated with nickel-silicon carbide: harder than chrome, holds oil better and carries heat to the coolant faster.", chatter: 1.18, hotC: -12, wear: 0.80, egtC: 0, massFac: 1.0, cost: 1100, req: "shop1" },
+    ceramic: { name: "Plasma ceramic coat", sub: "chatter 1.30  -35 C", info: "A plasma-sprayed ceramic running surface: the hardest there is, and it keeps combustion heat in the gas instead of the housing \u2014 cooler housings, hotter exhaust.", chatter: 1.30, hotC: -35, wear: 0.65, egtC: 25, massFac: 1.0, cost: 2600, req: "shop2" }
   };
   /* side (end) housings: what the side seals run on, and how stiff the stack is around the e-shaft */
   OPT.sidePlate = {
