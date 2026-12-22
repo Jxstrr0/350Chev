@@ -11,7 +11,7 @@ var PKIND = {
   smokeBlack:{sys:"smoke", c:0x1c1c1e, v:[0.60, 2.6, 0.9, 4.6, 3.2, 2.0]},
   steam:     {sys:"smoke", c:0xf2f4f6, v:[0.28, 1.6, 1.3, 5.6, 7.0, 3.4]},
   purge:     {sys:"smoke", c:0xffffff, v:[0.34, 0.75, 0.35, 3.2, 0.0, 2.2]},
-  flame:     {sys:"flame", c:0xff8a2c, k:2.2, v:[1.0, 0.42, 1.3, 3.6, 5.0, 3.4], o:{drag:3.2, buoy:12, fin:0.02, fout:1.0}, tail:0.13, ball:0xffa04a},
+  flame:     {sys:"flame", c:0xff6416, k:1.9, v:[1.0, 0.42, 1.3, 3.6, 5.0, 3.4], o:{drag:3.2, buoy:12, fin:0.02, fout:1.0}, tail:0.13, ball:0xff8a38},
   spark:     {sys:"spark", c:0xffb861, k:1.6, v:[1.0, 0.75, 0.07, 0.04, 9.0, 17], o:{drag:0.5, grav:42, fin:0.01, fout:0.6, hop:0.35, tail:0.034}},
   oil:       {sys:"drop",  c:0x1a130c, k:1, v:[0.96, 1.6, 0.17, 0.15, 3.0, 4.5], o:{drag:0.2, grav:40, fin:0.01, fout:0.35, tail:0.02}},
   coolant:   {sys:"drop",  c:0x59d98a, k:1, v:[0.85, 1.5, 0.14, 0.12, 5.0, 5.0], o:{drag:0.2, grav:40, fin:0.01, fout:0.35, tail:0.02}}
