@@ -16,7 +16,7 @@ function stripCar(body, color, tyreIn, hw){
   var P=sc_pack(body, Math.round(tIn*4)/4, H), M=sc_mats(), me=P.meta;
   var col=color===undefined?0xa32a26:color, paint=H&&!H.road?sc_livery(col, body):sc_paint(col);   /* a race class wears a second colour (car-gear.js) */
   var tail=new THREE.MeshStandardMaterial({color:sc(0x4a0707), roughness:0.25, metalness:0.1, emissive:new THREE.Color(0xff1a0a), emissiveIntensity:0});
-  var head=new THREE.MeshStandardMaterial({color:sc(0xc9ced4), roughness:0.12, metalness:0.55, emissive:new THREE.Color(0xfff1d8), emissiveIntensity:0}); if(H) sc_flute(head);
+  var head=new THREE.MeshStandardMaterial({color:sc(0xc9ced4), roughness:0.12, metalness:0.55, emissive:new THREE.Color(0xfff1d8), emissiveIntensity:0}); if(GFX!=="lite") sc_flute(head);
   var g=new THREE.Group(); g.name="stripCar";
   var bodyG=new THREE.Group(); bodyG.position.set(me.xr, me.rr-scRide(me, body), 0); g.add(bodyG);   /* scRide: the fix pack's lower ride height */
   var inner=new THREE.Group(); inner.position.set(-me.xr, -me.rr, 0); bodyG.add(inner);
@@ -235,7 +235,7 @@ function sc_mats(){
   M.visor=m(0x1a2530, 0.08, 0.8, 1.4);
   M.carbon=m(0xffffff, 0.24, 0.3, 1.35, {map:sc_carbonTex(), polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
   M.carbonS=m(0xffffff, 0.24, 0.3, 1.35, {map:M.carbon.map});   /* v3: carbon as a solid part (wings, funny-car body), no decal offset */
-  sc_shade(M.carbon); sc_shade(M.carbonS);
+  if(GFX!=="lite"){ sc_shade(M.carbon); sc_shade(M.carbonS); }
   M.rotor=m(0x8b8f95, 0.38, 0.95, 0.9);
   M.caliper=m(0xb3261e, 0.35, 0.25, 1.0);
   M.chromeT=m(0xf4f4f4, 0.07, 1.0, 1.35, {polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});   /* chrome trim strips on the body */
@@ -276,7 +276,7 @@ function sc_paintNew(color){
   skinPatch(q, "paint", 0.16, 0.45, 0.28, 0);       /* Full / Ultra: the orange peel of sprayed paint, seen in the clear coat's reflections */
   return q;
 }
-/* a real body's lamp bowl: upright flutes that scatter the light, a bright rim where the bowl turns, a darker middle */
+/* a lamp's bowl on Full / Ultra: upright flutes that catch the light instead of one flat mirror */
 function sc_flute(q){
   q.onBeforeCompile=function(sh){
     sh.vertexShader="varying vec3 vLampP;\n"+sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLampP = position;");
@@ -302,7 +302,7 @@ function sc_carbonTex(){
     gr.addColorStop(0,"#101114"); gr.addColorStop(0.18,on?"#2c3036":"#1b1d21"); gr.addColorStop(0.5,on?"#454a52":"#2a2d33"); gr.addColorStop(0.82,on?"#2c3036":"#1b1d21"); gr.addColorStop(1,"#0f1013");
     x.fillStyle=gr; x.fillRect(x0+0.5,y0+0.5,s-1,s-1);
     x.strokeStyle="rgba(0,0,0,0.35)"; x.lineWidth=1; for(var q=1;q<4;q++){ x.beginPath(); if(on){ x.moveTo(x0+q*s/4,y0); x.lineTo(x0+q*s/4,y0+s); } else { x.moveTo(x0,y0+q*s/4); x.lineTo(x0+s,y0+q*s/4); } x.stroke(); } }
-  var t=sc_ctex(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(13,13); return t;   /* a tow about a centimetre wide */
+  var t=sc_ctex(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; var n=GFX!=="lite"?13:5; t.repeat.set(n,n); return t;   /* 13: a tow about a centimetre wide */
 }
 /* window glass: a dark smoke tint you can see through, a solid black border with the dot fade real windscreens have */
 function sc_fritTex(){
