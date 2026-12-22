@@ -84,53 +84,6 @@ function boatLoft(secs, col){
   var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3)); g.setIndex(idx);
   g=g.toNonIndexed(); g.computeVertexNormals(); return g;
 }
-var BOAT_LOOK={
-  outboard:{len:6.0, beam:2.3, prop:[-0.75,-0.32], rt:0.55, k:1.0},
-  jet:{len:6.6, beam:2.4, prop:[-0.1,0.05], rt:0.45, k:1.0},
-  pro:{len:6.8, beam:2.4, prop:[-0.55,-0.12], rt:1.1, k:1.0},
-  tfh:{len:8.4, beam:3.8, prop:[-0.7,-0.05], rt:1.6, k:1.0}};
-function boatModel(cls, color){
-  var L=BOAT_LOOK[cls]||BOAT_LOOK.outboard, G=new THREE.Group(), pivot=new THREE.Group(); G.add(pivot);
-  var M=BOAT.mats, paint=GFX!=="lite"?new THREE.MeshPhysicalMaterial({vertexColors:true, roughness:0.4, metalness:0.1, clearcoat:1, clearcoatRoughness:0.05}):new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.32, metalness:0.15}),   /* gelcoat: a clear coat on Full / Ultra */ dark=new THREE.MeshStandardMaterial({color:sc(0x1a1c1f), roughness:0.6, metalness:0.3}),
-      chrome=new THREE.MeshStandardMaterial({color:sc(0xc8ccd2), roughness:0.18, metalness:0.9}), glass=new THREE.MeshStandardMaterial({color:sc(0x26323c), roughness:0.05, metalness:0.2, transparent:true, opacity:0.55}),
-      white=new THREE.MeshStandardMaterial({color:sc(0xeeeae0), roughness:0.5}), lite=GFX==="lite";
-  var box=function(m,x,y,z,w,h,d,rz){ var o=new THREE.Mesh(sbGeo().box,m); o.scale.set(w,h,d); o.position.set(x,y,z); if(rz) o.rotation.z=rz; o.castShadow=!lite; pivot.add(o); return o; };
-  var cyl=function(m,x,y,z,r,h,rx,rz,seg){ var o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||12),m); o.position.set(x,y,z); if(rx) o.rotation.x=rx; if(rz) o.rotation.z=rz; o.castShadow=!lite; pivot.add(o); return o; };
-  var hull, secs, spons=[];
-  if(cls==="outboard"){
-    secs=[{x:0,p:[[0,0.04],[0.55,0.16],[1.05,0.36],[1.12,0.78]]},{x:2.6,p:[[0,0],[0.6,0.18],[1.12,0.4],[1.16,0.82]]},{x:4.6,p:[[0,0.12],[0.45,0.3],[0.85,0.52],[0.9,0.86]]},{x:5.6,p:[[0,0.42],[0.2,0.55],[0.36,0.7],[0.4,0.88]]},{x:6.0,p:[[0,0.74],[0.03,0.78],[0.05,0.84],[0.06,0.9]]}];
-    hull=new THREE.Mesh(boatLoft(secs,color), paint); pivot.add(hull);
-    box(white, 2.2, 0.86, 0, 3.6, 0.06, 2.1);   /* the deck */
-    box(dark, 3.3, 1.05, 0.45, 0.6, 0.4, 0.6); box(glass, 3.62, 1.32, 0.45, 0.04, 0.32, 0.62, -0.5);   /* console and screen */
-    box(dark, 2.4, 1.0, 0.45, 0.55, 0.3, 0.55); box(dark, 2.4, 1.0, -0.45, 0.55, 0.3, 0.55);
-    box(dark, -0.45, 1.25, 0, 0.6, 0.8, 0.5); box(paint, -0.45, 1.62, 0, 0.62, 0.12, 0.52);   /* the cowling */
-    box(dark, -0.6, 0.35, 0, 0.18, 1.1, 0.12); cyl(dark, -0.62, -0.25, 0, 0.09, 0.55, 0, PI/2, 10);   /* leg and gearcase */
-  } else if(cls==="tfh"){
-    secs=[{x:0,p:[[0,0.12],[0.4,0.14],[0.5,0.55],[0.42,0.8]]},{x:5.0,p:[[0,0.1],[0.45,0.12],[0.55,0.55],[0.45,0.85]]},{x:7.6,p:[[0,0.25],[0.3,0.3],[0.38,0.55],[0.3,0.75]]},{x:8.4,p:[[0,0.48],[0.05,0.5],[0.08,0.55],[0.06,0.62]]}];
-    hull=new THREE.Mesh(boatLoft(secs,color), paint); pivot.add(hull);
-    [-1,1].forEach(function(sd){ var ss=[{x:4.2,p:[[0,0.1],[0.32,0.02],[0.62,0.1],[0.6,0.6]]},{x:7.4,p:[[0,0.04],[0.32,0.0],[0.62,0.05],[0.6,0.6]]},{x:8.3,p:[[0,0.3],[0.2,0.3],[0.38,0.35],[0.36,0.6]]}];
-      var sp=new THREE.Mesh(boatLoft(ss,color), paint); sp.position.z=sd*1.45; pivot.add(sp); spons.push(sp);
-      box(paint, 5.6, 0.55, sd*0.95, 2.6, 0.08, 1.0); });   /* sponsons and the wing deck between */
-    box(dark, 6.6, 0.85, 0, 1.4, 0.45, 0.8); var cap=new THREE.Mesh(new THREE.SphereGeometry(0.5,14,10,0,TAU,0,PI/2), glass); cap.scale.set(1.6,0.9,0.9); cap.position.set(6.6,1.05,0); pivot.add(cap);   /* the capsule */
-    box(dark, 2.6, 1.0, 0, 2.2, 0.7, 0.9); box(chrome, 2.9, 1.55, 0, 0.9, 0.45, 0.55); box(dark, 2.9, 1.95, 0, 0.7, 0.35, 0.45);   /* engine, blower, hat */
-    box(dark, 0.3, 1.0, -0.6, 0.12, 1.2, 0.08); box(dark, 0.3, 1.0, 0.6, 0.12, 1.2, 0.08); box(paint, 0.3, 1.62, 0, 0.7, 0.05, 2.2);   /* the rear wing */
-    box(dark, -0.3, -0.05, 0, 0.7, 0.1, 0.1);
-  } else {
-    var flat=cls==="pro"||cls==="jet", wl=cls==="jet"?6.6:6.8;
-    secs=[{x:0,p:[[0,0.05],[0.9,0.06],[1.15,0.2],[1.18,0.82]]},{x:wl*0.55,p:[[0,0.0],[0.95,0.03],[1.2,0.2],[1.2,0.85]]},{x:wl*0.86,p:[[0,0.2],[0.6,0.24],[0.85,0.42],[0.85,0.85]]},{x:wl,p:[[0,0.62],[0.2,0.64],[0.3,0.75],[0.3,0.88]]}];
-    hull=new THREE.Mesh(boatLoft(secs,color), paint); pivot.add(hull);
-    box(white, wl*0.45, 0.86, 0, wl*0.8, 0.05, 2.2);
-    if(cls==="jet"){ box(dark, 1.6, 1.05, 0, 1.6, 0.45, 0.9); box(chrome, 1.7, 1.42, 0, 0.7, 0.35, 0.5); cyl(chrome, 1.7, 1.75, 0, 0.18, 0.35, 0, 0, 10);
-      cyl(dark, -0.15, 0.3, 0, 0.17, 0.4, 0, PI/2, 10); box(dark, 3.6, 1.1, 0.4, 0.6, 0.4, 0.6); box(dark, 3.6, 1.1, -0.4, 0.6, 0.4, 0.6); box(chrome, 3.0, 1.45, 0, 0.06, 0.06, 2.0); }
-    else { box(dark, 1.6, 1.1, 0, 1.9, 0.55, 0.95); box(chrome, 1.75, 1.6, 0, 0.95, 0.5, 0.6); box(dark, 1.75, 2.05, 0, 0.75, 0.4, 0.5);
-      var can=new THREE.Mesh(new THREE.SphereGeometry(0.5,14,10,0,TAU,0,PI/2), glass); can.scale.set(1.5,0.8,1.0); can.position.set(4.5,0.9,0); pivot.add(can); box(dark, 4.5, 0.95, 0, 1.4, 0.15, 0.95);
-      box(dark, -0.45, -0.02, 0, 0.9, 0.08, 0.08); }
-  }
-  hull.castShadow=!lite; hull.receiveShadow=true;
-  var prop=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.04,3), chrome); prop.rotation.z=PI/2; prop.position.set(L.prop[0], L.prop[1], 0); pivot.add(prop);
-  G.userData={cls:cls, L:L, pivot:pivot, prop:prop, spons:spons, paint:paint, hull:hull, wake:[], wakeX:-1e9, flip:0, yaw:0, bow:0, bv:0, roll:0, y:0};
-  return G;
-}
 /* the wake: a foam trail behind the boat (prop wash in the middle, two arms spreading out). The ribbons only say where foam can be: how much is
    left there (aF.x, fading with age) and how far across the ribbon (aF.y, -1 to 1). The foam itself is drawn in the shader, pinned to the
    water: near solid at the prop, then holes open and it thins to a lace of strands, over a pale bloom of air under the surface. Far off,
@@ -259,7 +212,7 @@ function buildBoatScene(){
     BOAT_DOCKS.forEach(function(q,i){ for(r=0;r<4;r++) ppl.push([q[0]+(rng(i*7+r)-0.5)*1.6, 0.45, q[1]*(boatShore(q[0],q[1])-1-rng(i+r*3)*8)]); });
     BOAT.crowd=venueCrowd(S3, ppl, rng, true, BOAT.crowdLit={value:0});   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
   /* spray: droplets (unlit, sharp) on every tier, a soft lit mist on Full/Ultra; wakes for both lanes */
-  BOAT.fx=new StripFx(lite?220:900, "fire", stripPuffTex()); BOAT.fx.mat.blending=THREE.NormalBlending; S3.add(BOAT.fx.mesh);
+  BOAT.fx=new StripFx(lite?220:900, "fire", boatSprayTex()); BOAT.fx.mat.blending=THREE.NormalBlending; S3.add(BOAT.fx.mesh);
   BOAT.fxMist=lite?null:new StripFx(GFX==="ultra"?500:300, "smoke", stripPuffTex(), {flip:1}); if(BOAT.fxMist) S3.add(BOAT.fxMist.mesh);
   BOAT.wakeMe=boatWakeMesh(); BOAT.wakeOpp=boatWakeMesh(); S3.add(BOAT.wakeMe); S3.add(BOAT.wakeOpp);
   BOAT.cam=new THREE.PerspectiveCamera(45, 1, 0.3, 3600); BOAT.built=true;
@@ -295,7 +248,7 @@ function boatPose(V, s, z, dt, live){
   var U=V.userData, L=U.L, v=Math.max(0,+s.v||0), pl=clamp(+s.pl||0,0,1), hydro=U.cls==="tfh";
   var tgt=(+s.bow||0)*PI/180+(s.porp?Math.sin(BOAT.t*8)*0.035*s.porp:0)+(s.hop||0)*0.06;
   var n=Math.min(8,Math.ceil(dt/0.01)), h=n?dt/n:0; for(var i=0;i<n;i++){ U.bv+=(60*(tgt-U.bow)-11*U.bv)*h; U.bow+=U.bv*h; }
-  var sink=-0.42*(1-pl)+(hydro?0.12*clamp((v-35)/20,0,1):0.04*pl), skip=hydro&&v>30?Math.abs(Math.sin(BOAT.t*(5+v*0.06)))*0.05*clamp((v-30)/30,0,1):0;
+  var sink=-0.26*(1-pl)+(hydro?0.12*clamp((v-35)/20,0,1):0.04*pl), skip=hydro&&v>30?Math.abs(Math.sin(BOAT.t*(5+v*0.06)))*0.05*clamp((v-30)/30,0,1):0;
   U.y+=(sink+skip+(s.hop||0)*0.35-U.y)*Math.min(1,dt*(skip?14:5));
   if(s.flip){ U.flip=Math.min(PI*0.95,U.flip+dt*(1.2+U.flip*1.8)); } else U.flip=Math.max(0,U.flip-dt*2);
   if(s.hook){ U.yaw+=dt*(3-U.yaw)*1.5; } else U.yaw*=Math.exp(-dt*3);
@@ -304,6 +257,14 @@ function boatPose(V, s, z, dt, live){
   U.pivot.rotation.z=U.bow+U.flip; U.pivot.position.y=0;
   U.prop.rotation.x=(U.prop.rotation.x+(+s.rpm||0)/60*TAU*dt*0.25)%TAU;
   V.updateMatrixWorld(true);
+}
+/* one gob of spray: a ragged clump of drops flying apart, thick in the middle (a soft round puff looked like cotton balls) */
+function boatSprayTex(){
+  var c=newCanvas(128,128), x=c.getContext("2d"), i, R=Math.random; x.fillStyle="#fff";
+  var K=[[64,64,1]]; for(i=0;i<6;i++) K.push([64+(R()-0.5)*62, 64+(R()-0.5)*62, 0.35+R()*0.5]);
+  K.forEach(function(k){ for(i=0;i<46*k[2]+12;i++){ var a=R()*TAU, d=Math.pow(R(),1.6)*34*k[2], px=k[0]+Math.cos(a)*d, py=k[1]+Math.sin(a)*d*0.7, s=0.8+R()*R()*4.6*k[2]; if(Math.hypot(px-64,py-64)>58) continue;
+    x.globalAlpha=0.3+0.6*R(); x.beginPath(); x.arc(px,py,s,0,TAU); x.fill(); } });
+  return new THREE.CanvasTexture(c);
 }
 /* rooster tail off the prop (a hydro's is a wall), spray off the chines, a bow wave climbing the hump, the engine's exhaust */
 function boatSpray(V, s, dt){
@@ -340,7 +301,7 @@ function boatDirect(o, dt){
   if(s!==BOAT.shot&&s==="bank") BOAT.fixX=Math.min(BOAT_FIN-20, mx+20+v*1.4);
   sceneCut(BOAT, s); BOAT.shotT+=dt; var T=BOAT.shotT, fov=45, rel=false, ax=0, sm=0, zz=BOAT_LZ;
   switch(s){
-    case "tree": { var push=Math.min(2,T*0.4); _btw.set(-L.len-11+push, 3.0, 1.5); _btt.set(22, 1.2, 0); fov=46; break; }
+    case "tree": { var push=Math.min(2,T*0.4); _btw.set(-L.len-12+push, 3.3, 3.4); _btt.set(18, 0.9, 2.2); fov=48; break; }
     case "launch": _btw.set(10, 1.2, zz+14); _btt.set(mx-L.len*0.5, 0.8, zz*0.3); fov=44; break;
     case "chase": rel=true; ax=mx; _btw.set(-14-v*0.04, 3.4+v*0.02, zz+3.5); _btt.set(18, 1.2, -1); fov=48; sm=4; break;
     case "heli": rel=true; ax=mx; _btw.set(-6, 22, zz+40); _btt.set(14, 0, -2); fov=40; sm=2.5; break;
@@ -384,7 +345,14 @@ function boatReset(){
   if(BOAT.boards) BOAT.boards.forEach(function(b){ boatBoardDraw(b.tex,null,null); });
   if(BOAT.crowd&&BOAT.crowd.live){ BOAT.cheer=0; boatCrowd(0); }
 }
-function boatGet(cls, color, lane){ var key=cls+":"+color+":"+lane; if(!BOAT.boats[key]){ BOAT.boats[key]=boatModel(cls, color); BOAT.scene.add(BOAT.boats[key]); } return BOAT.boats[key]; }
+/* a boat for its lane; built again when a kit file it was waiting for has landed (SCB.n) or the graphics tier has changed, keeping how it sits */
+function boatGet(cls, color, lane){
+  var key=cls+":"+color+":"+lane, V=BOAT.boats[key], tag=SCB.n+GFX;
+  if(!V || V.userData.tag!==tag){ var W=boatModel(cls, color), U=V&&V.userData; W.userData.tag=tag;
+    if(U){ ["wake","wakeX","flip","yaw","bow","bv","roll","y"].forEach(function(k){ W.userData[k]=U[k]; }); BOAT.scene.remove(V); V.traverse(function(o){ if(o.isMesh) o.geometry.dispose(); }); }
+    BOAT.boats[key]=V=W; BOAT.scene.add(V); }
+  return V;
+}
 function boatUpdate(o, dt){
   if(!BOAT.built) buildBoatScene();
   BOAT.t+=dt; if(BOAT.tier!==GFX){ var lite=GFX==="lite"; if(!lite&&!BOAT.fxMist){ BOAT.fxMist=new StripFx(GFX==="ultra"?500:300,"smoke",stripPuffTex(),{flip:1}); BOAT.scene.add(BOAT.fxMist.mesh); } BOAT.wMat=null; }
