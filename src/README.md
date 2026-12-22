@@ -74,7 +74,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/exhaust.js` | 7b exhaust manifolds/headers, 7b' exhaust system (pipes, cutout, muffler) |
 | `vis/intake.js` | 7c intake, 7d aspiration (turbos, blowers, intercooler, blower belt) |
 | `vis/accessories.js` | 7e front accessory drive (`buildFAD`), 7f fidelity detail (lettering, tags, wiring, PCV) |
-| `vis/garage.js` | 8. the garage room, the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
+| `vis/room.js` | 8a. the rooms: loads `models/room-*.bin` (`roomLoad`, `roomParse`), their two materials and the floor's (`roomMats`, `roomFloor`), which machines show (`roomShow`) |
+| `vis/garage.js` | 8. the garage round the room (floor, sign, posters, dyno screen, trophies), the engine stand (`buildStand`, fitted to each engine by `fitStand` in `loop.js`), the test cell's dyno bedplate (`buildDynoBed`, also used by photo mode) |
 | `vis/particles.js` | 9. particles (haze, smoke, sparks, `emit`/PKIND), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
@@ -188,7 +189,7 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
-| `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, props, lamps |
+| `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, light colours |
 | `vis/models.js` | 8c. glTF model props from `models/` dressed into the polish layer on Full / Ultra (`MODEL_FILES`, `modelSpots`, `modelGet`, also used by the pull track, the pits and Cloudsplitter Peak; the `hill-*` files come from `tools/blender/hill-props.py`) |
 | `vis/trophy.js` | the trophy room scene (`ENGINE_VIS.setTrophy`) |
 | `vis/photo.js` | photo mode camera, lighting and backdrop presets, still frame out |

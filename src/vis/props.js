@@ -50,21 +50,6 @@ function sceneMats(){
     for(var i=0;i<520;i++){ x.fillStyle="rgba(214,217,219,"+(0.30+r()*0.6)+")"; x.fillRect(r()*w, r()*h, 1+r()*7, 1+r()*3); }
     for(i=0;i<7;i++){ x.fillStyle="rgba(214,217,219,"+(0.55+r()*0.4)+")"; x.fillRect(r()*w, 0, 8+r()*38, h); }
   },{transparent:true, rough:0.5}), -4);
-  /* puddles with a wet sheen: near-black body, low roughness so the room shows in them */
-  function puddle(seed, rgb, rough){
-    var m=dec(drawMat(256,256,function(x,w,h){
-      var r=sceneRng(seed); x.clearRect(0,0,w,h);
-      for(var i=0;i<7;i++){
-        var cx=w*(0.30+r()*0.40), cy=h*(0.32+r()*0.36), rr=w*(0.11+r()*0.17);
-        var g=x.createRadialGradient(cx,cy,rr*0.1,cx,cy,rr);
-        g.addColorStop(0,"rgba("+rgb+",0.6)"); g.addColorStop(0.72,"rgba("+rgb+",0.45)"); g.addColorStop(1,"rgba("+rgb+",0)");
-        x.fillStyle=g; x.beginPath(); x.arc(cx,cy,rr,0,TAU); x.fill();
-      }
-    },{transparent:true, rough:rough}), -5);
-    m.envMapIntensity=0.3; return m;
-  }
-  M.puddle=puddle(23,"7,6,5",0.07);
-  M.coolant=puddle(29,"20,52,66",0.05);
   /* rubber stall mat: coin studs, with a bump from the same canvas */
   M.rubberMat=rep(drawMat(64,64,function(x,w,h){
     x.fillStyle="rgb(26,27,29)"; x.fillRect(0,0,w,h);
@@ -78,7 +63,7 @@ function sceneMats(){
 }
 function sceneMap(){
   var M=sceneMats();
-  return { sawcut:M.sawcut, scuff:M.scuff, worn:M.worn, chip:M.chip, puddle:M.puddle, coolant:M.coolant, rubberMat:M.rubberMat };
+  return { sawcut:M.sawcut, scuff:M.scuff, worn:M.worn, chip:M.chip, rubberMat:M.rubberMat };
 }
 
 /* ---- the workshop light tune: warm work lamps, a cooler daylight rim from the door. Lite keeps the originals. ---- */
@@ -127,25 +112,19 @@ function scenePolish(G){
     var bw=8.4, bd=10.6;
     flat("worn", bw*2+0.6, 0.6, 0, 0.055, -bd, 0);  flat("worn", bw*2+0.6, 0.6, 0, 0.055, bd, PI);
     flat("worn", bd*2+0.6, 0.6, -bw, 0.055, 0, PI/2); flat("worn", bd*2+0.6, 0.6, bw, 0.055, 0, -PI/2);
-    /* oil with a sheen */
-    flat("puddle", 5.4, 5.4, -8.6, 0.065, 3.0, 0.7);
-    flat("puddle", 4.4, 4.4, 6.8, 0.065, -9.0, 2.1);
-    if(ult){ flat("puddle", 3.6, 3.6, -3.0, 0.065, -14.5, 4.0); flat("puddle", 5.0, 5.0, -15.5, 0.065, 15.0, 1.2); }
     /* rubber stall mat under the stand */
     S.add("rubberMat", BOX(11.6, 0.10, 14.0, 1/2), 0, 0.05, 0);
   } else {
-    /* test cell: the painted lines are chipped, scuffs and a coolant spill on the tile */
+    /* test cell: the painted lines are chipped, with scuffs on the tile */
     var ln=[[0,-14.4,W*0.7,0.5,0],[0,14.4,W*0.7,0.5,0],[-W*0.35,0,29.3,0.5,PI/2],[W*0.35,0,29.3,0.5,PI/2]];
     for(i=0;i<ln.length;i++) flat("chip", ln[i][2], ln[i][3], ln[i][0], 0.095, ln[i][1], ln[i][4]);
     var ss=[[-9,19,0.3,9],[8,-19,-0.5,9]]; if(ult) ss.push([14,18,0.9,8],[-15,-8,-0.2,8]);
     for(i=0;i<ss.length;i++) flat("scuff", ss[i][3], ss[i][3]*0.5, ss[i][0], 0.045, ss[i][1], ss[i][2]);
-    flat("coolant", 5.6, 5.6, 10.5, 0.065, 8.5, 0.8);
-    if(ult) flat("coolant", 4.2, 4.2, -11, 0.065, -4, 2.2);
   }
 
   S.flush(P, mm, true);
   Dc.flush(P, mm, false);
-  for(i=0;i<P.children.length;i++) if(P.children[i].isMesh && /^(sawcut|scuff|worn|chip|puddle|coolant)$/.test(P.children[i].name)){ P.children[i].castShadow=false; P.children[i].renderOrder=1; }
+  for(i=0;i<P.children.length;i++) if(P.children[i].isMesh && /^(sawcut|scuff|worn|chip)$/.test(P.children[i].name)){ P.children[i].castShadow=false; P.children[i].renderOrder=1; }
   sceneModels(G, P, a);   /* glTF props on top (models.js); they arrive a moment later */
 }
 

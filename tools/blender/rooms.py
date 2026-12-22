@@ -961,13 +961,14 @@ def cell_room(R, W, H):
     # wall tray of cables from the rack, dropping to the bed
     R.box(GALV, 1.6, 0.2, 9.0, x - 4.6, 0.12, -9.0, r=0.03)
     for s in (-0.5, -0.17, 0.17, 0.5):
-        R.tube(BLACK if s < 0.3 else BLUE, [(x - 4.6 + s, 0.4, -14.0), (x - 4.6 + s, 0.34, -6.0), (x - 6.5 + s, 0.6, -2.6), (8.9, 1.5, -1.4 + s)], 0.15, 6, smooth=4)
+        R.tube(BLACK if s < 0.3 else BLUE, [(x - 4.6 + s, 0.4, -14.0), (x - 4.6 + s, 0.34, -6.0), (x - 6.5 + s, 0.6, -2.6), (9.1, 1.9, -1.4 + s)], 0.15, 6, smooth=4)
+    R.box(DSTEEL, 1.3, 1.9, 2.4, 8.6, 1.9, -1.4, r=0.08); R.box(LGREY, 0.08, 1.3, 1.8, 9.27, 1.9, -1.4, r=0.02)   # the plug box on the bed's edge
     R.tube(BLACK, [(x - 3.4, 3.0, -14.5), (x - 4.6, 1.6, -14.4), (x - 4.6, 0.4, -13.6)], 0.4, 8, smooth=4)
     bed(R)
     R.push(at(0, 0, 0)); hood(R, W * 0.34, -8.0, H - 11.5, 1.9); R.pop()
     # exhaust pipes: a pair of flexible hoses on the back wall, coolant columns, fuel cart
     for k, xx in enumerate((W * 0.13, W * 0.17)):
-        R.lathe(GALV, sum([[(0.62, 0.45 * i), (0.74, 0.45 * i + 0.22)] for i in range(40)], []), 14, xx, 4.0, -D / 2 + 1.6); R.cyl(DSTEEL, 0.9, 0.6, xx, 3.7, -D / 2 + 1.6, 14)
+        R.lathe(GALV, sum([[(0.62, 0.45 * i), (0.74, 0.45 * i + 0.22)] for i in range(40)], [])[::-1], 14, xx, 4.0, -D / 2 + 1.6); R.cyl(DSTEEL, 0.9, 0.6, xx, 3.7, -D / 2 + 1.6, 14)
     for k in range(2):
         cx = -W * 0.36 + 3.4 * k
         R.cyl(WHITE, 1.1, 9.0, cx, 6.6, 27.5, 20); R.cyl(BLUE, 1.2, 0.5, cx, 11.3, 27.5, 20); R.cyl(BLUE, 1.2, 0.5, cx, 2.0, 27.5, 20); R.cyl(DSTEEL, 0.5, 1.8, cx, 0.9, 27.5, 10)
@@ -1012,14 +1013,14 @@ def bed(R):
 
 
 # ------------------------------------------------------------------ the trophy room (src/vis/trophy.js), drawn in metres
-OAK = [Mat(h, 0.5) for h in (0x7A5233, 0x6B462B, 0x85593A, 0x5F3E26, 0x744D30)]
-PANEL = Mat(0x6B452C, 0.45)
+OAK = [Mat(h, 0.5) for h in (0x7A5A42, 0x6E503A, 0x836249, 0x644833, 0x755640)]
+PANEL = Mat(0x5F4431, 0.45)
 RAIL = Mat(0x85593A, 0.42)
-GREENW = Mat(0x4F6A5C, 0.85)
+GREENW = Mat(0x55655F, 0.85)
 CEIL = Mat(0x5E4230, 0.7)
 LEATH = Mat(0x5A3220, 0.5)
-SPOT = Mat(0xFFFFFF, 0.4, 0.0, 1.0, 0xFFD9A0)
-LEDW = Mat(0xFFFFFF, 0.4, 0.0, 0.8, 0xFFD7A0)
+SPOT = Mat(0xFFFFFF, 0.4, 0.0, 1.0, 0xFFE4C4)
+LEDW = Mat(0xFFFFFF, 0.4, 0.0, 0.8, 0xFFE0BC)
 GLASS = Mat(0x11181C, 0.08)
 POWER.update({id(SPOT): 1700.0, id(LEDW): 40.0})
 
@@ -1091,7 +1092,7 @@ def trophy_room(R):
         R.cyl(BLACK, 0.007, 0.3, x, 3.46, z, 6); R.lathe(BLACK, [(0.0, 3.36), (0.05, 3.355), (0.07, 3.3), (0.22, 3.2), (0.225, 3.19)], 22, x, 0, z); R.lathe(BRASS, [(0.215, 3.19), (0.065, 3.29), (0, 3.3)], 22, x, 0, z)
         R.lathe(SPOT, [(0.0, 3.26), (0.03, 3.25), (0.045, 3.22), (0.03, 3.19), (0.0, 3.18)], 12, x, 0, z)
     # a rug with a border, under the engines
-    R.sheet(Mat(0x3A1613, 0.95), 8.4, 2.2, 0.3, 0, 0.006, 1.25, 0, -PI / 2); R.sheet(Mat(0x8A6A3A, 0.95), 8.1, 1.9, 0.3, 0, 0.009, 1.25, 0, -PI / 2); R.sheet(Mat(0x54201A, 0.95), 8.0, 1.8, 0.25, 0, 0.012, 1.25, 0, -PI / 2)
+    R.sheet(Mat(0x3A1613, 0.95), 8.4, 2.2, 0.3, 0, 0.006, 1.25, 0, -PI / 2); R.sheet(Mat(0x8A6A3A, 0.95), 8.1, 1.9, 0.3, 0, 0.009, 1.25, 0, -PI / 2); R.sheet(Mat(0x5A2A24, 0.95), 8.0, 1.8, 0.25, 0, 0.012, 1.25, 0, -PI / 2)
     # behind the camera's opening spot: a sofa, a table made from an engine block, a window on the shop floor
     for sx in (-1, 1):
         R.push(at(sx * 3.7, 0, 5.2, -sx * PI / 2))
@@ -1251,7 +1252,29 @@ def light(A, sel, mats):
     a = np.empty(len(me.vertices) * 4, np.float32)
     me.color_attributes["light"].data.foreach_get("color", a)
     bpy.data.objects.remove(ob)
-    return idx, settle(A, sel, idx, t, B["v"][idx], q, a.reshape(-1, 4)[:, :3].astype(float))
+    return idx, even(p, q, settle(A, sel, idx, t, B["v"][idx], q, a.reshape(-1, 4)[:, :3].astype(float)))
+
+
+def even(p, q, L, reach=3.2):
+    """takes the speckle out: each corner is averaged with those round it on the same flat, less so with one much lighter or darker, so
+    the edge of a real shadow stays. The second pass compares the light the first one evened out"""
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(p))
+    for i, x in enumerate(p):
+        tree.insert(x, i)
+    tree.balance()
+    a, b = [], []
+    for i, x in enumerate(p):
+        near = [j for _, j, _ in tree.find_n(x, 40)]
+        a += [i] * len(near); b += near
+    a, b = np.array(a), np.array(b); d = p[b] - p[a]
+    m = (np.einsum("ij,ij->i", q[a], q[b]) > 0.95) & (np.abs(np.einsum("ij,ij->i", q[a], d)) < 0.12)
+    a, b, d = a[m], b[m], d[m]; w = np.exp(-(d * d).sum(1) / (2 * reach * reach / 2.2))
+    G = L
+    for tol in (0.7, 0.35):
+        g = np.log(G.mean(1) + 0.02); k = w * np.exp(-((g[a] - g[b]) / tol) ** 2 / 2)
+        s, c = np.zeros_like(L), np.zeros(len(L)); np.add.at(s, a, L[b] * k[:, None]); np.add.at(c, a, k); G = np.where(c[:, None] > 0, s / np.maximum(c, 1e-9)[:, None], L)
+    return G
 
 
 def settle(A, sel, idx, t, p, q, L):
@@ -1336,7 +1359,8 @@ def bake(name):
     room, _ = mesh("room", A, A["room"], mats)
     L = np.zeros((len(A["v"]), 3))
     if name == "trophy":                                   # its boards are shapes like the rest
-        idx, l = light(A, A["room"], mats); L[idx] = l
+        sc.cycles.samples = 240
+        idx, l = light(A, A["room"], mats); L[idx] = l + (0.085, 0.078, 0.07)      # a little fill, or the ceiling over the lamps' shades is black
     else:
         fl = floor(sc, W)
         idx, l = light(A, A["room"], mats); L[idx] = l

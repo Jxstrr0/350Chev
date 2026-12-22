@@ -8,7 +8,7 @@
    and the hoist make way for the machine that takes their place.
    ==========================================================================*/
 var ROOM={ got:{}, light:{}, mats:null, floors:{}, U:{ gain:{value:1}, glow:{value:3.2}, fp:{value:new THREE.Vector3()}, fc:{value:new THREE.Color(0)}, tile:{value:null} } };
-var ROOM_LIGHT={ shop:2.3, cell:0.85, trophy:1.6 };                    /* how bright the baked light is shown (it is stored as 0 to 6, LIGHT_MAX in rooms.py) */
+var ROOM_LIGHT={ shop:3.0, cell:0.9, trophy:1.75 };                    /* how bright the baked light is shown (it is stored as 0 to 6, LIGHT_MAX in rooms.py) */
 
 /* the file: gzip of a line of JSON, then each part's corners and triangles, every number the difference from the one before */
 function roomParse(buf){
@@ -43,6 +43,12 @@ function roomLoad(name, cb){
   fetch("models/room-"+name+".bin").then(function(r){ if(!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); })
     .then(function(buf){ done(roomParse(buf)); }, function(){ done(null); })
     .catch(function(e){ if(typeof console!=="undefined") console.warn("room", e); });
+}
+/* calls cb once, when the rooms asked for so far are here or ms have gone by */
+function roomReady(cb, ms){
+  var n=1, once=function(){ if(cb){ var f=cb; cb=null; f(); } }, one=function(){ if(!--n) once(); };
+  for(var k in ROOM.got){ var c=ROOM.got[k]; if(c && c.wait){ n++; c.wait.push(one); } }
+  one(); setTimeout(once, ms);
 }
 /* the shared part of both shaders: the baked light in, no lights worked out, the room picture's reflection dimmed where little light falls */
 var ROOM_GLSL={
@@ -87,7 +93,7 @@ function roomFloor(base, name, W, D){
     sh.vertexShader=sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFp=(modelMatrix*vec4(position,1.0)).xyz;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFp; uniform sampler2D rf_l; uniform vec2 rf_s; uniform float r_gain; uniform vec3 r_fp, r_fc;")
       .replace("#include <lights_fragment_begin>", ROOM_GLSL.lit+
-        "vec3 rl=texture2D(rf_l, vec2(0.5+vFp.x/rf_s.x, 0.5-vFp.z/rf_s.y)).rgb; rl*=rl*6.0*r_gain;\n"+
+        "vec3 rl=texture2D(rf_l, vec2(0.5+vFp.x/rf_s.x, 0.5-vFp.z/rf_s.y)).rgb; rl*=rl*6.0*r_gain; rl=mix(vec3(dot(rl,vec3(0.333))),rl,0.7)*1.2;\n"+
         "rl*=1.0+dot(normal-normalize(vNormal), (viewMatrix*vec4(0.35,0.5,0.35,0.0)).xyz);\n"+
         "#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n"+                    /* the engine and stand stand in the key light's way */
         "  if(receiveShadow){ DirectionalLightShadow ks=directionalLightShadows[0]; rl*=mix(0.36,1.0,getShadow(directionalShadowMap[0], ks.shadowMapSize, ks.shadowBias, ks.shadowRadius, vDirectionalShadowCoord[0])); }\n#endif\n"+

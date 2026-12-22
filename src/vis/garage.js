@@ -250,34 +250,6 @@ function buildShop(B, G, W, D, Hh, owned){
     var p2=new THREE.Mesh(new THREE.PlaneGeometry(9,6.8), MAT.poster2);
     p2.position.set(-W/2+0.75, 16, 8); p2.rotation.y=PI/2; G.add(p2);
   }
-  addStainDecals(G, W, D);
-}
-
-function addStainDecals(G, W, D){
-  if(!MAT.stainDecal){
-    MAT.stainDecal = drawMat(256,256,function(x,w,h){
-      x.clearRect(0,0,w,h);
-      for(var i=0;i<7;i++){
-        var cx=w*(0.3+Math.random()*0.4), cy=h*(0.3+Math.random()*0.4);
-        var r=w*(0.10+Math.random()*0.22);
-        var g=x.createRadialGradient(cx,cy,1,cx,cy,r);
-        g.addColorStop(0,"rgba(18,14,8,0.62)"); g.addColorStop(0.6,"rgba(24,19,10,0.30)");
-        g.addColorStop(1,"rgba(24,19,10,0)");
-        x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,TAU); x.fill();
-      }
-    },{transparent:true, rough:0.35});
-    MAT.stainDecal.depthWrite=false;
-    MAT.stainDecal.envMapIntensity=0.22;   /* a dull sheen: with the rendered room (core.js envPanoUse) a full mirror of the roof lights read as spilt milk */
-    MAT.stainDecal.polygonOffset=true;
-    MAT.stainDecal.polygonOffsetFactor=-2;
-  }
-  var spots=[[-W*0.22, 12, 11],[W*0.26, -6, 9],[-W*0.05, 22, 7],[W*0.10, 26, 6]];
-  for(var i=0;i<spots.length;i++){
-    var m=new THREE.Mesh(new THREE.PlaneGeometry(spots[i][2],spots[i][2]), MAT.stainDecal);
-    m.rotation.x=-PI/2; m.rotation.z=i*1.3;
-    m.position.set(spots[i][0], 0.06, spots[i][1]);
-    m.receiveShadow=false; G.add(m);
-  }
 }
 
 /* what the player owns that isn't in the room file: the dyno console's screen, a banner, and trophies that grow in number */

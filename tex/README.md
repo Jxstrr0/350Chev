@@ -8,8 +8,8 @@ re-run. Keep this list in step with the folder.
 |---|---|---|---|
 | `crowd.jpg` | The crowd: four people (two men, two women, younger and older) in six poses (seated, seated with a drink, standing, arms up, holding a card, hands on hips), bare-headed and in a ball cap; 168 x 512 px a person. Red = shirt or card, green = skin, blue = trousers below the shoulders and hair or cap above, each times the light; black = empty | `tools/blender/crowd-atlas.py`, then `crowd-pack.py` | `stripCrowdAtlas` in `src/vis/strip-venue.js` (Full / Ultra): the stands at the drag strip, pull, bog, boat ramp and ovals |
 | `crowd-lite.jpg` | The same at half size | the same | `stripCrowdAtlas`, Lite |
-| `env-workshop.jpg` | The career workshop seen from the engine stand, all the way round: what chrome and paint mirror | `tools/blender/workshop-env.py` | `envPanoUse` in `src/vis/core.js` |
-| `env-testcell.jpg` | The same for the test cell | `tools/blender/workshop-env.py` | `envPanoUse` in `src/vis/core.js` |
+| `env-workshop.jpg` | The career workshop seen from the engine stand, all the way round: what chrome and paint mirror | `tools/blender/rooms.py --mirror` | `envPanoUse` in `src/vis/core.js` |
+| `env-testcell.jpg` | The same for the test cell | `tools/blender/rooms.py --mirror` | `envPanoUse` in `src/vis/core.js` |
 | `fx-smoke.jpg` | One smoke puff over its life, 16 frames in a 4 x 4 grid: red = density, green = baked light (square root) | `tools/blender/smoke-flipbook.py` | `stripFlipUse` in `src/vis/strip-run.js`, Full / Ultra: the particle smoke at salt, road, ovals, pull, hill, pits, boat |
 | `gr-asphalt.jpg` | Road asphalt from straight above, one seamless 1.9 m tile: about 60,000 crushed stones in black binder, worn flat on top | `tools/blender/ground-bake.py` | `bkAsph` in `src/vis/strip.js` (every tier): the drag strip, the road course, the hill road, the pits floor and the paved oval |
 | `gr-asphalt-n.jpg` | The slope of that same patch (a normal map), so each stone catches the sun | `tools/blender/ground-bake.py` | `bkAsph`, Full / Ultra only |
@@ -21,6 +21,8 @@ re-run. Keep this list in step with the folder.
 | `gr-grass.jpg` | Mown grass from above, one seamless 1 m tile: a dense lawn of blades with soil and thatch in the gaps, grey only | `tools/blender/ground-bake.py` | `bkGrass` in `src/vis/strip.js` (every tier): the grass at the strip, road course, ovals, pull, bog and boat ramp |
 | `gr-shop.jpg` | Power-trowelled workshop concrete, one seamless 2 m tile: sand speckle, trowel mottle, the odd pore | `tools/blender/ground-bake.py` | `MAT.concrete` (the career workshop floor) via `aaPatch` in `src/vis/core.js` (every tier) |
 | `hz-prairie.jpg` | The far prairie all the way round from eye height, three degrees tall: shelterbelts, farmsteads, elevator towns, a low ridge; colour on top, coverage and distance haze below | `tools/blender/horizon.py` | `stripSkyMat` in `src/vis/strip.js` (every tier): behind every outdoor venue and in their reflections |
+| `rl-shop0.jpg`, `rl-shop1.jpg`, `rl-shop2.jpg`, `rl-cell.jpg` | The light that falls on the floor of each garage size and of the test cell; square roots | `tools/blender/rooms.py` | `roomFloor` in `src/vis/room.js` (every tier) |
+| `rm-block.jpg` | Painted concrete block, one seamless tile: red and green = slope, blue = shade | `block_tile` in `tools/blender/roomlib.py` | the rooms' walls, `roomMats` in `src/vis/room.js` (every tier) |
 | `sf-castiron.jpg` | The skin a sand mould leaves on cast iron, one seamless 60 mm tile: lumps a millimetre or two across, a gritty tooth, fused sand grains, gas pits; grey only | `tools/blender/ground-bake.py` | `heatPatchHi` in `src/vis/core.js` (Full / Ultra): iron and CGI blocks and heads, cast exhaust manifolds |
 | `sf-castiron-n.jpg` | The slope of that same patch, so each lump catches the light | `tools/blender/ground-bake.py` | `heatPatchHi`, Full / Ultra |
 | `sf-castalu.jpg` | The finer skin a metal mould leaves on cast aluminium, one seamless 60 mm tile: soft lumps, a satin tooth, the odd pore; grey only | `tools/blender/ground-bake.py` | `heatPatchHi` (Full / Ultra): cast aluminium blocks, heads and covers |
@@ -35,8 +37,8 @@ re-run. Keep this list in step with the folder.
 | `trees.jpg` | Five prairie trees side by side (an aspen, a clump of aspens, a Manitoba maple, two white spruces), 512 px tall. Top half: colour in even shade; bottom half: red = coverage, green and blue = which way the leaves face, so the game can light them | `tools/blender/trees.py` (about a minute) | `src/vis/trees.js`, Full / Ultra: every outdoor event but the hill |
 | `trees-lite.jpg` | The same at half size | the same | `src/vis/trees.js`, Lite |
 
-To re-render: `python3.11 -m pip install bpy pillow numpy`, then `python3.11 tools/blender/workshop-env.py` (about
-five minutes on four cores) or `python3.11 tools/blender/ground-bake.py` (under a minute a surface; `--only asphalt`
+To re-render: `python3.11 -m pip install bpy pillow numpy`, then `python3.11 tools/blender/rooms.py` (every room, about
+three minutes each on four cores; `shop0 cell --mirror` for the two reflection pictures) or `python3.11 tools/blender/ground-bake.py` (under a minute a surface; `--only asphalt`
 does one), `contact-shadow.py`, `horizon.py`, `trees.py` or `smoke-flipbook.py` (a few minutes; `--preview DIR` writes a normal-looking copy), then `node build.js` so the service worker's media cache name picks up the new files.
 
 The crowd people are MakeHuman people (CC0; base mesh, skins, eyes, hair, brows and lashes from the MakeHuman
