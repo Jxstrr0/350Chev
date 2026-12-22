@@ -171,10 +171,13 @@ function buildIntake(B, p, extras){
     B.add("malu", CYL(bore*0.24,bore*0.24,bore*0.14,16), -bore*0.13, carbY+bore*0.38, carbZ);
     B.add("malu", CYL(bore*0.24,bore*0.24,bore*0.14,16),  bore*0.13, carbY+bore*0.38, carbZ);
     /* chrome air cleaner lid + filter element */
-    B.add("blackPlast", CYL(bore*1.32,bore*1.32,bore*0.30,30,true,2.0), 0, carbY+bore*0.62, carbZ);
-    B.add("chrome", CYL(bore*1.38,bore*1.10,bore*0.11,32), 0, carbY+bore*0.80, carbZ);
-    B.add("chrome", CYL(bore*1.38,bore*1.38,bore*0.05,32), 0, carbY+bore*0.46, carbZ);
-    B.add("chrome", CYL(bore*0.09,bore*0.09,bore*0.12,10), 0, carbY+bore*0.90, carbZ);
+    if(DET) airCleaner(B, bore, bore*1.38, carbY+bore*0.455, carbZ, 0);
+    else {
+      B.add("blackPlast", CYL(bore*1.32,bore*1.32,bore*0.30,30,true,2.0), 0, carbY+bore*0.62, carbZ);
+      B.add("chrome", CYL(bore*1.38,bore*1.10,bore*0.11,32), 0, carbY+bore*0.80, carbZ);
+      B.add("chrome", CYL(bore*1.38,bore*1.38,bore*0.05,32), 0, carbY+bore*0.46, carbZ);
+      B.add("chrome", CYL(bore*0.09,bore*0.09,bore*0.12,10), 0, carbY+bore*0.90, carbZ);
+    }
     return;
   }
 
@@ -206,7 +209,7 @@ function buildIntake(B, p, extras){
     var castPl = !blown && castDraw("plenum", B, { y:py, len:plenL, w:plW, h:plH });   /* plenum and throttle body as castings (castings.js) */
     if(blown){
       /* low blower manifold: the case bolts straight onto its flat top */
-      B.add("anod", RBOX(plenL, bore*0.36, bi0.headW*1.0, 0.05), 0, py, 0);
+      if(!(castPl=castDraw("bloBase", B, { y:py, len:plenL, w:bi0.headW }))) B.add("anod", RBOX(plenL, bore*0.36, bi0.headW*1.0, 0.05), 0, py, 0);
       LAST_PLEN = {x:0, z:0, top:py+bore*0.18, bot:py-bore*0.18, len:plenL, w:bi0.headW*1.0};
     } else if(!castPl) B.add("anod", RBOX(plenL, plH, plW, 0.06), 0, py, 0);
     /* runners diving into each head */
@@ -290,6 +293,19 @@ var FLOW_LB  = { small:26, medium:40, large:58, s66:115, huge:84, f88:125, f98:1
    turboWheel: mm = compressor inducer, bar = boost one stage makes. The wheel's rim has to reach a speed set by the
    pressure ratio (about 390 m/s for 1 bar, 520 for 2); a small wheel turns faster to get there. 54 mm at 1 bar: ~139,000 rpm.
    gearWheel: a centrifugal blower, belt ratio times the 4.1:1 step-up gears in the head unit. */
+/* Full / Ultra: a round air cleaner of radius r standing at y0. Spun lid and base with rolled rims, a step and a low dome, the pleated
+   element between them, a wing nut on top */
+function airCleaner(B, b, r, y0, z, x){
+  var V2=function(a,h){ return new THREE.Vector2(a*r, h*b); }, k=0.028*b/r, lid, base, pl, i, n=72, pos=[], idx=[];
+  lid=new THREE.LatheGeometry([V2(0.90,0.340),V2(1-k,0.330),V2(1,0.345),V2(1,0.372),V2(1-k,0.388),V2(0.90,0.394),V2(0.84,0.402),V2(0.81,0.424),V2(0.76,0.432),V2(0.45,0.448),V2(0.20,0.454),V2(0.13,0.446),V2(0.0001,0.446)], 44);
+  base=new THREE.LatheGeometry([V2(0.30,-0.020),V2(0.84,-0.020),V2(0.90,-0.008),V2(1-k,-0.004),V2(1,0.010),V2(1,0.034),V2(1-k,0.048),V2(0.90,0.044)], 40);
+  for(i=0;i<n*2;i++){ var a=i/(n*2)*TAU, q=r*(i%2?0.945:0.900); pos.push(Math.cos(a)*q,0.03*b,Math.sin(a)*q, Math.cos(a)*q,0.36*b,Math.sin(a)*q); var j=i*2, m=((i+1)%(n*2))*2; idx.push(j,j+1,m, m,j+1,m+1); }
+  pl=new THREE.BufferGeometry(); pl.setAttribute("position", new THREE.Float32BufferAttribute(pos,3)); pl.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(n*8),2)); pl.setIndex(idx);
+  pl=pl.toNonIndexed(); pl.computeVertexNormals();                                     /* sharp pleats */
+  B.add("chrome", lid, x, y0, z); B.add("chrome", base, x, y0, z); B.add("filterRed", pl, x, y0, z);
+  B.add("chrome", CYL(b*0.050,b*0.062,b*0.06,12), x, y0+b*0.475, z);
+  B.add("chrome", RBOX(b*0.24,b*0.075,b*0.026,0.01*b), x, y0+b*0.520, z, 0,0.5,0);
+}
 function turboWheel(mm, bar, stages){
   var wk={mm:mm, st:stages||1, tau:clamp(0.25+(mm-40)/60, 0.25, 1.3), n:0, w:0, rpm:0};
   turboBoost(wk, bar); return wk;
@@ -307,7 +323,7 @@ function turboScale(tsz){ return (TURBO_MM[tsz]||54)*0.019; }   /* housing unit 
    obstacle cylinder (axis a-b, radius r + gap), smooth, and push again so the pipe arcs round it instead of cutting it */
 function clearOfFilters(pts, flts, gap){
   if(!flts || !flts.length) return pts;
-  var cv=new THREE.CatmullRomCurve3(pts, false, "centripetal"), n=Math.max(32, pts.length*10), q=[], k, m, f, hit=false;
+  var cv=new THREE.CatmullRomCurve3(pts, false, "centripetal"), n=Math.max(32, Math.min(64, pts.length*10)), q=[], k, m, f, hit=false;
   for(k=0;k<=n;k++) q.push(cv.getPoint(k/n));
   var p0=pts[0], push=function(v){
     for(m=0;m<flts.length;m++){ f=flts[m];
@@ -321,6 +337,13 @@ function clearOfFilters(pts, flts, gap){
     for(k=1;k<n;k++) push(q[k]);
   }
   return q;
+}
+/* a silicone hose and its two clamps over the first stretch of a charge pipe */
+function coupler(B, pts, r){
+  var a=pts[0], d=pts[1].clone().sub(a).normalize(), l=Math.min(pts[1].distanceTo(a), r*2.4), at=function(t){ return a.clone().addScaledVector(d, l*t); }, k;
+  if(l<r*1.2) return;
+  B.addM("rubberFlat", CYL(r*1.09, r*1.09, l*0.80, 20), new THREE.Matrix4().compose(at(0.5), new THREE.Quaternion().setFromUnitVectors(_UP, d), V3(1,1,1)));
+  for(k=0;k<2;k++) hwW("clamp", endFrame(at(k?0.80:0.20), d, r*1.07));
 }
 /* does a compressor scroll (turbo centre T, scale s, inlet toward cdir*x) sit on any pipe already built? */
 function cmpHits(T, s, cdir){
@@ -354,7 +377,7 @@ function buildAspiration(B, p, extras){
 
     var upPipe = function(C, t, key){
       var d=C.pt.distanceTo(t.ti), k=Math.min(bore*0.45, Math.max(bore*0.22, d*0.34));
-      extras.push(pipeMesh(B, clearOfFilters([C.pt, C.pt.clone().addScaledVector(C.dir,k), t.ti.clone().addScaledVector(t.tiDir,k), t.ti], out.filt, C.r+bore*0.04), C.r, key, 18));
+      extras.push(pipeMesh(B, clearOfFilters(bendPts([C.pt, C.pt.clone().addScaledVector(C.dir,k), t.ti.clone().addScaledVector(t.tiDir,k), t.ti], C.r), out.filt, C.r+bore*0.04), C.r, key, 18));
     };
     var extWG = function(C, t, sd){   /* external wastegate teed off the feed pipe, with a screamer pipe */
       var M0=C.pt.clone().lerp(t.ti, 0.5), dW=(L.boxer ? V3(0,-0.55,sd*0.83) : V3(0,0.6,sd*0.8)).normalize(), ang=Math.atan2(dW.z,dW.y);
@@ -372,7 +395,7 @@ function buildAspiration(B, p, extras){
         var yX=Math.max(yF+X.r, p.caseBot-bore*0.35), rx=-bankLen*0.5-bore*0.55;
         pts=[X.pt, a0, V3(-bankLen*0.40, yX, X.pt.z*0.72), V3(rx, yX, X.pt.z*0.30), V3(rx, yX, C.pt.z*0.30), V3(-bankLen*0.40, yX, C.pt.z*0.72), m];
       }
-      extras.push(pipeMesh(B, pts, X.r, key, 48));
+      extras.push(pipeMesh(B, bendPts(pts, X.r), X.r, key, 48));
     };
 
     var dps=[], ups=[];
@@ -402,10 +425,10 @@ function buildAspiration(B, p, extras){
                          : T.clone().add(V3(-s0*0.10, 0, sd*(s1*0.90 + s0*0.95)));
         T2.y = Math.max(T2.y, yF + s0*0.95);
         var t2 = buildTurbo(B, extras, p, T2, s0, cdir, t1.to, coD, {side:sd, filter:true, extWG:ext});
-        extras.push(pipeMesh(B, [t1.to, t1.to.clone().addScaledVector(t1.toDir, bore*0.30), t2.ti.clone().addScaledVector(t2.tiDir, bore*0.40), t2.ti], s1*0.30, "stainless", 18));
+        extras.push(pipeMesh(B, bendPts([t1.to, t1.to.clone().addScaledVector(t1.toDir, bore*0.30), t2.ti.clone().addScaledVector(t2.tiDir, bore*0.40), t2.ti], s1*0.30), s1*0.30, "stainless", 18));
         var hp = t1.ci.clone().addScaledVector(t1.ciDir, bore*0.35);
-        extras.push(pipeMesh(B, [t2.co, t2.co.clone().addScaledVector(t2.coDir, bore*0.55),
-          V3(hp.x + t1.ciDir.x*bore*0.55, Math.max(t2.co.y, hp.y) + bore*0.45, (t2.co.z + hp.z)/2), hp, t1.ci], s1*0.26, "tubeAlu", 24));
+        extras.push(pipeMesh(B, bendPts([t2.co, t2.co.clone().addScaledVector(t2.coDir, bore*0.55),
+          V3(hp.x + t1.ciDir.x*bore*0.55, Math.max(t2.co.y, hp.y) + bore*0.45, (t2.co.z + hp.z)/2), hp, t1.ci], s1*0.26), s1*0.26, "tubeAlu", 24));
         t1.tip = t2.tip;
       }
       out.cout.push({pt:t1.co, dir:t1.coDir});
@@ -414,7 +437,7 @@ function buildAspiration(B, p, extras){
       if(!out.tip) out.tip = t1.tip;
     }
     for(q=0;q<ups.length;q++) upPipe(ups[q][0], ups[q][1], ups[q][2]);
-    for(q=0;q<dps.length;q++) if(dps[q].dp){ var dq=dps[q].dp, dqp=clearOfFilters(dq.pts, out.filt, dq.rad+0.04); extras.push(pipeMesh(B, dqp, dq.rad, "stainless", 18)); exhTail(B, dqp, dq.rad); }
+    for(q=0;q<dps.length;q++) if(dps[q].dp){ var dq=dps[q].dp, dqp=clearOfFilters(bendPts(dq.pts, dq.rad), out.filt, dq.rad+0.04); extras.push(pipeMesh(B, dqp, dq.rad, "stainless", 18)); exhTail(B, dqp, dq.rad); }
     addIntercooler(B,p,extras,true,out);
     return out;
   }
@@ -442,7 +465,9 @@ function buildAspiration(B, p, extras){
       cz = 0;
       vy = (pl ? pl.top : (p.deckH + p.headH*0.92)*Math.cos(p.a) + bore*0.55) + caseH2*0.5 - bore*0.02;
     }
-    if(screw) B.add("palu", RBOX(caseL, caseH2, caseW2, 0.05), cx, vy, cz);
+    var castBl = castDraw("blower", B, { screw:screw, x:cx, y:vy, z:cz, len:caseL, w:caseW2, h:caseH2, foot:!inl });
+    if(castBl){ /* case, end plates and nose in one go */ }
+    else if(screw) B.add("palu", RBOX(caseL, caseH2, caseW2, 0.05), cx, vy, cz);
     else {
       /* Roots: a figure-8 case round the two side-by-side rotor bores, thicker end plates, ribbed flanks */
       var rr=caseH2*0.5, rz=caseW2*0.5-rr, sg=DET?28:18, ept=bore*0.09;
@@ -461,12 +486,13 @@ function buildAspiration(B, p, extras){
       if(!inl) B.add("malu", RBOX(caseL*1.02, bore*0.08, caseW2*1.06, 0.02), cx, vy-caseH2*0.5-bore*0.02, cz);   /* manifold adapter plate */
     }
     var topY = vy + caseH2*0.5;
+    var castLid = castBl && !inl && castDraw("bloLid", B, { x:cx, y:topY-bore*0.01, z:cz, len:caseL*0.94, w:caseW2*0.96, tall:lid||bore*0.07 });
     if(lid && !inl){
-      B.add("malu", RBOX(caseL*0.92, lid, caseW2*0.96, 0.03), cx, topY + lid*0.5, cz);
+      if(!castLid) B.add("malu", RBOX(caseL*0.92, lid, caseW2*0.96, 0.03), cx, topY + lid*0.5, cz);
       out.lidPorts=[V3(cx+caseL*0.38, topY+lid*0.5, cz+caseW2*0.30), V3(cx+caseL*0.38, topY+lid*0.5, cz-caseW2*0.30)];
       topY += lid;
     }
-    if(!inl) for(var r=0;r<8;r++) B.add("malu", BOX(caseL*0.96, bore*0.05, bore*0.09), cx, topY+bore*0.02, cz-caseW2*0.40+r*caseW2*0.115);
+    if(!inl && !castLid) for(var r=0;r<8;r++) B.add("malu", BOX(caseL*0.96, bore*0.05, bore*0.09), cx, topY+bore*0.02, cz-caseW2*0.40+r*caseW2*0.115);
     /* bypass valve + vacuum actuator at the inlet end */
     B.add("malu", CYL(bore*0.12,bore*0.12,bore*0.22,12), cx-caseL*0.38, topY+bore*0.11, cz-caseW2*0.34);
     B.add("dark", CYL(bore*0.16,bore*0.16,bore*0.10,14), cx-caseL*0.38, topY+bore*0.26, cz-caseW2*0.34);
@@ -479,7 +505,8 @@ function buildAspiration(B, p, extras){
     }
     /* snout: points forward (+X) to the blower belt plane in buildFAD */
     var snX = caseL*0.5 + bore*0.34;
-    if(screw) B.add("malu", RBOX(bore*0.70, bore*0.42, bore*0.44, 0.04), cx+snX-bore*0.05, vy, cz);
+    if(castBl){ /* the nose came with the case */ }
+    else if(screw) B.add("malu", RBOX(bore*0.70, bore*0.42, bore*0.44, 0.04), cx+snX-bore*0.05, vy, cz);
     else {
       /* Roots gear case: an oval cover on the front plate, then a tapered snout to the pulley bearing */
       B.add("malu", RBOX(bore*0.20, caseH2*0.84, caseW2*0.78, 0.05), cx+caseL*0.5+bore*0.10, vy, cz);
@@ -496,16 +523,22 @@ function buildAspiration(B, p, extras){
       if(rearIn) B.add("malu", RBOX(bore*0.80, hy-vy, bore*0.80, 0.04), hx+bore*0.08, (hy+vy)/2, cz);
       B.add("malu", RBOX(bore*0.95, bore*0.26, bore*1.10, 0.04), hx, hy, cz);
       var ah = hy+bore*0.42;
-      B.add("blackPlast", CYL(bore*1.15,bore*1.15,bore*0.26,28,true,2.0), hx, ah, cz);
-      B.add("chrome", CYL(bore*1.20,bore*0.98,bore*0.10,30), hx, ah+bore*0.16, cz);
-      B.add("chrome", CYL(bore*1.20,bore*1.20,bore*0.05,30), hx, ah-bore*0.14, cz);
-      B.add("chrome", CYL(bore*0.08,bore*0.08,bore*0.11,10), hx, ah+bore*0.25, cz);
+      if(DET) airCleaner(B, bore, bore*1.20, ah-bore*0.145, cz, hx);
+      else {
+        B.add("blackPlast", CYL(bore*1.15,bore*1.15,bore*0.26,28,true,2.0), hx, ah, cz);
+        B.add("chrome", CYL(bore*1.20,bore*0.98,bore*0.10,30), hx, ah+bore*0.16, cz);
+        B.add("chrome", CYL(bore*1.20,bore*1.20,bore*0.05,30), hx, ah-bore*0.14, cz);
+        B.add("chrome", CYL(bore*0.08,bore*0.08,bore*0.11,10), hx, ah+bore*0.25, cz);
+      }
       out.tb = {pt:V3(hx, hy+bore*0.14, cz), dir:V3(0,1,0)};
     } else if(rearIn){
       B.add("malu", CYL(bore*0.44,bore*0.50,bore*0.30,20), rx0-bore*0.15, iy, cz, 0,0,PI/2);       /* inlet adapter */
       B.add("anod", CYL(bore*0.40,bore*0.40,bore*0.26,20), rx0-bore*0.43, iy, cz, 0,0,PI/2);       /* throttle body */
       B.add("blackPlast", CYL(bore*0.30,bore*0.30,bore*0.10,16), rx0-bore*0.61, iy, cz, 0,0,PI/2);
       out.tb = {pt:V3(rx0-bore*0.56, iy, cz), dir:V3(-1,0,0)};
+    } else if(castBl && castDraw("bloHat", B, { x:cx-bore*0.10, y:topY+bore*0.02, z:cz })){
+      for(var bt2=-1; bt2<=1; bt2+=2) B.add("dark", CYL(bore*0.225,bore*0.225,bore*0.012,18), cx-bore*0.10+bt2*bore*0.30, topY+bore*0.35, cz, 0,0,bt2*0.10);   /* butterflies */
+      out.tb = {pt:V3(cx-bore*0.10, topY+bore*0.30, cz), dir:V3(0,1,0)};
     } else {
       /* twin throttle bodies on a hat */
       B.add("anod", RBOX(bore*0.95, bore*0.26, bore*1.10, 0.04), cx-bore*0.10, topY+bore*0.16, cz);
@@ -528,6 +561,7 @@ function buildAspiration(B, p, extras){
 }
 
 function buildCompressorSnail(B, extras, p, x, y, z, s, matKey, zs, dir){
+  var ci=matKey; if(DET){ matKey="scalu"; ci="malu"; }   /* Full / Ultra: a satin cast cover and a machined inlet, as on the turbos */
   var d=(dir===undefined)?1:dir, e=-d;   /* d = 1: inlet toward -X; -1: inlet facing forward. e points out of the inlet */
   var VT=DET?44:26, VR=DET?14:9, SW=PI*1.86, cR=s*0.62, cr=s*0.27, al=PI/2+SW;
   /* back plate on the drive side, then the scroll; turned half round so it leaves straight up on the outboard side */
@@ -537,16 +571,16 @@ function buildCompressorSnail(B, extras, p, x, y, z, s, matKey, zs, dir){
   B.add(matKey, SPH(s*0.11, 10, 2.0), x, y+s*0.50*Math.cos(al), z+s*0.50*Math.sin(al));
   /* stepped open inlet with the wheel inside, as on the turbo compressor */
   B.add(matKey, CYL(s*0.50,s*0.54,s*0.16,26,false,2.0), x+e*s*0.22, y, z, 0,0,PI/2);
-  B.add(matKey, CONE(s*0.46,s*0.48,s*0.26,24,2.0), x+e*s*0.43, y, z, 0,0,e*PI/2);
-  B.add(matKey, CONE(s*0.49,s*0.49,s*0.06,24,2.0), x+e*s*0.50, y, z, 0,0,PI/2);
-  B.add(matKey, RING(s*0.46,s*0.49,24,2.0), x+e*s*0.53, y, z, 0,e*PI/2,0);
-  B.add(matKey, RING(s*0.46,s*0.49,24,2.0), x+e*s*0.47, y, z, 0,-e*PI/2,0);
-  B.add(matKey, CONE(s*0.44,s*0.48,s*0.17,24,2.0), x+e*s*0.615, y, z, 0,0,-e*PI/2);
-  B.add(matKey, BORE(s*0.37, s*0.30, 24, 2.0), x+e*s*0.55, y, z, 0,0,PI/2);
-  B.add(matKey, BORE(s*0.33, s*0.16, 24, 2.0), x+e*s*0.34, y, z, 0,0,PI/2);
-  B.add(matKey, RING(s*0.33,s*0.37,24,2.0), x+e*s*0.40, y, z, 0,e*PI/2,0);
-  B.add(matKey, RING(s*0.37,s*0.44,24,2.0), x+e*s*0.70, y, z, 0,e*PI/2,0);
-  B.add(matKey, TOR(s*0.405, s*0.03, 6, 24, 2.0), x+e*s*0.70, y, z, 0,PI/2,0);
+  B.add(ci, CONE(s*0.46,s*0.48,s*0.26,24,2.0), x+e*s*0.43, y, z, 0,0,e*PI/2);
+  B.add(ci, CONE(s*0.49,s*0.49,s*0.06,24,2.0), x+e*s*0.50, y, z, 0,0,PI/2);
+  B.add(ci, RING(s*0.46,s*0.49,24,2.0), x+e*s*0.53, y, z, 0,e*PI/2,0);
+  B.add(ci, RING(s*0.46,s*0.49,24,2.0), x+e*s*0.47, y, z, 0,-e*PI/2,0);
+  B.add(ci, CONE(s*0.44,s*0.48,s*0.17,24,2.0), x+e*s*0.615, y, z, 0,0,-e*PI/2);
+  B.add(ci, BORE(s*0.37, s*0.30, 24, 2.0), x+e*s*0.55, y, z, 0,0,PI/2);
+  B.add(ci, BORE(s*0.33, s*0.16, 24, 2.0), x+e*s*0.34, y, z, 0,0,PI/2);
+  B.add(ci, RING(s*0.33,s*0.37,24,2.0), x+e*s*0.40, y, z, 0,e*PI/2,0);
+  B.add(ci, RING(s*0.37,s*0.44,24,2.0), x+e*s*0.70, y, z, 0,e*PI/2,0);
+  B.add(ci, TOR(s*0.405, s*0.03, 6, 24, 2.0), x+e*s*0.70, y, z, 0,PI/2,0);
   /* tangential discharge climbing off the scroll, with a hose bead */
   var dL=s*0.70;
   B.add(matKey, CYL(cr,cr*1.02,dL,18,false,2.0), x, y+dL*0.5, z+cR);
@@ -825,7 +859,8 @@ function buildChargeAir(B, p, extras, ai){
   var fx=bankLen*0.5+bore*0.45;
   var tIn=ai.tb.pt.clone(), tA=tIn.clone().addScaledVector(ai.tb.dir, bore*0.55), tB=tIn.clone().addScaledVector(ai.tb.dir, bore*1.10);
   var flts=ai.filt||[], clear=function(pts){ return clearOfFilters(pts, flts, rc+bore*0.06); };
-  var pipe=function(pts){ pts=clear(pts); extras.push(pipeMesh(B, pts, rc, "tubeAlu", Math.max(24, pts.length*(pts.length>20?2:10)))); };
+  var pipe=function(pts){ pts=clear(bendPts(pts, rc)); extras.push(pipeMesh(B, pts, rc, "tubeAlu", Math.max(24, pts.length*(pts.length>20?2:10))));
+    if(DET){ coupler(B, pts, rc); coupler(B, pts.slice().reverse(), rc); } };
   if(F){
     var top=F.y0+F.h+bore*0.10, lo=F.y0-bore*0.50, fr=F.x+F.t*0.5+bore*0.55;
     var both=false, pos=false, neg=false;
