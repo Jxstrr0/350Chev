@@ -226,7 +226,27 @@ def _normals(p, v, f, angle=52):
             s = n[a[u[a] @ u[i] > ca]].sum(0)
             l = np.linalg.norm(s)
             out[i, j] = s / l if l > 1e-12 else u[i]
-    return out
+    return _share(out, f, sm)
+
+
+def _share(cn, f, seam, angle=20):
+    """Corners of one point whose normals nearly agree take the same one, so the point is stored once and not once a face (seam points already do)."""
+    at, ca = {}, math.cos(math.radians(angle))
+    for i, t in enumerate(f):
+        for j, q in enumerate(t):
+            if not seam[q]:
+                at.setdefault(q, []).append((i, j))
+    for c in at.values():
+        left = c
+        while left:
+            n = cn[left[0]]
+            near = [k for k in left if cn[k] @ n > ca]
+            m = sum(cn[k] for k in near)
+            m = m / np.linalg.norm(m)
+            left = [k for k in left if k not in near]
+            for k in near:
+                cn[k] = m
+    return cn
 
 
 def _shade(p, v, n):

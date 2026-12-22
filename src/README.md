@@ -146,6 +146,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/castings.js` | 7i. engine castings for Full / Ultra: loads `models/cast-<family>.glb` when an engine needs it, stretches the parts to its bore and stroke and places them; the builders ask `castDraw(slot, ...)` before drawing a plain shape. Guide: `docs/CASTINGS.md` |
 | `vis/cast-ohv.js` | pushrod heads and rocker covers (shapes from `tools/castings/ohv.py`) |
 | `vis/cast-vee.js` | V block, bell flange, timing cover and V intakes (shapes from `tools/castings/vee.py`) |
+| `vis/cast-inline.js` | inline block, bell flange, pushrod timing cover and inline intakes (shapes from `tools/castings/inline.py`) |
 | `vis/strip-ground.js` | drag cars grounded: contact-shadow decals and tyre patches under each car |
 | `vis/bog-trucks.js` | one real-size truck per mud bog class |
 | `vis/bog-fx.js` | the bog's mud: clods, spray, rooster tails, splats |

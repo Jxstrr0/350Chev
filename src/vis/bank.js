@@ -476,7 +476,7 @@ function buildBank(B, p, extras){
   var fx = bankLen*0.50 + bore*0.06;
   if(p.pushrod || p.head==="billet_hemi"){
     /* timing cover only — cam lives in the block */
-    if(!p.L.vee) B.add("calu", RBOX(bore*0.16, deckH*0.62, bankW*0.86, 0.03), bankLen*0.50+bore*0.08, deckH*0.30, 0);   /* V: one central cover in buildFAD */
+    if(!p.L.vee && !castDraw("front", B, { tTop:deckH*0.61 })) B.add("calu", RBOX(bore*0.16, deckH*0.62, bankW*0.86, 0.03), bankLen*0.50+bore*0.08, deckH*0.30, 0);   /* V: one central cover in buildFAD */
   } else {
     var nCam = p.dohc ? 2 : 1;
     /* timing chain / belt case, as wide as the cam cover so both sprockets sit behind it */

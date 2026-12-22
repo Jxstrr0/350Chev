@@ -1,7 +1,7 @@
 # Engine castings: how to make a family
 
 How the engine's blocks, heads, covers and intakes get real shapes on Full and Ultra (since 1.76.182.0). Lite keeps the plain boxes and downloads nothing.
-Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition) and **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V).
+Done so far: **ohv** (pushrod head and rocker cover, any layout, spark ignition) and **vee** (crankcase, water jackets, bell flange, mount pads, timing cover, plenum, throttle body and carburettor manifold of every V) and **inline** (the same for every single-bank four-stroke: crankcase, water jacket, bell flange, mount pads, the pushrod timing cover, log and drum plenums, carburettor log, throttle bodies and trumpets).
 
 ## The idea
 
@@ -18,7 +18,7 @@ Every part carries **guides**: positions along x, y and z that the game moves to
 1. `tools/castings/<family>.py`: copy the shape of `vee.py`. Units: 1 = the bore. x along the crank (front = +x), y up, z out to the exhaust side.
 2. Bake: `python3.11 -m pip install bpy scikit-image`, then `python3.11 tools/castings/<family>.py`. A few seconds.
 3. Look at it: `python3.11 tools/castings/preview.py cast-<family>.glb out.png part:x:y:z:sx:rx ...`.
-4. `src/vis/cast-<family>.js`: `castReg(slot, family, when(c), draw(B, c, F))`, parts placed with `castPut`, long ones with `castRow`.
+4. `src/vis/cast-<family>.js`: `castReg(slot, family, when(c), draw(B, c, F))`, parts placed with `castPut`, long ones with `castRow`, a block's two halves with `castBlock` and `castJacket`.
 5. One line in `src/manifest.txt` after the other `vis/cast-` files, one row in `models/CREDITS.md`, one in `src/README.md`, the family's name in the list at the top of this page, then the usual version bump and build.
 
 ### Slots
@@ -32,12 +32,13 @@ Every slot's `c` holds the whole engine: `cfg, L, head, pushrod, sohc, dohc, vvt
 | `head` | bank.js | as `bank`, plus headKey, headH, headY, headW |
 | `cover` | bank.js | as `head`, plus coverH, covY, covW, covL. Asked for every head type: draw the cover and its bolts, the filler, coils and plug tubes stay |
 | `camcase` | bank.js | as `cover`, plus tcTop, tcBot, camY, camZ (0 with one cam). The chain or belt case on the front of a bank with its cam overhead, sprocket housings included |
-| `front` | accessories.js | tTop, tBot. The one cover of a cam-in-block V |
-| `plenum`, `carb` | intake.js | y, and len, w, h (plenum). V engines only so far |
+| `front` | accessories.js (V), bank.js (inline) | tTop, and tBot on a V. The timing cover of a cam-in-block engine |
+| `plenum`, `carb` | intake.js | V: y, and len, w, h (plenum). Inline: also z; drum (the round short-runner one) and tb (draw a throttle body) on `plenum`, logY on `carb` |
+| `itb` | intake.js | inline only, once a cylinder: x, y, z (the port on the head's face, out is -z) |
 
 When two families want the same slot, the later line in `src/manifest.txt` draws it, so a special one (a diesel V block) goes after the general one and nobody edits `cast-vee.js` to make room. Still keep `when` narrow. What your draw returns (or `true`) stays in `B.cast[slot]` for the passes that come after. The `case` draw returns where the block's lettering goes, `{mark:{x,y,z,w,h}, castNo:{x,y,z}}`, or `false` for either to leave it off.
 
-A slot not asked for on your engines (an inline intake, a boxer case) needs one `if(!castDraw(...)){ the plain shapes }` where the plain shapes are drawn. Put it round those shapes only, so two families working at once do not meet.
+A slot not asked for on your engines (a boxer case or intake) needs one `if(!castDraw(...)){ the plain shapes }` where the plain shapes are drawn. Put it round those shapes only, so two families working at once do not meet.
 
 ### Things that catch you out
 
@@ -53,8 +54,10 @@ A slot not asked for on your engines (an inline intake, a boxer case) needs one 
 ### Budget
 
 - About 700 triangles for a slice, 350 to 850 for the rest, the same file for Full and Ultra. An Ultra-only file was tried: it looked the same and cost 10 to 15% more a frame.
-- 170 KB for both first families. Aim for under 100 KB a family.
+- 142 KB for both first families (baked again with the inline one), 110 KB for the inline one. Aim for under 100 KB a family. Since the inline family `castlib.py` lets corners that nearly agree share one normal, a quarter fewer to store and draw.
+- A `hex` bolt is 266 triangles, as much as a small casting. Use `rivet` (98) for the many small ones on a flange.
 - Measured on the small-block in the garage (software renderer, so relative only): a frame takes about 12 to 25% longer than with boxes, a rebuild about a quarter less time, and there are 40 to 50% fewer corners to work out, because `mergeGeos` now shares them.
+- The inline family, measured the same way on a four and a straight six: about 5 to 8% longer a frame on Full, about 3% on Ultra. The timing itself wanders by a few per cent.
 
 ### Check before merging
 
