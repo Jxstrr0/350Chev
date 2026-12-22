@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.181.1*/
+/*pew-scenes 1.76.181.2*/
 
 
 
@@ -6820,8 +6820,8 @@ function roadFieldBuild(W){
   A.mCab=new THREE.MeshStandardMaterial({color:0x14161a, roughness:0.2, metalness:0.6});
   A.mHead=new THREE.MeshBasicMaterial({color:0x6b6b6b, toneMapped:false}); A.mTail=new THREE.MeshBasicMaterial({color:0x5a1410, toneMapped:false});
   A.body=new THREE.InstancedMesh(bodyG, A.mBody, n); A.cab=new THREE.InstancedMesh(cabG, A.mCab, n); A.head=new THREE.InstancedMesh(headG, A.mHead, n); A.tail=new THREE.InstancedMesh(tailG, A.mTail, n);
+  for(var i=0;i<n;i++){ A.body.setColorAt(i, _rCol.set(0xffffff)); }   
   [A.body,A.cab,A.head,A.tail].forEach(function(m){ m.count=0; m.frustumCulled=false; m.castShadow=(m===A.body||m===A.cab)&&!lite; W.scene.add(m); });
-  for(var i=0;i<n;i++){ A.body.setColorAt(i, _rCol.set(0xffffff)); }
   return (W.ai=A);
 }
 
