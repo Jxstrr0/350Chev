@@ -135,7 +135,9 @@ html.desk #tab-build .strip{top:-16px;margin-top:-16px}
 .strip div:first-child{border-left:0}
 .strip b{font-size:22px}
 .strip span{font-size:13px;letter-spacing:0}
-.strip .d{left:6px;right:6px;top:auto;bottom:4px;background:var(--soot)}   /* a change stands in for the label for a moment: beside the number it ran over a five-figure price */
+/* a change ("▲203") takes the label's place while it shows: beside the number, a big one ran over it on a phone */
+.strip .d{left:6px;right:auto;top:auto;bottom:6px;white-space:nowrap}
+.strip span:has(+ .d.show){opacity:0}
 #tab-build .sec.acc{margin:0 0 3px;border-radius:4px}
 #tab-build #presetAcc{border-radius:12px 12px 4px 4px;margin-top:0}
 #tab-build #bpAcc{border-radius:4px 4px 12px 12px}
