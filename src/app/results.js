@@ -174,7 +174,7 @@ FAIL_VISUAL.vgt_vanes="turbo";FAIL_VISUAL.als_heat="turbo";
 FAIL_VISUAL.fuel_delivery="knock";   // a lean cylinder rattles, then the crown lets go and it smokes
 FAIL_VISUAL.cold_start="seize";      // a diesel that won't light just winds down on the starter
 Object.assign(FAIL_VISUAL,{ts_seize:"seize",port_wear:"knock",crank_seals:"seize",pipe_crack:"steam",plug_foul:"seize",scav_air:"seize"});   // two-stroke: a seizure locks it, a cracked pipe hisses
-Object.assign(FAIL_VISUAL,{apex_seal:"knock",housing_chatter:"knock",carbon_seals:"knock",oil_metering:"seize",coolant_seal:"steam",eshaft:"crank"});   // rotary: a broken seal rattles and smokes, a blown O-ring steams
+Object.assign(FAIL_VISUAL,{apex_seal:"knock",housing_chatter:"knock",carbon_seals:"knock",oil_metering:"seize",coolant_seal:"steam",eshaft:"crank",seal_wear:"knock"});   // rotary: a broken or worn-out seal rattles and smokes, a blown O-ring steams
 function failKindOf(res,env){
   let id=null;
   if(env.testType==="overrev"&&res.overrev&&!res.overrev.survived){const e=(res.overrev.events||[]).join(" ");id=/Valve float/.test(e)?"valve_piston":/Rod beam/.test(e)?"rod_tension":/Rod bolts/.test(e)?"rod_bolts":/oil pressure/.test(e)?"bearing_load":/Apex seals/.test(e)?"apex_seal":/eccentric shaft/.test(e)?"eshaft":/Rotor bearings/.test(e)?"bearing_load":null;}
@@ -492,11 +492,12 @@ const TD_SKIP={layout:1,cycle:1,asp:1,cover:1,scav:1,induct:1,lube:1,launchCtl:1
 const TD_STEPS={redline:[-250,-500,-750,-1000,-1500,-2000],boost:[-0.1,-0.2,-0.3,-0.5,-0.75,-1],cr:[-0.25,-0.5,-1,-1.5,-2],timing:[-1,-2,-3,-5],lambda:[-0.02,-0.04,-0.06,-0.08]};
 function tdTry(L,f){
   const c0=L.cfg,env=simEnv(L.env||{}),base=SIM.simulate(c0,env),bt=base.tests.find(t=>t.id===f.id);
-  if(!bt||bt.status!=="crit")return null;
-  const bad=new Set(base.tests.filter(t=>t.status==="crit").map(t=>t.id)),out=[];
+  const broke=(r,t)=>t.status==="crit"||!!(r.endurance&&r.endurance.damage&&r.endurance.damage[t.id]>=1);   // over the limit, or worn out before the endurance run ended
+  if(!bt||!broke(base,bt))return null;
+  const bad=new Set(base.tests.filter(t=>broke(base,t)).map(t=>t.id)),out=[];
   const test=(k,v,label)=>{const c=Object.assign({},c0,{[k]:v});if(k==="fuel"&&fuelFamilyDefaults0(c,isCI(c0.fuel)))return;if(clampCfgLimits(c))return;
-    const q=SIM.simulate(c,env),t=q.tests.find(x=>x.id===f.id);if(!t||t.status==="crit")return;
-    let worse=false,cured=0;for(const x of q.tests){if(x.status==="crit"&&!bad.has(x.id))worse=true;}for(const id of bad)if(!q.tests.some(x=>x.id===id&&x.status==="crit"))cured++;
+    const q=SIM.simulate(c,env),t=q.tests.find(x=>x.id===f.id);if(!t||broke(q,t))return;
+    let worse=false,cured=0;for(const x of q.tests){if(broke(q,x)&&!bad.has(x.id))worse=true;}for(const id of bad)if(!q.tests.some(x=>x.id===id&&broke(q,x)))cured++;
     if(!worse)out.push({k,v,label,cured,hp:Math.round(base.peakHp-q.peakHp),cost:Math.round(q.cost-base.cost)});};
   for(const k in OPT){if(TD_SKIP[k]||!(k in c0))continue;for(const v in OPT[k]){const o=OPT[k][v];if(v===c0[k]||locked(o))continue;test(k,v,o.name);}}
   if(!mapHas())for(const k in TD_STEPS){const fl=sliderField(k);if(!fl||c0[k]==null||(fl.showIf&&!fl.showIf(c0)))continue;
