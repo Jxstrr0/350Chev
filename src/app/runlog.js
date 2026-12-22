@@ -1,4 +1,4 @@
-/* ===================== DYNO RUN LOG (1.76.220.0, Kelbo, 22 December 2026) =====================
+/* ===================== DYNO RUN LOG (1.76.221.0, Kelbo, 22 December 2026) =====================
    Under the dyno curve: every pull, endurance run and over-rev, newest first, each named by what was changed before it and what that did to
    the power. results.js calls rlogAdd when a test ends, renderTest calls rlogPaint.
    - Tap a run and it opens with its curve, dashed, over the one from the engine on the stand. The main chart shows it too: it becomes the baseline (S.base), so the peaks, the finger readout and the results
@@ -52,7 +52,7 @@ function rlogRow(e,i,l){const on=rlogOn(e),here=cfgHash(e.cfg)===cfgHash(S.cfg),
   const sub=[e.bad?`<i>${esc(e.out)}</i>`:esc(e.out),e.rel>0?`rel ${Math.round(e.rel)}`:"",`${rlogNum(Math.round(e.nm))} Nm`].filter(Boolean).join(" · ");
   const dh=Math.round(e.d),off=rlogEnvKeys(e.env,SIM.DEFAULT_ENV);
   const more=!on?"":`<div class="rgmore"><canvas id="runCv" aria-hidden="true"></canvas>${e.w.length>2?`<ul>${e.w.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}<p>${!here&&lastForChart()?"Dashed is this run, solid is the engine on the stand.<br>":""}${esc([e.from?e.shown:bhFromBase(e)===""?"Base engine":"",...off.map(k=>`${RUN_ENV[k][0].toLowerCase()} ${rlogNum(e.env[k])}${RUN_ENV[k][1]}`),clAgo(e.at)].filter(Boolean).join(" · "))}</p>`
-    +(here?'<span class="tag on">On the stand</span>':lk?`<span class="tag lk">Needs ${esc(lk)}</span>`:`<button class="btn sm" data-runload="${e.n}">Load this build</button>`)+"</div>";
+    +(here?'<span class="tag on">On the stand</span>':`<button class="btn sm${lk?" lkb":""}" data-runload="${e.n}">${lk?`Needs ${esc(lk)}`:"Load this build"}</button>`)+"</div>";
   return`<div class="rgr${on?" on":""}"><button class="rgh" data-run="${e.n}" aria-expanded="${on}"><span class="rgn">${e.n}</span><span class="rgw"><b>${esc(what)}</b><small>${sub}</small></span>`
     +`<span class="rgp"><b>${rlogNum(Math.round(e.hp))} hp</b>${e.from?`<small class="${dh>0?"up":dh<0?"dn":""}">${dh>0?"+":dh<0?"−":"±"}${rlogNum(Math.abs(dh))} hp</small>`:""}</span></button>${more}</div>`;}
 function rlogPaint(){const box=$("runLog"),l=rlogAll();box.hidden=!l.length||benchLent()||trackEvt(S.env.testType);if(box.hidden)return;

@@ -1,4 +1,4 @@
-/*pew-late 1.76.220.0*/
+/*pew-late 1.76.221.0*/
 
 
 
@@ -1517,8 +1517,8 @@ function tropRetire(){if(testing){toast("Let the run finish first");return;}
   if(career())logEvent(`Retired ${snap.name} to the trophy room: ${snap.hp.toLocaleString("en-CA")} hp`,"good");
   save();tropCountSync();if(TR.open){tropRefresh();setTimeout(()=>tropPick("E"+snap.id),300);}}
 function tropLoad(id){const T=tropBook(),e=T.retired.find(x=>x.id===id);if(!e)return;if(testing){toast("Let the run finish first");return;}
-  if(career()&&presetLocked(e.cfg)){toast(`Needs the ${presetLocked(e.cfg)} upgrade`);return;}
-  tropClose();showTab("build");benchPut(e.cfg,{name:e.name,msg:`${e.name} is on the stand.`});}
+  const put=()=>benchPut(e.cfg,{name:e.name,msg:`${e.name} is on the stand.`});
+  tropClose();showTab("build");if(!lockEngine(e.cfg,e.name,put))put();}
 function tropFront(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;const [e]=T.retired.splice(i,1);T.retired.unshift(e);save();tropRefresh();setTimeout(()=>tropPick("E"+id),300);}
 function tropRemove(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;if(!confirm(`Take ${T.retired[i].name} out of the trophy room? The engine is gone from the room for good (your current build is untouched).`))return;T.retired.splice(i,1);save();tropRefresh();tropCard(null);tropCountSync();}
 
@@ -2395,7 +2395,7 @@ function rlogRow(e,i,l){const on=rlogOn(e),here=cfgHash(e.cfg)===cfgHash(S.cfg),
   const sub=[e.bad?`<i>${esc(e.out)}</i>`:esc(e.out),e.rel>0?`rel ${Math.round(e.rel)}`:"",`${rlogNum(Math.round(e.nm))} Nm`].filter(Boolean).join(" · ");
   const dh=Math.round(e.d),off=rlogEnvKeys(e.env,SIM.DEFAULT_ENV);
   const more=!on?"":`<div class="rgmore"><canvas id="runCv" aria-hidden="true"></canvas>${e.w.length>2?`<ul>${e.w.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:""}<p>${!here&&lastForChart()?"Dashed is this run, solid is the engine on the stand.<br>":""}${esc([e.from?e.shown:bhFromBase(e)===""?"Base engine":"",...off.map(k=>`${RUN_ENV[k][0].toLowerCase()} ${rlogNum(e.env[k])}${RUN_ENV[k][1]}`),clAgo(e.at)].filter(Boolean).join(" · "))}</p>`
-    +(here?'<span class="tag on">On the stand</span>':lk?`<span class="tag lk">Needs ${esc(lk)}</span>`:`<button class="btn sm" data-runload="${e.n}">Load this build</button>`)+"</div>";
+    +(here?'<span class="tag on">On the stand</span>':`<button class="btn sm${lk?" lkb":""}" data-runload="${e.n}">${lk?`Needs ${esc(lk)}`:"Load this build"}</button>`)+"</div>";
   return`<div class="rgr${on?" on":""}"><button class="rgh" data-run="${e.n}" aria-expanded="${on}"><span class="rgn">${e.n}</span><span class="rgw"><b>${esc(what)}</b><small>${sub}</small></span>`
     +`<span class="rgp"><b>${rlogNum(Math.round(e.hp))} hp</b>${e.from?`<small class="${dh>0?"up":dh<0?"dn":""}">${dh>0?"+":dh<0?"−":"±"}${rlogNum(Math.abs(dh))} hp</small>`:""}</span></button>${more}</div>`;}
 function rlogPaint(){const box=$("runLog"),l=rlogAll();box.hidden=!l.length||benchLent()||trackEvt(S.env.testType);if(box.hidden)return;
