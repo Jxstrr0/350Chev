@@ -1360,6 +1360,7 @@ function sc_mats(){
   M.grille=m(0x060607, 0.7, 0.2, 0.35);
   M.pane=m(0x161c20, 0.03, 0.2, 2.2, {transparent:true, opacity:0.55, depthWrite:false});   
   M.lens=m(0xffffff, 0.03, 0.0, 2.2, {transparent:true, opacity:0.16, depthWrite:false});   
+  M.lamp=m(0xaeb6bd, 0.12, 0.35, 1.3);                
   M.fog=m(0xd9dde0, 0.18, 0.85, 1.2); M.amber=m(0xc9560a, 0.2, 0.1, 1.2);
   M.liner=m(0x1e1f22, 0.92, 0.0, 0.25, {side:THREE.BackSide});
   M.cabin=m(0x232427, 0.85, 0.05, 0.4);
@@ -1970,7 +1971,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   
   var det=H?!H.lite:GFX!=="lite";
   var L, G;
-  if(CB){ G=sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:lift, rake:rake}); sc_bodyAdd(B, G, tails, heads, res);
+  if(CB){ G=sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:lift, rake:rake, hang:gs}); sc_bodyAdd(B, G, tails, heads, res);
     L={capF:Object.assign({x:xF}, sc_params(D, xF, {})), capR:Object.assign({x:xR}, sc_params(D, xR, {}))}; }
   else { L=sc_loft(D, det?WIN:null);
   B.add("paint", L.paint); B.add("well", L.well);
@@ -2023,7 +2024,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     var lg=new THREE.ShapeGeometry(s,8); [-1,1].forEach(function(sd){ B.add("well", lg, sc_M(a[0], a[2], sd*0.36, 0, sd>0?0:PI, 0)); }); });
   
   var RD=H&&H.road?SC_ROAD[H.road]:null, rw=RD?clamp(0.2+(tIn-24)*0.012,0.2,0.29):H?rwH:st?0.26:ol?0.34:0.43, fw=RD?rw*0.96:SY&&SY.fw?(SY.fw<0?rw:SY.fw):st?0.225:0.115;
-  sc_params(D, xr, P); var zr=P.w-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=RD?P.w-0.03-fw/2:SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
+  sc_params(D, xr, P); var zr=(SY&&SY.wz?SY.wz[0]:P.w)-(st?0.015:0.05)-rw/2; sc_params(D, xf, P); var zf=RD?P.w-0.03-fw/2:SY&&SY.wz?SY.wz[1]-0.05-fw/2:SY&&SY.fz!=null?P.w-SY.fz-fw/2:st?P.w-0.02-fw/2:P.w-0.11-fw/2;
   var wh=[], brk=det;
   [-1,1].forEach(function(sd){
     wh.push({x:xr, z:sd*zr, r:rr, w:rw, rimR:pm?0.205:0.19, style:SY&&SY.rimR?SY.rimR:st?"star":pm?"bead":"weld", rimMat:SY&&SY.rimMat?SY.rimMat:pm?"rimBlack":"alu", rear:true, letters:true, brake:brk});
@@ -2050,7 +2051,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   }
   
   sc_params(D, xR+0.2, P); var dk=P.yt;
-  if(CB){}   
+  if(CB && body!=="promod"){}   
   else if(SY && SY.rear) SY.rear({B:B, D:D, xR:xR, dk:dk, tails:tails, H:H, body:body, roofR:roofR});   
   else if(SY && SY.bed){}   
   else if(!pm){
@@ -2071,7 +2072,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
   var tips=[], dirs=[];
   
   var dLift=lift-((SC_BODY_TYRE[body]||30)*0.0127-rr0)*0.7;
-  if(SY && SY.exhaust) SY.exhaust({B:B, D:D, H:H, tips:tips, dirs:dirs, xR:xR, xf:xf, cR:cR, deck:deck, body:body, dLift:dLift});
+  if(SY && SY.exhaust) SY.exhaust({B:B, D:D, H:H, SY:SY, tips:tips, dirs:dirs, xR:xR, xf:xf, cR:cR, deck:deck, body:body, dLift:dLift});
   else if(H && H.diesel && SY && SY.bed){
     [-1,1].forEach(function(sd){ var x0=deck+0.02, z0=sd*0.62, y1=1.84;
       B.add("chrome", sc_cyl(0.06,12), sc_rodM(new THREE.Vector3(x0, 0.86, z0), new THREE.Vector3(x0, y1, z0)));
@@ -2093,7 +2094,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     var PO=sc_ports(H), nP=pm?PO.per:Math.max(1,Math.ceil(PO.per/2)), ex0=pm?0.66:0.62, sp=Math.min(pm?0.075:0.1, (pm?0.3:0.2)/Math.max(1,nP-1)), rP=(pm?0.028:0.034)*PO.r, yF=PO.flat?-0.08:0;
     if(nP<(pm?4:2)) ex0+=((pm?4:2)-nP)*sp*0.5;
     PO.sides.forEach(function(sd){
-      sc_params(D, ex0, P);
+      sc_params(D, ex0, P); if(SY&&SY.pipe) P.w=SY.pipe;   
       for(var i=0;i<nP;i++){
         var x0=ex0+i*sp, y0=(pm?0.5:0.42)+dLift+yF, a=new THREE.Vector3(x0+0.06, y0, sd*(P.w-0.1)), b=new THREE.Vector3(x0+0.02, y0+0.03, sd*(P.w+0.05));
         var c=pm?new THREE.Vector3(x0-0.16, y0+0.2+i*0.012, sd*(P.w+0.16)):new THREE.Vector3(x0-0.12, y0-0.06, sd*(P.w+0.13));
@@ -2614,9 +2615,9 @@ function sc_gasChassis(C){
     B.add("black", sc_rbox(0.08, Math.max(0.05, P.zb-y-0.02), 0.08, 0.01), sc_M(C.xf+0.4, (P.zb+y)/2+0.04, z)); });
 }
 function sc_gasExhaust(C){   
-  var P=sc_at(C.D, C.xf-0.6), PO=sc_ports(C.H), sp=Math.min(0.11, 0.4/Math.max(1,PO.per-1)), r=0.026*PO.r, yF=PO.flat?-0.06:0, x00=C.xf-0.42-Math.max(0,4-PO.per)*sp*0.5;
+  var P=sc_at(C.D, C.xf-0.6), pw=C.SY.pipe||P.w, PO=sc_ports(C.H), sp=Math.min(0.11, 0.4/Math.max(1,PO.per-1)), r=0.026*PO.r, yF=PO.flat?-0.06:0, x00=C.xf-0.42-Math.max(0,4-PO.per)*sp*0.5;
   PO.sides.forEach(function(sd){ for(var i=0;i<PO.per;i++){
-    var x0=x00-i*sp, y=(C.dLift||0)+yF, a=new THREE.Vector3(x0+0.05, 0.42+y, sd*(P.w-0.12)), b=new THREE.Vector3(x0, 0.45+y, sd*(P.w+0.02)), c=new THREE.Vector3(x0-0.1, 0.6+i*0.01+y, sd*(P.w+0.1));
+    var x0=x00-i*sp, y=(C.dLift||0)+yF, a=new THREE.Vector3(x0+0.05, 0.42+y, sd*(pw-0.12)), b=new THREE.Vector3(x0, 0.45+y, sd*(pw+0.02)), c=new THREE.Vector3(x0-0.1, 0.6+i*0.01+y, sd*(pw+0.1));
     C.B.add("chrome", sc_pipe([a,b,c], r)); sc_pipeEnd(C.B, "chrome", b, c, r);
     C.tips.push(c.clone()); C.dirs.push(c.clone().sub(b).normalize()); } });
 }
@@ -2666,9 +2667,10 @@ SC_STYLE["super"]={xr:-1.32, xf:1.33, roofF:0.30, cowl:1.02, roofR:-0.45, deck:-
 
 var SCB={ b:{}, n:0 };
 
-var SCB_FOR={ street:{fox:"fox", coupe:"coupe", gbody:"gbody", nova:"nova", hatch:"hatch", truck:"truck", roadster:"roadster", "super":"super"} };
+var SCB_FOR={ street:{_:"coupe", fox:"fox", coupe:"coupe", gbody:"gbody", nova:"nova", hatch:"hatch", truck:"truck", roadster:"roadster", "super":"super"},
+  promod:{_:"modern", camaro69:"camaro69", c7:"c7", willys41:"willys"}, prostock:{_:"prostock"}, gasser:{_:"tri55", willys:"willys"}, funny:{_:"funny"} };
 SCB_FOR.outlaw=SCB_FOR.street;
-function sc_bodyName(body, st){ var m=SCB_FOR[body]; return GFX!=="lite" && m && m[st||"coupe"] || ""; }
+function sc_bodyName(body, st){ var m=SCB_FOR[body]; return GFX!=="lite" && m && (m[st]||m._) || ""; }
 function sc_body2(body, st){ var nm=sc_bodyName(body, st); return nm?sc_body(nm):null; }
 function sc_body(name){
   var F=SCB.b[name]; if(F) return F.parts?F:null;
@@ -2695,6 +2697,7 @@ function sc_bodyGeo(o){
 
 function sc_bodyFit(F, o){
   var out={}, k, W=(F.meta.arch||[]).map(function(a, i){ var rear=!i, r=rear?o.rr:o.fr, cx=rear?o.xr:o.xf;
+    if(o.hang && !rear) return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:0, dR:0};
     return {x:a[0], y:a[1], R:a[2], dx:cx-a[0], dy:r-a[1]-o.lift-(cx-o.xr)*o.rake, dR:r+(a[2]-a[1])-a[2]}; });
   function fit(g){
     var P=g.attributes.position, q=P.array.slice(), i, j;
@@ -2903,11 +2906,13 @@ function sc_tfrail(B, rr, tails, heads, res, H){
 function sc_funny(B, rr, tails, heads, res, H){
   var xr=-1.59, xf=1.59, fr=0.3, V=sc_V, FB=sc_bin(), i;
   res.flipB=FB;
-  var D=sc_def([
+  var CB=sc_body2("funny"), D=CB?sc_def(CB.rows, {sub:1}):sc_def([
     [-2.42,.30,.96,1.0,.88,.84,.02],[-2.34,.22,1.02,1.06,.93,.88,.02],[-1.85,.17,1.0,1.08,.96,.88,.03],[-1.40,.15,.97,1.12,.96,.78,.04],
     [-0.90,.14,.92,1.2,.95,.62,.04],[-0.30,.13,.87,1.18,.94,.6,.04],[0.20,.12,.82,.93,.93,.78,.03],[1.10,.10,.74,.80,.92,.84,.03],
     [2.20,.09,.58,.62,.88,.80,.02],[3.10,.08,.40,.43,.80,.70,.02],[3.48,.09,.24,.26,.66,.58,.01]],
     {arches:[{x:xr, y:rr, R:rr+0.04},{x:xf, y:fr, R:fr+0.05}], sub:H.lite?2:3});
+  if(CB){ sc_bodyAdd(FB, sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:0, rake:0}), tails, heads, res); res.decals.forEach(function(d){ d.flip=true; }); }
+  else {
   var L=sc_loft(D); FB.add("paint", L.paint); FB.add("carbonS", L.well);
   
   FB.add("glass", sc_patch(D, -0.27, 0.17, 8.28, 11.72, 0.006));
@@ -2921,6 +2926,7 @@ function sc_funny(B, rr, tails, heads, res, H){
   FB.add("seam", sc_patch(D, -2.39, -2.38, 1.6, 18.4, 0.002));
   FB.add("carbonS", sc_prof([[0,0],[0.42,0],[0.46,0.03],[0,0.05]], 1.66, 0.006), sc_M(3.0, 0.04, 0));
   FB.add("well", sc_patch(D, 2.55, 3.0, 8.2, 9.2, 0.005)); FB.add("well", sc_patch(D, 2.55, 3.0, 10.8, 11.8, 0.005));   
+  }
   var sx=-2.3, sP=sc_at(D, sx);
   FB.add("carbonS", sc_prof([[0.3,0],[0.0,0.2],[-0.32,0.42],[-0.38,0.4],[-0.06,0]], 1.86, 0.008), sc_M(sx, sP.yt-0.03, 0));
   [-1,1].forEach(function(sd){ FB.add("carbonS", sc_prof([[0.3,0],[-0.4,0.46],[-0.42,0.2],[-0.1,-0.06]], 0.014, 0.003), sc_M(sx, sP.yt-0.03, sd*0.93)); });
@@ -2957,7 +2963,7 @@ function sc_funny(B, rr, tails, heads, res, H){
     wh.push({x:xf, z:sd*0.7, r:fr, w:0.1, rimR:0.19, style:"weld", rimMat:"rimBlack", rear:false, letters:false});
   });
   if(brk) sc_calipers(B, wh);
-  return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.7, 0), anchor:V(-2.6,0.5,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
+  return { CB:!!CB, rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.7, 0), anchor:V(-2.6,0.5,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
     hinge:V(-2.4, 1.0, 0), squat:deg(0.6), squatDrop:0.012, shiftKick:0.1, pitchW:8.5, droop:0.035, wrinkle:1.15, chuteLen:5.4, chuteRise:0.5, chuteR:0.95 };
 }
 
