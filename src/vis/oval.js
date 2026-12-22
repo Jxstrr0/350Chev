@@ -184,7 +184,7 @@ function ovalSetNight(on){
   OVAL.night=on; OVAL.tier=GFX; var S3=OVAL.scene, lite=(GFX==="lite"), M=OVAL.mats;
   OVAL.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; OVAL.horLin=new THREE.Color(h[0],h[1],h[2]); OVAL.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  OVAL.sun.color.set(on?0x9fb2d6:0xffe2bc); OVAL.sun.intensity=on?0.14:1.45; OVAL.sun.castShadow=!lite;
+  OVAL.sun.color.set(on?0x9fb2d6:0xffe6c6); OVAL.sun.intensity=on?0.14:1.95; OVAL.sun.castShadow=!lite;
   OVAL.hemi.intensity=on?0.16:0.2; OVAL.hemi.color.set(on?0x3a4764:0xcfdcf0); OVAL.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   OVAL.flood.intensity=on?(lite?0.7:0.4):0; M.lamp.color.set(on?0xffffff:0x5e5e5e);
   if(OVAL.beamMesh){ OVAL.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(OVAL.beamMesh, M.beam); }

@@ -313,28 +313,48 @@ function hzUni(){
     t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; HZ.u.value=t; ph.dispose(); if(STRIP.env) STRIP.env={}; }, undefined, function(){});   /* reflections built before it came are rebuilt on the next stripEnv */
   return HZ.u;
 }
+/* The clouds (tex/sk-cumulus.jpg, tools/blender/clouds.py; Lite takes the half-size copy): a whole prairie sky of flat-bottomed cumulus, worked
+   out once in the script and read back here in two texture reads, where the sky used to sum noise for every pixel. Stored as square
+   roots: top half red = light from the day sun, green = light from the sky, blue = coverage; bottom half red = light from the low
+   race-night sun. skClouds() gives the coverage (cov) and the three lights; Full / Ultra also bite a finer edge out of it, so a long
+   lens never shows the picture's own pixels. Until it loads it is a black pixel: a clear sky. */
+var SKY_CL={u:null, want:null};
+function skUni(){
+  if(!SKY_CL.u){ var ph=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat); ph.needsUpdate=true; SKY_CL.u={value:ph}; }
+  var f=GFX==="lite"?"tex/sk-cumulus-lite.jpg":"tex/sk-cumulus.jpg"; if(SKY_CL.want===f) return SKY_CL.u; SKY_CL.want=f;
+  new THREE.TextureLoader().load(f, function(t){ if(SKY_CL.want!==f) return; t.encoding=THREE.LinearEncoding; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
+    t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; var old=SKY_CL.u.value; SKY_CL.u.value=t; old.dispose(); if(STRIP.env) STRIP.env={}; }, undefined, function(){});
+  return SKY_CL.u;
+}
+var STRIP_GLSL_SK=["uniform sampler2D uSk;",
+  "float skClouds(vec3 d, out vec3 lt){ float h=clamp(d.y,0.0,1.0); if(d.y<0.004){ lt=vec3(0.0); return 0.0; }",
+  " float v=clamp(sqrt(asin(h)*0.63662),0.003,0.997)*0.5, u=0.5+atan(d.x,-d.z)*0.15915494;",
+  " vec3 a=texture2D(uSk,vec2(u,0.5+v)).rgb; float k=texture2D(uSk,vec2(u,v)).r; a*=a; lt=vec3(a.r,a.g,k*k)*vec3(0.6,1.0,0.6); float c=a.b;",
+  "#ifdef SK_FINE",
+  " if(c>0.01 && c<0.99){ vec2 q=d.xz/(h+0.12); float n=sfbm(q*34.0+d.y*41.0); c=clamp(c+(n-0.47)*1.5*c*(1.0-c)*smoothstep(0.02,0.2,h),0.0,1.0); }",
+  "#endif",
+  " return c; }"].join("\n");
 var STRIP_GLSL_HZ=[
   " float hzE=asin(clamp(h,-1.0,1.0))*57.29578;",
   " if(hzE>"+HZ_LAT[0].toFixed(2)+" && hzE<"+HZ_LAT[1].toFixed(2)+"){ float hzU=0.5+atan(d.x,-d.z)*0.15915494, hzV=clamp((hzE-("+HZ_LAT[0].toFixed(2)+"))/"+(HZ_LAT[1]-HZ_LAT[0]).toFixed(2)+",0.008,0.992)*0.5;",
   "  vec3 hzC=texture2D(uHz,vec2(hzU,0.5+hzV)).rgb; vec2 hzM=texture2D(uHz,vec2(hzU,hzV)).rg; hzC*=hzC;",
   "  float hzL=mix(1.0,0.02,uNight)*mix(1.0,0.25,smoothstep(0.0,0.3,uDusk));",
   "  col=mix(col, mix(hzC*hzL, col, hzM.g*0.92), hzM.r); }"].join("\n");
-/* --- sky dome: gradient, sun, prairie cumulus; night: stars, moon, town glow on the horizon; the baked horizon band --- */
+/* --- sky dome: gradient, sun, prairie cumulus; the baked clouds, coloured for each; night: stars, moon, town glow on the horizon; the baked horizon band --- */
 function stripSkyMat(){
-  return new THREE.ShaderMaterial({ uniforms:{ uHz:hzUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
+  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uHz:hzUni(), uSk:skUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uSat:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
-    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE,
+    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform float uSat; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE, STRIP_GLSL_SK,
       "float h3(vec3 p){ p=fract(p*0.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }",
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
-      " vec3 zen=vec3(0.075,0.19,0.48);",
-      " vec3 day=mix(uHor,zen,pow(up,0.55)); day=mix(day,uHor*0.92,smoothstep(0.0,-0.05,h));",
+      " vec3 zen=vec3(0.05,0.155,0.46);",
+      " vec3 day=mix(uHor,zen,pow(up,0.5)); day=mix(day,uHor*0.92,smoothstep(0.0,-0.05,h));",
       " float sd=max(dot(d,uSun),0.0); vec3 sunc=vec3(1.0,0.80,0.52);",
       " day+=sunc*(pow(sd,5.0)*0.16+pow(sd,48.0)*0.3)*(1.0-uNight);",
-      " vec2 cp=d.xz/(max(h,0.0)+0.09)*0.9+vec2(3.0,1.0);",
-      " float n=sfbm(cp*1.1)+0.5*sfbm(cp*3.3)-0.25;",
-      " float cov=smoothstep(0.50,0.74,n)*smoothstep(0.015,0.14,h);",
-      " vec3 cl=mix(vec3(0.46,0.49,0.56),vec3(0.95,0.93,0.88),clamp((n-0.5)*2.6+pow(sd,3.0)*0.6,0.0,1.0));",
-      " day=mix(day,cl,cov*0.92);",
+      /* the sun lights the day clouds warm white, the open sky fills their bases blue grey; late in the 24 Hours the low-sun light takes over */
+      " vec3 cl; float cov=skClouds(d,cl), low=1.0-smoothstep(0.08,0.33,uSun.y);",
+      " vec3 dc=min(cl.x*vec3(3.3,3.1,2.75)*(1.0-low)+cl.z*vec3(2.6,1.4,0.75)*low+cl.y*mix(vec3(0.33,0.39,0.50),uHor*0.55,low),vec3(1.15));",
+      " day=mix(day,mix(dc,uHor,0.35*(1.0-smoothstep(0.0,0.2,h))),cov);",
       " day+=sunc*smoothstep(0.99955,0.9998,sd)*5.0*(1.0-cov);",
       " vec3 nt=mix(uHorN,vec3(0.0015,0.0025,0.008),pow(up,0.35));",
       " vec2 az=normalize(d.xz+vec2(1e-4)); float town=pow(max(0.0,1.0-abs(h)*7.0),2.2)*(0.35+0.65*pow(max(0.0,dot(az,normalize(vec2(-0.7,-0.7)))),3.0));",
@@ -351,11 +371,11 @@ function stripSkyMat(){
       "  dk=mix(dk,vec3(0.016,0.03,0.09),smoothstep(0.1,0.62,hb));",
       "  dk+=vec3(1.0,0.5,0.2)*pow(sdd,22.0)*0.55+vec3(1.0,0.72,0.42)*smoothstep(0.9993,0.9997,sdd)*3.0*step(-0.002,h);",
       "  dk=mix(dk,vec3(0.03,0.025,0.035),smoothstep(0.0,-0.05,h));",
-      "  vec3 dcl=mix(vec3(0.03,0.026,0.045),vec3(0.9,0.36,0.18)*(0.15+0.85*pow(aw,2.0)),clamp((n-0.45)*1.8,0.0,1.0)*(1.0-smoothstep(0.05,0.4,hb))+0.12);",
+      "  vec3 dcl=cl.z*vec3(2.3,0.85,0.34)+cl.y*mix(vec3(0.035,0.032,0.06),vec3(0.16,0.07,0.06),aw*aw);",
       "  dk=mix(dk,dcl,cov*0.9); dk*=0.22+0.78*uDusk;",
       "  col=mix(col,dk,smoothstep(0.0,0.3,uDusk)); }",
       STRIP_GLSL_HZ,
-      " gl_FragColor=vec4(col*uGain,1.0);",
+      " gl_FragColor=vec4(mix(vec3(dot(col,vec3(0.25,0.62,0.13))),col,uSat)*uGain,1.0);",
       " gl_FragColor=linearToOutputTexel(gl_FragColor); }"].join("\n"),
     side:THREE.BackSide, depthWrite:false, fog:false, toneMapped:false });
 }
@@ -428,14 +448,6 @@ function buildStripScene(){
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000, 24, 24), stripSurfMat(STRIP_GLSL_GROUND, null, {uDecal:decal})); ground.rotation.x=-PI/2; ground.position.set(350,-0.03,0); ground.receiveShadow=true; S2.add(ground);
   var trackW=15, trackL=STRIP_TRACK_END+80;
   var track=new THREE.Mesh(new THREE.PlaneGeometry(trackL, trackW), stripSurfMat(STRIP_GLSL_TRACK, null, Object.assign({uDecal:decal}, STRIP_U), STRIP_TRACK_POST)); track.rotation.x=-PI/2; track.position.set(-80+trackL/2, 0, 0); track.receiveShadow=true; S2.add(track);
-  /* distant hills: a low ring of coulee rises */
-  (function(){ var seg=160, R0=2300, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=18+40*Math.pow(0.5+0.5*Math.sin(a*3.0+1.2),2)+22*Math.sin(a*11.0+0.4)*Math.sin(a*5.0)+14*Math.sin(a*23.0);
-      hgt=Math.max(6,hgt); var cx=350+Math.cos(a)*R0, cz=Math.sin(a)*R0, fx=350+Math.cos(a)*(R0-600), fz=Math.sin(a)*(R0-600);
-      pos.push(fx,-2,fz, cx,hgt,cz, 350+Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S2.add(hm); })();
 
   var M=STRIP.mats;
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86});

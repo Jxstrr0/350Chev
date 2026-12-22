@@ -119,12 +119,6 @@ function buildBogScene(){
   var uLen={value:75}, gm=stripSurfMat(BOG_GLSL_GROUND, null, {uLen:uLen}); gm.userData.uLen=uLen; gm.customProgramCacheKey=function(){ return "bog_ground"; }; BOG.groundMat=gm;
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 24, 24), gm); ground.rotation.x=-PI/2; ground.position.set(40,-0.02,0); ground.receiveShadow=true; S3.add(ground);  /* in pieces, so it stays under the track: see strip.js */
   /* the pit itself (dug below the ground, its own walls), its water and the berms are built per night: bogMudBuild */
-  (function(){ var seg=120, R0=1900, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 14+34*Math.pow(0.5+0.5*Math.sin(a*3.0+1.4),2)+18*Math.sin(a*11.0+0.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));
-      pos.push(40+Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), 40+Math.cos(a)*R0,hgt,Math.sin(a)*R0, 40+Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86});
   M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.42, metalness:0.65});
   M.lamp=new THREE.MeshBasicMaterial({vertexColors:true, toneMapped:false, color:0x777777});
@@ -205,7 +199,7 @@ function bogSetNight(on){
   BOG.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; BOG.horLin=new THREE.Color(h[0],h[1],h[2]);
   BOG.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  BOG.sun.color.set(on?0x9fb2d6:0xffe2bc); BOG.sun.intensity=on?0.14:1.45; BOG.sun.castShadow=!lite;
+  BOG.sun.color.set(on?0x9fb2d6:0xffe6c6); BOG.sun.intensity=on?0.14:1.95; BOG.sun.castShadow=!lite;
   BOG.hemi.intensity=on?0.14:0.2; BOG.hemi.color.set(on?0x3a4764:0xcfdcf0); BOG.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   BOG.flood.intensity=on?(lite?0.6:0.28):0;
   M.lamp.color.set(on?0xffffff:0x5e5e5e);

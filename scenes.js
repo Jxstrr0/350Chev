@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.186.0*/
+/*pew-scenes 1.76.187.0*/
 
 
 
@@ -314,6 +314,27 @@ function hzUni(){
     t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; HZ.u.value=t; ph.dispose(); if(STRIP.env) STRIP.env={}; }, undefined, function(){});   
   return HZ.u;
 }
+
+
+
+
+
+var SKY_CL={u:null, want:null};
+function skUni(){
+  if(!SKY_CL.u){ var ph=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat); ph.needsUpdate=true; SKY_CL.u={value:ph}; }
+  var f=GFX==="lite"?"tex/sk-cumulus-lite.jpg":"tex/sk-cumulus.jpg"; if(SKY_CL.want===f) return SKY_CL.u; SKY_CL.want=f;
+  new THREE.TextureLoader().load(f, function(t){ if(SKY_CL.want!==f) return; t.encoding=THREE.LinearEncoding; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
+    t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping; var old=SKY_CL.u.value; SKY_CL.u.value=t; old.dispose(); if(STRIP.env) STRIP.env={}; }, undefined, function(){});
+  return SKY_CL.u;
+}
+var STRIP_GLSL_SK=["uniform sampler2D uSk;",
+  "float skClouds(vec3 d, out vec3 lt){ float h=clamp(d.y,0.0,1.0); if(d.y<0.004){ lt=vec3(0.0); return 0.0; }",
+  " float v=clamp(sqrt(asin(h)*0.63662),0.003,0.997)*0.5, u=0.5+atan(d.x,-d.z)*0.15915494;",
+  " vec3 a=texture2D(uSk,vec2(u,0.5+v)).rgb; float k=texture2D(uSk,vec2(u,v)).r; a*=a; lt=vec3(a.r,a.g,k*k)*vec3(0.6,1.0,0.6); float c=a.b;",
+  "#ifdef SK_FINE",
+  " if(c>0.01 && c<0.99){ vec2 q=d.xz/(h+0.12); float n=sfbm(q*34.0+d.y*41.0); c=clamp(c+(n-0.47)*1.5*c*(1.0-c)*smoothstep(0.02,0.2,h),0.0,1.0); }",
+  "#endif",
+  " return c; }"].join("\n");
 var STRIP_GLSL_HZ=[
   " float hzE=asin(clamp(h,-1.0,1.0))*57.29578;",
   " if(hzE>"+HZ_LAT[0].toFixed(2)+" && hzE<"+HZ_LAT[1].toFixed(2)+"){ float hzU=0.5+atan(d.x,-d.z)*0.15915494, hzV=clamp((hzE-("+HZ_LAT[0].toFixed(2)+"))/"+(HZ_LAT[1]-HZ_LAT[0]).toFixed(2)+",0.008,0.992)*0.5;",
@@ -322,20 +343,19 @@ var STRIP_GLSL_HZ=[
   "  col=mix(col, mix(hzC*hzL, col, hzM.g*0.92), hzM.r); }"].join("\n");
 
 function stripSkyMat(){
-  return new THREE.ShaderMaterial({ uniforms:{ uHz:hzUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
+  return new THREE.ShaderMaterial({ defines:GFX==="lite"?{}:{SK_FINE:1}, uniforms:{ uHz:hzUni(), uSk:skUni(), uSun:{value:STRIP_SUN_DAY.clone()}, uMoon:{value:STRIP_MOON.clone()}, uNight:{value:0}, uGain:{value:1}, uSat:{value:1}, uHor:{value:new THREE.Vector3().fromArray(STRIP_HOR)}, uHorN:{value:new THREE.Vector3().fromArray(STRIP_HOR_N)}, uDusk:{value:0}, uDuskSun:{value:STRIP_SUN_DUSK.clone()} },
     vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
-    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE,
+    fragmentShader:[ "uniform sampler2D uHz; uniform vec3 uSun; uniform vec3 uMoon; uniform float uNight; uniform float uGain; uniform float uSat; uniform vec3 uHor; uniform vec3 uHorN; uniform float uDusk; uniform vec3 uDuskSun; varying vec3 vDir;", STRIP_GLSL_NOISE, STRIP_GLSL_SK,
       "float h3(vec3 p){ p=fract(p*0.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }",
       "void main(){ vec3 d=normalize(vDir); float h=d.y, up=clamp(h,0.0,1.0);",
-      " vec3 zen=vec3(0.075,0.19,0.48);",
-      " vec3 day=mix(uHor,zen,pow(up,0.55)); day=mix(day,uHor*0.92,smoothstep(0.0,-0.05,h));",
+      " vec3 zen=vec3(0.05,0.155,0.46);",
+      " vec3 day=mix(uHor,zen,pow(up,0.5)); day=mix(day,uHor*0.92,smoothstep(0.0,-0.05,h));",
       " float sd=max(dot(d,uSun),0.0); vec3 sunc=vec3(1.0,0.80,0.52);",
       " day+=sunc*(pow(sd,5.0)*0.16+pow(sd,48.0)*0.3)*(1.0-uNight);",
-      " vec2 cp=d.xz/(max(h,0.0)+0.09)*0.9+vec2(3.0,1.0);",
-      " float n=sfbm(cp*1.1)+0.5*sfbm(cp*3.3)-0.25;",
-      " float cov=smoothstep(0.50,0.74,n)*smoothstep(0.015,0.14,h);",
-      " vec3 cl=mix(vec3(0.46,0.49,0.56),vec3(0.95,0.93,0.88),clamp((n-0.5)*2.6+pow(sd,3.0)*0.6,0.0,1.0));",
-      " day=mix(day,cl,cov*0.92);",
+      
+      " vec3 cl; float cov=skClouds(d,cl), low=1.0-smoothstep(0.08,0.33,uSun.y);",
+      " vec3 dc=min(cl.x*vec3(3.3,3.1,2.75)*(1.0-low)+cl.z*vec3(2.6,1.4,0.75)*low+cl.y*mix(vec3(0.33,0.39,0.50),uHor*0.55,low),vec3(1.15));",
+      " day=mix(day,mix(dc,uHor,0.35*(1.0-smoothstep(0.0,0.2,h))),cov);",
       " day+=sunc*smoothstep(0.99955,0.9998,sd)*5.0*(1.0-cov);",
       " vec3 nt=mix(uHorN,vec3(0.0015,0.0025,0.008),pow(up,0.35));",
       " vec2 az=normalize(d.xz+vec2(1e-4)); float town=pow(max(0.0,1.0-abs(h)*7.0),2.2)*(0.35+0.65*pow(max(0.0,dot(az,normalize(vec2(-0.7,-0.7)))),3.0));",
@@ -352,11 +372,11 @@ function stripSkyMat(){
       "  dk=mix(dk,vec3(0.016,0.03,0.09),smoothstep(0.1,0.62,hb));",
       "  dk+=vec3(1.0,0.5,0.2)*pow(sdd,22.0)*0.55+vec3(1.0,0.72,0.42)*smoothstep(0.9993,0.9997,sdd)*3.0*step(-0.002,h);",
       "  dk=mix(dk,vec3(0.03,0.025,0.035),smoothstep(0.0,-0.05,h));",
-      "  vec3 dcl=mix(vec3(0.03,0.026,0.045),vec3(0.9,0.36,0.18)*(0.15+0.85*pow(aw,2.0)),clamp((n-0.45)*1.8,0.0,1.0)*(1.0-smoothstep(0.05,0.4,hb))+0.12);",
+      "  vec3 dcl=cl.z*vec3(2.3,0.85,0.34)+cl.y*mix(vec3(0.035,0.032,0.06),vec3(0.16,0.07,0.06),aw*aw);",
       "  dk=mix(dk,dcl,cov*0.9); dk*=0.22+0.78*uDusk;",
       "  col=mix(col,dk,smoothstep(0.0,0.3,uDusk)); }",
       STRIP_GLSL_HZ,
-      " gl_FragColor=vec4(col*uGain,1.0);",
+      " gl_FragColor=vec4(mix(vec3(dot(col,vec3(0.25,0.62,0.13))),col,uSat)*uGain,1.0);",
       " gl_FragColor=linearToOutputTexel(gl_FragColor); }"].join("\n"),
     side:THREE.BackSide, depthWrite:false, fog:false, toneMapped:false });
 }
@@ -429,14 +449,6 @@ function buildStripScene(){
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000, 24, 24), stripSurfMat(STRIP_GLSL_GROUND, null, {uDecal:decal})); ground.rotation.x=-PI/2; ground.position.set(350,-0.03,0); ground.receiveShadow=true; S2.add(ground);
   var trackW=15, trackL=STRIP_TRACK_END+80;
   var track=new THREE.Mesh(new THREE.PlaneGeometry(trackL, trackW), stripSurfMat(STRIP_GLSL_TRACK, null, Object.assign({uDecal:decal}, STRIP_U), STRIP_TRACK_POST)); track.rotation.x=-PI/2; track.position.set(-80+trackL/2, 0, 0); track.receiveShadow=true; S2.add(track);
-  
-  (function(){ var seg=160, R0=2300, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=18+40*Math.pow(0.5+0.5*Math.sin(a*3.0+1.2),2)+22*Math.sin(a*11.0+0.4)*Math.sin(a*5.0)+14*Math.sin(a*23.0);
-      hgt=Math.max(6,hgt); var cx=350+Math.cos(a)*R0, cz=Math.sin(a)*R0, fx=350+Math.cos(a)*(R0-600), fz=Math.sin(a)*(R0-600);
-      pos.push(fx,-2,fz, cx,hgt,cz, 350+Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S2.add(hm); })();
 
   var M=STRIP.mats;
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86});
@@ -2973,7 +2985,8 @@ function stripTiming(o, rdt){
 function stripEnv(night, dusk){
   var key=dusk?"k":night?"n":"d"; if(STRIP.env[key]) return STRIP.env[key];
   try{
-    var s=new THREE.Scene(), mat=stripSkyMat(); mat.uniforms.uNight.value=night?1:0; mat.uniforms.uDusk.value=dusk?1:0; mat.uniforms.uGain.value=night?1:0.45; var sky=new THREE.Mesh(new THREE.SphereGeometry(100,32,16), mat); s.add(sky);
+    var s=new THREE.Scene(), mat=stripSkyMat(); mat.uniforms.uNight.value=night?1:0; mat.uniforms.uDusk.value=dusk?1:0; mat.uniforms.uGain.value=night?1:0.45; mat.uniforms.uSat.value=night?1:0.6;   
+    var sky=new THREE.Mesh(new THREE.SphereGeometry(100,32,16), mat); s.add(sky);
     var gm=new THREE.MeshBasicMaterial({color:night?0x040404:0x4a4330}), gd=new THREE.Mesh(new THREE.CircleGeometry(100,24), gm); gd.rotation.x=-PI/2; gd.position.y=-4; s.add(gd);
     var pm=new THREE.PMREMGenerator(renderer); var rt=pm.fromScene(s, 0.02, 0.1, 400); pm.dispose();
     sky.geometry.dispose(); mat.dispose(); gd.geometry.dispose(); gm.dispose();
@@ -2986,7 +2999,7 @@ function stripSetNight(on){
   STRIP.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; STRIP.horLin=new THREE.Color(h[0],h[1],h[2]);
   STRIP.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  STRIP.sun.color.set(on?0x9fb2d6:0xffe2bc); STRIP.sun.intensity=on?0.14:1.45;
+  STRIP.sun.color.set(on?0x9fb2d6:0xffe6c6); STRIP.sun.intensity=on?0.14:1.95;
   STRIP.hemi.intensity=on?0.10:0.18; STRIP.hemi.color.set(on?0x3a4764:0xcfdcf0); STRIP.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   STRIP.flood.intensity=on?(lite?0.6:0.36):0;   
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
@@ -4144,13 +4157,6 @@ function buildPullScene(){
   var tm=stripSurfMat(PULL_GLSL_TRACK, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2}); tm.customProgramCacheKey=function(){ return "pull_track"; };
   var track=new THREE.Mesh(new THREE.PlaneGeometry(160, 13.2), tm); track.rotation.x=-PI/2; track.position.set(-36+80, 0, 0); track.receiveShadow=true; S3.add(track);
   PULL.trackMat=tm; PULL.trackKey="";   
-  
-  (function(){ var seg=120, R0=1900, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 14+34*Math.pow(0.5+0.5*Math.sin(a*3.0+0.4),2)+18*Math.sin(a*11.0+1.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));
-      pos.push(40+Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), 40+Math.cos(a)*R0,hgt,Math.sin(a)*R0, 40+Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
 
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86});
   M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.42, metalness:0.65});
@@ -4561,7 +4567,7 @@ function pullSetNight(on){
   PULL.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; PULL.horLin=new THREE.Color(h[0],h[1],h[2]);
   PULL.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  PULL.sun.color.set(on?0x9fb2d6:0xffe2bc); PULL.sun.intensity=on?0.14:1.45; PULL.sun.castShadow=!lite;
+  PULL.sun.color.set(on?0x9fb2d6:0xffe6c6); PULL.sun.intensity=on?0.14:1.95; PULL.sun.castShadow=!lite;
   PULL.hemi.intensity=on?0.12:0.2; PULL.hemi.color.set(on?0x3a4764:0xcfdcf0); PULL.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   PULL.flood.intensity=on?(lite?0.55:0.25):0;
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
@@ -4904,12 +4910,6 @@ function buildBogScene(){
   var uLen={value:75}, gm=stripSurfMat(BOG_GLSL_GROUND, null, {uLen:uLen}); gm.userData.uLen=uLen; gm.customProgramCacheKey=function(){ return "bog_ground"; }; BOG.groundMat=gm;
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 24, 24), gm); ground.rotation.x=-PI/2; ground.position.set(40,-0.02,0); ground.receiveShadow=true; S3.add(ground);  
   
-  (function(){ var seg=120, R0=1900, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 14+34*Math.pow(0.5+0.5*Math.sin(a*3.0+1.4),2)+18*Math.sin(a*11.0+0.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));
-      pos.push(40+Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), 40+Math.cos(a)*R0,hgt,Math.sin(a)*R0, 40+Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.86});
   M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.42, metalness:0.65});
   M.lamp=new THREE.MeshBasicMaterial({vertexColors:true, toneMapped:false, color:0x777777});
@@ -4990,7 +4990,7 @@ function bogSetNight(on){
   BOG.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; BOG.horLin=new THREE.Color(h[0],h[1],h[2]);
   BOG.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  BOG.sun.color.set(on?0x9fb2d6:0xffe2bc); BOG.sun.intensity=on?0.14:1.45; BOG.sun.castShadow=!lite;
+  BOG.sun.color.set(on?0x9fb2d6:0xffe6c6); BOG.sun.intensity=on?0.14:1.95; BOG.sun.castShadow=!lite;
   BOG.hemi.intensity=on?0.14:0.2; BOG.hemi.color.set(on?0x3a4764:0xcfdcf0); BOG.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   BOG.flood.intensity=on?(lite?0.6:0.28):0;
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
@@ -6327,13 +6327,6 @@ function buildBoatScene(){
   var gm=stripSurfMat(BOAT_GLSL_GROUND); gm.customProgramCacheKey=function(){ return "boat_ground"; };
   [-1,1].forEach(function(sd){ var g=new THREE.Mesh(new THREE.PlaneGeometry(4000,3000), gm); g.rotation.x=-PI/2; g.position.set(300,0.9,sd*(63+1500)); g.receiveShadow=true; S3.add(g);
     var bank=new THREE.Mesh(new THREE.PlaneGeometry(4000,8.2), gm); bank.rotation.x=-PI/2-sd*Math.atan(1.3/8); bank.position.set(300,0.25,sd*59); bank.receiveShadow=true; S3.add(bank); });
-  
-  (function(){ var seg=120, R0=1900, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, h=Math.max(5,12+30*Math.pow(0.5+0.5*Math.sin(a*3.0+0.4),2)+14*Math.sin(a*9.0)*Math.sin(a*4.0));
-      pos.push(300+Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), 300+Math.cos(a)*R0,h,Math.sin(a)*R0, 300+Math.cos(a)*(R0+400),h*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b,c2.r,c2.g,c2.b,c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S3.add(hm); })();
   M.solid=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.85}); M.metal=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.4, metalness:0.6});
   var B=new StripBatch(), STEEL=0x8d9296;
   
@@ -6382,7 +6375,7 @@ function boatSetLight(night){
   night=!!night; var tc=BOAT.tier!==GFX; if(BOAT.night===night && !tc) return; BOAT.night=night; BOAT.tier=GFX; var lite=GFX==="lite";
   BOAT.sky.material.uniforms.uNight.value=night?1:0; if(BOAT.sky.material.uniforms.uDusk) BOAT.sky.material.uniforms.uDusk.value=0;
   var h=night?STRIP_HOR_N:STRIP_HOR; BOAT.horLin=new THREE.Color(h[0],h[1],h[2]);
-  BOAT.sunDir=night?BOAT_FLOOD:STRIP_SUN_DAY; BOAT.sun.color.set(night?0xfff0dc:0xffe2bc); BOAT.sun.intensity=night?(lite?0.8:0.62):1.5; BOAT.sun.castShadow=!lite;
+  BOAT.sunDir=night?BOAT_FLOOD:STRIP_SUN_DAY; BOAT.sun.color.set(night?0xfff0dc:0xffe6c6); BOAT.sun.intensity=night?(lite?0.8:0.62):1.95; BOAT.sun.castShadow=!lite;
   BOAT.hemi.intensity=night?0.16:0.3; BOAT.hemi.color.set(night?0x3a4764:0xcfdcf0); BOAT.hemi.groundColor.set(night?0x16130e:0x5a6a44);
   BOAT.scene.environment=stripEnv(night); BOAT.exposure=night?1.0:0.9;
   var U=BOAT.wMat.uniforms; U.uSun.value.copy(night?STRIP_MOON:STRIP_SUN_DAY); U.uHor.value.copy(BOAT.horLin); U.uZen.value.set(night?0.006:0.075, night?0.009:0.19, night?0.022:0.48);
@@ -6760,13 +6753,6 @@ function buildRoadWorld(T){
       if(ok) pts.push([px,pz,3.5+rng(s+3)*3.5]); }
     sceneTrees(S4, pts, rng, !lite); })();
   
-  (function(){ var seg=120, R0=2400, pos=[], col=[], idx=[], c1=sc(0x5d6a4a), c2=sc(0x7d8a70);
-    for(var s=0;s<=seg;s++){ var a=s/seg*TAU, hgt=Math.max(5, 16+40*Math.pow(0.5+0.5*Math.sin(a*3.0+1.1),2)+18*Math.sin(a*11.0+1.4)*Math.sin(a*5.0)+10*Math.sin(a*23.0));
-      pos.push(Math.cos(a)*(R0-500),-2,Math.sin(a)*(R0-500), Math.cos(a)*R0,hgt,Math.sin(a)*R0, Math.cos(a)*(R0+400),hgt*0.6,Math.sin(a)*(R0+400)); col.push(c1.r,c1.g,c1.b, c2.r,c2.g,c2.b, c2.r,c2.g,c2.b); }
-    for(s=0;s<seg;s++){ var a0=s*3, b0=(s+1)*3; idx.push(a0,b0,a0+1, b0,b0+1,a0+1, a0+1,b0+1,a0+2, b0+1,b0+2,a0+2); }
-    var g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals();
-    var hm=new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, side:THREE.DoubleSide})); hm.frustumCulled=false; S4.add(hm); })();
-  
   for(q=0;q<N;q+=Math.round(330/ds)){ if(Math.abs(T.k[q])<1e-6) W.stations.push({i:q, d:(q%2?1:-1)*(hw+14), y:2.6}); }
   W.stations.sort(function(a,b){ return a.i-b.i; });
   W.fx=new StripFx(lite?160:360, "smoke", stripPuffTex(), lite?null:{flip:1}); S4.add(W.fx.mesh);
@@ -6792,7 +6778,7 @@ function roadSetNight(W, on){
   W.night=on; W.tier=GFX; var lite=(GFX==="lite");
   W.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; W.horLin=new THREE.Color(h[0],h[1],h[2]); W.sunDir=on?STRIP_MOON:STRIP_SUN_DAY;
-  W.sun.color.set(on?0x9fb2d6:0xffe2bc); W.sun.intensity=on?0.16:1.45; W.sun.castShadow=!lite;
+  W.sun.color.set(on?0x9fb2d6:0xffe6c6); W.sun.intensity=on?0.16:1.95; W.sun.castShadow=!lite;
   W.hemi.intensity=on?0.14:0.22; W.hemi.color.set(on?0x3a4764:0xcfdcf0);
   W.mats.lamp.color.set(on?0xffffff:0x777777); if(!lite) ultraShadow(W.sun, 2048);
   W.scene.environment=stripEnv(on); W.exposure=on?1.05:0.9;
@@ -6815,7 +6801,7 @@ function roadSetSky(W, n, warm, east){
   var hz=U.uHor.value; W.horLin=new THREE.Color(lerp(hz.x,hn[0],n), lerp(hz.y,hn[1],n), lerp(hz.z,hn[2],n));
   W.sunDir=n>0.5?STRIP_MOON:_skyD;
   W.sun.color.setRGB(lerp(1,1,wd), lerp(0.89,0.62,wd), lerp(0.74,0.4,wd)); if(n>0.5) W.sun.color.set(0x9fb2d6);
-  W.sun.intensity=n>0.5?0.16+0.3*(1-n):1.45*(1-0.4*wd)*(1-n)+0.16*n;
+  W.sun.intensity=n>0.5?0.16+0.3*(1-n):1.95*(1-0.4*wd)*(1-n)+0.16*n;
   W.hemi.intensity=lerp(0.22,0.14,n); W.hemi.color.set(n>0.5?0x3a4764:0xcfdcf0);
   W.exposure=lerp(0.9,1.05,n);
   W.mats.lamp.color.set(n>0.3?0xffffff:0x777777);
@@ -9300,7 +9286,7 @@ function ovalSetNight(on){
   OVAL.night=on; OVAL.tier=GFX; var S3=OVAL.scene, lite=(GFX==="lite"), M=OVAL.mats;
   OVAL.sky.material.uniforms.uNight.value=on?1:0;
   var h=on?STRIP_HOR_N:STRIP_HOR; OVAL.horLin=new THREE.Color(h[0],h[1],h[2]); OVAL.sunDir=(on?STRIP_MOON:STRIP_SUN_DAY);
-  OVAL.sun.color.set(on?0x9fb2d6:0xffe2bc); OVAL.sun.intensity=on?0.14:1.45; OVAL.sun.castShadow=!lite;
+  OVAL.sun.color.set(on?0x9fb2d6:0xffe6c6); OVAL.sun.intensity=on?0.14:1.95; OVAL.sun.castShadow=!lite;
   OVAL.hemi.intensity=on?0.16:0.2; OVAL.hemi.color.set(on?0x3a4764:0xcfdcf0); OVAL.hemi.groundColor.set(on?0x16130e:0x6a5a3c);
   OVAL.flood.intensity=on?(lite?0.7:0.4):0; M.lamp.color.set(on?0xffffff:0x5e5e5e);
   if(OVAL.beamMesh){ OVAL.beamMesh.visible=on; M.beam.opacity=on?0.012:0; ultraBeam(OVAL.beamMesh, M.beam); }
