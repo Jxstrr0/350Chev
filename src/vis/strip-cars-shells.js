@@ -272,6 +272,7 @@ SC_PM.prostock={xr:-1.32, xf:1.35, roofF:-0.25, cowl:0.6, roofR:-0.9, deck:-1.5,
 };
 /* the hood hardware these shells add: pro stock scoop, gasser injector stacks; returns the injector hat (for the flame FX) */
 function sc_hoodX(B, D, kind, hx, hood, slope, cowl){
+  if(kind==="pstock" && sc_gearReady()){ sc_gearAdd(B, sc_M(hx+0.42, hood, 0, 0,0,slope*0.7, 1.12,1.12,1.12), "scoop","paint"); return new THREE.Vector3(hx+0.8, hood+0.3, 0); }
   if(kind==="pstock"){
     B.add("paint", sc_prof([[0.5,0],[0.47,0.3],[0.34,0.32],[-0.4,0.2],[-0.62,0.06],[-0.64,0]], 0.5, 0.025), sc_M(hx+0.32, hood-0.02, 0, 0,0,slope*0.5));
     B.add("well", sc_rbox(0.02, 0.2, 0.38, 0.02), sc_M(hx+0.84, hood+0.16, 0, 0,0,slope*0.5));
@@ -281,6 +282,8 @@ function sc_hoodX(B, D, kind, hx, hood, slope, cowl){
   B.add("well", sc_rbox(0.5, 0.02, 0.36, 0.008), sc_M(hx, hood+0.005, 0));
   B.add("satin", sc_rbox(0.44, 0.06, 0.3, 0.012), sc_M(hx, hood+0.03, 0));
   for(var i=0;i<4;i++) [-1,1].forEach(function(sd){ var x=hx-0.15+i*0.1, z=sd*0.075;
+    if(sc_gearReady()){ B.add("chrome", sc_turn([[0.024,0],[0.025,0.12],[0.030,0.17],[0.040,0.195],[0.048,0.198],[0.050,0.192],[0.040,0.185]], 16), sc_M(x, hood+0.06, z)); B.add("chrome", sc_turn([[0.040,0.195],[0.027,0.165],[0.022,0.12],[0.021,0.06]], 16), sc_M(x, hood+0.06, z));
+      B.add("well", new THREE.CircleGeometry(0.022, 12), sc_M(x, hood+0.125, z, -PI/2,0,0)); return; }
     B.add("chrome", new THREE.CylinderGeometry(0.03, 0.022, 0.2, 10, 1, true), sc_M(x, hood+0.16, z));
     B.add("chrome", sc_bezel(0.03, 0.008), sc_M(x, hood+0.26, z, 0,0,PI/2)); });
   return new THREE.Vector3(hx, hood+0.3, 0);

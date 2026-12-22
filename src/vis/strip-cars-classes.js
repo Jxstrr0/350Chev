@@ -10,6 +10,7 @@
 function sc_V(x,y,z){ return new THREE.Vector3(x,y,z); }
 /* a 14-71 style blower on a manifold, with restraint straps and a butterfly hat; returns the hat mouth */
 function sc_bigBlower(B, x, y, len, hatMat){
+  if(sc_gearReady()) return sc_blowerKit(B, x, y, len/0.82*1.04, "hat", hatMat||"alu");
   B.add("satin", sc_rbox(len*0.92, 0.08, 0.36, 0.015), sc_M(x, y+0.04, 0));                    /* manifold */
   B.add("alu", sc_rbox(len, 0.3, 0.36, 0.05), sc_M(x, y+0.23, 0));                           /* case */
   for(var i=0;i<6;i++) B.add("satin", sc_rbox(0.014, 0.18, 0.37, 0.004), sc_M(x-len*0.4+i*len*0.16, y+0.24, 0));
@@ -39,14 +40,20 @@ function sc_tfrail(B, rr, tails, heads, res, H){
   var D=sc_def([
     [-2.05,.20,.50,.62,.30,.27,.03],[-1.70,.19,.52,.66,.31,.26,.04],[-1.10,.18,.52,.70,.30,.24,.05],[-0.60,.17,.48,.62,.27,.22,.05],
     [0.60,.17,.40,.50,.21,.17,.04],[2.20,.18,.34,.42,.16,.13,.03],[3.80,.20,.30,.36,.12,.10,.03],[4.90,.21,.27,.31,.09,.075,.02],[5.55,.23,.25,.27,.05,.04,.01]], {sub:H.lite?2:3});
-  var L=sc_loft(D); B.add("paint", L.paint); B.add("well", L.well);
+  var CB=sc_body2("rail"), GR=!H.lite && sc_gearReady(), CR=CB && GR;
+  if(CR){ D=sc_def(CB.rows, {sub:1}); sc_bodyAdd(B, sc_bodyFit(CB, {xr:xr, xf:xf, rr:rr, fr:fr, lift:0, rake:0}), tails, heads, res); }
+  else { var L=sc_loft(D); B.add("paint", L.paint); B.add("well", L.well);
   sc_decal(res, sc_patch(D, -0.55, 0.45, 2.3, 5.4, 0.004, null, 0.5)); sc_decal(res, sc_patch(D, -0.55, 0.45, 14.6, 17.7, 0.004, "L", 0.5));
-  res.hood=sc_patch(D, 1.6, 3.0, 8.4, 11.6, 0.008, null, 0.5);
+  res.hood=sc_patch(D, 1.6, 3.0, 8.4, 11.6, 0.008, null, 0.5); }
   /* cockpit, driver, cage */
+  if(CR){ sc_gearAdd(B, sc_M(-1.58, 0.935, 0), "helm","drvHelm", "visor","drvVisor", "hans","drvVisor", "chest","drvSuit");
+    B.add("black", sc_rbox(0.03,0.09,0.24,0.012), sc_M(-1.10,0.74,0, 0,0,-0.5)); B.add("alu", sc_cyl(0.012,8), sc_rodM(V(-1.14,0.72,-0.1), V(-1.02,0.62,-0.02)));   /* the butterfly wheel */
+    [-1,1].forEach(function(sd){ B.add("drvSuit", sc_cyl(0.045,10), sc_rodM(V(-1.54,0.60,sd*0.19), V(-1.13,0.72,sd*0.12))); }); }
+  else {
   B.add("well", sc_patch(D, -1.95, -1.15, 8.6, 11.4, 0.004, null, 0.5));
   B.add("paint", new THREE.SphereGeometry(0.16, 16, 12), sc_M(-1.55, 0.9, 0));
   B.add("visor", new THREE.SphereGeometry(0.162, 12, 8, -0.9, 1.8, 1.2, 0.7), sc_M(-1.55, 0.9, 0, 0, PI, 0));
-  B.add("satin", new THREE.CylinderGeometry(0.2, 0.26, 0.3, 12), sc_M(-1.6, 0.64, 0));
+  B.add("satin", new THREE.CylinderGeometry(0.2, 0.26, 0.3, 12), sc_M(-1.6, 0.64, 0)); }
   [-1,1].forEach(function(sd){
     B.add("tube", sc_cyl(0.024,8), sc_rodM(V(-1.95,0.52,sd*0.28), V(-1.88,1.16,sd*0.2)));
     B.add("tube", sc_cyl(0.022,8), sc_rodM(V(-1.88,1.16,sd*0.2), V(-1.12,0.66,sd*0.26)));
@@ -84,7 +91,23 @@ function sc_tfrail(B, rr, tails, heads, res, H){
       if(ra!=="centri"){ var a=V(ex-0.12, 0.9, sd*0.34), b=V(ex-0.2, 1.22, sd*0.38); B.add("chrome", sc_cyl(0.028,10), sc_rodM(a,b)); gates.push({p:b.clone(), d:V(-0.3,1,sd*0.1).normalize()}); } }); }
   sc_zoomies(B, ex+0.3, 0.085, PO.one?0.68:0.64, PO.one?0.17:0.3, 0.3, tips, dirs, flames, 0.25, H);
   /* biplane rear wing high over the slicks, on struts from the axle */
-  var wx=-4.0, wl=1.72, wu=2.1;
+  var wx=-4.0, wl=1.72, wu=2.1, fx=5.05, fy=0.5;
+  if(CR){   /* a main plane and two flaps climbing behind it, between tall plates; two struts and their braces off the axle housing */
+    [[0,0,0.62,0.10,-0.20],[-0.40,0.17,0.36,0.10,-0.52],[-0.62,0.40,0.32,0.10,-0.80]].forEach(function(w, j){ B.add("carbonS", sc_foil(w[2], w[3], 1.36), sc_M(wx+0.12+w[0], wl+w[1], 0, 0,0,w[4])); });
+    [-1,1].forEach(function(sd){
+      B.add("paint", sc_plate([[0.52,-0.20],[0.50,0.22],[0.16,0.52],[-0.62,0.66],[-0.66,0.10],[-0.44,-0.22]], 0.09, 0.014), sc_M(wx, wl, sd*0.69));
+      var q=new THREE.PlaneGeometry(0.72, 0.36); sc_decal(res, sc_merge([{g:q, m:sc_M(wx-0.05, wl+0.14, sd*0.6985, 0, sd>0?0:PI, 0)}]));
+      B.add("alu", sc_plate([[0.05,-0.03],[0.05,0.03],[-0.05,0.03],[-0.05,-0.03]], 0.02, 0.02), sc_M(wx+0.16, wl-0.07, sd*0.24));
+      B.add("tube", sc_cyl(0.026,10), sc_rodM(V(-3.30,0.60,sd*0.24), V(wx+0.18,wl-0.06,sd*0.24)));
+      B.add("tube", sc_cyl(0.018,8), sc_rodM(V(-2.72,0.62,sd*0.26), V(wx+0.30,wl-0.30,sd*0.24)));
+      B.add("tube", sc_cyl(0.014,8), sc_rodM(V(-3.52,0.62,sd*0.24), V(wx-0.34,wl+0.10,sd*0.24)));
+      B.add("tube", sc_cyl(0.012,8), sc_rodM(V(-3.42,0.78,sd*0.24), V(-3.72,1.32,-sd*0.24)));
+      /* the front wing: a plane each side of the nose on its own pylon, small plates */
+      B.add("carbonS", sc_foil(0.34, 0.10, 0.46), sc_M(fx, 0.40, sd*0.34, 0,0,-0.16)); B.add("carbonS", sc_foil(0.13, 0.10, 0.46), sc_M(fx-0.21, 0.455, sd*0.34, 0,0,-0.42));
+      B.add("paint", sc_plate([[0.24,-0.09],[0.20,0.06],[-0.30,0.15],[-0.31,-0.09]], 0.04, 0.012), sc_M(fx, 0.40, sd*0.575));
+      B.add("satin", sc_plate([[0.10,-0.08],[0.07,0.07],[-0.09,0.07],[-0.10,-0.08]], 0.02, 0.014), sc_M(fx, 0.325, sd*0.10)); });
+    B.add("carbonS", sc_foil(0.34, 0.10, 0.24), sc_M(fx, 0.40, 0, 0,0,-0.16));
+  } else {
   B.add("carbonS", sc_foil(0.78, 0.13, 1.3), sc_M(wx, wl, 0, 0,0,-0.32));
   B.add("carbonS", sc_foil(0.6, 0.12, 1.3), sc_M(wx-0.1, wu, 0, 0,0,-0.36));
   B.add("paint", sc_rbox(0.04, 0.05, 1.3, 0.01), sc_M(wx-0.4, wl+0.13, 0));
@@ -95,19 +118,21 @@ function sc_tfrail(B, rr, tails, heads, res, H){
     B.add("tube", sc_cyl(0.016,6), sc_rodM(V(wx+0.1,wl+0.08,sd*0.32), V(wx,wu-0.06,sd*0.32)));
   });
   /* big front wing on the nose, ahead of the front wheels */
-  var fx=5.05, fy=0.5;
   B.add("carbonS", sc_foil(0.36, 0.12, 1.24), sc_M(fx, fy, 0, 0,0,-0.18));
   [-1,1].forEach(function(sd){ B.add("paint", sc_prof([[0.22,-0.1],[0.22,0.1],[-0.22,0.16],[-0.22,-0.1]], 0.012, 0.003), sc_M(fx, fy, sd*0.62));
     B.add("tube", sc_cyl(0.014,6), sc_rodM(V(fx-0.05,0.27,sd*0.06), V(fx,fy-0.02,sd*0.3))); });
+  }
   /* wheelie bars, twin chute pack on the wing struts, brake light */
   var maxP=deg(3), bx0=-3.55, bx1=-5.15, br=0.06, dxB=bx1-xr, cy=(br-rr-dxB*Math.sin(maxP))/Math.cos(maxP)+rr;
   [-1,1].forEach(function(sd){ var b=V(bx1,cy,sd*0.2);
     B.add("tube", sc_cyl(0.022,8), sc_rodM(V(bx0,0.26,sd*0.24), b)); B.add("tube", sc_cyl(0.014,6), sc_rodM(V(bx0,0.6,sd*0.24), b));
     B.add("rubber", new THREE.CylinderGeometry(br,br,0.04,14), sc_M(bx1,cy,sd*0.2, PI/2,0,0)); B.add("alu", new THREE.CylinderGeometry(br*0.55,br*0.55,0.045,10), sc_M(bx1,cy,sd*0.2, PI/2,0,0)); });
   B.add("tube", sc_cyl(0.016,8), sc_rodM(V(bx1+0.05,cy,-0.2), V(bx1+0.05,cy,0.2)));
+  if(GR) [-1,1].forEach(function(sd){ sc_packKit(B, -3.60, 0.62, sd*0.165); });
+  else {
   [-1,1].forEach(function(sd){ B.add("bag", sc_rbox(0.26,0.26,0.24,0.05), sc_M(-3.72, 0.62, sd*0.14)); });
-  B.add("paint", sc_rbox(0.03,0.2,0.5,0.012), sc_M(-3.86, 0.62, 0));
-  tails.push({g:sc_rbox(0.03,0.05,0.3,0.01), m:sc_M(-3.875, 0.78, 0)});
+  B.add("paint", sc_rbox(0.03,0.2,0.5,0.012), sc_M(-3.86, 0.62, 0)); }
+  tails.push({g:sc_rbox(0.03,0.05,0.3,0.01), m:sc_M(GR?-3.62:-3.875, GR?0.835:0.78, 0)});
   var wh=[], brk=!H.lite;
   [-1,1].forEach(function(sd){
     wh.push({x:xr, z:sd*0.62, r:rr, w:clamp(0.36+(rr*2/0.0254-32)*0.022,0.36,0.46), rimR:0.205, style:"bead", rimMat:"alu", rear:true, letters:true, brake:brk});
@@ -145,12 +170,14 @@ function sc_funny(B, rr, tails, heads, res, H){
   }
   var sx=-2.3, sP=sc_at(D, sx);
   FB.add("carbonS", sc_prof([[0.3,0],[0.0,0.2],[-0.32,0.42],[-0.38,0.4],[-0.06,0]], 1.86, 0.008), sc_M(sx, sP.yt-0.03, 0));
-  [-1,1].forEach(function(sd){ FB.add("carbonS", sc_prof([[0.3,0],[-0.4,0.46],[-0.42,0.2],[-0.1,-0.06]], 0.014, 0.003), sc_M(sx, sP.yt-0.03, sd*0.93)); });
+  [-1,1].forEach(function(sd){ FB.add("carbonS", CB?sc_plate([[0.34,-0.04],[0.02,0.26],[-0.42,0.50],[-0.44,0.16],[-0.12,-0.10]], 0.05, 0.012):sc_prof([[0.3,0],[-0.4,0.46],[-0.42,0.2],[-0.1,-0.06]], 0.014, 0.003), sc_M(sx, sP.yt-0.03, sd*0.93)); });
   tails.push({g:sc_rbox(0.03, 0.05, 0.6, 0.012), m:sc_M(-2.43, 0.72, 0)});
   /* chassis: cage, driver (seen through the glass), rear axle, wheelie bars */
+  var GR=!H.lite && sc_gearReady();
+  if(GR) sc_gearAdd(B, sc_M(-0.72, 0.86, 0), "helm","drvHelm", "visor","drvVisor", "hans","drvVisor", "chest","drvSuit"); else {
   B.add("paint", new THREE.SphereGeometry(0.155, 16, 12), sc_M(-0.72, 0.86, 0));
   B.add("visor", new THREE.SphereGeometry(0.157, 12, 8, -0.9, 1.8, 1.2, 0.7), sc_M(-0.72, 0.86, 0, 0, PI, 0));
-  B.add("satin", new THREE.CylinderGeometry(0.2, 0.25, 0.3, 12), sc_M(-0.8, 0.58, 0));
+  B.add("satin", new THREE.CylinderGeometry(0.2, 0.25, 0.3, 12), sc_M(-0.8, 0.58, 0)); }
   [-1,1].forEach(function(sd){ B.add("tube", sc_cyl(0.022,8), sc_rodM(V(-1.1,0.2,sd*0.32), V(-1.0,1.06,sd*0.24))); B.add("tube", sc_cyl(0.02,8), sc_rodM(V(-1.0,1.06,sd*0.24), V(-0.2,0.7,sd*0.3)));
     B.add("tube", sc_cyl(0.024,8), sc_rodM(V(-2.2,0.2,sd*0.3), V(2.4,0.16,sd*0.3))); });
   B.add("tube", sc_cyl(0.022,8), sc_rodM(V(-1.0,1.06,-0.24), V(-1.0,1.06,0.24)));
@@ -171,8 +198,9 @@ function sc_funny(B, rr, tails, heads, res, H){
     B.add("tube", sc_cyl(0.022,8), sc_rodM(V(bx0,0.26,sd*0.3), b)); B.add("tube", sc_cyl(0.014,6), sc_rodM(V(bx0,0.5,sd*0.3), b));
     B.add("rubber", new THREE.CylinderGeometry(br,br,0.04,14), sc_M(bx1,cy,sd*0.24, PI/2,0,0)); B.add("alu", new THREE.CylinderGeometry(br*0.55,br*0.55,0.045,10), sc_M(bx1,cy,sd*0.24, PI/2,0,0)); });
   B.add("tube", sc_cyl(0.016,8), sc_rodM(V(bx1+0.05,cy,-0.24), V(bx1+0.05,cy,0.24)));
+  if(GR) [-1,1].forEach(function(sd){ sc_packKit(B, -2.46, 0.5, sd*0.165); }); else {
   [-1,1].forEach(function(sd){ B.add("bag", sc_rbox(0.24,0.26,0.24,0.05), sc_M(-2.55, 0.5, sd*0.15)); });
-  B.add("satin", sc_rbox(0.04,0.3,0.56,0.012), sc_M(-2.44, 0.5, 0));
+  B.add("satin", sc_rbox(0.04,0.3,0.56,0.012), sc_M(-2.44, 0.5, 0)); }
   var wh=[], brk=!H.lite;
   [-1,1].forEach(function(sd){
     wh.push({x:xr, z:sd*0.66, r:rr, w:clamp(0.36+(rr*2/0.0254-32)*0.022,0.36,0.46), rimR:0.205, style:"bead", rimMat:"rimBlack", rear:true, letters:true, brake:brk});

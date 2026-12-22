@@ -20,7 +20,7 @@ for n in J["nodes"]:
     row = np.frombuffer(BIN, ROW, a["count"], v["byteOffset"]); ia = J["accessors"][pr["indices"]]
     ix = np.frombuffer(BIN, "<u2", ia["count"], J["bufferViews"][ia["bufferView"]]["byteOffset"]).reshape(-1, 3)
     k = n["name"]
-    if k.startswith("decal"): continue
+    if k.startswith(("decal", "skin")): continue
     if k == "glass": k = "pane"
     if k == "head": k = "lamp"
     c, r, m, cc = COL.get(k, ((.5, .1, .5), .5, 0, 0)); mt = bpy.data.materials.new(k); mt.use_nodes = True; bs = mt.node_tree.nodes["Principled BSDF"]
