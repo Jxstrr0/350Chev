@@ -61,7 +61,7 @@ function bhKeep(e){const x={cfg:e.cfg,name:e.name,prof:e.prof,shown:e.shown,hp:e
 function bhRow(e,i,l){const older=l.slice(i+1).find(o=>o.shown===e.shown),base=bhFromBase(e),on=i===0,lk=!on&&career()&&presetLocked(e.cfg);
   const what=base===""?"Base engine":older&&bhKeys(older.cfg,e.cfg).length?bhWords(older.cfg,e.cfg):base?base+" from the base engine":cfgLbl(e.cfg);
   return`<div class="opt les bhr"><div class="lsx"><b>${esc(e.shown)}</b><p>${esc(what)}</p></div><div class="bhn"><b>${Math.round(+e.hp||0).toLocaleString("en-CA")} hp</b><p>${on?"now":clAgo(+e.at||0)}</p></div>`
-    +(on?'<span class="tag on">On the stand</span>':lk?`<span class="tag lk">Needs ${lk}</span>`:`<button class="btn sm" data-recent="${i}">Load</button>`)+"</div>";}
+    +(on?'<span class="tag on">On the stand</span>':lk?`<button class="btn sm lkb" data-recent="${i}">Needs ${lk}</button>`:`<button class="btn sm" data-recent="${i}">Load</button>`)+"</div>";}
 let bhUp=[];   // the engines in the open sheet, the one on the stand first
 function bhSheet(){const cur=bhSnap();bhUp=[cur,...bhList().filter(o=>!bhSame(o,cur))].slice(0,RECENT_MAX);
   $("toast").classList.remove("on");$("sheetTitle").textContent="Recent builds";
@@ -73,5 +73,6 @@ $("bhRecent").addEventListener("click",bhSheet);
 $("sheetBody").addEventListener("click",ev=>{const b=ev.target.closest("[data-recent]");if(!b)return;const e=bhUp[+b.dataset.recent];if(!e)return;
   if(testing){toast("Let the run finish first");return;}
   const c=Object.assign({},SIM.DEFAULT_CFG,e.cfg);try{cfgGuard(c);}catch(x){return;}
-  closeSheet();benchPut(c,{name:e.name,prof:e.prof,msg:`${e.shown} is back on the stand.`});});
+  const put=()=>benchPut(c,{name:e.name,prof:e.prof,msg:`${e.shown} is back on the stand.`});
+  if(lockEngine(c,e.shown,put))return;closeSheet();put();});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="z"&&!e.defaultPrevented&&!typingIn(e.target)&&$("intro").style.display==="none"&&BH.un.length){e.preventDefault();bhUndo();}});
