@@ -165,12 +165,12 @@ function buildPullScene(){
   M.pen=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.8, side:THREE.DoubleSide});
   M.dirt=new THREE.MeshStandardMaterial({map:pullDirtTex(), roughness:1, color:0x9a8270});
   var G=sbGeo(); if(!G.tri){ var tg=new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute([-0.5,0,0, 0.5,0,0, 0,-1,0],3)); tg.setAttribute("normal", new THREE.Float32BufferAttribute([0,0,1, 0,0,1, 0,0,1],3)); tg.setAttribute("uv", new THREE.Float32BufferAttribute([0,1, 1,1, 0.5,0],2)); G.tri=tg; }
-  var B=new StripBatch();
+  var V=PULL.kit=new VenueSet(S3), B=new StripBatch();
   var CONC=0xc9c4b6, CONC2=0xb4ae9f, STEEL=0x8d9296, ALU=0xb9bec4, DARK=0x2a2c2f, RUB=0x1a1a1c;
 
   /* concrete barriers both sides (3 m sections), sponsor banners on the inside faces, 50 ft marker boards */
   for(side=-1; side<=1; side+=2){ var wz=side*6.45;
-    for(x=-33; x<PULL_END+1; x+=3.05){ B.box("solid", x+1.5, 0.17, wz, 3.0, 0.34, 0.62, CONC); B.box("solid", x+1.5, 0.55, wz, 3.0, 0.44, 0.34, CONC); B.box("solid", x+1.5, 0.8, wz, 3.0, 0.07, 0.24, CONC2); }
+    for(x=-33; x<PULL_END+1; x+=3.05){ V.wall(x+1.5, 0.17, wz, 3.0, 0.34, 0.62); V.wall(x+1.5, 0.55, wz, 3.0, 0.44, 0.34); V.wall(x+1.5, 0.8, wz, 3.0, 0.07, 0.24, 0, CONC2); }
     for(x=-24, k=0; x<PULL_END-6; x+=9.15, k++){ var pick=(k*5+(side>0?2:0))%7;
       B.add("sign","plane",[x, 0.52, side*6.27],[5.4,0.7,1],0xffffff,[0, side>0?PI:0, 0],PULL_UV.ban[pick]); }
     for(i=1;i<=6;i++){ var mx=i*15.24, mz=side*7.3;
@@ -186,25 +186,15 @@ function buildPullScene(){
   for(x=-24; x<=PULL_END; x+=12){ B.add("metal","cyl6",[x, 2.2, -7.05],[0.08,4.4,0.08],STEEL); }
   var PEN=[0xff7a1a,0xf1ede2,0x15171b,0x1d4787,0xd9a52b];
   for(x=-24; x<PULL_END; x+=12){ for(k=0;k<20;k++){ var f=(k+0.5)/20, px=x+f*12, py=4.25-Math.sin(f*PI)*0.7; B.add("pen","tri",[px, py, -7.05],[0.42,0.48,1],PEN[k%PEN.length],[0,0,0]); } }
-  /* bleachers on the far side: aluminium planks on a steel frame, two sections */
-  var rows=10, BX=[[-8,40],[44,96]];
-  BX.forEach(function(sec){ var x0=sec[0], x1=sec[1], L=x1-x0, cx=(x0+x1)/2;
-    for(var r=0;r<rows;r++){ var ry=0.42+r*0.42, rz=-9.0-r*0.8;
-      B.box("metal", cx, ry, rz, L, 0.06, 0.32, ALU); B.box("metal", cx, ry-0.3, rz+0.32, L, 0.04, 0.26, 0xa4a9ae); }
-    for(x=x0+0.3; x<=x1; x+=4){ for(var r2=0;r2<rows;r2+=3){ B.box("metal", x, (0.42+r2*0.42)/2, -9.0-r2*0.8, 0.08, 0.42+r2*0.42, 0.08, DARK); }
-      B.add("metal","box",[x, (0.42+(rows-1)*0.42)/2+0.1, -9.0-(rows-1)*0.4],[0.08, 0.1, (rows-1)*0.8*1.22],DARK,[Math.atan2(0.42,0.8),0,0]);
-      B.box("metal", x, (0.42+(rows-1)*0.42)/2+0.6, -9.0-rows*0.8+0.2, 0.08, 0.42+(rows-1)*0.42+1.2, 0.08, DARK); }
-    B.box("metal", cx, 0.42+(rows-1)*0.42+1.0, -9.0-rows*0.8+0.2, L, 0.05, 0.05, ALU);
-    B.box("metal", cx, 0.42+(rows-1)*0.42+0.6, -9.0-rows*0.8+0.2, L, 0.05, 0.05, ALU);
-    B.add("sign","plane",[cx, 0.3, -8.5],[Math.min(24,L*0.5),0.42,1],0xffffff,null,PULL_UV.long); });
-  /* announcer's stand at the top of the gap */
-  B.box("solid", 42, 3.2, -18.5, 5, 6.4, 3.6, 0xe7e2d6); B.box("solid", 42, 6.6, -18.5, 5.6, 0.3, 4.2, 0x2a2c2f); B.box("solid", 42, 4.9, -16.68, 4.4, 1.2, 0.04, 0x26343d);
-  B.add("sign","plane",[42, 2.5, -16.66],[4.6,0.58,1],0xffffff,null,PULL_UV.stand);
+  /* the fairgrounds grandstand on the far side, two lengths of it with the announcer's stand between them, and open bleachers at each end */
+  var occ=lite?0.55:ULT()?0.1:0.36, seats=vkStand(V, {x:2, z:-9.2, ry:0, n:2, rng:rng, empty:occ}).concat(vkStand(V, {x:45.5, z:-9.2, ry:0, n:2, rng:function(t){ return rng(t+71.3); }, empty:occ}),
+    vkBleachers(V, -17, -9.2, 3, rng, occ), vkBleachers(V, 83.5, -9.2, 2, rng, occ));
+  [20.5,64].forEach(function(cx){ B.add("sign","plane",[cx, 0.3, -8.5],[24,0.42,1],0xffffff,null,PULL_UV.long); });
+  V.place("tower", 42.3, 0, -18.5, 0, {s:[0.5,0.72,0.6]}); B.add("sign","plane",[42.3, 2.6, -16.6],[4.6,0.58,1],0xffffff,null,PULL_UV.stand);
   /* light towers: two behind the stands, three on the near side */
   PULL.poles=[]; var poleXZ=[[14,-26],[72,-26],[-6,15],[48,15],[104,15]];
   poleXZ.forEach(function(pp){ var px=pp[0], pz=pp[1], H=pz<0?24:20, sz2=pz<0?1:-1;
-    B.add("metal","cyl",[px, H/2, pz],[0.42,H,0.42],0x9aa0a6); B.box("metal", px, H+0.2, pz, 4.2, 0.25, 0.3, 0x80868c); B.box("metal", px, H+1.2, pz, 4.2, 0.25, 0.3, 0x80868c);
-    for(k=0;k<4;k++){ for(var kk=0;kk<2;kk++){ var lx=px-1.5+k, ly=H+0.45+kk*1.0; B.box("metal", lx, ly, pz+sz2*0.15, 0.8, 0.7, 0.4, 0x5a5f65); B.box("lamp", lx, ly, pz+sz2*0.36, 0.66, 0.56, 0.02, 0xfff0d0); } }
+    vkLight(V, "lighttower", px, pz, pz<0?0:PI, H);
     B.add("beam","beam",[px, H/2, pz+sz2*H*0.18],[7,H,7],0xffe8c0,[-sz2*0.36,0,0]);
     PULL.poles.push(new THREE.Vector3(px, H+0.8, pz)); });
   /* scoreboard frames: big one past the end, one above the far stands by the 300 ft line */
@@ -217,18 +207,18 @@ function buildPullScene(){
   /* pits on the near side: haulers, pickups, a few tractors on trailers */
   var hcol=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xff7a1a];
   for(i=0;i<8;i++){ var hx=-30+i*18+rng(i)*6, hz=26+rng(i+9)*14;
-    B.box("solid", hx, 2.0, hz, 12, 3.2, 2.6, hcol[i%hcol.length]); B.box("solid", hx+7.6, 1.6, hz, 3.0, 2.6, 2.5, hcol[(i+3)%hcol.length]); B.box("solid", hx, 0.3, hz, 12, 0.5, 2.3, 0x1c1d1f);
-    if(i%3===1) B.add("sign","plane",[hx, 2.2, hz-1.31],[8,1.9,1],0xffffff,[0,PI,0],i%2?PULL_UV.sled:PULL_UV.pulloff);
-    B.box("solid", hx+2, 1.2, hz-5.5, 4.8, 1.3, 2.0, hcol[(i+4)%hcol.length]); B.box("solid", hx+1.6, 2.1, hz-5.5, 2.2, 0.7, 1.8, 0x22262b); }
-  /* concession stand behind the near-side apron */
-  B.box("solid", 60, 1.5, 21, 8, 3, 4, 0xf1ede2); B.add("solid","prism",[60,3,21],[8.6,1.4,4.8],0x9e2a22); B.add("sign","plane",[60, 2.5, 18.98],[6,0.75,1],0xffffff,null,PULL_UV.food);
+    if(i===5) hx-=6;   /* clear of the food trailer */
+    V.place("rig", hx, 0, hz+5.5, -PI/2+(rng(i+4)-0.5)*0.12, {c1:hcol[i%hcol.length], c2:hcol[(i+3)%hcol.length]});
+    V.place(i%3===2?"trailer":"truck", hx+(i%3===2?6:4.6), 0, hz-(i%3===2?-2:4), PI/2+(rng(i+2)-0.5)*0.3, {c1:hcol[(i+4)%hcol.length], c2:0xf1ede2});
+    if(i%2) V.place("canopy", hx-4.4, 0, hz-6, 0, {c1:hcol[(i+2)%hcol.length]}); }
+  /* food and washrooms behind the near-side apron */
+  V.place("concession", 60, 0, 21, PI, {c1:0x9e2a22, c2:0xf1ede2}); B.add("sign","plane",[60, 3.35, 19.8],[4.6,0.6,1],0xffffff,[0,PI,0],PULL_UV.food); B.box("metal",60,3.35,19.86,4.7,0.7,0.06,DARK);
+  vkLoos(V, 69.3, 21.5); for(i=0;i<4;i++) V.put("table", 52+i*2.4, 0, 17.6-(i%2), rng(i)*3, {cast:true});
   /* fairground buildings, a grain elevator and a red barn off in the distance */
   function shed(fx, fz, w, d, h, col, roof, rot){ B.box("solid", fx, h/2, fz, w, h, d, col, rot); B.add("solid","prism",[fx,h,fz],[w+0.4,h*0.4,d+0.6],roof,[0,rot||0,0]); }
-  shed(20,-46,36,14,7,0xd8d2c2,0x5d6268,0); shed(70,-48,28,12,6,0x9a2e22,0x5a5a5a,0); shed(-40,-30,14,10,5,0xe9e6dc,0x3c3a38,0.3);
-  B.box("solid", 160, 12, -140, 12, 24, 12, 0x8e2f23, 0.3); B.add("solid","prism",[160,24,-140],[12.4,3.4,12.4],0x4a4644,[0,0.3,0]); B.box("solid", 160, 29, -140, 5, 6, 5.4, 0x8e2f23, 0.3);
-  B.box("solid", 176, 7, -146, 9, 14, 10, 0xb9a57a, 0.3);
-  shed(-120,-160,18,12,9,0x9a2e22,0x5a5a5a,0.5); shed(260,90,16,12,8,0x9a2e22,0x5a5a5a,-0.4);
-  pullBuild(B,"solid", M.solid, !lite); pullBuild(B,"metal", M.metal, !lite); PULL.lampMesh=pullBuild(B,"lamp", M.lamp, false); pullBuild(B,"sign", M.sign, false); pullBuild(B,"pen", M.pen, false);
+  shed(20,-46,36,14,7,0xd8d2c2,0x5d6268,0); shed(-40,-30,14,10,5,0xe9e6dc,0x3c3a38,0.3);
+  [[74,-50,0],[-120,-160,0.5],[260,90,-0.4]].forEach(function(q){ V.place("barn", q[0], 0, q[1], q[2], {c1:0x9a2e22}); }); V.place("elevator", 160, 0, -140, 0.3, {c1:0x8e2f23}); V.place("elevator", 190, 0, -150, 0.3, {c1:0xd9d4c6, s:[0.9,0.9,0.9]});
+  V.close(M); pullBuild(B,"solid", M.solid, !lite); pullBuild(B,"metal", M.metal, !lite); pullBuild(B,"sign", M.sign, false); pullBuild(B,"pen", M.pen, false);
   PULL.beamMesh=pullBuild(B,"beam", M.beam, false); if(PULL.beamMesh){ PULL.beamMesh.receiveShadow=false; PULL.beamMesh.visible=false; PULL.beamMesh.renderOrder=4; }
 
   /* the shelterbelt round the fairground and a row behind the midway (vis/trees.js) */
@@ -255,10 +245,7 @@ function buildPullScene(){
     for(var q=-1;q<=1;q++){ var g=new THREE.PlaneGeometry(2.2,1.35,10,1); g.translate(1.1,0,0); var fl=new THREE.Mesh(g, fm); fl.position.set(PULL_END+6, 4.5, q*5.5-1); fl.rotation.y=-PI*0.38; S3.add(fl);
       PULL.flags.push({m:fl, base:Float32Array.from(g.attributes.position.array), ph:q*1.7}); } })();
 
-  /* crowd on the bleachers */
-  (function(){ var ppl=[], occ=lite?0.45:ULT()?0.9:0.62;
-    BX.forEach(function(sec){ for(var r=0;r<rows;r++){ for(var xx=sec[0]+0.5; xx<sec[1]-0.4; xx+=0.6){ if(rng(xx*3.1+r*17.7)>occ) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.2, 0.42+r*0.42+0.03, -9.0-r*0.8-0.02]); } } });
-    PULL.crowd=venueCrowd(S3, ppl, rng, false);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
+  PULL.crowd=venueCrowd(S3, seats, rng, false);   /* the crowd in the stands: billboard people (vis/strip-venue.js, since 1.76.165.0) */
 
   /* scoreboards: one canvas, two faces */
   (function(){ var cv=newCanvas(512,256), tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; tx.anisotropy=MAXANISO;
@@ -572,6 +559,7 @@ function pullSetNight(on){
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
   if(PULL.beamMesh){ PULL.beamMesh.visible=on; M.beam.opacity=on?0.014:0; ultraBeam(PULL.beamMesh, M.beam); }
   if(PULL.wheel) PULL.wheel.bulbs.material.color.set(on?0xffc070:0x553322);
+  PULL.kit.night(on);
   S3.environment=stripEnv(on);
   PULL.exposure=on?0.98:0.9;
   if(PULL.board) PULL.board.mat.color.set(on?0xffffff:0xd8d8d8);

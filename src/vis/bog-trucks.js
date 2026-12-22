@@ -351,29 +351,23 @@ function bogFitDist(U, fov){
    All into the scene's static batch (no extra draws). The flagman at the start is one mesh with three poses. ---- */
 function bogProps(B, S3, lite){
   var K=lite?"solid":"props", rng=function(s){ var t=Math.sin(s*127.1+3.7)*43758.5453; return t-Math.floor(t); }, i, k, x, z;
-  var shirts=[0x9c3a30,0x34598f,0xcfccc4,0x1f2023,0xff7a1a,0x44684a,0xc8a640,0x5d5f66,0x8f4a5e,0x2c6b3a], skin=[0xe0b494,0xc68a64,0x8d5a3b,0xf0c9a8,0x5a3a26], jeans=[0x2a3550,0x1f2023,0x4a4a46,0x6b5a40];
-  function person(px, py, pz, sitting, s0){
-    var sh=shirts[Math.floor(rng(s0)*shirts.length)], sk=skin[Math.floor(rng(s0+1)*skin.length)], jn=jeans[Math.floor(rng(s0+2)*jeans.length)];
-    if(sitting){ B.box(K, px, py+0.22, pz, 0.36, 0.14, 0.4, jn); B.box(K, px, py+0.5, pz-0.08, 0.42, 0.5, 0.26, sh); B.box(K, px, py+0.85, pz-0.08, 0.21, 0.24, 0.21, rng(s0+3)<0.4?0x1d4787:sk); B.box(K, px, py+0.08, pz+0.16, 0.3, 0.3, 0.1, jn); }
-    else { B.box(K, px, py+0.4, pz, 0.36, 0.8, 0.24, jn); B.box(K, px, py+1.05, pz, 0.44, 0.56, 0.28, sh); B.box(K, px, py+1.46, pz, 0.22, 0.25, 0.22, rng(s0+3)<0.4?0xff7a1a:sk);
-      if(rng(s0+4)<0.4) B.box(K, px+0.12, py+1.62, pz-0.12, 0.08, 0.36, 0.08, sk); }   /* an arm up */
-  }
+  var folk=[]; function person(px, py, pz){ folk.push([px, py, pz]); }   /* they join the crowd on the bank: billboard people (venueCrowd) */
   function chair(px, py, pz, col, ry){ B.box(K, px, py+0.24, pz, 0.48, 0.04, 0.46, col, ry); B.box(K, px, py+0.5, pz-0.24, 0.48, 0.5, 0.04, col, ry);
     for(var q=0;q<4;q++) B.box(K, px+(q&1?0.22:-0.22), py+0.12, pz+(q&2?0.2:-0.2), 0.025, 0.24, 0.025, 0xb9bec4); }
   function cooler(px, py, pz, col){ B.box(K, px, py+0.2, pz, 0.62, 0.36, 0.4, col); B.box(K, px, py+0.41, pz, 0.64, 0.06, 0.42, 0xf1ede2); }
   function flag(px, py, pz, h, c1, c2){ B.add(K,"cyl6",[px, py+h/2, pz],[0.04,h,0.04],0xb9bec4); B.box(K, px+0.46, py+h-0.16, pz, 0.88, 0.28, 0.02, c1); B.box(K, px+0.46, py+h-0.44, pz, 0.88, 0.28, 0.02, c2); }
   /* the pickups parked along the top of the bank (same spots as buildBogScene's) */
   var fl=[[0xff7a1a,0x15171b],[0x1d4787,0xf1ede2],[0x9e2a22,0xf1ede2],[0x2c6b3a,0xf2c22c],[0x15171b,0xf2c22c]];
-  for(i=0;i<12;i++){ var hx=-26+i*11+rng(i)*4, hz=-BOG_W/2-25-rng(i+3)*4, bedY=1.5;
+  for(i=0;i<12;i++){ var hx=-26+i*11+rng(i)*4, hz=-BOG_W/2-25-rng(i+3)*4, bedY=BOG_BANK+1.13, gy=BOG_BANK;
     var n=lite?(i%2===0?1:0):1+Math.floor(rng(i+20)*2.6);
-    for(k=0;k<n;k++) person(hx-2.3+k*0.62, bedY, hz+(rng(i*7+k)-0.5)*0.9, false, i*13+k);
+    for(k=0;k<n;k++) person(hx-2.4+k*0.62, bedY, hz+(rng(i*7+k)-0.5)*0.9);
     if(!lite || i%3===0) flag(hx-2.45, bedY, hz+0.7, 2.6+rng(i+9), fl[i%fl.length][0], fl[i%fl.length][1]);
     /* tailgate party in front of the truck, facing the pit */
-    if(!lite && (i&1)===(i>5?1:0)){ chair(hx-1.2, 0.6, hz+2.6, i%2?0x2c6b3a:0x34598f, 0); person(hx-1.2, 0.6, hz+2.68, true, i*31); chair(hx-0.3, 0.6, hz+2.7, 0x9e2a22, 0.2); person(hx-0.3, 0.6, hz+2.78, true, i*37);
-      cooler(hx+0.6, 0.6, hz+2.6, i%2?0x9e2a22:0x1d4787); }
+    if(!lite && (i&1)===(i>5?1:0)){ chair(hx-1.2, gy, hz+2.6, i%2?0x2c6b3a:0x34598f, 0); person(hx-1.7, gy, hz+2.68); chair(hx-0.3, gy, hz+2.7, 0x9e2a22, 0.2); person(hx+0.2, gy, hz+2.2);
+      cooler(hx+0.6, gy, hz+2.6, i%2?0x9e2a22:0x1d4787); }
   }
   /* lawn chairs down the front of the bank, between the standing crowd */
-  if(!lite) for(x=-18; x<100; x+=11+rng(x)*6){ var cz=-BOG_W/2-4.2; chair(x, 0.02, cz, [0x2c6b3a,0x1d4787,0x9e2a22,0xc8a640][Math.floor(rng(x+3)*4)], 0); person(x, 0.02, cz+0.08, true, Math.floor(x*7)); if(rng(x+5)<0.5) cooler(x+0.75, 0.02, cz+0.1, rng(x+6)<0.5?0xf1ede2:0x9e2a22); }
+  if(!lite) for(x=-18; x<100; x+=11+rng(x)*6){ var cz=-BOG_W/2-4.2; chair(x, 0.02, cz, [0x2c6b3a,0x1d4787,0x9e2a22,0xc8a640][Math.floor(rng(x+3)*4)], 0); person(x-0.6, 0.02, cz-0.1); if(rng(x+5)<0.5) cooler(x+0.75, 0.02, cz+0.1, rng(x+6)<0.5?0xf1ede2:0x9e2a22); }
   /* the recovery tractor waiting by the far berm, chain on the drawbar, and a skid-steer near the start */
   (function(tx, tz){ var G=0x2f7a2c, Y=0xf2c22c;
     for(var s=-1;s<=1;s+=2){ B.add("solid","cyl",[tx-0.2, 0.85, tz+s*1.0],[1.7,0.62,1.7],0x1a1a1c,[PI/2,0,0]); B.add("solid","cyl",[tx-0.2, 0.85, tz+s*1.32],[0.9,0.04,0.9],Y,[PI/2,0,0]);
@@ -389,6 +383,7 @@ function bogProps(B, S3, lite){
     B.box("solid", sx+1.2, 0.35, sz, 0.6, 0.45, 1.5, 0x3a3d42); for(var s=-1;s<=1;s+=2) B.box("solid", sx+0.6, 0.85, sz+s*0.6, 1.1, 0.12, 0.1, Y);
   })(-9.5, BOG_W/2+5.6);   /* by the start, clear of the far berm (vis/bog-pit.js bogPitBerms starts at x=-6) */
   if(!lite) bogBuild(B,"props", BOG.mats.solid, false);   /* Full/Ultra: the bank props in their own draw, out of the shadow pass */
+  return folk;
 }
 /* the flagman at the start line: green flag up (waving: two poses), flag down the lane on "go", flag lowered */
 function bogFlagman(S3){

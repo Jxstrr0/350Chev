@@ -104,6 +104,9 @@ function bogAtlas(){
 }
 var BOG_UV={ long:[0,1-62/256,1,1], ban:[[0,1-124/256,340/1024,1-64/256],[342/1024,1-124/256,682/1024,1-64/256],[684/1024,1-124/256,1,1-64/256]], mark:function(i){ return [i*113/1024, 1-254/256, (i*113+111)/1024, 1-128/256]; } };
 function bogBuild(B, key, mat, shadow){ var keep=STRIP.scene; STRIP.scene=BOG.scene; var m=B.build(key, mat, shadow); STRIP.scene=keep; return m; }
+/* the grass bank on the crowd side: up from the rail to a flat top the pickups park on, down again behind them, running out at both ends */
+var BOG_BANK=1.8;
+function bogBankY(x, z){ var u=-BOG_W/2-z, S=smoothstep; return BOG_BANK*S(3.4,15,u)*(1-S(34,45,u))*S(-52,-34,x)*(1-S(112,132,x))*(1+0.05*Math.sin(x*0.23+z*0.31)*(1-S(18,21,u))); }
 function buildBogScene(){
   var S3=new THREE.Scene(); BOG.scene=S3; BOG.tier=GFX;
   var lite=(GFX==="lite"), i, k, side, x, z, M=BOG.mats;
@@ -128,7 +131,7 @@ function buildBogScene(){
   M.mud=new THREE.MeshStandardMaterial({color:0xb0a090, roughness:0.3, metalness:0.0, envMapIntensity:0.45});
   bogMudWet(M.mud);
   bogMudMatDetail(M.mud);   /* consistency detail, tyre collars, the belly crown: chained after bogMudWet, layered over its colour */
-  var B=new StripBatch(), STEEL=0x8d9296, ALU=0xb9bec4, DARK=0x2a2c2f, RUB=0x1a1a1c;
+  var V=BOG.kit=new VenueSet(S3), B=new StripBatch(), STEEL=0x8d9296, ALU=0xb9bec4, DARK=0x2a2c2f, RUB=0x1a1a1c;
   /* berms (rough banks both sides and across the far end) come with the night's pit: bogPitBerms. A tyre wall at the far end. */
   BOG.bermKey="";
   var tw=new THREE.Group(); for(z=-6; z<=6.1; z+=0.8) for(k=0;k<3;k++){ var tyre=new THREE.Mesh(PULL.g.cyl8, new THREE.MeshStandardMaterial({color:sc(RUB), roughness:0.95})); tyre.scale.set(0.72,0.3,0.72); tyre.position.set((k&1)?0.35:0, 0.17+k*0.3, z); tw.add(tyre); }
@@ -143,31 +146,34 @@ function buildBogScene(){
     var bd=new THREE.Mesh(pg, M.sign); bd.position.set(0,2.5,-0.06); bd.rotation.y=PI; gp.add(bd); gp.position.set(mx,0,mz); gp.rotation.y=-0.35; S3.add(gp); BOG.marks.push(gp); };
   for(i=0;i<9;i++) markIt(i);
   /* the bank on the crowd side: a grass slope behind the rail, the crowd on it, pickups parked along the top */
-  var bank=new THREE.Mesh(sbGeo().prism, new THREE.MeshStandardMaterial({color:sc(0x3d4a24), roughness:1})); bank.scale.set(150,3.4,16); bank.position.set(40,-0.05,-BOG_W/2-12.5); S3.add(bank); bank.receiveShadow=true;
+  (function(){ var g=new THREE.PlaneGeometry(190,44,60,30).rotateX(-PI/2), p=g.attributes.position, q; g.translate(40,0,-BOG_W/2-26);
+    for(q=0;q<p.count;q++) p.setY(q, bogBankY(p.getX(q), p.getZ(q))-0.03);
+    g.computeVertexNormals(); var bank=new THREE.Mesh(g, gm); bank.receiveShadow=true; S3.add(bank); })();
   var hcol=[0xe9e6dc,0x1b1d20,0x9e2a22,0x22488f,0xd0d3d6,0x2c6b3a,0xff7a1a,0x6b6f74];
-  for(i=0;i<12;i++){ var hx=-26+i*11+rng(i)*4, hz=-BOG_W/2-25-rng(i+3)*4, cc=hcol[i%hcol.length];
-    B.box("solid", hx, 1.05, hz, 5.2, 0.9, 2.0, cc, 0.08*(rng(i+7)-0.5)); B.box("solid", hx+0.9, 1.75, hz, 2.0, 0.7, 1.85, 0x22262b, 0.08*(rng(i+7)-0.5)); B.box("solid", hx, 0.35, hz, 4.6, 0.5, 1.9, 0x161718); }
+  for(i=0;i<12;i++){ var hx=-26+i*11+rng(i)*4, hz=-BOG_W/2-25-rng(i+3)*4, cc=hcol[i%hcol.length], tr=0.08*(rng(i+7)-0.5); V.place("truck", hx, BOG_BANK, hz, tr, {c1:cc}); }
   /* light poles: four on each side */
   BOG.poles=[]; [[-14,-BOG_W/2-8],[20,-BOG_W/2-8],[54,-BOG_W/2-8],[88,-BOG_W/2-8],[-4,BOG_W/2+10],[30,BOG_W/2+10],[64,BOG_W/2+10],[96,BOG_W/2+10]].forEach(function(pp){
     var px=pp[0], pz=pp[1], H=pz<0?18:16, s2=pz<0?1:-1;
-    B.add("metal","cyl",[px, H/2, pz],[0.36,H,0.36],0x9aa0a6); B.box("metal", px, H+0.2, pz, 3.2, 0.22, 0.28, 0x80868c);
-    for(k=0;k<3;k++){ var lx=px-1.0+k; B.box("metal", lx, H+0.65, pz+s2*0.12, 0.74, 0.62, 0.36, 0x5a5f65); B.box("lamp", lx, H+0.65, pz+s2*0.31, 0.6, 0.5, 0.02, 0xfff0d0); }
+    vkLight(V, "pole", px, pz, pz<0?0:PI, H);
     B.add("beam","beam",[px, H/2, pz+s2*H*0.18],[6,H,6],0xffe8c0,[-s2*0.36,0,0]);
     BOG.poles.push(new THREE.Vector3(px, H+0.8, pz)); });
   /* announcer's trailer and a food truck behind the far side */
   B.box("solid", 44, 1.6, BOG_W/2+16, 7, 2.6, 2.6, 0xe7e2d6); B.box("solid", 44, 3.05, BOG_W/2+16, 7.3, 0.25, 2.9, 0x2a2c2f); B.add("sign","plane",[44, 2.2, BOG_W/2+14.68],[6.4,0.6,1],0xffffff,[0,PI,0],BOG_UV.long);
-  B.box("solid", 70, 1.4, BOG_W/2+15, 5, 2.4, 2.3, 0x9e2a22); B.box("solid", 70, 2.75, BOG_W/2+15, 5.2, 0.2, 2.5, 0xf1ede2);
-  /* sheds and a grain elevator off in the distance */
-  B.box("solid", 150, 12, -150, 12, 24, 12, 0x8e2f23, 0.3); B.add("solid","prism",[150,24,-150],[12.4,3.4,12.4],0x4a4644,[0,0.3,0]);
-  B.box("solid", -80, 3.5, 120, 20, 7, 12, 0x9a2e22, 0.4); B.add("solid","prism",[-80,7,120],[20.4,3,12.6],0x5a5a5a,[0,0.4,0]);
-  bogProps(B, S3, lite);   /* people in the pickup beds, chairs, coolers, flags, the recovery tractor (vis/bog-trucks.js) */
-  bogBuild(B,"solid", M.solid, !lite); bogBuild(B,"metal", M.metal, !lite); bogFlagman(S3); BOG.lampMesh=bogBuild(B,"lamp", M.lamp, false); bogBuild(B,"sign", M.sign, false);
+  V.place("concession", 70, 0, BOG_W/2+15, PI, {c1:0x9e2a22, c2:0xf1ede2});
+  /* the competitors' side: rigs and trailers on the gravel, pit canopies, washrooms */
+  for(i=0;i<7;i++){ x=-34+i*21+rng(i+31)*5; z=BOG_W/2+27+rng(i+5)*4; V.place(i%3===1?"trailer":"rig", x, 0, z+5, -PI/2+(rng(i)-0.5)*0.2, {c1:hcol[(i+2)%hcol.length], c2:hcol[(i+5)%hcol.length]});
+    V.place("canopy", x+5, 0, z-3, 0, {c1:hcol[(i*3+1)%hcol.length]}); if(i%2) V.put("cart", x+9, 0, z-2, rng(i)*3, {cast:true}); }
+  vkLoos(V, 77.3, BOG_W/2+16);
+  /* barns and grain elevators off in the distance */
+  V.place("elevator", 150, 0, -150, 0.3, {c1:0x8e2f23}); V.place("elevator", 180, 0, -160, 0.3, {c1:0xd9d4c6, s:[0.9,0.9,0.9]}); V.place("barn", -80, 0, 120, 0.4, {c1:0x9a2e22});
+  var folk=bogProps(B, S3, lite);   /* people in the pickup beds, chairs, coolers, flags, the recovery tractor (vis/bog-trucks.js) */
+  V.close(M); bogBuild(B,"solid", M.solid, !lite); bogBuild(B,"metal", M.metal, !lite); bogFlagman(S3); bogBuild(B,"sign", M.sign, false);
   BOG.beamMesh=bogBuild(B,"beam", M.beam, false); if(BOG.beamMesh){ BOG.beamMesh.receiveShadow=false; BOG.beamMesh.visible=false; BOG.beamMesh.renderOrder=4; }
   sceneTrees(S3, treeRing(40, 0, 195, 150, 0.2, 60, rng), rng);   /* the shelterbelt (vis/trees.js) */
   /* the crowd on the bank: standing, some on lawn chairs, thinner on Lite */
-  (function(){ var ppl=[], occ=lite?0.35:ULT()?0.88:0.6, slope=1.7/8;
-    for(var r=0;r<8;r++){ var rz=-BOG_W/2-4.6-r*1.0, ry=Math.max(0,-BOG_W/2-4.5-rz)*slope;
-      for(var xx=-22; xx<104; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.06)) continue; ppl.push([xx+(rng(xx+r)-0.5)*0.3, ry, rz+(rng(xx*1.7+r)-0.5)*0.4]); } }
+  (function(){ var ppl=folk, occ=lite?0.35:ULT()?0.88:0.6;
+    for(var r=0;r<8;r++){ var rz=-BOG_W/2-4.6-r*1.0;
+      for(var xx=-22; xx<104; xx+=0.62){ if(rng(xx*3.1+r*17.7)>occ*(1-r*0.06)) continue; var pz=rz+(rng(xx*1.7+r)-0.5)*0.4; ppl.push([xx+(rng(xx+r)-0.5)*0.3, bogBankY(xx,pz), pz]); } }
     BOG.crowd=venueCrowd(S3, ppl, rng, true);   /* billboard people (vis/strip-venue.js, since 1.76.165.0) */ })();
   /* mud: the plane is built per night; clods (lit, sharp), spray and splash mist (soft, Full/Ultra only), exhaust */
   bogFxBuild(S3, lite);   /* vis/bog-fx.js */
@@ -205,6 +211,7 @@ function bogSetNight(on){
   M.lamp.color.set(on?0xffffff:0x5e5e5e);
   bogMudLook(on, lite);
   if(BOG.beamMesh){ BOG.beamMesh.visible=on; M.beam.opacity=on?0.014:0; ultraBeam(BOG.beamMesh, M.beam); }
+  BOG.kit.night(on);
   S3.environment=stripEnv(on); BOG.exposure=on?1.0:0.9;
   [BOG.fx, BOG.fxSpray].forEach(function(F){ if(F){ F.mat.uniforms.uAmb.value=F===BOG.fx?1:(on?0.45:1); F.mat.uniforms.uFogN.value=S3.fog.near; F.mat.uniforms.uFogF.value=S3.fog.far; } });
   if(tierChanged && BOG.sun.shadow.map){ BOG.sun.shadow.map.dispose(); BOG.sun.shadow.map=null; }
