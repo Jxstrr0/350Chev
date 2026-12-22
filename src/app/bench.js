@@ -52,7 +52,9 @@ function benchPut(cfg,o){const was=BH.cur,mine=was&&bhFromBase(was)!=="",n=BH.un
 
 /* ---- the list ---- */
 function bhList(){try{const o=JSON.parse(localStorage.getItem(RECENT_KEY)||"null");if(!o||o.v!==1||!Array.isArray(o.l))return[];cleanText(o);
-  return o.l.filter(e=>e&&typeof e==="object"&&e.cfg&&typeof e.cfg==="object"&&typeof e.shown==="string").slice(0,RECENT_MAX);}catch(e){return[];}}
+  return o.l.filter(e=>e&&typeof e==="object"&&e.cfg&&typeof e.cfg==="object"&&typeof e.shown==="string"&&bhReads(e)).slice(0,RECENT_MAX);}catch(e){return[];}}
+/* a bent entry (hand-edited storage) is skipped, so it can't keep the whole list from opening */
+function bhReads(e){try{cfgHash(e.cfg);bhRow(e,1,[e,e]);return true;}catch(err){return false;}}
 const bhSame=(a,b)=>a.shown===b.shown&&cfgHash(a.cfg)===cfgHash(b.cfg);
 function bhKeep(e){const x={cfg:e.cfg,name:e.name,prof:e.prof,shown:e.shown,hp:e.hp,at:Date.now()};
   try{localStorage.setItem(RECENT_KEY,JSON.stringify({v:1,l:[x,...bhList().filter(o=>!bhSame(o,x))].slice(0,RECENT_MAX)}));}catch(err){}}   // no room: the list stays as it was
