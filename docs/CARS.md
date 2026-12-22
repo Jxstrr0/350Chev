@@ -1,6 +1,6 @@
 # Car bodies and wheels
 
-On Full and Ultra the cars wear real bodies (since 1.76.192.0). Each one is a small file, `models/car-<name>.glb` (about 120 to 155 KB), fetched the
+On Full and Ultra the cars wear real bodies (since 1.76.193.0). Each one is a small file, `models/car-<name>.glb` (about 120 to 155 KB), fetched the
 first time a car asks for it. Until it lands the old lofted shell is drawn, then the car is built again once. Lite never loads one and looks as it did.
 
 Everything is ours: written as solids in Python and baked, no outside models.
