@@ -1,7 +1,7 @@
 /* ---- engine codes: race a friend's engine in the other lane (1.76.170.0, Kelbo's pick from the itch.io review) ----
    An engine code is one engine as a line of text a player can send a friend: "PEWE1:" + the engine's settings that differ
    from the stock engine, as JSON, LZW-squeezed and base64url (buZip in app/savecode.js), + the same 6-character checksum
-   as a backup code. A friend pastes it under Race a friend in Events > Drag, and the other lane runs that
+   as a backup code. A friend pastes it in Events > Drag (Other lane, A friend), and the other lane runs that
    engine in a car the same as theirs (weight, tyres, gears, launch hardware from the engine), so the engines decide it
    (app/drag-run.js, dragStart).
    A code can come from anyone, so it is read like a save: a cut-off or edited code fails the checksum, and the engine
@@ -51,18 +51,18 @@ function friendGuard(){if(S.friend==null)return;const f=S.friend;
   if(!friendFix(f)){delete S.friend;return;}
   S.friend={n:f.n,c:f.c,hp:f.hp,kg:f.kg};}   // only what the game keeps: anything else that rode along in a save is left behind
 const friendReady=()=>!!(S.friend&&S.friend.c);
-/* "Race a friend" on the drag setup (test & tune only, not on race nights): the friend's engine once one is loaded, a box
-   to paste a code, and Share my engine. Loading one puts it in the other lane at once; Other lane (Advanced > Driveline)
+/* "A friend" under Other lane on the drag strip (test & tune only, not on race nights): the friend's engine once one is loaded, a box
+   to paste a code, and Share my engine. Loading one puts it in the other lane at once; Other lane (Race)
    switches between it, a time trial and the stock heads-up rival. */
 function friendLaneHtml(){const F=S.friend,L=F&&LAYOUTS[F.c.layout],on=S.env.race==="friend";
   const paste=`<textarea id="frIn" rows="2" placeholder="PEWE1:…" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="A friend's engine code"></textarea>
     <div class="frbtns"><button type="button" class="btn sm" data-fr="load">Load their engine</button><button type="button" class="btn sm pri" data-fr="share">Share my engine</button></div>`;
-  return `<div class="lbl"><span>Race a friend</span></div><div class="frlane">${F?`<div class="frcar${on?" on":""}"><div><b>${esc(F.n)}</b><span>${F.hp.toLocaleString("en-CA")} hp${L?" · "+esc(L.name):""} · ${on?"in the other lane, in a car like yours":"loaded"}</span></div>${on?"":`<button type="button" class="btn sm" data-fr="race">Race them</button>`}<button type="button" class="btn sm ghost" data-fr="clear">Clear</button></div>
+  return `<div class="frlane">${F?`<div class="frcar${on?" on":""}"><div><b>${esc(F.n)}</b><span>${F.hp.toLocaleString("en-CA")} hp${L?" · "+esc(L.name):""} · ${on?"in the other lane, in a car like yours":"loaded"}</span></div>${on?"":`<button type="button" class="btn sm" data-fr="race">Race them</button>`}<button type="button" class="btn sm ghost" data-fr="clear">Clear</button></div>
     <details class="frmore"><summary>Load another engine, or share mine</summary>${paste}</details>`
     :`<p class="hint">Got an engine code from a friend? Paste it here: their engine runs in the other lane, in a car like yours, so it's engine against engine.</p>${paste}`}
     <p class="hint" id="frMsg" aria-live="polite"></p></div>`;}
 async function friendShare(){let code="";try{code=engCode();}catch(e){toast("Couldn't make a code for this engine");return;}
-  const text=`My engine for Prairie Engine Works: ${engName(engineName())}. Paste it under Race a friend in Events > Drag.\n${code}`;
+  const text=`My engine for Prairie Engine Works: ${engName(engineName())}. Paste it in Events > Drag: pick A friend under Other lane.\n${code}`;
   if(navigator.share&&!ON_ITCH){try{await navigator.share({text});return;}catch(e){if(e&&e.name==="AbortError")return;}}
   try{await navigator.clipboard.writeText(text);toast("Engine code copied. Send it to a friend.");return;}catch(e){}
   const ta=$("frIn");if(ta){ta.value=code;try{ta.select();}catch(e){}}const m=$("frMsg");if(m)m.textContent="Your engine code is in the box: copy it and send it to a friend.";}

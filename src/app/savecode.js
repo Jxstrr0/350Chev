@@ -30,7 +30,7 @@ const BU_MSG={
   bad:"That code opened, but the save inside doesn't look right, so nothing was changed.",
   store:"This browser wouldn't let the game save (storage may be full or blocked), so nothing was changed.",
   busy:"Let the run finish first, then restore.",
-  engine:"That's an engine code, not a backup. Race it under Race a friend in Events > Drag."
+  engine:"That's an engine code, not a backup. Race it in Events > Drag: pick A friend under Other lane."
 };
 const buFail=k=>{const e=new Error(BU_MSG[k]);e.bu=k;return e;};   // an error with a message that's fine to show the player
 

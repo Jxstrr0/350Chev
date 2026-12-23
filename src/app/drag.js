@@ -66,26 +66,26 @@ function shudRow(c){const keys=c.map(x=>x[0]).join();if(keys!==SH.keys){SH.keys=
    A tune is the setup sliders and picks below plus the two-step rpm and retard from the build; paid-for kit (drivetrain,
    wheelie bars), paint and the race format are left alone. Loading a tune never buys anything. ---- */
 const DTUNE_ENV=["mass","rearBias","gears","first","top","final","tyreDia","tyre","body","chute","launchRpm","shiftMode","shiftRpm","gearSet","g2","g3","g4","g5","g6","rideH","tyrePsi","shocks"],DTUNE_CFG=["twoStepRpm","launchRetard"],DTUNE_N=3;
-let DTSEL=-1;   // the slot whose actions are open
 function dragTunes(){const o=career()?C():S;if(!Array.isArray(o.dragTunes))o.dragTunes=[];while(o.dragTunes.length<DTUNE_N)o.dragTunes.push(null);return o.dragTunes;}
 function dragTuneSum(t){const e=t.env,ty=SIM.TYRES[e.tyre],a=SIM.AERO[e.body];return[ty&&ty.n,a&&a.n,(t.cfg.twoStepRpm&&S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?t.cfg.twoStepRpm:e.launchRpm)+" rpm launch"].filter(Boolean).join(" · ");}
-function dragTuneHtml(){const T=dragTunes();
-  return`<div class="lbl"><span>Saved tunes</span></div><div class="seg n3 dtunes">${T.map((t,i)=>`<button data-dtune="${i}" class="${t&&dragTuneSame(t)?"on":""}${DTSEL===i?" sel":""}">${t?esc(t.n):"Empty slot"}<small>${t?esc(dragTuneSum(t)):"tap to save this setup"}</small></button>`).join("")}</div>
-  ${DTSEL>=0&&T[DTSEL]?`<div class="dtact"><button data-dtact="load">Load</button><button data-dtact="save">Save over</button><button data-dtact="name">Rename</button><button data-dtact="clear">Clear</button></div>`:""}`;}
+function dragTuneHtml(){return dragTunes().map((t,i)=>{const on=t&&dragTuneSame(t);
+  return t?`<div class="dgtune${on?" on":""}" data-dtslot="${i}"><div class="t"><b>${esc(t.n)}</b>${on?"<i>on the car now</i>":""}<small>${esc(dragTuneSum(t))}</small></div>
+    <div class="dtact"><button data-dtact="load"${on?" disabled":""}>Load</button><button data-dtact="save"${on?" disabled":""}>Save over</button><button data-dtact="name">Rename</button><button data-dtact="clear">Clear</button></div></div>`
+  :`<button class="dgtune empty" data-dtslot="${i}" data-dtact="save"><b>Save this setup</b><small>slot ${i+1} is empty</small></button>`;}).join("")
+  +`<p class="hint">A tune keeps the car, tyres, gears and launch. Your engine, clutch and box, wheelie bars and paint stay as they are.</p>`;}
 function dragTuneNow(){const e={},c={};for(const k of DTUNE_ENV)if(S.env[k]!==undefined)e[k]=S.env[k];for(const k of DTUNE_CFG)if(S.cfg[k]!==undefined)c[k]=S.cfg[k];return{env:e,cfg:c};}
 function dragTuneSame(t){if(!t)return false;const n=dragTuneNow();return DTUNE_ENV.every(k=>t.env[k]===n.env[k])&&DTUNE_CFG.every(k=>t.cfg[k]===undefined||t.cfg[k]===n.cfg[k]);}
 function dragTuneName(def){let n=null;try{n=prompt("Name this tune",def);}catch(e){}if(n==null)return null;n=String(n).trim().slice(0,24);return n||def;}
 function dragTuneAct(i,a){const T=dragTunes(),t=T[i];
-  if(a==="save"||!t){const n=t?t.n:dragTuneName(`Tune ${i+1}`);if(n==null)return;T[i]=Object.assign({n,at:Date.now()},dragTuneNow());DTSEL=-1;toast(`Saved “${n}”`);}
+  if(a==="save"||!t){const n=t?t.n:dragTuneName(`Tune ${i+1}`);if(n==null)return;T[i]=Object.assign({n,at:Date.now()},dragTuneNow());toast(`Saved “${n}”`,t&&dragTuneUndo(i,t));}
   else if(a==="load"){Object.assign(S.env,t.env);for(const k of DTUNE_CFG)if(t.cfg[k]!==undefined&&S.cfg[k]!==t.cfg[k]){S.cfg[k]=t.cfg[k];buildStale=true;}
     S.env.launchRpm=Math.min(S.env.launchRpm,S.cfg.redline);if(S.env.shiftRpm>0)S.env.shiftRpm=Math.min(S.env.shiftRpm,S.cfg.redline);
-    DTSEL=-1;recompute();toast(`Loaded “${t.n}”`);}
-  else if(a==="name"){const n=dragTuneName(t.n);if(n==null)return;t.n=n;DTSEL=-1;}
-  else if(a==="clear"){T[i]=null;DTSEL=-1;toast("Slot cleared");}
+    recompute();toast(`Loaded “${t.n}”`);}
+  else if(a==="name"){const n=dragTuneName(t.n);if(n==null)return;t.n=n;}
+  else if(a==="clear"){T[i]=null;toast(`Cleared “${t.n}”`,dragTuneUndo(i,t));}
   renderEnv();save();}
-$("envBox").addEventListener("click",e=>{const s=e.target.closest("[data-dtune]"),a=e.target.closest("[data-dtact]");if(!s&&!a)return;
-  if(a){if(DTSEL>=0)dragTuneAct(DTSEL,a.dataset.dtact);return;}
-  const i=+s.dataset.dtune;if(!dragTunes()[i]){dragTuneAct(i,"save");return;}DTSEL=DTSEL===i?-1:i;renderEnv();});
+function dragTuneUndo(i,t){const T=dragTunes();return{label:"Undo",fn:()=>{T[i]=t;renderEnv();save();}};}
+$("envBox").addEventListener("click",e=>{const a=e.target.closest("[data-dtact]"),s=a&&a.closest("[data-dtslot]");if(s)dragTuneAct(+s.dataset.dtslot,a.dataset.dtact);});
 /* ---- the thermal timing slip: the same card on the Test tab and in the share image ---- */
 let SLIPN=false;   // notes tab: stays as you left it for the session
 document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("tsn"))SLIPN=t.open;},true);
@@ -309,12 +309,12 @@ function rnQualHtml(N){const br=N.fmt==="bracket",ids=[0,1,2,3,4,5,6,7],q=N.stag
     return`<div class="${i===0?"you":""}"><i>${q>0&&!br?k+1:""}</i><span>${esc(P.name)}<small>${esc(P.car)}</small></span><b>${b?b.et.toFixed(3):q>0?"—":br&&rv?"dial "+rv.dial.toFixed(2):""}</b></div>`;}).join("")}</div>`;}
 function rnTuneRows(N){const lt=SIM.launchTech(S.cfg),two=lt.launchCtl!=="none",t0=N.t0,psi0=SIM.TYRES[N.lock.tyre].psi||16,psi=S.env.tyrePsi>0?S.env.tyrePsi:psi0,sh=S.env.shocks||"medium";
   const L=two?lt.twoStepRpm:Math.min(S.env.launchRpm,S.cfg.redline);
-  const row=(k,lbl,val,sub)=>{const m=rnTuneLim(N,k);return`<div class="rnt"><span>${lbl}<small>${sub||""}</small></span><button class="nud" data-rn="tune" data-k="${k}" data-d="-1" aria-label="less">−</button><b id="rnv-${k}">${val}</b><button class="nud" data-rn="tune" data-k="${k}" data-d="1" aria-label="more">+</button></div><input type="range" class="rnr" data-rnr="${k}" min="${m.lo}" max="${m.hi}" step="${m.step}" value="${m.v}" aria-label="${lbl}">`;};
-  return row("launch",two?"Two-step rpm":"Launch rpm",L.toLocaleString(),two?"sets the hold on the line":"where you feed the clutch")
-    +row("first","1st gear",(+S.env.first).toFixed(2)+":1",`was ${(+t0.first).toFixed(2)} · shorter = harder hit`)
+  const row=(k,lbl,val,sub)=>{const m=rnTuneLim(N,k);return`<div class="rnt"><span>${lbl}<small>${sub||""}</small></span><button class="nud" data-rn="tune" data-k="${k}" data-d="-1" aria-label="less">−</button><b id="rnv-${k}">${val}</b><button class="nud" data-rn="tune" data-k="${k}" data-d="1" aria-label="more">+</button></div><input type="range" class="rnr" data-rnr="${k}" min="${m.lo}" max="${m.hi}" step="${m.step}" value="${m.v}" aria-label="${lbl}">${dragEnds({launch:"launchRpm",psi:"tyrePsi"}[k]||k)}`;};
+  return row("launch",two?"Two-step rpm":"Launch rpm",L.toLocaleString(),"")
+    +row("first","1st gear",(+S.env.first).toFixed(2)+":1",`was ${(+t0.first).toFixed(2)}`)
     +row("final","Final drive",(+S.env.final).toFixed(2)+":1",`was ${(+t0.final).toFixed(2)}`)
-    +row("psi","Tyre pressure",psi.toFixed(1)+" psi",psi<psi0*0.75?`<span style="color:var(--warn)">shake risk under ${(psi0*0.75).toFixed(1)}</span>`:psi<psi0?"more bite, rolls out shorter":psi>psi0?"harder: less bite":`${SIM.TYRES[N.lock.tyre].n.toLowerCase()} baseline`)
-    +`<div class="lbl" style="margin-top:6px"><span>Shocks</span></div><div class="seg n3">${[["soft","Soft","more bite · lifts"],["medium","Medium","as delivered"],["firm","Firm","flat · may spin"]].map(([k,n,d])=>`<button data-rn="shock" data-k="${k}" class="${sh===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
+    +row("psi","Tyre pressure",psi.toFixed(1)+" psi",psi<psi0*0.75?`<span style="color:var(--warn)">shake risk under ${(psi0*0.75).toFixed(1)}</span>`:`${SIM.TYRES[N.lock.tyre].n.toLowerCase()}s run about ${psi0}`)
+    +`<div class="lbl" style="margin-top:6px"><span>Shocks</span></div><div class="seg n3">${RN_SHOCKS.map(([k,n,d])=>`<button data-rn="shock" data-k="${k}" class="${sh===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
 function rnPitsHtml(N){const br=N.fmt==="bracket",p=N.last,i=rnOppIdx(N),rv=N.field[i-1],rd=N.stage>=2;let h=`<div class="rnpits"><h3>Pits${p?" · last pass":""}</h3>`;
   if(p)h+=`<div class="peaks rnlast"><div class="peak"><b>${p.sixty!=null?p.sixty.toFixed(3):"—"}</b><span>60 ft</span></div><div class="peak"><b>${p.et!=null?p.et.toFixed(3):"—"}</b><span>ET${p.mph?" · "+Math.round(p.mph)+" mph":""}</span></div><div class="peak"><b>${p.spin.toFixed(2)}<i>s</i></b><span>spin${p.shake>0.1?" · shake "+p.shake.toFixed(1):""}</span></div></div>`;
   const da=((N.air[N.stage]||0)-(N.air[Math.max(0,N.stage-1)]||0))*100;
@@ -408,32 +408,75 @@ function pitsPlace(){const ov=$("pitsOv");if(!ov||ov.hidden)return;const svg=ov.
     placed.push({x,y,w,h});t.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;t.style.visibility="visible";
     lines+=`<line x1="${a[0]}" y1="${a[1]}" x2="${Math.round(x+w/2)}" y2="${Math.round(y+h/2)}"/><circle cx="${a[0]}" cy="${a[1]}" r="3.5"/>`;});
   svg.innerHTML=lines;}
+const RN_SHOCKS=[["soft","Soft","more bite, lifts"],["medium","Medium","as delivered"],["firm","Firm","flat, may spin"]];
 /* Driver: you, or the auto driver (S.env.dragDrive; env only, never cfg or cfgHash). On a race night it is set once and drives every pass. */
 /* custom gear spacing: 1st and top come from their own sliders, the gears between from g2..g6 (S.env); unset ones sit where even spacing puts them */
 const DRAG_MID_G=["g2","g3","g4","g5","g6"];
 function dragRatios(){const e=S.env;if(e.gearSet!=="custom"||!(e.gears>=3))return undefined;const r=SIM.gearRatios(e);for(let i=1;i<r.length-1;i++){const x=+e["g"+(i+1)];if(x>0)r[i]=x;}return r;}
 function dragGearFill(){const e=S.env,r=SIM.gearRatios(e);DRAG_MID_G.forEach(k=>delete e[k]);for(let i=1;i<r.length-1;i++)e["g"+(i+1)]=+r[i].toFixed(2);}
-function dragEvenTxt(){return SIM.gearRatios(S.env).map(x=>x.toFixed(2)).join(" · ");}
-function dragGearHtml(sl){const e=S.env,n=e.gears|0;if(n<3)return"";const cus=e.gearSet==="custom",r=cus?dragRatios():SIM.gearRatios(e);
-  let h=`<div class="lbl"><span>Gear spacing</span></div><div class="seg">${[["even","Even","spaced evenly from 1st to top"],["custom","Custom","set each gear in between"]].map(([k,nm,d])=>`<button data-lp="${k}" data-ek="gearSet" class="${(cus?"custom":"even")===k?"on":""}">${nm}<small>${d}</small></button>`).join("")}</div>`;
-  if(cus){h+=`<div class="envgrid">`;for(let i=1;i<n-1;i++)h+=sl("g"+(i+1),["2nd","3rd","4th","5th","6th"][i-1]+" gear",0.3,6,0.01,":1",+r[i].toFixed(2));h+=`</div><p class="hint" style="margin-top:-4px">Each gear stays between the one before it and top gear. Close ratios keep the engine near its power; a big drop pulls it down the curve.</p>`;}
-  else h+=`<p class="hint" id="dgEven" style="margin-top:-4px">${dragEvenTxt()}</p>`;
-  return h;}
-function dragShiftHtml(sl){const e=S.env;if(e.shiftMode==="manual")return"";const red=S.cfg.redline,def=red-200,lo=Math.min(def,Math.max(2000,Math.round(red*0.5/50)*50));
-  return`<div class="envgrid">${sl("shiftRpm","Shift rpm",lo,red,50,"",e.shiftRpm>0?Math.min(red,Math.max(lo,e.shiftRpm)):def)}</div><p class="hint" style="margin-top:-4px">Where the box changes up. Out of the box it is ${def} (redline less 200); shift where the next gear pulls harder than this one to go quicker.</p>`;}
-/* chassis: ride height */
-function dragChassisHtml(sl){const e=S.env;
-  return `<div class="envgrid">${sl("rideH","Ride height",-50,75,5," mm",+e.rideH||0)}</div><p class="hint" style="margin-top:-4px"><b>Ride height</b> · 0 is the body as delivered. Up puts more weight on the rear tyres at the hit but lifts the nose sooner and catches more air; down is the reverse.</p>`;}
+/* what each end of a setup slider does, printed under it, so the screen needs no paragraph to explain one. Checked against the pass
+   (sim/drag-run.js): change what a setting does there and its line here goes with it. */
+const DRAG_ENDS={launchRpm:["soft hit, slow to roll","hard hit, may spin"],twoStepRpm:["soft hit, slow to roll","hard hit, may spin"],launchRetard:["more power on the line","softer on the line"],
+  rideH:["nose down, less drag","nose lifts more"],rearBias:["nose stays down","more bite, nose lifts"],tyrePsi:["more bite, may shake","less bite"],tyreDia:["quicker off the line","more top speed"],
+  final:["more top speed","quicker off the line"],first:["softer off the line","harder off the line"],top:["more top speed","pulls harder up top"],gears:["fewer shifts","closer gears"],shiftRpm:["shifts early","shifts at redline"],mass:["quicker","slower"]};
+function dragEnds(k){const d=DRAG_ENDS[k];return d?`<div class="ends"><span>${d[0]}</span><span>${d[1]}</span></div>`:"";}
+/* a labelled row of buttons that write S.env[key] */
+function dragSeg(lbl,key,cur,opts,cls){return`<div class="lbl"><span>${lbl}</span></div><div class="seg n${opts.length}${cls?" "+cls:""}">${opts.map(([k,n,d])=>`<button data-lp="${k}" data-ek="${key}" class="${cur===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
+/* the box at a glance: each gear's ratio and the road speed where it runs out (the shift; redline in top) */
+function dragGearRow(){const v=dragVeh(),r=SIM.gearRatios(v),sh=v.shiftRpm||(v.auto?v.redline-200:v.redline);
+  return r.map((x,i)=>{const mph=(i===r.length-1?v.redline:sh)/60*Math.PI*v.tyreDia*0.0254/(x*v.final)*2.23694;return`<div><span>${i+1}</span><b>${Math.round(mph)}</b><small>${x.toFixed(2)}</small></div>`;}).join("");}
+/* ---- the strip's two panes. Race: what you run and who drives. Car setup: the car, a section at a time (Launch, Tyres, Gears, Body, N2O with
+   a kit fitted, Tunes), in the markup envFold gives the other events, so tabs, chips, lessons and accReveal treat them all the same.
+   A new setting goes in the section a racer would look in, with its two ends in DRAG_ENDS. ---- */
+function dragRaceHtml(){const e=S.env,dyb=dyOn(),ty=SIM.TYRES[e.tyre]||SIM.TYRES.street,v=dragVeh();
+  return(dyb?dyCard():rnFmtHtml()+swapEnvNote())
+    +(swapLive()?"":`<div class="lbl"><span>Your car</span></div><button type="button" class="dgcar" data-dgcar><span><b>${(SIM.AERO[e.body]||SIM.AERO.street).n} on ${ty.n.toLowerCase()}s</b><small>${v.mass.toLocaleString("en-CA")} kg · ${v.gears}-speed · ${(+v.final).toFixed(2)} final · leaves at ${Math.round(v.launchRpm).toLocaleString("en-CA")} rpm</small></span><i>Set up</i></button>`)
+    +(RN_FMT[e.dragFmt]||dyb?"":dragSeg("Other lane","race",e.race,[["solo","Empty","just the clocks"],["heads","A rival","heads-up race"],["friend","A friend","engine code"]])+(e.race==="friend"?friendLaneHtml():""))
+    +dragDriveHtml();}
+$("envBox").addEventListener("click",e=>{if(e.target.closest("[data-dgcar]")&&!testing){evTabSet("adv",true);buzz(4);}});
+function dragSetupHtml(sl){const e=S.env,c=S.cfg,dyb=dyOn(),stOnly=dragStreetOnly(),two=c.launchCtl&&c.launchCtl!=="none",red2=Math.max(2000,c.redline),fit=launchLine(c),psi0=(SIM.TYRES[e.tyre]||SIM.TYRES.street).psi||16;
+  const shop=stOnly?UPGRADES.find(u=>u.id==="race").name:"",body=SIM.AERO[e.body||"street"]||SIM.AERO.street;
+  const secs=[["Launch",
+    (two?sl("twoStepRpm","Two-step rpm",2000,red2,100,"",Math.min(red2,Math.max(2000,c.twoStepRpm||4000)))+(c.launchCtl==="two_step_retard"?sl("launchRetard","Launch retard",0,35,1,"°",Math.round(c.launchRetard||0)):""):sl("launchRpm","Launch rpm",1000,red2,100,"",e.launchRpm))
+    +dragSeg("Shocks","shocks",e.shocks||"medium",RN_SHOCKS)
+    +sl("rideH","Ride height",-50,75,5," mm",+e.rideH||0)
+    +(dyb?"":sl("rearBias","Weight on the rear tyres",0.4,e.body==="rail"?0.85:0.7,0.01,"",e.rearBias))
+    +(body.bars?"":dragSeg("Wheelie bars","wbar",e.wbar||"no",[["no","None","the nose is free to lift"],["yes","Bolt-on",career()?`+10 kg · ${wbarOwned()?"owned":fmt$(WBAR_COST)}`:"holds the nose, +10 kg"]]))
+    +`<div class="dgfix" data-nofold><p><b>Tyres spin</b>Lower launch rpm, softer shocks, less tyre pressure. Mid-pass, hold to lift until they catch.</p><p><b>Nose too high</b>Firmer shocks, less rear weight, a lower car, or bars.</p><p><b>Bogs</b>More launch rpm or a shorter 1st gear.</p></div>
+    <p class="hint">${fit?`<b>Launch parts</b> · ${fit}. Change them in Build › Launch control.`:"A two-step, line lock or trans-brake goes on in Build › Launch control."}</p>`],
+   ["Tyres",
+    (dyb?"":stOnly?`<p class="hint" data-nofold><b>Street radials</b> until the ${shop} opens drag radials and slicks.</p>`:dragSeg("Tyre","tyre",e.tyre,Object.entries(SIM.TYRES).map(([k,v])=>[k,v.n,"grip "+v.mu])))
+    +sl("tyrePsi","Tyre pressure",+(psi0*0.5).toFixed(1),+(psi0*1.4).toFixed(1),0.5," psi",e.tyrePsi>0?e.tyrePsi:psi0)
+    +sl("tyreDia","Tyre height",22,36,0.25,'"',e.tyreDia)],
+   ["Gears",dragGearHtml(sl)],
+   ["Body",
+    (dyb?"":stOnly?`<p class="hint" data-nofold><b>Street body</b> until the ${shop} opens the other ${Object.keys(SIM.AERO).length-1} classes and their bigger purses.</p>`
+      :dragSeg("Class","body",e.body,Object.entries(SIM.AERO).map(([k,v])=>[k,v.n,v.d]),"segbody")+`<div class="segbodynote">${body.d||""}</div>`)
+    +shellHtml()
+    +(dyb?"":sl("mass","Car weight",800,2200,10," kg",e.mass).replace(/<\/div>$/,`<div class="pwr" id="evPw">${quick?pwTxt(quick.peakHp):""}</div></div>`))
+    +dragSeg("Parachute","chute",e.chute,[["no","None","brakes only"],["yes","Fitted","needed over 150 mph"]])+paintHtml()]];
+  if(n2oKit())secs.push(["N2O",n2oEnvHtml()]);
+  secs.push(["Tunes",dragTuneHtml()]);
+  const nm=secs.map(x=>x[0]),cur=advSecCur(nm);
+  return`<div class="acc advf open" data-adv="drag"><div class="accb"><div class="advchips seg" role="tablist" aria-label="Car setup">${nm.map(x=>`<button role="tab" data-as="${x}" class="${x===cur?"on":""}" aria-selected="${x===cur}">${x}</button>`).join("")}</div>${secs.map(([x,h])=>`<div class="advsec${x===cur?" on":""}" data-sec="${x}">${h}</div>`).join("")}</div></div>`;}
+/* the Gears section: the box at a glance, the ratios, then how it shifts */
+function dragGearHtml(sl){const e=S.env,n=e.gears|0,cus=e.gearSet==="custom",red=S.cfg.redline,def=red-200,lo=Math.min(def,Math.max(2000,Math.round(red*0.5/50)*50));
+  let h=`<div class="lbl"><span>Top speed in each gear, mph</span></div><div class="dggears" id="dgGears">${dragGearRow()}</div>`
+    +sl("final","Final drive",1,7,0.05,":1",e.final)+sl("gears","Gears",1,7,1,"",e.gears)+sl("first","1st gear",0.75,6,0.05,":1",e.first);
+  if(n>=3&&cus){const r=dragRatios();for(let i=1;i<n-1;i++)h+=sl("g"+(i+1),["2nd","3rd","4th","5th","6th"][i-1]+" gear",0.3,6,0.01,":1",+r[i].toFixed(2));}
+  h+=sl("top","Top gear",0.3,1.5,0.05,":1",e.top);
+  if(n>=3)h+=dragSeg("Gears in between","gearSet",cus?"custom":"even",[["even","Even","spaced for you"],["custom","Custom","set each one"]]);
+  h+=dragSeg("Shifting","shiftMode",e.shiftMode,[["auto","Auto","shifts for you"],["manual","Manual","you tap SHIFT"]]);
+  if(e.shiftMode!=="manual")h+=sl("shiftRpm","Shift rpm",lo,red,50,"",e.shiftRpm>0?Math.min(red,Math.max(lo,e.shiftRpm)):def);
+  return h+drvHtml();}
 function dragDriveHtml(night){const on=dragAuto();
   return driverToggle(k=>`data-lp="${k}" data-ek="dragDrive"`,on?"auto":"you","burnout, stage, the light, the shifts","a sharp light and the quickest shifts · watch the pass")
     +(on?`<p class="hint">The auto driver does the burnout, stages${n2oKit()?", purges the nitrous":""}${(()=>{const lt=SIM.launchTech(S.cfg);return lt.launchCtl!=="none"||lt.transBrake==="trans_brake"||alsOf(S.cfg);})()?", arms the launch on the ambers":""} and leaves on the green with a sharp light, .02 to .045, never red. It does the burnout the right length for the tyres${S.env.shiftMode==="manual"?", and shifts where this engine's curve makes the pass quickest":""}. Launch rpm${n2oKit()?", the nitrous switch":""} and the chute stay as you set them. It drives close to as well as the car allows: beating it takes a light under .030${S.env.shiftMode==="manual"?" and shifts right on the mark":""}.${night?" It drives every pass of the night.":""} Tap ${document.documentElement.classList.contains("desk")?"the button or Space":"the button"} during a pass to take over.</p>`:"");}
 function rnFmtHtml(){const f=RN_FMT[S.env.dragFmt]?S.env.dragFmt:"test";
   let h=`<div class="lbl"><span>Race format</span></div><div class="seg n3">${[["test","Test & tune","single pass"],["elim","Eliminations","8-car ladder"],["bracket","Bracket","dial-in"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="dragFmt" class="${f===k&&!(k==="bracket"&&S.env.dragQuick)?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;
   if(f==="bracket"&&S.env.dragQuick)h+=`<p class="hint" style="margin-top:-4px"><b>Bracket night</b> · dial in the ET you expect: run quicker than your dial and you break out and lose. Three rounds, no time trials; the slower dial leaves first, so tap on the green of your own tree. ${career()?`Entry about 8% of the winner's purse (from ${fmt$(rnEntryMin())}), opens at ${BR_REP} rep.`:"Free in the sandbox."}</p>`;
-  else if(f!=="test")h+=`<p class="hint" style="margin-top:-4px"><b>${RN_FMT[f]}</b> · ${f==="elim"?"two qualifying passes set your seed, then quarter-final, semi and final against seven cars of your class. First to the stripe wins: a quick light beats a quick car. Red light or crossing the centreline loses.":"dial in the ET you expect. The slower dial leaves first; first to the stripe wins unless they ran under their dial (a breakout). Both under: the smaller breakout wins. Consistency beats horsepower."} ${career()?`Entry about 8% of the winner's purse (from ${fmt$(rnEntryMin())}), fuel per pass, on a certified engine.`:"Free in the sandbox."} Set the car up below: body, tyre and weight lock when you enter.</p>`;
+  else if(f!=="test")h+=`<p class="hint" style="margin-top:-4px"><b>${RN_FMT[f]}</b> · ${f==="elim"?"two qualifying passes set your seed, then quarter-final, semi and final against seven cars of your class. First to the stripe wins: a quick light beats a quick car. Red light or crossing the centreline loses.":"dial in the ET you expect. The slower dial leaves first; first to the stripe wins unless they ran under their dial (a breakout). Both under: the smaller breakout wins. Consistency beats horsepower."} ${career()?`Entry about 8% of the winner's purse (from ${fmt$(rnEntryMin())}), fuel per pass, on a certified engine.`:"Free in the sandbox."} Set the car up first: body, tyre and weight lock when you enter.</p>`;
   return h;}
-function rnTuneEnvHtml(sl){const e=S.env,psi0=(SIM.TYRES[e.tyre]||SIM.TYRES.street).psi||16,sh=e.shocks||"medium";
-  return`<div class="envgrid">${sl("tyrePsi","Tyre pressure",+(psi0*0.5).toFixed(1),+(psi0*1.4).toFixed(1),0.5," psi",e.tyrePsi>0?e.tyrePsi:psi0)}</div><div class="lbl"><span>Shocks</span></div><div class="seg n3">${[["soft","Soft","more bite · lifts"],["medium","Medium","as delivered"],["firm","Firm","flat · may spin"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shocks" class="${sh===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
 function rnRecHtml(){const R=recs();if(!R.nightsRun)return"";return`<div class="rec"><span>Race nights</span><b>${R.nightsWon||0}<i>of ${R.nightsRun} won</i></b><small>best finish: ${(RN_PLACE[R.bestFinish]||"—").toLowerCase()}</small></div>`;}
 function rnSlipHtml(r){const n=r.night;if(!n)return"";return`<div class="sec"><h2>${n.label}${n.win===true?" · won":n.win===false?" · out":""}</h2><div class="log"><div><b>vs</b>${esc(n.opp)} · ${esc(n.car)}: RT ${n.oppRt!=null?n.oppRt.toFixed(3):"—"}${n.oppBroke?" · broke":n.oppEt!=null?" · "+n.oppEt.toFixed(3)+" @ "+Math.round(n.oppMph):""}${n.dialO!=null?" on a "+n.dialO.toFixed(2):""}</div>${n.dialP!=null?`<div><b>Dial</b>${n.dialP.toFixed(2)}${r.et!=null?" · ran "+(r.et-n.dialP>=0?"+":"")+(r.et-n.dialP).toFixed(3):""}</div>`:""}<div>${esc(n.text)}</div></div></div>`;}
 function rnVerdict(r){const n=r.night,R=r.race;const cls=n.win===true?"pass":n.win===false?"fail":r.et==null?"fail":"marg";
