@@ -130,16 +130,16 @@ function dragStart(){
   if(dragAuto()){DR.auto=true;DR.drv=SIM.dragDriver(Math.floor(Math.random()*4294967296),res,veh);DR.vt=DR.last;}   // the auto driver: its own seeded hand, on its own fixed clock
   const dr=env.race==="daily"&&typeof dyRival==="function"?dyRival():null;   // the daily brief's rival (app/daily.js): its engine out of the crate, the same time on every phone
   if(dr){DR.race={trace:oppTrace(dr.trace,Infinity,6,(dr.stock||30)+40),k:dy.B.rk,ro:(dr.ro||0)*dy.B.rk,rt:dy.B.rt,et:dr.et,mph:dr.mph,foul:false,rt0:null,tree0:null,green:null,name:dy.B.rival,daily:true};
-    DR.race.look=rivalLook(dy.B.rival,"",veh.body,stripHw(dr.c));DR.race.fx=oppFx(dr.trace,dr.veh,rnHash(dy.B.rival+":"+dy.B.key));}
+    DR.race.look=rivalLook(dy.B.rival,"",veh.body,stripHw(dr.c));DR.race.fx=oppFx(dr.trace,dr.veh);}
   const fl=!dr&&env.race==="friend"&&friendReady()?friendLane(env,veh):null;   // a friend's engine code (app/engcode.js): their engine in a car like yours, no dice on the car
   if(fl){const opp=SIM.dragPass(fl.res,Object.assign({},fl.veh,{auto:true,holdTime:1.1,noFail:true,dtCap:0,soakC:0,tyreTemp:fl.veh.transBrake==="line_lock"?0.85:0.36}));
     DR.race={trace:oppTrace(opp.trace,Infinity,fl.veh.chute?9:6,(opp.et||30)+40),k:1,ro:opp.ro||0,rt:0.05+Math.random()*0.1,et:opp.et!=null?+opp.et.toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:fl.name,friend:true};
-    DR.race.look=rivalLook(fl.name,"",veh.body,stripHw(fl.c));DR.race.fx=oppFx(opp.trace,fl.veh,rnHash(fl.name+":"+(opp.et||0)));}
+    DR.race.look=rivalLook(fl.name,"",veh.body,stripHw(fl.c));DR.race.fx=oppFx(opp.trace,fl.veh);}
   else if(!dr&&(env.race==="heads"||env.race==="friend")){
     // the other lane runs the same car and the same launch hardware, with a sensible hold and a tidy burnout
     const opp=SIM.dragPass(res,Object.assign({},veh,{auto:true,mass:veh.mass*(0.97+Math.random()*0.06),holdTime:0.9+Math.random()*0.5,noFail:true,dtCap:0,soakC:0,tyreTemp:veh.transBrake==="line_lock"?0.85:0.36}));const k=0.965+Math.random()*0.075;
     DR.race={trace:oppTrace(opp.trace,Infinity,veh.chute?9:6,(opp.et||30)+40),k,ro:(opp.ro||0)*k,rt:0.03+Math.random()*0.16,et:opp.et!=null?+(opp.et*k).toFixed(3):null,mph:opp.mph,foul:false,rt0:null,tree0:null,green:null,name:["Lane 2","Northwind","Halcyon GT","Coulee","Prairie Fire"][Math.floor(Math.random()*5)]};
-    DR.race.look=rivalLook(DR.race.name,"",veh.body,DR.hw);DR.race.fx=oppFx(opp.trace,veh,rnHash(DR.race.name+":"+DR.race.k));}
+    DR.race.look=rivalLook(DR.race.name,"",veh.body,DR.hw);DR.race.fx=oppFx(opp.trace,veh);}
   n2oStart();dragLiftBtn();
   ENGINE_VIS.stripRace&&ENGINE_VIS.stripRace(null);
   if(env.race==="night")rnRace();   // race night: the rival in the other lane
