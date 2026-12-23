@@ -119,12 +119,15 @@ function rivalLook(name,car,body,hw0){const h=rnHash(String(name)+"|"+String(car
     hw={asp,ic:tb||asp==="centri"||dsl,als:(tb&&!dsl&&body!=="street"&&r()<0.6)||(tb&&r()<0.2),n2o:/nitrous/.test(n)||(!dsl&&r()<0.2),diesel:dsl,eng:rivalEng(n)};}
   hw.style=style;const mine=carPaint();let c=RIVAL_PAINT[h%RIVAL_PAINT.length];if(c===mine)c=RIVAL_PAINT[(h+5)%RIVAL_PAINT.length];
   return{color:c,hw,body:body||"street"};}
-/* what the other lane's car does (from a full dragPass trace): shift times, how long it spins, a seeded wheelie, chute */
-function oppFx(tr,veh,seed){const r=rnRng(seed>>>0),sh=[];let g=null,spin=0;
+/* what the other lane's car does (from a full dragPass trace): shift times, how long it spins, how light its nose gets, chute */
+function oppFx(tr,veh){const sh=[];let g=null,spin=0;
   for(const p of tr||[]){if(p&&p.length>5){if(g!=null&&p[4]>g)sh.push(p[0]);g=p[4];if(p[5]&&p[0]<2.5)spin=p[0]+0.05;}}
-  return{sh,spin,cut:Infinity,chute:!!veh.chute,lift:veh.body==="street"?0.05+r()*0.25:0.35+r()*0.55};}
+  return{sh,spin,cut:Infinity,chute:!!veh.chute,tr:tr||[]};}
+/* its front-end lift tt seconds into the pass, off the same trace */
+function oppLift(tr,tt){let i=1;while(i<tr.length&&tr[i][0]<tt)i++;const a=tr[i-1],b=tr[Math.min(tr.length-1,i)];if(!a)return 0;
+  const f=b[0]>a[0]?clamp((tt-a[0])/(b[0]-a[0]),0,1):0;return(a[11]||0)+f*((b[11]||0)-(a[11]||0));}
 function rnOppFx(N,rv,op){let tr=[];try{tr=SIM.dragPass(DR.res,Object.assign({},DR.veh,{auto:true,noFail:true,tyreTemp:DR.veh.tyre==="street"?0.3:0.8,holdTime:1.0})).trace;}catch(e){}
-  const f=oppFx(tr,DR.veh,rnHash(rv.name+"|"+rv.car));if(op.broke)f.cut=op.at*N.et0;if(rv.skill<0.45)f.spin=Math.max(f.spin,0.25+(0.45-rv.skill));return f;}
+  const f=oppFx(tr,DR.veh);if(op.broke)f.cut=op.at*N.et0;if(rv.skill<0.45)f.spin=Math.max(f.spin,0.25+(0.45-rv.skill));return f;}
 /* seconds into the other lane's pass, on its trace's own clock. Both ETs start at the rollout (the front tyre leaving the beam, a foot
    past where it was staged), so once your car has rolled out the other one is eased to match: the car ahead at the stripe is the one the slip says won */
 function oppT(now){const R=DR&&DR.race,g0=R&&(R.ogreen!=null?R.ogreen:R.green);if(!R||g0==null)return-1;const st=DR.d&&DR.d.st,
@@ -135,7 +138,7 @@ function oppDyn(now,ox,st){const R=DR&&DR.race,F=R&&R.fx;if(!F)return null;
   const tt=oppT(now);
   if(tt<=0)return{ospin:false,oshifting:false,olift:0,ochute:false};
   const live=tt<F.cut;
-  return{ospin:live&&tt<F.spin,oshifting:live&&F.sh.some(s=>tt>=s&&tt<s+0.22),olift:live?F.lift*Math.min(1,tt/0.2)*Math.max(0,1-tt/1.3):0,ochute:F.chute&&ox>404};}
+  return{ospin:live&&tt<F.spin,oshifting:live&&F.sh.some(s=>tt>=s&&tt<s+0.22),olift:live?oppLift(F.tr,tt):0,ochute:F.chute&&ox>404};}
 $("envBox").addEventListener("click",e=>{if(e.target.closest("[data-stdcell]")){C().cell=stdCell();renderEnv();recompute();commitEnv();renderTest();toast("Cell reset to standard");}});
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-lp]");if(!b)return;const k=b.dataset.ek||"loadProfile";
   if(k==="drv"&&SIM.DRIVETRAIN[b.dataset.lp]&&!drvOwned(b.dataset.lp)){const D=SIM.DRIVETRAIN[b.dataset.lp];if(C().cash<D.cost){toast("Not enough cash for the "+D.n+" drivetrain");return;}C().cash-=D.cost;(C().drvOwn=C().drvOwn||{})[b.dataset.lp]=1;logEvent(`Fitted a ${D.n} clutch, box & axle: ${fmt$(D.cost)}`);hud();toast(`${D.n} drivetrain fitted: ${fmt$(D.cost)}`);}

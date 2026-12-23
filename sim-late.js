@@ -1,4 +1,4 @@
-/*pew-simlate 1.76.221.1*/
+/*pew-simlate 1.76.221.2*/
 
 
 
@@ -278,7 +278,7 @@
       if (psiShake > 0 && st.v > 6 && st.v < 45 && F > 0.5 * Fmax) { st.shakeT = (st.shakeT || 0) + dt * psiShake; F *= 1 - 0.38 * psiShake * (0.5 + 0.5 * Math.sin(st.t * 60)); }
 
       const lift = F * v.cgH / (v.mass * g * v.wheelbase * Math.max(0.05, 1 - v.rearBias)) * tuneLift(st.t);
-      st.lift = clamp(lift, 0, 1); st.liftMax = Math.max(st.liftMax, lift); st.onBars = false;
+      st.lift = clamp(lift, 0, st.v < 60 ? 2 : 1); st.liftMax = Math.max(st.liftMax, lift); st.onBars = false;
       if (lift >= 1 && st.v < 60) {
         if (BODY.bars || v.wbar) st.onBars = true;
         else { st.wheelieT += dt; F *= 1 - Math.min(0.3, 0.1 + 0.25 * (lift - 1)); }
@@ -306,7 +306,7 @@
       for (const sh of st.shifts) if (sh.min == null || st.t - sh.t < 0.7) sh.min = Math.min(sh.min == null ? 99 : sh.min, st.boost);
       for (const d of [201.168, 402.336]) if (x0 < d - DRAG_TRAP && st.x >= d - DRAG_TRAP) st.trapT0 = cross(d - DRAG_TRAP);
       for (const [d, n] of DRAG_MARKS) if (st.x >= d && x0 < d) { const t = cross(d); st.marks.push({ n: n, d: d, t: +(t - st.ro).toFixed(3), mph: +((n === "1/8 mi" || n === "1/4 mi" ? DRAG_TRAP / (t - st.trapT0) : st.v) * 2.23694).toFixed(1) }); }
-      if (st.t - lastTrace >= 0.05) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), Math.round(st.x), +(st.v * 2.23694).toFixed(1), Math.round(st.rpm), st.gear, st.spin ? 1 : 0, +st.boost.toFixed(2), +(st.ww * rw * 2.23694).toFixed(1), Math.round(st.egt), inShift ? 0 : +thr.toFixed(2), +(st.n2o || 0).toFixed(2)]); }
+      if (st.t - lastTrace >= 0.05) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), Math.round(st.x), +(st.v * 2.23694).toFixed(1), Math.round(st.rpm), st.gear, st.spin ? 1 : 0, +st.boost.toFixed(2), +(st.ww * rw * 2.23694).toFixed(1), Math.round(st.egt), inShift ? 0 : +thr.toFixed(2), +(st.n2o || 0).toFixed(2), +st.lift.toFixed(2)]); }
       if (st.x >= 402.336) { st.trap = st.v * 2.23694; st.trapRpm = st.rpm; st.trapGear = st.gear; st.trapT = st.t; st.lifting = false; st.phase = "shutdown"; st.chuteOut = !!v.chute; st.load = 0; }
       else if (st.t > 40) { st.done = true; st.phase = "done"; st.load = 0.1; }
       return st;

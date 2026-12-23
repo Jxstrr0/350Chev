@@ -670,10 +670,10 @@ function stripRecAt(rt){
 function stripPostStart(o){
   var P=STRIP.cars.p, O=STRIP.cars.o; if(!P||o.failed||!STRIP.board) return;
   var rec=STRIP.rec||[], runs=rec.filter(function(r){ return r.o.phase==="run"; }), ok=runs.length>=2 && runs[runs.length-1].t>=0.35 && !runs.some(function(r){ return r.o.failed; });
-  var lift=0; runs.forEach(function(r){ lift=Math.max(lift, r.o.lift||0, r.o.onBars?1:0); });
+  var lift=0; runs.forEach(function(r){ lift=Math.max(lift, r.o.lift||0); });
   var me=P.userData.meta||{};
   STRIP.post={ seg:"boardup", t:0, o:o, px:P.position.x, ox:O?O.position.x:0, ov:!!(O&&O.visible), replay:ok, honourDone:false, last:performance.now(),
-    t0:-0.3, t1:ok?Math.min(1.25, runs[runs.length-1].t):0, x0:rec.length?(rec[0].o.x||0):0, angle:(lift>0.2||(me.maxPitch||0)>0.09)?"nose":"tyre", roll:-1, lit:false };
+    t0:-0.3, t1:ok?Math.min(1.25, runs[runs.length-1].t):0, x0:rec.length?(rec[0].o.x||0):0, angle:(lift>=1||(me.maxPitch||0)>0.09)?"nose":"tyre", roll:-1, lit:false };
   if(STRIP.blurPass) STRIP.blurPass.enabled=false; if(STRIP.heatPass) STRIP.heatPass.enabled=false;
   stripPostCap("");
 }
@@ -702,7 +702,7 @@ function stripPostEnter(seg){
   var R=STRIP.post, P=STRIP.cars.p, O=STRIP.cars.o; R.seg=seg; R.t=0;
   if(seg==="replay"){ R.mk=STRIP.marks?{i:STRIP.marks.i, n:STRIP.marks.n}:null; R.prev=STRIP.prev;
     [STRIP.fx, STRIP.fxFire, STRIP.fxAdd].forEach(function(F){ if(F) F.clear(); });
-    [P,O].forEach(function(c){ var A=c&&c.userData.anim; if(A){ A.pitch=0; A.pv=0; A.sq=0; A.sqv=0; } });
+    [P,O].forEach(function(c){ var A=c&&c.userData.anim; if(A){ A.pitch=A.sus=A.pv=A.fly=A.fv=0; A.sq=0; A.sqv=0; } });
     stripPostCap('<b>REPLAY</b><span>tap to skip</span>'); }
   else if(seg==="honour"){ R.honourDone=true; if(O) O.visible=false; STRIP.cheer=Math.max(STRIP.cheer, 2.4); stripPostCap('<b>LAP OF HONOUR</b><span>tap to skip</span>'); }
   else stripPostCap("");
@@ -769,7 +769,7 @@ function stripUpdate(o, dt, rdt){
     if(STRIP.cars.p) S2.remove(STRIP.cars.p); if(STRIP.cars.o) S2.remove(STRIP.cars.o);
     STRIP.cars.p=stripCar(o.body, o.color||0xa32a26, o.tyreIn, o.hw); if(o.wbar && !STRIP.cars.p.userData.meta.bars) stripAddBars(STRIP.cars.p); stripCarMeta(STRIP.cars.p); stripContact(STRIP.cars.p); STRIP.cars.p.position.z=STRIP_LANE; S2.add(STRIP.cars.p); STRIP.cars.pcolor=o.color; STRIP.cars.ptyre=o.tyreIn;
     var op=o.opp||{};
-    STRIP.cars.o=stripCar(op.body||o.body, op.color!=null?op.color:0x3a3f46, op.tyreIn||(op.body&&op.body!==o.body?undefined:o.tyreIn), op.hw); stripCarMeta(STRIP.cars.o); stripContact(STRIP.cars.o);   /* op.body: the rival's own class (fix pack plumbing) */ STRIP.cars.o.position.z=-STRIP_LANE; STRIP.cars.o.visible=!!o.race; S2.add(STRIP.cars.o);
+    STRIP.cars.o=stripCar(op.body||o.body, op.color!=null?op.color:0x3a3f46, op.tyreIn||(op.body&&op.body!==o.body?undefined:o.tyreIn), op.hw); if(o.wbar && !STRIP.cars.o.userData.meta.bars) stripAddBars(STRIP.cars.o); /* its pass is run with your car's setup, bolt-on bars included */ stripCarMeta(STRIP.cars.o); stripContact(STRIP.cars.o);   /* op.body: the rival's own class (fix pack plumbing) */ STRIP.cars.o.position.z=-STRIP_LANE; STRIP.cars.o.visible=!!o.race; S2.add(STRIP.cars.o);
     CS.bHw=hwK; CS.bOp=opK; CS.bLite=liteK; CS.bWb=!!o.wbar; CS.bSh=SCB.n;
   }
   var P=STRIP.cars.p, O=STRIP.cars.o; if(!P) return; stripLivery(P);

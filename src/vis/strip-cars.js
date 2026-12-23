@@ -64,7 +64,7 @@ function stripCar(body, color, tyreIn, hw){
   g.userData={ driver:drv, body:body, hw:H, rr:me.rr, fr:me.fr, wheels:wheels, carriers:carriers, chute:chute, exhaustTips:tips, exhaustDirs:dirs, flameTips:fT, flameDirs:fD, flip:flip,
     gates:gL, hat:hL, enginePos:me.eng?me.eng.clone():undefined, style:H?H.style:"",
     chuteAnchor:me.anchor.clone(), lights:lights, bodyGroup:bodyG, meta:me, paint:paint, lampMats:{tail:tail, head:head}, liv:liv,
-    anim:{ pitch:0, pv:0, sq:0, sqv:0, roll:0, lastV:0, accF:0, shifting:false, chT:0, chC:0, chS:0, tailI:-1, headI:-1,
+    anim:{ pitch:0, sus:0, pv:0, fly:0, fv:0, sq:0, sqv:0, roll:0, lastV:0, accF:0, shifting:false, chT:0, chC:0, chS:0, tailI:-1, headI:-1,
       tipRest:tipR, dirRest:dirR, flameRest:fTR, flameDirRest:fDR, gateRest:gR, hatRest:hR, anchorRest:me.anchor.clone().add(inner.position) } };
   g.traverse(function(q){ if(q.geometry) q.geometry.__cached=true; });   /* shared by both lanes + later rebuilds: disposeTree must skip them */
   return g;
@@ -83,6 +83,7 @@ function stripSetupLean(car, su, ayg, axg, S, dt){
   for(i=0;i<U.carriers.length;i++){ var Cw=U.carriers[i]; if(Cw.position.z*inner>0) Cw.position.y+=Cw.userData.rear?S.lr:S.lf; }
   B.updateMatrix();
 }
+var SC_NOSE=3.6;   /* rad/s² the nose gains for each front axle's worth of push past the balance point: g × (front axle to centre of gravity) over the car's own reluctance to turn */
 function stripCarAnim(car, o, dt, isPlayer){
   var U=car&&car.userData, A=U&&U.anim; if(!A||!o) return;
   if(!(dt>0)) dt=0; if(dt>0.1) dt=0.1;
@@ -108,24 +109,29 @@ function stripCarAnim(car, o, dt, isPlayer){
   var wt=me.wrinkle*clamp((acc-4)/12,0,1)*clamp(1-v/16,0,1);
   if(burn) wt=Math.max(wt, me.wrinkle*0.35);
   var n=Math.min(12, Math.ceil(dt/0.012)), h=n?dt/n:0, s;
-  var ptT=0, pitchMax=U.wbar?U.maxPitch:me.maxPitch;
+  /* the nose (1.76.221.2): lift is the share of the front axle's weight the launch takes off it. Short of all of it the front springs only
+     stretch (sus, up to where the tyres are about to leave the ground: hang). Past 1 the front wheels come up (fly) at the rate the spare
+     push turns a car of this size, so a brief touch barely shows and a long hard pull stands it up */
+  var pitchMax=U.wbar?U.maxPitch:me.maxPitch, hang=Math.asin(clamp(me.droop/(me.xf-me.xr),0,0.2)), flyMax=Math.max(0,pitchMax-hang), bars=me.bars||U.wbar;
   var lift=isPlayer ? (o.lift||0) : (o.olift!==undefined ? o.olift : clamp((acc-12)/18,0,1)*0.6);
-  var onBars=isPlayer ? !!o.onBars : !!o.oOnBars;
-  ptT=clamp(lift,0,1)*pitchMax;
-  if((me.bars||U.wbar) && onBars) ptT=pitchMax;
-  ptT += clamp(acc/25,-0.5,1)*me.squat;
+  var ptT=clamp(lift,0,1)*hang + clamp(acc/25,-0.5,1)*me.squat;
   var sh=isPlayer ? !!o.shifting : !!o.oshifting;
   if(sh && !A.shifting) A.pv -= me.shiftKick;
   A.shifting=sh;
   if(sh) ptT -= me.squat*0.8;
   var om=me.pitchW, ze=0.42, om2=15, ze2=0.3;
   for(s=0;s<n;s++){
-    A.pv += (om*om*(ptT-A.pitch) - 2*ze*om*A.pv)*h; A.pitch += A.pv*h;
+    A.pv += (om*om*(ptT-A.sus) - 2*ze*om*A.pv)*h; A.sus += A.pv*h;
+    if(A.sus>hang){ A.sus=hang; if(A.pv>0) A.pv=0; }
+    if(A.fly>0 || lift>1){
+      A.fv += SC_NOSE*(lift-1)*h; A.fly += A.fv*h;
+      if(A.fly>flyMax){ A.fly=flyMax; if(A.fv>0) A.fv*=bars?-0.25:0; }   /* onto the bars, or as high as the driver lets it go */
+      else if(A.fly<=0){ A.pv += Math.min(0,A.fv)*0.5; A.fly=0; A.fv=0; }   /* down again: the springs take the landing */
+    }
     A.sqv += (om2*om2*(wt-A.sq) - 2*ze2*om2*A.sqv)*h; A.sq += A.sqv*h;
   }
-  if(A.pitch>pitchMax+0.02) { A.pitch=pitchMax+0.02; if(A.pv>0) A.pv=0; }
-  if((me.bars||U.wbar) && A.pitch>pitchMax){ A.pitch=pitchMax; if(A.pv>0) A.pv*=-0.25; }
-  if(A.pitch<-0.035){ A.pitch=-0.035; if(A.pv<0) A.pv=0; }
+  if(A.sus<-0.035){ A.sus=-0.035; if(A.pv<0) A.pv=0; }
+  A.pitch=A.sus+A.fly;
   var sq=clamp(A.sq,-0.4,1.2);
   A.roll += (clamp(acc/30,-0.3,1)*0.010 - A.roll)*Math.min(1,dt*6);
   /* tyres: squash about the contact patch, bulge the sidewall out, lean a touch */
