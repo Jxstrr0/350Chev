@@ -140,7 +140,7 @@ function sc_tfrail(B, rr, tails, heads, res, H){
   });
   if(brk) sc_calipers(B, wh);
   return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.75, 0), anchor:V(-3.86,0.62,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
-    squat:deg(0.4), squatDrop:0.008, shiftKick:0.08, pitchW:9.5, droop:0.03, wrinkle:1.15, chuteLen:5.8, chuteRise:0.6, chuteR:0.95 };
+    squat:deg(0.4), squatDrop:0.008, pitchW:9.5, droop:0.03, wrinkle:1.15, chuteLen:5.8, chuteRise:0.6, chuteR:0.95 };
 }
 
 /* --- nitro funny car --------------------------------------------------------- */
@@ -208,5 +208,5 @@ function sc_funny(B, rr, tails, heads, res, H){
   });
   if(brk) sc_calipers(B, wh);
   return { CB:!!CB, rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, flames:flames, headers:flames, eng:V(ex, 0.7, 0), anchor:V(-2.6,0.5,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
-    hinge:V(-2.4, 1.0, 0), squat:deg(0.6), squatDrop:0.012, shiftKick:0.1, pitchW:8.5, droop:0.035, wrinkle:1.15, chuteLen:5.4, chuteRise:0.5, chuteR:0.95 };
+    hinge:V(-2.4, 1.0, 0), squat:deg(0.6), squatDrop:0.012, pitchW:8.5, droop:0.035, wrinkle:1.15, chuteLen:5.4, chuteRise:0.5, chuteR:0.95 };
 }
