@@ -104,7 +104,8 @@ html:not(.desk) #rail{left:0;right:0;bottom:var(--tabh);border-radius:14px 14px 
 /* Build: reliability, weight and price; the other tabs: hp/t. The desktop column (no .rkon) shows them all (app/rail.js) */
 #app.rkon .rlp.co,#app.rkon .rlp.re,#rlMx,html[data-tab=build] #app.rkon .rlp.pw{display:none}
 html[data-tab=build] #app.rkon .rlp.re{display:block}
-html[data-tab=build] #rlMx{display:flex;gap:10px;flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--chalk);white-space:nowrap}
+/* the verdict always keeps its whole width: of weight and price, what doesn't fit beside it wraps to a second line, which is out of sight */
+html[data-tab=build] #rlMx{display:flex;flex-flow:row-reverse wrap;gap:4px 10px;flex:0 1 auto;height:1.25em;line-height:1.25;overflow:hidden;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--chalk);white-space:nowrap}
 #rlMx i{font-style:normal;font-weight:500;font-size:12px;margin-left:2px}
 .rlhead i.up{color:var(--good)}.rlhead i.dn{color:var(--crit)}
 html[data-tab=build] .rlp b.warnc{color:var(--warn)}html[data-tab=build] .rlp b.critc,.rlhead .co .critc,#rlMx .critc{color:var(--crit)}
@@ -112,7 +113,7 @@ html[data-tab=build] .rlp b.warnc{color:var(--warn)}html[data-tab=build] .rlp b.
 .rlchip,.mkc,.ecard .badge{border:0;padding:0;border-radius:0;background:none;box-shadow:none;font-family:var(--body);font-size:13px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;gap:7px;text-transform:none}
 .rlchip::before,.mkc::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
 .rlchip.est::before,.rlchip:not([class*=" "])::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
-.rlchip{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;padding:1px}
+.rlchip{color:var(--muted);flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:1px}
 html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
 #app.rkon #rail.open .rlhead{grid-template-areas:"pk run" "chip run" "tag tag"}
 #app.rkrun .rlhead{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pk chip";padding-top:6px}

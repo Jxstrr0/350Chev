@@ -31,6 +31,10 @@ html.side.onevent #app.rkrun #rail{display:none}
 html.side #app .rlhead{padding:8px 10px 6px 14px;gap:1px 10px}
 html.side #app .rlpk{gap:12px}html.side #app .rlp b{font-size:18px}
 html.side #app .rlrun{min-height:44px;min-width:76px}
+/* a small phone: a narrower Run, and a number that still doesn't fit wraps out of sight instead of sliding under its neighbour */
+@media (max-width:700px){html.side #app .rlrun{min-width:64px;padding:8px}html.side #app .rlhead{column-gap:8px}
+  html.side #app .rlsub,html.side #app #rlMx{column-gap:7px}
+  html.side #app #rail:not(.open) .rlpk{flex-wrap:wrap;gap:14px 8px;height:24px;overflow:hidden}html.side #app #rail:not(.open) .rlp{min-width:auto}}
 
 /* over the view */
 html.side #app #tag{right:12px!important;max-width:min(300px,100% - 24px)}   /* the narrow-phone rules in ui-steel.css keep it off buttons that stand elsewhere here */
