@@ -9,7 +9,7 @@
    game's results screen). */
 /* Build shows each number once, here (1.76.219.0, Kelbo, 22 December 2026): power, torque and reliability, then weight and price beside
    the lamp. Every other tab swaps the last three for hp/t, the car's figure; the desktop column has room for all of them. After a change
-   each number says what moved ("▲ 12") in place of its unit for a moment: railFlash is called by recompute() (app/state.js). */
+   each number says what moved ("▲ 12") in place of its unit for a moment (weight and price: in place of the total): railFlash is called by recompute() (app/state.js). */
 const RL_FLASH=1800;
 function railFlash(a,b){if(!RL)return;const f={t:performance.now()+RL_FLASH,hp:Math.round(b.peakHp-a.peakHp),nm:Math.round(b.peakTq-a.peakTq),rel:Math.round(b.rel)-Math.round(a.rel),kg:Math.round(b.kg-a.kg),cost:Math.round(b.cost-a.cost)};
   RL.fl=f;clearTimeout(RL.flT);RL.flT=setTimeout(railSched,RL_FLASH+30);}
@@ -52,7 +52,10 @@ function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;
   const dl=(a,b)=>prev?delta(a,b):"";
   const worst=Math.max(...quick.tests.map(x=>x.util)),nr=quick.fails.length&&!(S.ranH||[]).includes(h),kg=Math.round(quick.kg).toLocaleString("en-CA"),over=career()&&RL.over?' class="critc"':"";   // nr: it breaks and hasn't been run, so its reliability stays a dash
   $("rlPk").innerHTML=`<div class="rlp"><b class="${worst>1?"critc":worst>.8?"warnc":""}">${Math.round(res.peakHp)}${rlUnit("hp","hp")}</b>${dl(res.peakHp,prev&&prev.peakHp)}<span>@ ${res.peakHpRpm.toLocaleString()}</span></div><div class="rlp"><b>${Math.round(res.peakTq)}${rlUnit("nm","Nm")}</b>${dl(res.peakTq,prev&&prev.peakTq)}<span>@ ${res.peakTqRpm.toLocaleString()}</span></div><div class="rlp re" title="Reliability out of 100"><b>${nr?"—":Math.round(quick.rel)}${nr?"<i>rel</i>":rlUnit("rel","rel")}</b><span>reliability</span></div><div class="rlp co"><b${over}>${fmt$(quick.cost)}${rlUnit("cost","",true,"$")}</b><span>to build · ${kg} kg</span></div>${(()=>{const p=pwRatio(res.peakHp);return `<div class="rlp pw" title="Power to weight against the ${p.m.toLocaleString("en-CA")} kg drag car"><b>${p.hpt.toLocaleString("en-CA")}<i>hp/t</i></b><span>${p.kgHp.toFixed(p.kgHp<10?2:1)} kg/hp · ${p.m.toLocaleString("en-CA")} kg</span></div>`;})()}`;
-  $("rlMx").innerHTML=`<span>${kg} kg${rlUnit("kg","",true)}</span><span${over}>${fmt$(quick.cost)}${rlUnit("cost","",true,"$")}</span>`;
+  /* the bar's second line shares its row with the verdict, so here a change stands in for the total itself. Price first: the CSS turns
+     the pair round, and on a bar too narrow for both it is the weight that drops out */
+  const mk=rlUnit("kg","",true),mc=rlUnit("cost","",true,"$");
+  $("rlMx").innerHTML=`<span${over}>${mc||fmt$(quick.cost)}</span><span>${mk||kg} kg</span>`;
   const V=L?rlVerdict(L):{k:"est",t:"Not run",s:prev?"Changed since the last run: figures are the live estimate, deltas against that run.":"Live estimate. Run it to lock a result."};
   const chip=$("rlChip");chip.className="rlchip "+V.k;chip.textContent=testing?"Running":rlChipTxt(V.t);
   $("rlTag").textContent=L?`${rlName(L.env.testType).replace(/^./,c=>c.toUpperCase())} · measured`:"live estimate";
