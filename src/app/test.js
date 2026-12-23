@@ -6,7 +6,7 @@ function renderEnv(){
   evWarmSoon();   /* warm the event's scene and shaders while the setup screen is up (warm.js) */
   if(S.env.testType==="drag"&&!testing)dragClassFix();
   const e=S.env,t=e.testType,stOnly=t==="drag"&&dragStreetOnly();let h="";
-  const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${val}${unit}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div></div>`;
+  const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${envTxt(k,val,unit)}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div>${t==="drag"?dragEnds(k):""}</div>`;
   if(career()&&!trackEvt(t)){const ce=simEnv(),std=isStdCell(ce);envStdShown=std;
     h+=`<p class="hint">${climateCtl()?`<b>Climate control</b> · ${std?"standard cell: a clean pull certifies the build for teams and events.":`<b>off-standard</b>: test only. Certification is at 20 °C · 500 m · coolant 90 °C · oil 100 °C. <button class="chip" data-stdcell style="margin-top:6px">Reset to standard</button>`}`:`Cell conditions: ${ce.ambientC} °C · ${ce.altitudeM} m · coolant ${ce.coolantC} °C · oil ${ce.oilC} °C.`} ${t==="endurance"?`Endurance runs ${e.hours} h on a ${e.loadProfile} profile.`:t==="overrev"?"A missed downshift to 115% of redline for half a second.":"A full-throttle sweep to redline, then held there under load."}</p>`;
     if(climateCtl())h+=`<div class="envgrid">${sl("ambientC","Ambient",-25,45,1," °C",ce.ambientC)}${sl("altitudeM","Altitude",0,3500,50," m",ce.altitudeM)}${sl("coolantC","Coolant",70,118,1," °C",ce.coolantC)}${sl("oilC","Oil temp",70,150,1," °C",ce.oilC)}</div>`;}
@@ -14,22 +14,8 @@ function renderEnv(){
     h+=`<div class="envgrid">${sl("ambientC","Ambient",-25,45,1," °C",e.ambientC)}${sl("altitudeM","Altitude",0,3500,50," m",e.altitudeM)}${sl("coolantC","Coolant",70,118,1," °C",e.coolantC)}${sl("oilC","Oil temp",70,150,1," °C",e.oilC)}</div>`;
   }
   if(t==="drag"&&rnCur()){h+=rnPanel();$("envBox").innerHTML=h;pitsSync();return;}
-  if(t==="drag"){const dyb=dyOn();h+=(dyb?dyCard():rnFmtHtml()+swapEnvNote())+dragTuneHtml()+`<div class="envgrid">${dyb?"":sl("mass","Car weight",800,2200,10," kg",e.mass).replace(/<\/div>$/,`<div class="pwr" id="evPw">${quick?pwTxt(quick.peakHp):""}</div></div>`)}${dyb?"":sl("rearBias","Rear weight",0.4,e.body==="rail"?0.85:0.7,0.01,"",e.rearBias)}${sl("gears","Gears",1,7,1,"",e.gears)}${sl("first","1st gear",0.75,6,0.05,":1",e.first)}${sl("top","Top gear",0.3,1.5,0.05,":1",e.top)}${sl("final","Final drive",1,7,0.05,":1",e.final)}${sl("tyreDia","Tyre height",22,36,0.25,'"',e.tyreDia)}${S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?sl("twoStepRpm","Two-step rpm",2000,Math.max(2000,S.cfg.redline),100,"",Math.min(Math.max(2000,S.cfg.redline),Math.max(2000,S.cfg.twoStepRpm||4000)))+(S.cfg.launchCtl==="two_step_retard"?sl("launchRetard","Launch retard",0,35,1,"°",Math.round(S.cfg.launchRetard||0)):""):sl("launchRpm","Launch rpm",1000,Math.max(2000,S.cfg.redline),100,"",e.launchRpm)}</div>
-    ${dragGearHtml(sl)}
-    ${dragChassisHtml(sl)}
-    <p class="hint"><b>Launch</b> · ${launchLine(S.cfg)?launchLine(S.cfg)+(S.cfg.launchCtl&&S.cfg.launchCtl!=="none"?": the two-step sets the launch rpm, tuned with the sliders above":"")+". Change the parts in Build › Launch control.":"nothing fitted: a foot on the throttle at the launch rpm below. A two-step, line lock or trans-brake go on in Build › Launch control."} Low rpm rolls out softly and hooks up; high rpm hits hard, which a small engine needs and a strong one turns into wheelspin. If it spins, hold LIFT until the tyres catch.</p>
-    ${dyb||stOnly?"":`<div class="lbl"><span>Tyre</span></div><div class="seg">${Object.entries(SIM.TYRES).map(([k,v])=>`<button data-lp="${k}" data-ek="tyre" class="${e.tyre===k?"on":""}">${v.n}<small>μ ${v.mu}</small></button>`).join("")}</div>`}${drvHtml()}
-    ${stOnly?`<p class="hint"><b>Street class</b> · street body on street tyres until the ${UPGRADES.find(u=>u.id==="race").name} opens the other ${Object.keys(SIM.AERO).length-1} bodies, the slicks and the bigger purses.</p>`:""}${dyb||stOnly?"":`<div class="lbl"><span>Body &amp; aero</span></div><div class="seg segbody">${Object.entries(SIM.AERO).map(([k,v])=>`<button data-lp="${k}" data-ek="body" class="${e.body===k?"on":""}">${v.n}<small>${v.d}</small></button>`).join("")}</div><div class="segbodynote">${(SIM.AERO[e.body]||{}).d||""}</div>`}${paintHtml()}${shellHtml()}
-    ${(SIM.AERO[e.body||"street"]||{}).bars?"":`<div class="lbl"><span>Wheelie bars</span></div><div class="seg">${[["no","Not fitted","the nose may come up"],["yes","Bolt-on bars",`+10 kg · rides the bars, no DQ${career()?(wbarOwned()?" · owned":" · "+fmt$(WBAR_COST)):""}`]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="wbar" class="${(e.wbar||"no")===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`}
-    <div class="lbl"><span>Parachute</span></div><div class="seg">${[["no","Not fitted","brakes only"],["yes","Fitted","required over 150 mph"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="chute" class="${e.chute===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
-    ${RN_FMT[S.env.dragFmt]||dyb?"":`<div class="lbl"><span>Other lane</span></div><div class="seg">${[["solo","Time trial","just you and the clocks"],["heads","Heads-up race","tree, reaction time, a rival"],["friend","A friend's engine","race their engine code"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="race" class="${e.race===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>${friendLaneHtml()}`}
-    <div class="lbl"><span>Shifting</span></div><div class="seg">${[["auto","Auto","shifts near redline"],["manual","Manual","tap SHIFT: miss it and over-rev"]].map(([k,n,d])=>`<button data-lp="${k}" data-ek="shiftMode" class="${e.shiftMode===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>
-    ${dragShiftHtml(sl)}
-    ${dragDriveHtml()}
-    ${rnTuneEnvHtml(sl)}
-    <p class="hint">Rear-drive on a prepped strip. Gears are spaced evenly between 1st and top unless you set them yourself. Wheel force is the engine's torque × gear × final ÷ tyre radius; grip is μ × rear weight, with weight transfer helping the launch. Tyres, body and launch rpm are what a ${career()?"racer":"tuner"} actually changes between rounds. Body sets aero drag and how hard the chassis can plant the tyre: bars and a four-link put the power down; a stock shell cannot.</p>`;}
-  if(t==="drag"&&n2oKit())h+=n2oEnvHtml();
-  if(WX_EVT[t])h+=wxHtml(t);   // the day: air, rain, dirt (app/weather.js)
+  if(t==="drag")h+=dragRaceHtml()+wxHtml(t)+dragSetupHtml(sl);   // its own Race and Car setup panes (app/drag.js)
+  else if(WX_EVT[t])h+=wxHtml(t);   // the day: air, rain, dirt (app/weather.js)
   if(t==="pull_sled")h+=pullEnvHtml(sl);
   if(t==="road")h+=roadEnvHtml(sl);
   if(t==="race24"&&!ER)h+=e24EnvHtml();
@@ -41,7 +27,9 @@ function renderEnv(){
   if(t==="endurance"){h+=sl("hours","Test length",5,1000,5," h",e.hours)+`<div class="lbl"><span>Load profile</span></div><div class="seg">${["highway","mixed","track"].map(p=>`<button data-lp="${p}" class="${e.loadProfile===p?"on":""}">${p[0].toUpperCase()+p.slice(1)}<small>${{highway:"steady 20% load",mixed:"street + spirited",track:"WOT, 1.3 g corners"}[p]}</small></button>`).join("")}</div>`;}
   $("envBox").innerHTML=h;envFold(t);pitsSync();if(t==="road"||t==="hill")suLive();
 }
-function applyEnv(k,v){const r=$("er-"+k);if(!r)return;const st=parseFloat(r.step)||1,mn=parseFloat(r.min),mx=parseFloat(r.max);v=Math.round((v-mn)/st)*st+mn;v=Math.min(mx,Math.max(mn,+v.toFixed(4)));const was=envStore(k)[k];envStore(k)[k]=v;if(CFG_ENV_KEYS.includes(k))buildStale=true;if(k==="gears"&&was!==v&&S.env.testType==="drag")gearsStale=true;if((k==="first"||k==="top")&&$("dgEven"))$("dgEven").textContent=dragEvenTxt();r.value=v;const lab=$("ev-"+k);if(lab&&!lab.querySelector("input"))lab.textContent=v+(lab.dataset.unit||"");recomputeSoon("e:"+k,()=>{pwUpd();if(k.slice(0,2)==="su")suLive();});}
+function applyEnv(k,v){const r=$("er-"+k);if(!r)return;const st=parseFloat(r.step)||1,mn=parseFloat(r.min),mx=parseFloat(r.max);v=Math.round((v-mn)/st)*st+mn;v=Math.min(mx,Math.max(mn,+v.toFixed(4)));const was=envStore(k)[k];envStore(k)[k]=v;if(CFG_ENV_KEYS.includes(k))buildStale=true;if(k==="gears"&&was!==v&&S.env.testType==="drag")gearsStale=true;if($("dgGears")&&S.env.testType==="drag")$("dgGears").innerHTML=dragGearRow();r.value=v;const lab=$("ev-"+k);if(lab&&!lab.querySelector("input"))lab.textContent=envTxt(k,v,lab.dataset.unit);recomputeSoon("e:"+k,()=>{pwUpd();if(k.slice(0,2)==="su")suLive();});}
+/* a setting as the screen writes it: its unit, and a share of the weight as a percentage (saved as 0.55, shown and typed as 55) */
+function envTxt(k,v,unit){return k==="rearBias"?Math.round(v*100)+"%":v+(unit||"");}
 /* phones: the live HUDs of the drag, pull, bog and salt runs redraw at ~10 Hz instead of every frame (innerHTML is the dearest thing a phone does
    mid-run); a phase change, a failure and the frame the run finishes on go through at once, so the end state is exact. force draws regardless. */
 function hudDue(X,st,force){const now=performance.now(),dn=!!st.done,fl=!!X.failed,due=force||dn!==X.hudD||st.phase!==X.hudPh||fl!==X.hudF||now-(X.hudT||0)>=100;if(due){X.hudT=now;X.hudD=dn;X.hudPh=st.phase;X.hudF=fl;}return due;}
@@ -55,8 +43,8 @@ $("envBox").addEventListener("change",e=>{if(e.target.type==="range")commitEnv()
   window.addEventListener("pointerup",()=>{if(hold){stop();commitEnv();}});window.addEventListener("blur",()=>{if(hold){stop();commitEnv();}});})();
 let lastENudge=0;$("envBox").addEventListener("pointerdown",e=>{if(e.target.closest("[data-enud]"))lastENudge=performance.now();},true);
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("b[data-enum]");if(!b||b.querySelector("input")||performance.now()-lastENudge<600)return;const k=b.dataset.enum,r=$("er-"+k);if(!r)return;
-  const inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";inp.min=r.min;inp.max=r.max;inp.step=r.step;inp.value=envStore(k)[k];inp.setAttribute("enterkeyhint","done");
-  const init=inp.value;let done=false;const finish=ok=>{if(done)return;done=true;if(ok&&inp.value!==init){const v=parseFloat(inp.value.replace(",","."));if(isFinite(v)&&v!==envStore(k)[k]){b.textContent="";applyEnv(k,v);commitEnv();}}b.textContent=envStore(k)[k]+(b.dataset.unit||"");};
+  const K=k==="rearBias"?100:1,inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";inp.min=r.min*K;inp.max=r.max*K;inp.step=r.step*K;inp.value=+(envStore(k)[k]*K).toFixed(4);inp.setAttribute("enterkeyhint","done");
+  const init=inp.value;let done=false;const finish=ok=>{if(done)return;done=true;if(ok&&inp.value!==init){const v=parseFloat(inp.value.replace(",","."))/K;if(isFinite(v)&&v!==envStore(k)[k]){b.textContent="";applyEnv(k,v);commitEnv();}}b.textContent=envTxt(k,envStore(k)[k],b.dataset.unit);};
   inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();finish(true);inp.blur();}else if(ev.key==="Escape"){finish(false);inp.blur();}});
   inp.addEventListener("blur",()=>finish(true));b.textContent="";b.appendChild(inp);inp.focus();inp.select();});
 /* the drivetrain tier (clutch, box, axle): shift time and driveline loss, beside the tyres on the strip, the sled and the road. Every tier is sized
@@ -212,9 +200,9 @@ function evPickRender(){const box=$("evPick");if(!box)return;const cur=evCur();
 /* Advanced: the settings a racer rarely touches fold away under the essentials (open state per test in S.advOpen) */
 /* ADV: what folds away under an event's essentials. e = sliders, k = [data-attr, key] segs (label + seg + its note), x = extra selectors,
    m = selectors for more groups the Events tab moves out of Setup (a .seg's label and note, or the suspension grid with its read-out),
-   anything built with data-evadv goes too. The Events tab shows the fold as its Advanced tab (evLayout), the Test tab as the "Cell" fold. */
+   anything built with data-evadv goes too. The Events tab shows the fold as its Advanced tab (evLayout), the Test tab as the "Cell" fold.
+   The drag strip is not here: it writes its own pane, Car setup (dragSetupHtml, app/drag.js), in the same markup. */
 const ADV={cell:{e:["ambientC","altitudeM","coolantC","oilC"]},
-  drag:{e:["mass","rearBias","gears","first","top","final","tyreDia","tyrePsi"],k:[["ek","chute"],["ek","shocks"]],m:['[data-ek="drv"]','[data-ek="body"]','[data-shell]','[data-ek="wbar"]','[data-ek="race"]','[data-ek="shiftMode"]'],paint:1,hint:"Rear-drive on a prepped strip",s:[["Car",["e:mass","e:rearBias",'[data-ek="body"]',"[data-shell]"]],["Gearing",["e:gears","e:first","e:top","e:final","e:tyreDia",'[data-ek="shiftMode"]']],["Driveline",['[data-ek="drv"]',"e:tyrePsi","ek:shocks",'[data-ek="race"]',"hint"]],["Extras",["paint",'[data-ek="wbar"]',"ek:chute"]]],sum:"weight · gearing · tyre psi · shocks · chute · paint"},
   pull_sled:{e:["pullHitch","pullBallast","pullBallPos","pullPsi","pullThr"],m:['[data-pk="pullTrans"]','[data-ek="drv"]'],hint:"A higher hitch plants",sum:"hitch · ballast · tyre psi · throttle stop"},
   salt:{e:["saltTop","saltBallast"],k:[["sk","saltAero"],["sk","saltCool"],["sk","saltChute"]],m:['[data-sk="saltShift"]'],x:["[data-saltgear]"],paint:1,s:[["Gearing",["e:saltTop","e:saltBallast","[data-saltgear]",'[data-sk="saltShift"]']],["Body",["paint","sk:saltAero","sk:saltCool","sk:saltChute"]]],sum:"gearing · ballast · aero · cooling · chutes · paint"},
   bog:{k:[["bk","bogGear"],["bk","bogTyre"]],sum:"gear · tyres"},
@@ -254,19 +242,22 @@ function advSecSet(name,scroll){const f=document.querySelector("#envBox .advf");
   S.advSec=Object.assign({},S.advSec,{[evCur()]:name});save();
   bs.forEach(b=>{const on=b.dataset.as===name;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
   f.querySelectorAll(".advsec").forEach(d=>d.classList.toggle("on",d.dataset.sec===name));
-  if(scroll){const pn=$("panel"),tb=$("evTabs");if(pn&&tb){const d=tb.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}}}
+  if(scroll)evScrollTop(f.dataset.adv==="drag"?f:$("evTabs"));}   // the strip's section chips stay pinned, so back to the top of the section is enough
+/* scrolled past el: bring it back to the top of the panel */
+function evScrollTop(el){const pn=$("panel");if(!pn||!el)return;const d=el.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}
 function advSet(f,on){if(!f)return;f.classList.toggle("open",on);const h=f.querySelector(".acch");if(h)h.setAttribute("aria-expanded",String(on));S.advOpen=Object.assign({},S.advOpen,{[f.dataset.adv]:on});save();}
 /* a lesson, tour or tip pointing into a closed fold opens it (Build's accordion or an Advanced fold) */
 function accReveal(el){if(typeof mkReveal==="function")mkReveal(el);const p=evPaneOf(el);if(p&&!testing&&evTabNow()!==p)evTabSet(p);const sc=el&&el.closest&&el.closest(".advsec");if(sc&&!sc.classList.contains("on"))advSecSet(sc.dataset.sec);const ac=el&&el.closest(".acc");if(!ac||ac.classList.contains("open"))return;if(ac.classList.contains("advf"))advSet(ac,true);else{const a=ac.querySelector("[data-sec]");if(a)toggleSec(a);}}
-/* Events panel tabs: Setup (the essentials) · Advanced (the fold) · Results. S.evTab[event] remembers the open one; old saves have none = Setup.
+/* Events panel tabs: Setup (the essentials) · Advanced (the fold) · Results; on the drag strip Race · Car setup · Results. S.evTab[event] remembers the open one; old saves have none = Setup.
    Panes are CSS (#evSlot[data-evt]); a run always shows Setup. */
 function evTabNow(){const t=(S.evTab||{})[evCur()];return t==="adv"||t==="res"?t:"setup";}
 function evPaneOf(el){const sl=$("evSlot");if(!el||!sl||curTab!=="events"||!sl.contains(el))return null;return el.closest(".advf")?"adv":el.closest("#peaks,#verdict,#testExtra,#stressSec,#dynoHint,#setupJump")?"res":"setup";}
-function evTabSet(tab,scroll){S.evTab=Object.assign({},S.evTab,{[evCur()]:tab});save();evLayout();if(scroll){const pn=$("panel"),tb=$("evTabs");if(pn&&tb){const d=tb.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}}}
+function evTabSet(tab,scroll){S.evTab=Object.assign({},S.evTab,{[evCur()]:tab});save();evLayout();if(scroll)evScrollTop($("evTabs"));}
 function evLayout(){const sl=$("evSlot"),tabs=$("evTabs"),pg=$("tab-events");if(!sl||!tabs)return;
   const hasAdv=!!document.querySelector("#envBox .advf"),hasRes=!!($("verdict").firstElementChild||$("peaks").firstElementChild);let tab=evTabNow();if(tab==="adv"&&!hasAdv)tab="setup";
   const pane=testing?"setup":tab;sl.dataset.evt=pane;sl.classList.toggle("nores",!hasRes);
-  tabs.querySelectorAll("button").forEach(b=>{const on=b.dataset.evt===pane;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));if(b.dataset.evt==="adv")b.hidden=!hasAdv;if(b.dataset.evt==="res")b.classList.toggle("has",hasRes);});
+  const strip=S.env.testType==="drag";
+  tabs.querySelectorAll("button").forEach(b=>{const on=b.dataset.evt===pane;if(b.dataset.evt!=="res")b.textContent=b.dataset.evt==="adv"?(strip?"Car setup":"Advanced"):strip?"Race":"Setup";b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));if(b.dataset.evt==="adv")b.hidden=!hasAdv;if(b.dataset.evt==="res")b.classList.toggle("has",hasRes);});
   tabs.classList.toggle("n2",!hasAdv);pg.classList.toggle("evbusy",!!testing);}
 $("evTabs").addEventListener("click",e=>{const b=e.target.closest("[data-evt]");if(!b||testing)return;evTabSet(b.dataset.evt,true);buzz(4);});
 $("envBox").addEventListener("click",e=>{const b=e.target.closest(".advchips [data-as]");if(!b||testing)return;advSecSet(b.dataset.as,true);buzz(4);});
