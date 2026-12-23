@@ -64,7 +64,7 @@ function stripCar(body, color, tyreIn, hw){
   g.userData={ driver:drv, body:body, hw:H, rr:me.rr, fr:me.fr, wheels:wheels, carriers:carriers, chute:chute, exhaustTips:tips, exhaustDirs:dirs, flameTips:fT, flameDirs:fD, flip:flip,
     gates:gL, hat:hL, enginePos:me.eng?me.eng.clone():undefined, style:H?H.style:"",
     chuteAnchor:me.anchor.clone(), lights:lights, bodyGroup:bodyG, meta:me, paint:paint, lampMats:{tail:tail, head:head}, liv:liv,
-    anim:{ pitch:0, sus:0, pv:0, fly:0, fv:0, sq:0, sqv:0, roll:0, lastV:0, accF:0, shifting:false, chT:0, chC:0, chS:0, tailI:-1, headI:-1,
+    anim:{ pitch:0, sus:0, pv:0, fly:0, fv:0, sq:0, sqv:0, roll:0, lastV:0, accF:0, lf:0, ac:0, hold:0, chT:0, chC:0, chS:0, tailI:-1, headI:-1,
       tipRest:tipR, dirRest:dirR, flameRest:fTR, flameDirRest:fDR, gateRest:gR, hatRest:hR, anchorRest:me.anchor.clone().add(inner.position) } };
   g.traverse(function(q){ if(q.geometry) q.geometry.__cached=true; });   /* shared by both lanes + later rebuilds: disposeTree must skip them */
   return g;
@@ -114,19 +114,20 @@ function stripCarAnim(car, o, dt, isPlayer){
      push turns a car of this size, so a brief touch barely shows and a long hard pull stands it up */
   var pitchMax=U.wbar?U.maxPitch:me.maxPitch, hang=Math.asin(clamp(me.droop/(me.xf-me.xr),0,0.2)), flyMax=Math.max(0,pitchMax-hang), bars=me.bars||U.wbar;
   var lift=isPlayer ? (o.lift||0) : (o.olift!==undefined ? o.olift : clamp((acc-12)/18,0,1)*0.6);
+  /* a gear change cuts the push for a tenth or two, far too short for a car to rock all the way down and back up: through a shift, and while
+     the next gear bites, the weight comes off the back slowly, so the nose settles a little and carries on (1.76.221.3; it used to bob on every shift) */
+  if(isPlayer ? o.shifting : o.oshifting) A.hold=0.25; else A.hold=Math.max(0,A.hold-dt);
+  A.lf+=(lift-A.lf)*Math.min(1,dt/(A.hold>0 && lift<A.lf ? 0.4 : 0.05)); A.ac+=(acc-A.ac)*Math.min(1,dt/(A.hold>0 && acc<A.ac ? 0.4 : 0.05));
+  lift=A.lf; acc=A.ac;
   var ptT=clamp(lift,0,1)*hang + clamp(acc/25,-0.5,1)*me.squat;
-  var sh=isPlayer ? !!o.shifting : !!o.oshifting;
-  if(sh && !A.shifting) A.pv -= me.shiftKick;
-  A.shifting=sh;
-  if(sh) ptT -= me.squat*0.8;
-  var om=me.pitchW, ze=0.42, om2=15, ze2=0.3;
+  var om=me.pitchW, ze=0.8, om2=15, ze2=0.3;
   for(s=0;s<n;s++){
     A.pv += (om*om*(ptT-A.sus) - 2*ze*om*A.pv)*h; A.sus += A.pv*h;
     if(A.sus>hang){ A.sus=hang; if(A.pv>0) A.pv=0; }
     if(A.fly>0 || lift>1){
       A.fv += SC_NOSE*(lift-1)*h; A.fly += A.fv*h;
       if(A.fly>flyMax){ A.fly=flyMax; if(A.fv>0) A.fv*=bars?-0.25:0; }   /* onto the bars, or as high as the driver lets it go */
-      else if(A.fly<=0){ A.pv += Math.min(0,A.fv)*0.5; A.fly=0; A.fv=0; }   /* down again: the springs take the landing */
+      else if(A.fly<=0){ A.pv += Math.min(0,A.fv)*0.25; A.fly=0; A.fv=0; }   /* down again: the springs take the landing */
     }
     A.sqv += (om2*om2*(wt-A.sq) - 2*ze2*om2*A.sqv)*h; A.sq += A.sqv*h;
   }
@@ -1039,7 +1040,7 @@ function sc_door(B, body, rr, tails, heads, res, H, tIn){
     anchor=new THREE.Vector3(xR-0.2, py, 0);
   } else anchor=new THREE.Vector3(xR-0.05, cR.zb+0.05, 0);
   return { CB:!!CB, xR:xR, xF:xF, deckY:dk, sill:sc_params(D, (xr+xf)/2, P).zb, chin:sc_params(D, xF-0.2, P).zb, half:rows[Math.floor(rows.length*0.8)][4], rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:anchor, bars:bars, maxPitch:maxP, gates:gates, hat:hat,
-    squat:st?deg(1.6):deg(0.7), squatDrop:st?0.035:0.015, shiftKick:st?0.22:0.12, pitchW:st?6.5:8.5, droop:st?0.07:0.04, wrinkle:st?0.55:1,
+    squat:st?deg(1.6):deg(0.7), squatDrop:st?0.035:0.015, pitchW:st?6.5:8.5, droop:st?0.07:0.04, wrinkle:st?0.55:1,
     chuteLen:pm?5.2:4.4, chuteRise:pm?0.45:0.35, chuteR:pm?0.95:0.8, flames:SY&&SY.flames?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):null,
     headers:SY&&(SY.flames||ps)?tips.map(function(t,i){ return {p:t.clone(), d:dirs[i].clone()}; }):undefined };   /* v3: night header flames (dragfx) for gassers + pro stock */
 }
@@ -1220,5 +1221,5 @@ function sc_rail(B, rr, tails, heads, res, H){
     wh.push({x:xf, z:sd*0.56, r:fr, w:0.075, rimR:0.215, style:"wire", rimMat:"alu", rear:false, letters:false});
   });
   return { rr:rr, fr:fr, xr:xr, xf:xf, wheels:wh, tips:tips, dirs:dirs, anchor:V(-3.23,0.44,0), bars:true, maxPitch:maxP, gates:gates, hat:hat,
-    squat:deg(0.5), squatDrop:0.01, shiftKick:0.1, pitchW:9, droop:0.03, wrinkle:1, chuteLen:5.4, chuteRise:0.5, chuteR:0.9 };
+    squat:deg(0.5), squatDrop:0.01, pitchW:9, droop:0.03, wrinkle:1, chuteLen:5.4, chuteRise:0.5, chuteR:0.9 };
 }

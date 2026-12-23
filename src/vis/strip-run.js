@@ -702,7 +702,7 @@ function stripPostEnter(seg){
   var R=STRIP.post, P=STRIP.cars.p, O=STRIP.cars.o; R.seg=seg; R.t=0;
   if(seg==="replay"){ R.mk=STRIP.marks?{i:STRIP.marks.i, n:STRIP.marks.n}:null; R.prev=STRIP.prev;
     [STRIP.fx, STRIP.fxFire, STRIP.fxAdd].forEach(function(F){ if(F) F.clear(); });
-    [P,O].forEach(function(c){ var A=c&&c.userData.anim; if(A){ A.pitch=A.sus=A.pv=A.fly=A.fv=0; A.sq=0; A.sqv=0; } });
+    [P,O].forEach(function(c){ var A=c&&c.userData.anim; if(A){ A.pitch=A.sus=A.pv=A.fly=A.fv=A.lf=A.ac=A.hold=0; A.sq=0; A.sqv=0; } });
     stripPostCap('<b>REPLAY</b><span>tap to skip</span>'); }
   else if(seg==="honour"){ R.honourDone=true; if(O) O.visible=false; STRIP.cheer=Math.max(STRIP.cheer, 2.4); stripPostCap('<b>LAP OF HONOUR</b><span>tap to skip</span>'); }
   else stripPostCap("");
