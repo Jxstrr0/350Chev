@@ -39,7 +39,7 @@
     <section class="tabpage on" id="tab-build">
       <p class="clsline" id="clsBuild" hidden></p>
       <div id="tray"><div class="trparts" id="trParts" role="group" aria-label="Parts of the engine"></div><div class="trrow"><div class="trsets" id="trSets" role="group" aria-label="Settings of this part"></div><button type="button" class="trall" data-trall>All</button></div></div>
-      <div class="row bhbar" id="bhBar"><button class="btn sm" id="bhUndo" disabled>Undo<small id="bhWhat">nothing yet</small></button><button class="btn sm" id="bhRecent">Recent builds</button><button class="btn sm" id="bhEngine" hidden>Engine</button></div>
+      <div class="row bhbar" id="bhBar"><button class="btn sm" id="bhUndo" disabled>Undo<small id="bhWhat">nothing yet</small></button><button class="btn sm" id="bhRecent">Recent builds</button><button class="btn sm" data-treng hidden>Engine</button></div>
       <div class="sec acc" id="presetAcc"><button class="acch" data-sec="Base engines" aria-expanded="false"><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 12h18M8 8v12M16 8v12"/><path d="M9 8V5h6v3"/></svg><span class="t">Base engines</span><span class="sum" id="presetSum"></span><span class="chev"></span></button><div class="accb">
         <div class="pbar"><div class="chips" id="pAvail"><span id="pfChips"></span><button class="chip on" data-pa="avail">Available</button><button class="chip" data-pa="all">All</button></div><span class="cnt" id="presetCnt"></span><button class="preset-reset" id="pReset" hidden>Reset</button></div>
         <p class="hint" id="pfHint" data-nofold hidden></p>
@@ -59,6 +59,7 @@
 
     <!-- TEST -->
     <section class="tabpage" id="tab-test">
+      <button class="btn sm" data-treng hidden>Engine</button>
       <p class="clsline" id="clsTest" hidden></p>
       <div class="seg n3" id="testType">
         <button data-t="pull" class="on">Dyno pull<small>WOT sweep</small></button>
@@ -80,6 +81,7 @@
       <div id="testExtra"></div>
       <div class="sec" id="stressSec" style="display:none"><h2>Stress report <span class="cnt" id="stressCnt"></span></h2><div class="sthead"><p class="hint">Tap a line for the physics behind it.</p><button class="chip" id="pinBase" title="Keep this run as the baseline overlay">Pin baseline</button></div><div class="stress" id="stressList"></div></div>
       </div></div>
+      <button type="button" class="trall" id="testAll" data-trall>All</button>
       <div class="sec" id="mapSec" style="display:none"><h2>Tune map <span class="cnt" id="mapCnt"></span></h2><div id="mapBox"></div></div>
 
       <div class="sec acc advf" id="abSec" data-adv="ab"><button class="acch" aria-expanded="false"><span class="t">Sound bench</span><span class="sum" id="abCnt">A / B · two builds back to back</span><span class="chev"></span></button><div class="accb">
@@ -131,7 +133,9 @@
 
     <!-- ANALYSIS -->
     <section class="tabpage" id="tab-analysis">
-      <div class="sec"><h2>Material &amp; combo interactions <span class="cnt" id="comboCnt"></span></h2><div id="combos"></div></div>
+      <button class="btn sm" data-treng hidden>Engine</button>
+      <div class="trrow" id="anaTabs"><div class="trsets" id="anaRow" role="group" aria-label="Parts of the analysis"></div><button type="button" class="trall" data-trall>All</button></div>
+      <div class="sec" id="comboSec"><h2>Material &amp; combo interactions <span class="cnt" id="comboCnt"></span></h2><div id="combos"></div></div>
       <div class="sec" id="cylSec" hidden><h2>Inside the cylinder</h2>
         <div class="seg n2" id="cylView"><button data-cyv="deg" class="on">Pressure<small>by crank angle</small></button><button data-cyv="pv">Work loop<small>pressure by volume</small></button></div>
         <canvas id="cylBig" role="img" aria-label="Cylinder pressure graph"></canvas>

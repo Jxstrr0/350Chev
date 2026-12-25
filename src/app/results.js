@@ -236,7 +236,7 @@ $("runTest").addEventListener("click",()=>{
   else{dur=1800;hold=1200;if(failing)failAt=dur+hold*0.45;}
   const end=failing?Math.max(dur+hold,failAt+2600):dur+hold;let failRpm=0,drawn=0;   // a failure gets time to play out: the camera swings to it and holds (failCam in vis/particles.js)
   sfx("start");if(typeof foley==="function")foley("dynoup");
-  if(env.testType==="pull"&&curves.cyl&&!ff&&typeof cylMini==="function")$("chartwrap").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});   // the curve and the pressure under it, both in sight
+  if(env.testType==="pull"&&curves.cyl&&!ff&&typeof cylMini==="function"&&!TRY.on)$("chartwrap").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});   // the curve and the pressure under it, both in sight
   $("testProg").classList.remove("done");
   if(env.testType==="pull"&&monDollyOk())ENGINE_VIS.setScreen({dolly:true});   // Ultra: the camera eases toward the garage monitor
   const step=()=>{const t=performance.now()-t0;let i=N;$("testProg").style.width=Math.min(100,100*t/end)+"%";
@@ -478,7 +478,7 @@ function tdFail(L){   // {id, test} for a run that broke, else null
 }
 function tdRunName(L){const tt=L.env&&L.env.testType;return tt==="bog"?"mud bog run":tt==="boat"?"boat pass":tt==="race24"?"24-hour race":tt==="drag"?"strip pass":tt==="pull_sled"?"sled pull":tt==="endurance"?"endurance run":tt==="overrev"?"over-rev test":"dyno pull";}
 function tdVerdict(res,env){const f=tdFail({res,env});const v=$("verdict").firstElementChild;if(!f||!v)return;const box=v.firstElementChild||v;
-  box.insertAdjacentHTML("beforeend",`<div class="tdgo"><button class="btn sm danger" data-td="1">Teardown: see what broke</button></div>`);}
+  box.insertAdjacentHTML("beforeend",`<div class="tdgo"><button class="btn sm danger" data-td="1">Teardown<span class="tdl">: see what broke</span></button></div>`);}
 let tdIsOpen=false;
 function tdShort(x,n){x=String(x||"").replace(/<[^>]*>/g,"");const m=x.match(/^.*?[.!?](\s|$)/);x=(m?m[0]:x).trim();return x.length>n?x.slice(0,n-1).trim()+"…":x;}
 function tdOpen(){const L=S.last,f=tdFail(L);if(!f||testing||!ENGINE_VIS.teardown)return;
@@ -572,6 +572,7 @@ function renderAnalysis(){
   $("tele").classList.toggle("rot",!!(r.rotary||r.twoStroke));$("tele").innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");
   $("notes").innerHTML=r.notes.length?r.notes.map(n=>`<div>${n}</div>`).join(""):"<div>No notes: nothing is being wasted or hidden in this build.</div>";
   renderRecords();renderAch();
+  if(anaTabs())renderAnalysis();   // app/tray.js
 }
 function renderRecords(){const box=$("recBox");if(!box)return;const R=recs(),cr=career();
   const when=(e,sh)=>e.w!=null?(sh?"wk ":"week ")+e.w:e.d?new Date(e.d).toLocaleDateString("en-CA",{month:"short",day:"numeric"}):"";

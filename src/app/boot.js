@@ -222,7 +222,7 @@ document.addEventListener("click",e=>{if(Date.now()<swipeSkipClick){e.preventDef
 /* panel heights */
 const DETENTS=["half","tall","peek"];   // tap order; "tall" = a tall panel under the small engine view
 function detentNow(){return miniView?"tall":$("app").classList.contains("free")?"custom":$("app").classList.contains("peek")?"peek":"half";}
-function detentSet(d){if(d==="peek"&&curTab==="build"&&trPhone()&&!trGuided()){viewFree(null);trayList(false);return;}   /* Build has its tray there (app/tray.js) */
+function detentSet(d){if(d==="peek"&&TR_KEY[curTab]&&trPhone()&&!trGuided()){viewFree(null);trayList(false);return;}   /* Build, Test and Analysis have their short panel there (app/tray.js) */
   viewFree(null);setMini(d==="tall");$("app").classList.toggle("peek",d==="peek");S.viewMini=d==="tall";S.viewPeek=d==="peek";S.viewF=null;detentLabel();}   // all saved with S, so the panel comes back at the height it was left
 /* a height of your own: f is the view's share of #app's height (null clears it). Kept between 0.12 and 0.8 so neither side vanishes */
 function viewFree(f){const a=$("app");if(f==null){a.classList.remove("free");a.style.removeProperty("--viewf");return;}
