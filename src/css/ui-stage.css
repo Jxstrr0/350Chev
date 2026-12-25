@@ -1,0 +1,42 @@
+/* ===================== EVENT SETUP: the car at the track, the choices in a list =====================
+   html.onstage (app/stage.js): an event is open and nothing is running. On a phone the view takes about half the screen, less while a row, Car
+   setup or Results needs the room (html.stagelo); the event's name and Back stand over the sky, and the results bar steps aside, because the
+   run button is right there. The list is app/evrows.js. Sideways the view already has the middle of the screen; the desktop layout only gets
+   the list. Loaded after ui-steel.css. */
+html[data-tab].onstage:not(.desk):not(.side) #app:not(.mini):not(.free):not(.peek):not(.td) #view{flex-basis:47%;min-height:230px}
+html[data-tab].onstage.stagelo:not(.desk):not(.side) #app:not(.mini):not(.free):not(.peek):not(.td) #view{flex-basis:34%;min-height:190px}
+html.onstage #app #view{transition:none}   /* one new size, not twenty: each one draws the picture again */
+html.onstage:not(.desk):not(.side) #app{--rkh:0px}
+html.onstage:not(.desk):not(.side) #rail{display:none}
+/* over the picture: Back and the event at the top, sound and settings at the foot */
+html.onstage #app #tag,html.onstage #hud .brand,html.onstage #lgBadge,html.onstage .hudbtns>:is(#idleBtn,#viewBtn,#thrWrap){display:none!important}
+html.stagelo:not(.desk) :is(.hudbtns,#view>#evHead small){display:none!important}
+html.onstage:not(.desk) #hud{background:none;bottom:0}
+html.onstage:not(.desk) .hudbtns{position:absolute;right:12px;bottom:16px;flex:none}
+#view>#evHead{display:flex;position:absolute;left:0;right:104px;top:0;z-index:4;margin:0;padding:calc(8px + env(safe-area-inset-top,0px)) 0 30px 8px;gap:10px;pointer-events:none}
+#view::before{content:"";position:absolute;inset:0 0 auto;height:92px;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(180deg,rgba(14,16,19,.72),rgba(14,16,19,.4) 45%,rgba(14,16,19,0))}
+html.onstage:not(.desk) #view::before{opacity:1}
+#view>#evHead #evBack{pointer-events:auto;background:rgba(18,20,23,.7);color:var(--chalk);box-shadow:inset 0 0 0 1px var(--edge)}
+#view>#evHead .evht b{color:var(--chalk);text-shadow:0 1px 4px rgba(0,0,0,.6)}#view>#evHead .evht small{color:rgba(240,236,226,.86);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+html.onstage #hud .cash{text-shadow:0 1px 4px rgba(0,0,0,.7)}
+html.tcell.onstage #hud .right{display:none}html.tcell #view>#evHead{right:12px}
+/* the list */
+.evrs{margin:0 0 12px;background:var(--panel);border-radius:var(--r-lg);box-shadow:inset 0 0 0 1px var(--edge)}
+.evrs>*+*{border-top:1px solid var(--edge)}
+.evrh{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;background:none;border:0;border-radius:0;text-align:left;color:var(--chalk);font:400 15px/1.25 var(--body);letter-spacing:0;text-transform:none}
+.evrh>span{flex:0 0 auto;color:var(--muted)}
+.evrh>b{flex:1 1 auto;min-width:0;text-align:right;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evrh>b.bad{color:var(--crit)}.evrh>b small{display:block;font-size:12.5px;font-weight:400;color:var(--crit)}
+.evrh>i{flex:0 0 auto;width:8px;height:8px;margin:-4px 3px 0 0;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:rotate(45deg);transition:transform .18s}
+.evrh.evcar>i{transform:rotate(-45deg);margin-top:0;border-color:var(--orange2)}
+.evr.open>.evrh>i{transform:rotate(-135deg);margin-top:4px}
+.evr.open>.evrh>span{color:var(--chalk)}
+.evrb{display:none;padding:2px 12px 12px}.evr.open>.evrb{display:block}
+.evrb>.evrl{display:none}   /* the row already says it */
+.evrb>:last-child{margin-bottom:0}.evrb .wxday{border:0;background:none;padding:0;margin:0}
+.evrs>.drvrow{margin:0;padding:6px 12px 6px 14px;min-height:50px}.evrs>.drvrow .dl{font:400 15px/1.25 var(--body)}
+.evrs>.drvrow .drvseg{flex:0 1 220px;margin-left:auto}
+@media (prefers-reduced-motion:reduce){#view::before,.evrh>i{transition:none}}
+/* sideways */
+html.side.onstage #app #rail:not(.open) #rlRun,html.side.onstage #app #rail #rlDyno{display:none}
+html.side #evTabs button{white-space:nowrap;padding-left:4px;padding-right:4px}html.side .evrs>.drvrow .drvseg button{white-space:nowrap;padding-left:6px;padding-right:6px}

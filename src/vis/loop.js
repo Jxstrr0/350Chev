@@ -25,7 +25,8 @@ function setupOrbit(cv){
   cv.addEventListener("pointermove", function(e){
     var p=ptrs[e.pointerId]; if(!p) return;
     var np=pos(e);
-    if(nptr===1 && pan) panBy(np.x-p.x, np.y-p.y);
+    if(nptr===1 && STAGE.on) stageTurn(np.x-p.x, np.y-p.y);   /* an event's setup screen: the camera goes round the car (stage.js) */
+    else if(nptr===1 && pan) panBy(np.x-p.x, np.y-p.y);
     else if(nptr===1){
       camState.theta -= (np.x-p.x)*0.0085;
       camState.phi    = clamp(camState.phi - (np.y-p.y)*0.0065, 0.22, 1.52);
@@ -35,7 +36,8 @@ function setupOrbit(cv){
       var ids=Object.keys(ptrs);
       var A=ptrs[ids[0]], Bp=ptrs[ids[1]];
       var d=Math.hypot(A.x-Bp.x, A.y-Bp.y);
-      if(lastDist) camState.r = clamp(camState.r*(lastDist/d), 7, 30);
+      if(lastDist && STAGE.on) stageTurn(0, 0, lastDist/d);
+      else if(lastDist) camState.r = clamp(camState.r*(lastDist/d), 7, 30);
       lastDist=d;
     }
     markActive();
@@ -50,7 +52,7 @@ function setupOrbit(cv){
   cv.addEventListener("pointercancel", up);
   cv.addEventListener("pointerleave", up);
   cv.addEventListener("wheel", function(e){
-    camState.r=clamp(camState.r*(1+e.deltaY*0.0012), 7, 30);
+    if(STAGE.on) stageTurn(0, 0, 1+e.deltaY*0.0012); else camState.r=clamp(camState.r*(1+e.deltaY*0.0012), 7, 30);
     camState.idle=0; camState.auto=false;
     e.preventDefault();
   }, {passive:false});
@@ -377,6 +379,18 @@ function evCut(){
   if(!es && canvasEl.classList.contains("evcut")){ EVCUT.n=0; canvasEl.classList.remove("evcut"); }
   return false;
 }
+/* draw the event scene that owns the view, if one does */
+function eventDraw(now){
+  if(ROAD.on && ROAD.W){ if(ROAD.minMs && now-ROAD.lastR<ROAD.minMs && now>=ROAD.lastR) return true; ROAD.lastR=now; roadRender(); return true; }
+  if(HILL.on && HILL.W){ hillRender(); return true; }
+  if(OVAL.on && OVAL.built){ ovalRender(); return true; }
+  if(SALT.on && SALT.built){ saltRender(); return true; }
+  if(BOG.on && BOG.built){ bogRender(); return true; }
+  if(BOAT.on && BOAT.built){ boatRender(); return true; }
+  if(PULL.on && PULL.built){ pullRender(); return true; }
+  if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return true; }
+  return false;
+}
 function loop(now){
   rafId=requestAnimationFrame(loop);
   if(!renderer) return;
@@ -386,21 +400,16 @@ function loop(now){
   fpsCount(now);
   idleMs=0;   /* every drawn frame decides again; only the still garage below slows the next one */
   renderer.shadowMap.autoUpdate=true;   /* only the garage shadow gate below turns it off, and only around its own draw */
+  if(STAGE.on && !(TROPHY.on && TROPHY.built) && !TD.on){ if(!stageDue(now)) return; }   /* an event's setup screen: a still on Lite, 30 a second above (stage.js) */
   var dt=Math.min(clock.getDelta(), 0.05);
-  evGov(now);   /* the strip's frame saver: watches the rate on the strip, puts everything back when it is left. Before tick, so a step's resize
+  if(!STAGE.on) evGov(now);   /* the strip's frame saver: watches the rate on the strip, puts everything back when it is left. Before tick, so a step's resize
                    (which resets the strip camera's lens shift) is followed by the camera update; a remembered level lands behind the entry's black frame */
   if(TROPHY.on && TROPHY.built){ trophyFrame(now); return; }   /* trophy room: its own scene, drawn only when something moved */
   tick(dt, clock.elapsedTime);
+  if(STAGE.on && !TD.on) stageStep(now);
   if(TD.on) tdStep(dt, clock.elapsedTime);   /* teardown view: pulse the failed part */
   if(evCut()) return;   /* entering an event: this frame only blacks the view out, the event draws from the next one */
-  if(ROAD.on && ROAD.W){ if(ROAD.minMs && now-ROAD.lastR<ROAD.minMs && now>=ROAD.lastR) return; ROAD.lastR=now; roadRender(); return; }
-  if(HILL.on && HILL.W){ hillRender(); return; }
-  if(OVAL.on && OVAL.built){ ovalRender(); return; }
-  if(SALT.on && SALT.built){ saltRender(); return; }
-  if(BOG.on && BOG.built){ bogRender(); return; }
-  if(BOAT.on && BOAT.built){ boatRender(); return; }
-  if(PULL.on && PULL.built){ pullRender(); return; }
-  if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return; }
+  if(eventDraw(now)) return;
   if(PITS.on && PITS.built && !TD.on){ pitsRender(dt); return; }   /* race night: the pits between rounds */
   idleMs = (capMs && !garageLive() && !camState.dragging) ? 1000/30 : 0;   /* phones: engine off, nothing but the slow orbit moving and a cap set: the garage draws at ~30 fps */
   garageShadowGate(now);   /* every tier: the key light's shadow map is redrawn only when a caster, the light or the tier changed (or once a second) */

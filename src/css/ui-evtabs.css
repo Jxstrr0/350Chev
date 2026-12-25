@@ -60,10 +60,6 @@ html:not(.desk) #evSlot .e24ev{display:none}
 #evSlot .advf[data-adv=drag] .accb{padding:0;border:0}
 #evSlot .advf[data-adv=drag] .advchips{position:sticky;top:-14px;z-index:5;margin:0 -16px 4px;padding:6px 16px;background:var(--soot);box-shadow:0 -10px 0 var(--soot)}
 #evSlot .advf[data-adv=drag] .advchips button{padding:6px 2px}
-/* the car in two lines on the Race pane: tap it to set it up */
-.dgcar{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 14px;margin-bottom:10px;text-align:left;background:var(--panel2);border-radius:var(--r);box-shadow:inset 0 1px 0 var(--key-hi);color:var(--chalk)}
-.dgcar>span{flex:1 1 auto;min-width:0}.dgcar b{display:block;font-size:14.5px;font-weight:500}.dgcar small{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--muted)}
-.dgcar i{flex:0 0 auto;font-style:normal;font-size:14px;color:var(--orange2)}.dgcar i::after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-right:1.5px solid;border-top:1.5px solid;transform:rotate(45deg)}
 /* the gears at a glance */
 .dggears{display:flex;gap:4px;margin-bottom:12px}
 .dggears div{flex:1 1 0;min-width:0;padding:6px 2px;text-align:center;background:var(--panel);border-radius:6px;box-shadow:inset 0 0 0 1px var(--edge)}
