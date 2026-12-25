@@ -22,6 +22,7 @@ css/ui-evhub.css
 css/ui-glass.css
 css/ui-daily.css
 css/ui-steel.css
+css/ui-stage.css
 css/ui-side.css
 html/body.html
 html/ld-libs.html
@@ -126,6 +127,7 @@ scenes.js: vis/oval.js
 vis/band.js
 vis/post.js
 vis/ultra.js
+vis/stage.js
 vis/api.js
 vis/props.js
 vis/models.js
@@ -202,5 +204,7 @@ app/pwa.js
 app/folds.js
 app/perf.js
 app/warm.js
+app/stage.js
+app/evrows.js
 app/boot.js
 html/end.html

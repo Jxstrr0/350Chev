@@ -65,7 +65,7 @@ function evhubRender(){if(!EH)return;try{
   const g=$("evGrid"),h=EV_T.map(evhCard).join("");if(g.dataset.h!==h){g.dataset.h=h;g.innerHTML=h;}
   const cr=career(),md=cr?"Your team's season first, then your own racing: entries cost money, purses and rep pay out.":"Test cell: every event open, your engine measured. No money, no prizes.";if($("evHubMode").textContent!==md)$("evHubMode").textContent=md;
   const ttl=cr?"Race":"Events",kk=cr?`Week ${C().week} · ${fmt$(C().cash)} · Rep ${C().rep}`:"Prairie Engine Works";if($("evHubTtl").textContent!==ttl){$("evHubTtl").textContent=ttl;$("evHub").setAttribute("aria-label",ttl);}if($("evHubKick").textContent!==kk)$("evHubKick").textContent=kk;
-  if(EH.t){const st=evStatus(EH.t),nm=EV_NAME[EH.t],sb=[EVH[EH.t].v,evhCap(st.s)].filter(Boolean).join(" · ");
+  if(EH.t){const st=evStatus(EH.t),nm=EV_NAME[EH.t],vn=EH.t==="road"&&SIM.ROAD_TRACKS[S.env.roadTrk]?SIM.ROAD_TRACKS[S.env.roadTrk].n:EVH[EH.t].v,sb=[vn!==nm&&vn,evhCap(st.s)].filter(Boolean).join(" · ");
     if($("evHeadName").textContent!==nm)$("evHeadName").textContent=nm;if($("evHeadSub").textContent!==sb)$("evHeadSub").textContent=sb;}
   }catch(e){}}
 /* is the landing the page on show? (no run going: keys and sounds that belong to an event page stand down) */

@@ -388,12 +388,15 @@ function pitsOvClick(e){const t=e.target.closest(".pt");
   const f=e.target.closest("[data-fw]");if(!f)return;const b=$("envBox").querySelector(f.dataset.fw);if(!b)return;
   pitsPokeK=pitsSel;b.click();const p=$("pitsOv").querySelector(`.pt[data-pk="${pitsSel}"]`);if(p){p.classList.remove("pulse");void p.offsetWidth;p.classList.add("pulse");}}
 /* tags next to their part of the car (anchors from the 3D view), kept clear of the header and the bar, nudged apart */
+/* on a phone the event's name sits at the top of the view and the round buttons near its foot (ui-stage.css): the tags stay under the one and off the others */
+function stageHud(vr){const h=$("evHead");if(h.parentElement!==$("view"))return null;
+  return{top:h.getBoundingClientRect().bottom,keep:[...$("hud").querySelectorAll("button")].map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:r.left-vr.left,y:r.top-vr.top,w:r.width,h:r.height}))};}
 function pitsPlace(){const ov=$("pitsOv");if(!ov||ov.hidden)return;const svg=ov.querySelector("svg");if(!svg)return;
   const A=ENGINE_VIS.pitsAnchors&&ENGINE_VIS.pitsAnchors(),tags=[...ov.querySelectorAll(".pt")].filter(t=>t.offsetParent!==null);
   if(!A||$("app").classList.contains("mini")&&!document.documentElement.classList.contains("desk")){   /* the phone's small view: just the caption */tags.forEach(t=>t.style.visibility="hidden");svg.innerHTML="";return;}
-  const vr=ov.getBoundingClientRect(),hb=$("hud"),hr=hb?[...hb.children].reduce((m,c)=>c.offsetParent?Math.max(m,c.getBoundingClientRect().bottom):m,0):0;
+  const vr=ov.getBoundingClientRect(),st0=stageHud(vr),hb=$("hud"),hr=st0?st0.top:hb?[...hb.children].reduce((m,c)=>c.offsetParent?Math.max(m,c.getBoundingClientRect().bottom):m,0):0;
   const top=Math.max(8,hr-vr.top+6),st=ov.querySelector(".pstep"),bot=vr.height-(st?st.offsetHeight+16:30);
-  const OFF={launch:[0.5,-1],wear:[-0.9,-0.8],gear:[0.2,1],psi:[-0.8,0.9],shocks:[-0.9,-1],dial:[0,-1]},D=34,placed=[];let lines="";
+  const OFF={launch:[0.5,-1],wear:[-0.9,-0.8],gear:[0.2,1],psi:[-0.8,0.9],shocks:[-0.9,-1],dial:[0,-1]},D=34,placed=st0?st0.keep:[];let lines="";
   tags.forEach(t=>{const k=t.dataset.pk,a=A[k];if(!a||!a[2]){t.style.visibility="hidden";return;}
     const w=t.offsetWidth,h=t.offsetHeight,o=OFF[k]||[0,-1];let x=a[0]+o[0]*(D+w*0.3)-w/2,y=a[1]+o[1]*D-h/2;
     const fx=v=>Math.max(4,Math.min(vr.width-w-4,v)),fy=v=>Math.max(top,Math.min(bot-h,v));
@@ -428,9 +431,9 @@ function dragGearRow(){const v=dragVeh(),r=SIM.gearRatios(v),sh=v.shiftRpm||(v.a
 /* ---- the strip's two panes. Race: what you run and who drives. Car setup: the car, a section at a time (Launch, Tyres, Gears, Body, N2O with
    a kit fitted, Tunes), in the markup envFold gives the other events, so tabs, chips, lessons and accReveal treat them all the same.
    A new setting goes in the section a racer would look in, with its two ends in DRAG_ENDS. ---- */
-function dragRaceHtml(){const e=S.env,dyb=dyOn(),ty=SIM.TYRES[e.tyre]||SIM.TYRES.street,v=dragVeh();
+function dragRaceHtml(){const e=S.env,dyb=dyOn(),ty=SIM.TYRES[e.tyre]||SIM.TYRES.street;
   return(dyb?dyCard():rnFmtHtml()+swapEnvNote())
-    +(swapLive()?"":`<div class="lbl"><span>Your car</span></div><button type="button" class="dgcar" data-dgcar><span><b>${(SIM.AERO[e.body]||SIM.AERO.street).n} on ${ty.n.toLowerCase()}s</b><small>${v.mass.toLocaleString("en-CA")} kg · ${v.gears}-speed · ${(+v.final).toFixed(2)} final · leaves at ${Math.round(v.launchRpm).toLocaleString("en-CA")} rpm</small></span><i>Set up</i></button>`)
+    +(swapLive()?"":`<i data-dgcar="${(SIM.AERO[e.body]||SIM.AERO.street).n} on ${ty.n.toLowerCase()}s"></i>`)   // the Car row's words (evRows)
     +(RN_FMT[e.dragFmt]||dyb?"":dragSeg("Other lane","race",e.race,[["solo","Empty","just the clocks"],["heads","A rival","heads-up race"],["friend","A friend","engine code"]])+(e.race==="friend"?friendLaneHtml():""))
     +dragDriveHtml();}
 $("envBox").addEventListener("click",e=>{if(e.target.closest("[data-dgcar]")&&!testing){evTabSet("adv",true);buzz(4);}});

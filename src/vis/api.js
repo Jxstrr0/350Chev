@@ -127,6 +127,8 @@ const ENGINE_VIS = {
     try{ set({on:false}); }catch(e){}
     return ok;
   },
+  stage: function(kind, o){ return stageShow(kind, o); },   /* the car at the track behind an event's setup screen (stage.js); null puts the workshop back */
+  staged: function(){ return STAGE.on ? {kind:STAGE.kind, n:STAGE.n} : null; },
   /* the event scenes (vis/scn.js): scenes(url, tag, cb) names the file and starts nothing; scenesLoad() fetches it; scenesReady() */
   scenes: function(url, tag, cb){ SCNL.url=url||""; SCNL.tag=tag||""; SCNL.cb=cb||null; },
   scenesLoad: function(){ scnLoad(); },
@@ -175,6 +177,7 @@ const ENGINE_VIS = {
     if(OVAL.cam){ OVAL.cam.aspect=w/h; OVAL.cam.updateProjectionMatrix(); }
     if(SALT.cam){ SALT.cam.aspect=w/h; SALT.cam.updateProjectionMatrix(); SALT.viewH=h; saltBandRead(); }
     if(PITS.cam) PITS.dirty=2;
+    stageResized();   /* sizing the canvas empties it, and a still picture would stay black until its next draw */
     frameEngine();
   },
   roomReady: roomReady,   /* (cb, ms): when the room is in, or ms later (vis/room.js) */

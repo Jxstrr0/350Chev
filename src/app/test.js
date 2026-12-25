@@ -2,8 +2,8 @@
 const chart=$("chart");const curves={power:true,torque:true,boost:false,ve:false,egt:false,cyl:true,base:false};
 let envStdShown=null;
 function renderEnv(){
-  if(simNeeds(S.env.testType)){$("envBox").innerHTML=simWaitHtml();simLateLoad(true);return;}   // this event's physics is still on its way (app/simlate.js)
-  evWarmSoon();   /* warm the event's scene and shaders while the setup screen is up (warm.js) */
+  if(simNeeds(S.env.testType)){$("envBox").innerHTML=simWaitHtml();simLateLoad(true);stgLay();return;}   // this event's physics is still on its way (app/simlate.js)
+  stgSoon();   /* the car at the track, behind the setup screen (stage.js) */
   if(S.env.testType==="drag"&&!testing)dragClassFix();
   const e=S.env,t=e.testType,stOnly=t==="drag"&&dragStreetOnly();let h="";
   const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${envTxt(k,val,unit)}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div>${t==="drag"?dragEnds(k):""}</div>`;
@@ -25,7 +25,7 @@ function renderEnv(){
   if(t==="oval")h+=ovalEnvHtml(sl);
   if(t==="boat")h+=boatEnvHtml(sl);
   if(t==="endurance"){h+=sl("hours","Test length",5,1000,5," h",e.hours)+`<div class="lbl"><span>Load profile</span></div><div class="seg">${["highway","mixed","track"].map(p=>`<button data-lp="${p}" class="${e.loadProfile===p?"on":""}">${p[0].toUpperCase()+p.slice(1)}<small>${{highway:"steady 20% load",mixed:"street + spirited",track:"WOT, 1.3 g corners"}[p]}</small></button>`).join("")}</div>`;}
-  $("envBox").innerHTML=h;envFold(t);pitsSync();if(t==="road"||t==="hill")suLive();
+  $("envBox").innerHTML=h;envFold(t);if(trackEvt(t))evRows(t);pitsSync();if(t==="road"||t==="hill")suLive();
 }
 function applyEnv(k,v){const r=$("er-"+k);if(!r)return;const st=parseFloat(r.step)||1,mn=parseFloat(r.min),mx=parseFloat(r.max);v=Math.round((v-mn)/st)*st+mn;v=Math.min(mx,Math.max(mn,+v.toFixed(4)));const was=envStore(k)[k];envStore(k)[k]=v;if(CFG_ENV_KEYS.includes(k))buildStale=true;if(k==="gears"&&was!==v&&S.env.testType==="drag")gearsStale=true;if($("dgGears")&&S.env.testType==="drag")$("dgGears").innerHTML=dragGearRow();r.value=v;const lab=$("ev-"+k);if(lab&&!lab.querySelector("input"))lab.textContent=envTxt(k,v,lab.dataset.unit);recomputeSoon("e:"+k,()=>{pwUpd();if(k.slice(0,2)==="su")suLive();});}
 /* a setting as the screen writes it: its unit, and a share of the weight as a percentage (saved as 0.55, shown and typed as 55) */
@@ -200,17 +200,17 @@ function evPickRender(){const box=$("evPick");if(!box)return;const cur=evCur();
 /* Advanced: the settings a racer rarely touches fold away under the essentials (open state per test in S.advOpen) */
 /* ADV: what folds away under an event's essentials. e = sliders, k = [data-attr, key] segs (label + seg + its note), x = extra selectors,
    m = selectors for more groups the Events tab moves out of Setup (a .seg's label and note, or the suspension grid with its read-out),
-   anything built with data-evadv goes too. The Events tab shows the fold as its Advanced tab (evLayout), the Test tab as the "Cell" fold.
+   anything built with data-evadv goes too. The Events tab shows the fold as its Car setup tab (evLayout), the Test tab as the "Cell" fold.
    The drag strip is not here: it writes its own pane, Car setup (dragSetupHtml, app/drag.js), in the same markup. */
 const ADV={cell:{e:["ambientC","altitudeM","coolantC","oilC"]},
-  pull_sled:{e:["pullHitch","pullBallast","pullBallPos","pullPsi","pullThr"],m:['[data-pk="pullTrans"]','[data-ek="drv"]'],hint:"A higher hitch plants",sum:"hitch · ballast · tyre psi · throttle stop"},
+  pull_sled:{e:["pullHitch","pullBallast","pullBallPos","pullPsi","pullThr"],k:[["pk","pullGear"],["pk","pullTyre"]],m:['[data-pk="pullTrans"]','[data-ek="drv"]'],hint:"A higher hitch plants",sum:"hitch · ballast · tyre psi · throttle stop"},
   salt:{e:["saltTop","saltBallast"],k:[["sk","saltAero"],["sk","saltCool"],["sk","saltChute"]],m:['[data-sk="saltShift"]'],x:["[data-saltgear]"],paint:1,s:[["Gearing",["e:saltTop","e:saltBallast","[data-saltgear]",'[data-sk="saltShift"]']],["Body",["paint","sk:saltAero","sk:saltCool","sk:saltChute"]]],sum:"gearing · ballast · aero · cooling · chutes · paint"},
   bog:{k:[["bk","bogGear"],["bk","bogTyre"]],sum:"gear · tyres"},
   boat:{e:["boatPitch","boatGear","boatTrim"],k:[["tk","boatImp"]],hint:"Boat drags:",sum:"prop pitch · gear · trim · prop shop"},
-  road:{e:["roadFinal"],k:[["rk","roadCam"],["rk","roadSpd"]],m:['[data-rk="roadCh"]','[data-ek="drv"]',".su-grid"],s:[["Chassis",['[data-rk="roadCh"]','[data-ek="drv"]']],["Suspension",[".su-grid"]],["Drive & view",["e:roadFinal","rk:roadCam","rk:roadSpd"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
-  hill:{e:["hillFinal"],k:[["hk","hillCam"],["hk","hillSpd"]],m:['[data-hk="hillCh"]','[data-hk="hillAero"]',".su-grid"],s:[["Car",['[data-hk="hillCh"]','[data-hk="hillAero"]']],["Suspension",[".su-grid"]],["Drive & view",["e:hillFinal","hk:hillCam","hk:hillSpd"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
-  oval:{e:["ovalFinal"],k:[["ok","ovalGrille"],["ok","ovalCam"],["ok","ovalSpd"]],sum:"rear end · grille · camera · playback"},
-  race24:{k:[["e24k","e24Fuel"],["e24k","e24Chg"],["e24k","e24SC"]],m:['[data-rk="roadCh"]'],sum:"fuel · tyre changes · safety cars"}};
+  road:{e:["roadFinal"],k:[["rk","roadTyre"]],m:['[data-rk="roadCh"]','[data-ek="drv"]',".su-grid"],s:[["Chassis",['[data-rk="roadCh"]',"rk:roadTyre"]],["Drivetrain",['[data-ek="drv"]',"e:roadFinal"]],["Suspension",[".su-grid"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
+  hill:{e:["hillFinal"],k:[["hk","hillTyre"]],m:['[data-hk="hillCh"]','[data-hk="hillAero"]',".su-grid"],s:[["Car",['[data-hk="hillCh"]',"hk:hillTyre",'[data-hk="hillAero"]',"e:hillFinal"]],["Suspension",[".su-grid"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
+  oval:{e:["ovalFinal"],k:[["ok","ovalTyre"],["ok","ovalGrille"]],sum:"tyres · grille · rear end"},
+  race24:{m:['[data-rk="roadCh"]'],sum:"car"}};
 function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envBox");if(!A)return;const nodes=[],kof=new Map,add=(n,kk)=>{if(n&&!nodes.includes(n)){nodes.push(n);if(kk)kof.set(n,kk);}};
   const seg=(b,kk)=>{const g=b&&b.closest(".seg");if(!g)return;const l=g.previousElementSibling;if(l&&l.classList.contains("lbl"))add(l,kk);add(g,kk);for(let n=g.nextElementSibling;n&&n.classList.contains("segbodynote");n=n.nextElementSibling)add(n,kk);};
   const evT=trackEvt(t);
@@ -223,7 +223,7 @@ function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envB
     box.querySelectorAll("[data-evadv]").forEach(add);}
   if(A.hint)box.querySelectorAll(":scope > p.hint").forEach(p=>{if(p.textContent.trim().startsWith(A.hint))add(p,"hint");});
   if(!nodes.length)return;nodes.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
-  const open=evT||!!(S.advOpen&&S.advOpen[key]),es=k=>envStore(k)[k];   // Events: the fold is the Advanced tab, always open
+  const open=evT||!!(S.advOpen&&S.advOpen[key]),es=k=>envStore(k)[k];   // Events: the fold is the Car setup tab, always open
   const sum=key==="cell"?`${es("ambientC")} °C · ${es("altitudeM")} m · coolant ${es("coolantC")} · oil ${es("oilC")}`:A.sum;
   const f=document.createElement("div");f.className="acc advf"+(open?" open":"");f.dataset.adv=key;
   f.innerHTML=`<button class="acch" aria-expanded="${open}"><span class="t">${key==="cell"?"Cell":"Advanced"}</span><span class="sum">${sum}</span><span class="chev"></span></button><div class="accb"></div>`;
@@ -247,18 +247,18 @@ function advSecSet(name,scroll){const f=document.querySelector("#envBox .advf");
 function evScrollTop(el){const pn=$("panel");if(!pn||!el)return;const d=el.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}
 function advSet(f,on){if(!f)return;f.classList.toggle("open",on);const h=f.querySelector(".acch");if(h)h.setAttribute("aria-expanded",String(on));S.advOpen=Object.assign({},S.advOpen,{[f.dataset.adv]:on});save();}
 /* a lesson, tour or tip pointing into a closed fold opens it (Build's accordion or an Advanced fold) */
-function accReveal(el){if(typeof mkReveal==="function")mkReveal(el);const p=evPaneOf(el);if(p&&!testing&&evTabNow()!==p)evTabSet(p);const sc=el&&el.closest&&el.closest(".advsec");if(sc&&!sc.classList.contains("on"))advSecSet(sc.dataset.sec);const ac=el&&el.closest(".acc");if(!ac||ac.classList.contains("open"))return;if(ac.classList.contains("advf"))advSet(ac,true);else{const a=ac.querySelector("[data-sec]");if(a)toggleSec(a);}}
-/* Events panel tabs: Setup (the essentials) · Advanced (the fold) · Results; on the drag strip Race · Car setup · Results. S.evTab[event] remembers the open one; old saves have none = Setup.
-   Panes are CSS (#evSlot[data-evt]); a run always shows Setup. */
+function accReveal(el){if(typeof mkReveal==="function")mkReveal(el);const p=evPaneOf(el);if(p&&!testing&&evTabNow()!==p)evTabSet(p);const rw=el&&el.closest&&el.closest(".evr");if(rw&&!rw.classList.contains("open"))evRowSet(rw.dataset.r,true);const sc=el&&el.closest&&el.closest(".advsec");if(sc&&!sc.classList.contains("on"))advSecSet(sc.dataset.sec);const ac=el&&el.closest(".acc");if(!ac||ac.classList.contains("open"))return;if(ac.classList.contains("advf"))advSet(ac,true);else{const a=ac.querySelector("[data-sec]");if(a)toggleSec(a);}}
+/* Events panel tabs, the same at every event: Race (a list of rows, app/evrows.js) · Car setup (the fold) · Results. S.evTab[event] remembers the open one; old saves have none = Race.
+   Panes are CSS (#evSlot[data-evt]: setup, adv, res); a run always shows Race. */
+const evCarWord=t=>t==="boat"?"Boat setup":t==="pull_sled"||t==="bog"?"Truck setup":"Car setup";
 function evTabNow(){const t=(S.evTab||{})[evCur()];return t==="adv"||t==="res"?t:"setup";}
 function evPaneOf(el){const sl=$("evSlot");if(!el||!sl||curTab!=="events"||!sl.contains(el))return null;return el.closest(".advf")?"adv":el.closest("#peaks,#verdict,#testExtra,#stressSec,#dynoHint,#setupJump")?"res":"setup";}
 function evTabSet(tab,scroll){S.evTab=Object.assign({},S.evTab,{[evCur()]:tab});save();evLayout();if(scroll)evScrollTop($("evTabs"));}
 function evLayout(){const sl=$("evSlot"),tabs=$("evTabs"),pg=$("tab-events");if(!sl||!tabs)return;
   const hasAdv=!!document.querySelector("#envBox .advf"),hasRes=!!($("verdict").firstElementChild||$("peaks").firstElementChild);let tab=evTabNow();if(tab==="adv"&&!hasAdv)tab="setup";
   const pane=testing?"setup":tab;sl.dataset.evt=pane;sl.classList.toggle("nores",!hasRes);
-  const strip=S.env.testType==="drag";
-  tabs.querySelectorAll("button").forEach(b=>{const on=b.dataset.evt===pane;if(b.dataset.evt!=="res")b.textContent=b.dataset.evt==="adv"?(strip?"Car setup":"Advanced"):strip?"Race":"Setup";b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));if(b.dataset.evt==="adv")b.hidden=!hasAdv;if(b.dataset.evt==="res")b.classList.toggle("has",hasRes);});
-  tabs.classList.toggle("n2",!hasAdv);pg.classList.toggle("evbusy",!!testing);}
+  tabs.querySelectorAll("button").forEach(b=>{const on=b.dataset.evt===pane;if(b.dataset.evt==="adv")b.textContent=evCarWord(S.env.testType);b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));if(b.dataset.evt==="adv")b.hidden=!hasAdv;if(b.dataset.evt==="res")b.classList.toggle("has",hasRes);});
+  tabs.classList.toggle("n2",!hasAdv);pg.classList.toggle("evbusy",!!testing);stgLay();}
 $("evTabs").addEventListener("click",e=>{const b=e.target.closest("[data-evt]");if(!b||testing)return;evTabSet(b.dataset.evt,true);buzz(4);});
 $("envBox").addEventListener("click",e=>{const b=e.target.closest(".advchips [data-as]");if(!b||testing)return;advSecSet(b.dataset.as,true);buzz(4);});
 $("envBox").addEventListener("click",e=>{const h=e.target.closest(".advf > .acch");if(!h)return;advSet(h.parentElement,!h.parentElement.classList.contains("open"));buzz(4);});

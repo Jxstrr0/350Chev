@@ -519,7 +519,7 @@ function scenesFetch(){
   ENGINE_VIS.scenes("scenes.js?v="+VERSION,"/*pew-scenes "+VERSION+"*/",s=>{
     if(s==="wait")toast("Loading the track…");
     else if(s==="fail")toast("Couldn't load the track. Check your connection.");
-    else if(s==="ok"&&typeof evWarmSoon==="function")evWarmSoon();});
+    else if(s==="ok"&&typeof stgSoon==="function")stgSoon();});
   const go=()=>ENGINE_VIS.scenesLoad();
   setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2000});else go();},600);
 }
