@@ -24,7 +24,7 @@ function renderPresets(){
   const key=e=>sort==="size"?e.disp:sort==="power"?-e.p.realHp:sort==="class"?Object.keys(CLS_LABEL).indexOf(e.cls)*1000+e.disp:LORDER.indexOf(e.p.cfg.layout)*1000+e.disp;
   list.sort((a,b)=>key(a)-key(b));
   const groupOf=e=>sort==="layout"?(SIM.LAYOUTS[e.p.cfg.layout]||{}).name||e.p.cfg.layout:sort==="class"?CLS_LABEL[e.cls]:sort==="size"?(e.disp<1.6?"Under 1.6 L":e.disp<2.6?"1.6 – 2.5 L":e.disp<4.1?"2.6 – 4.0 L":e.disp<6.1?"4.1 – 6.0 L":"Over 6 L"):(e.p.realHp<150?"Under 150 hp":e.p.realHp<300?"150 – 299 hp":e.p.realHp<600?"300 – 599 hp":e.p.realHp<1000?"600 – 999 hp":"1,000 hp and up");
-  const row=e=>{const p=e.p,lk=e.lk;return `<button class="prow${lk?" lock":""}${p.starter?" starter":""}" data-p="${e.i}" data-id="${p.id}"><span class="pn"><b>${p.name}</b><small>${p.starter?"Starter · ":""}${p.basedOn}${lk?` · needs ${lk}`:""}</small></span><span class="pm">${e.two?"2T ":""}${p.cfg.layout} · ${fmtDisp(e.disp)} · ${p.realHp} hp</span></button>`;};
+  const row=e=>{const p=e.p,lk=e.lk;return `<button class="prow${lk?" lock":""}${p.starter?" starter":""}" data-p="${e.i}" data-id="${p.id}">${picOf(p.id)}<span class="pn"><b>${p.name}</b><small>${p.starter?"Starter · ":""}${p.basedOn}${lk?` · needs ${lk}`:""}</small></span><span class="pm">${e.two?"2T ":""}${p.cfg.layout} · ${fmtDisp(e.disp)} · ${p.realHp} hp</span></button>`;};
   const groups=[];for(const e of list){const gg=groupOf(e);let G=groups[groups.length-1];if(!G||G.g!==gg){G={g:gg,es:[]};groups.push(G);}G.es.push(e);}
   const cur=new Set();for(const G of groups)if(G.es.some(e=>e.p.name===S.name||(sort==="layout"&&e.p.cfg.layout===S.cfg.layout)))cur.add(G.g);if(!cur.size&&groups.length)cur.add(groups[0].g);
   let h="";for(const G of groups){const pk=sort+"|"+G.g,open=tourStep>=0||list.length<=14||(pk in pgOpen?pgOpen[pk]:cur.has(G.g));G.es.sort((a,b)=>(b.p.starter?1:0)-(a.p.starter?1:0));
@@ -66,7 +66,7 @@ function segRow(f){
   const c=S.cfg,opts=OPT[f.optTable||f.key],lb=fLabel(f);const famOK=famOKf(f,c);   // no carb on a diesel;   // nitrous kits for the other fuel family stay out of the way; a Wankel takes no diesel   // nitrous kits for the other fuel family stay out of the way
   let h=`<div class="lbl"><span>${lb}</span><button class="q" data-info="${f.optTable||f.key}" data-ckey="${f.key}" data-lbl="${lb}" aria-label="About ${lb}">${opts[c[f.key]]?specLine(f.optTable||f.key,opts[c[f.key]]):"details"} ›</button></div><div class="seg n${Object.keys(opts).filter(k=>famOK(opts[k],k)).length}">`;
   for(const k in opts){const o=opts[k];if(!famOK(o,k))continue;const lk=locked(o);const req=lk?UPGRADES.find(u=>u.id===o.req):null;
-    h+=`<button data-k="${f.key}" data-v="${k}" class="${c[f.key]===k?"on":""}${lk?" lock":""}" ${lk?`data-req="${req?req.name:""}"`:""}>${o.name}<small class="d"></small></button>`;}
+    h+=`<button data-k="${f.key}" data-v="${k}" class="${c[f.key]===k?"on":""}${lk?" lock":""}" ${lk?`data-req="${req?req.name:""}"`:""}>${picOf((f.optTable||f.key)+"/"+k)}${o.name}<small class="d"></small></button>`;}
   return h+"</div>";
 }
 const fVal=(f,v,c)=>(f.fmt?f.fmt(v,c||S.cfg):v)+(f.unit?" "+f.unit:"");   // a slider's value as the player reads it, on engine c (the one on the stand when left out)

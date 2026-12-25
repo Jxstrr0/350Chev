@@ -47,7 +47,8 @@ function lateLoad(force){
   get(false).then(t=>{
     const s=document.createElement("script");s.text=t;window.__pewLate=0;document.head.appendChild(s);s.remove();   // runs here and now; a classic script, so its names join the page's
     if(!window.__pewLate){LATE.st=3;throw new Error("app-late.js stopped part way (see the error above)");}
-    LATE.ok=true;LATE.st=0;lateFlush();if(typeof simLateDone==="function")simLateDone(true);   // an event screen waiting on this file (app/simlate.js)
+    LATE.ok=true;LATE.st=0;document.documentElement.classList.add("pics");   // the garage is up and its files are in: now the pictures (app/pics.js)
+    lateFlush();if(typeof simLateDone==="function")simLateDone(true);   // an event screen waiting on this file (app/simlate.js)
   }).catch(e=>{if(LATE.st!==3){LATE.st=2;LATE.t=performance.now();}console.error("[late]",e);lateFail(!!e.stale);
     if(LATE.st===2&&!e.stale&&LATE.retry++<2)setTimeout(()=>lateLoad(),10000*LATE.retry);});   // a background try: twice more, 10 s then 20 s later
 }

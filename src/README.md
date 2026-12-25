@@ -113,6 +113,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | **app** | |
 | `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, psi display, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
 | `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
+| `app/pics.js` | the pictures of the 96 base engines and of the parts you can see: which is where on the two sheets (`picOf`); written by `tools/engine-pics.js` |
 | `app/build.js` | Build tab: `renderBuild`, segRow/sliderRow, SPECS, sheets, blueprints |
 | `app/bench.js` | Undo and Recent builds (1.76.210.0): `bhNote` (called by `save`), `bhUndo`, `benchPut` for anything that puts a whole other engine on the stand, the list under `pew2-recent` |
 | `app/test.js` | Test and Events tabs: env panel, car bodies/paint/rival looks, test/event picker (`evPickRender`, EV_T), Car setup folds, charts, `renderTest`, dyno tune map editor (MV, `renderMap`) |
