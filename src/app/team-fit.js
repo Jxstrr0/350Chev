@@ -73,7 +73,7 @@ function pcFitRender(){const sec=$("pcFitSec");if(!sec)return;if(pcFull()){sec.s
    are left out. Available and All bring the whole list back. Each engine gets the same dyno pull as a blueprint card (bpSim, cached). */
 let pfPick=null;   // null: the bench's team, a number: that one of pcTeams(), -1: the player asked for the whole list. This visit only
 const PF_BTN='<button type="button" class="btn sm" data-pfgo>Show engines that fit</button>',PF_NEAR=8;
-function pfTeam(){if(!career()||tourStep>=0||pfPick===-1)return null;return pcTeams()[pfPick]||pcBenchTeam();}   // the tour points at a starter in the whole list
+function pfTeam(){if(!career()||(tourStep>=0&&tourStep!==1)||pfPick===-1)return null;return pcTeams()[pfPick]||pcBenchTeam();}   // the tour's Build step (1) uses this list too
 /* everything that keeps an engine from racing for the team, in a few words each */
 function pfMiss(T,cfg,res){const st=PC_STYLES[T.style],cap=dynoCap(),cost=Math.round(res.cost),rel=Math.round(res.rel),nd=pcNeed(T,cost,cfg),left=pcLeft(T);
   const o=pcHardAll(T,res,cfg).filter(x=>!x.ok).map(x=>x.t.replace(/^Team rule: /,""));
@@ -84,11 +84,13 @@ function pfMiss(T,cfg,res){const st=PC_STYLES[T.style],cap=dynoCap(),cost=Math.r
   return o;}
 function pfList(T){return PRESETS.map((p,i)=>({p,i})).filter(e=>!presetLocked(e.p.cfg)).map(e=>{const cfg=Object.assign({},SIM.DEFAULT_CFG,e.p.cfg);altFuelFill(cfg);
   const res=bpSim(cfg,simEnv({testType:"pull"}));return Object.assign(e,{res,miss:pfMiss(T,cfg,res)});}).sort((a,b)=>b.res.peakHp-a.res.peakHp);}
+/* on an open offer: how many of the shop's stock engines could race for this team, so nobody signs for a class they can't build for */
+function pfOfferTxt(T){const n=pfList(T).filter(e=>!e.miss.length).length;return n?`Your shop can build ${n} stock engine${n===1?"":"s"} that can race here as ${n===1?"it comes":"they come"}.`:"No stock engine your shop can build fits as it comes: you would have to change one, or grow the shop.";}
 /* what the team needs, in one line */
 function pfNeeds(T,mid){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],lim=quick&&pcHardAll(T,quick).map(x=>/the class takes ([^)]+)/.exec(x.t)).find(Boolean),o=[];
   if(lim)o.push(lim[1]);if(E.na)o.push("no boost or nitrous");if(st.rel)o.push(`reliability ${st.rel}% or better`);o.push(T.hash==null?`${fmt$(pcLeft(T))} for parts`:`${fmt$(pcLeft(T))} left for an engine change`);
   const r=pcRuleTxt(T);return`${E.n}: ${o.join(", ")}. ${r?r+". ":""}The field makes about ${mid.toLocaleString("en-CA")} hp.`;}
-function pfChips(T){const h=career()&&tourStep<0?pcTeams().map((t,i)=>`<button class="chip${t===T?" on":""}" data-pf="${i}">Fits ${esc(t.team)}</button>`).join(""):"";if($("pfChips")._h!==h)$("pfChips").innerHTML=$("pfChips")._h=h;}
+function pfChips(T){const h=career()&&(tourStep<0||T)?pcTeams().map((t,i)=>`<button class="chip${t===T?" on":""}" data-pf="${i}">Fits ${esc(t.team)}</button>`).join(""):"";if($("pfChips")._h!==h)$("pfChips").innerHTML=$("pfChips")._h=h;}
 function pfRender(T){const R=pcK(T).range(T,PC_EVENTS[T.ev]),mid=Math.round((R.lo+R.hi)/20)*10,all=pfList(T),fit=all.filter(e=>!e.miss.length),near=all.filter(e=>e.miss.length===1);
   const gap=hp=>{const d=Math.round(hp-mid);return Math.abs(d)<=mid*0.03?"level with the field":`${Math.abs(d).toLocaleString("en-CA")} ${d>0?"over":"under"} the field`;};
   const row=e=>`<button class="prow" data-p="${e.i}" data-id="${e.p.id}"><span class="pn"><b>${e.p.name}</b><small>${esc(e.miss[0]||`${e.p.cfg.layout} · rel ${Math.round(e.res.rel)} · ${fmt$(Math.round(e.res.cost))}`)}</small></span><span class="pm"><b>${Math.round(e.res.peakHp).toLocaleString("en-CA")} hp</b>${e.miss.length?"":gap(e.res.peakHp)}</span></button>`;

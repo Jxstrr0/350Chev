@@ -93,6 +93,13 @@ function dsUp(){if(!DS.hold)return;DS.hold=false;const t=DS.tap;DS.tap=null;if(t
 chart.addEventListener("pointerdown",dsDown);chart.addEventListener("pointermove",dsMove);["pointerup","pointercancel","lostpointercapture"].forEach(k=>chart.addEventListener(k,dsUp));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-plch]");if(!b)return;const k=b.dataset.plch;PL[k]=PL[k]?0:1;b.classList.toggle("on",!!PL[k]);pullRedraw();});
 
+/* a heads-up race in plain words: was it the light or the car, and the launch rpm worth trying (dragNotes) */
+function dragWhy(r,R){if(R.foul||r.et==null||R.oppEt==null||R.rt==null||R.dial!=null)return"";const d=x=>Math.abs(x).toFixed(2)+" s",light=R.rt-R.oppRt,car=r.et-R.oppEt,who=r.auto?"the driver":"you";let t="";
+  if(R.won)t=car>0?`Your car was ${d(car)} slower. The quicker light won it.`:"";
+  else if(car<=0)t=`Your car was the quicker one. It was lost at the green: ${who} left ${d(light)} after them.`;
+  else t=light>car?`Lost mostly at the green: ${who} left ${d(light)} after them, and their car was ${d(car)} quicker.`:`Their car was ${d(car)} quicker.`;
+  if(!R.won&&r.tipRpm)t+=` Try launching at about ${r.tipRpm.toLocaleString("en-CA")} rpm.`;
+  return t?`<p class="why">${t}</p>`:"";}
 function showResult(res,env){
   {const h=cfgHash(S.cfg);S.ranH=(S.ranH||[]).filter(x=>x!==h).concat(h).slice(-30);}   // this build has been run: its card may now say BREAKS
   const b=S.base&&S.base.res;
@@ -115,7 +122,7 @@ function showResult(res,env){
   else if(env.testType==="drag"&&res.dragFailed)v=`<div class="verdict fail"><div><div class="big">${res.dragFailKind==="turbo"?"COOKED THE TURBO":res.dragFailKind==="manifold"?"CRACKED THE MANIFOLD":"BROKE ON THE PASS"}</div><p>${res.dragFailKind==="turbo"||res.dragFailKind==="manifold"?"Too long on the two-step: the heat that built the boost found the weakest part of the hot side":"The engine let go on the strip"}${career()?": certification is void and reputation took a hit":""}.</p></div></div>`;
   else if(env.testType==="drag"&&res.drag&&res.drag.night)v=rnVerdict(res.drag);
   else if(env.testType==="drag"&&res.drag){const r=res.drag,R=r.race;v=`<div class="verdict ${R?(R.won?"pass":"fail"):r.et==null?"fail":r.et<10?"pass":"marg"}"><div style="flex:1"><div class="big">${R?(R.foul?"RED LIGHT":R.won?"WON by "+Math.abs(R.margin||0).toFixed(3)+" s":"LOST by "+Math.abs(R.margin||0).toFixed(3)+" s"):""}${R?"<br><span style=\"font-size:.7em;opacity:.85\">":""}${r.et!=null?r.et.toFixed(2)+" s @ "+Math.round(r.mph)+" mph":"DID NOT FINISH"}${R?"</span>":""}</div>
-    ${R?`<p>RT ${R.rt!=null?R.rt.toFixed(3):"—"} vs ${esc(R.name)} ${R.oppRt.toFixed(3)} · they ran ${R.oppEt!=null?R.oppEt.toFixed(2)+" @ "+Math.round(R.oppMph):"DNF"}${R.foul?(r.auto&&r.auto.took==null?" · the auto driver left before the green":" · you left before the green"):""}</p>`:""}${r.auto?`<p>${dragAutoWord(r.auto)}</p>`:""}
+    ${R?`<p>RT ${R.rt!=null?R.rt.toFixed(3):"—"} vs ${esc(R.name)} ${R.oppRt.toFixed(3)} · they ran ${R.oppEt!=null?R.oppEt.toFixed(2)+" @ "+Math.round(R.oppMph):"DNF"}${R.foul?(r.auto&&r.auto.took==null?" · the auto driver left before the green":" · you left before the green"):""}</p>${dragWhy(r,R)}`:""}${r.auto?`<p>${dragAutoWord(r.auto)}</p>`:""}
     <div class="vstats">${r.marks.map(m=>`<div><b>${m.t.toFixed(2)}</b><span>${m.n}${m.n==="1/8 mi"||m.n==="1/4 mi"?" · "+Math.round(m.mph)+" mph":""}</span></div>`).join("")}</div></div></div>`;}
   else if(career()&&env.testOnly)v=`<div class="verdict marg"><div style="flex:1"><div class="big">${env.testType==="endurance"?"SURVIVED":"PASSED"} · TEST ONLY</div><p>Run at ${env.ambientC} °C · ${env.altitudeM} m · coolant ${env.coolantC} °C · oil ${env.oilC} °C. ${env.testType==="endurance"?"Off-standard hours don't count toward the 100 h goal":"Contracts certify in the standard cell"}: 20 °C · 500 m · coolant 90 °C · oil 100 °C. Reset the cell and run it again${env.testType==="endurance"?"":" to certify"}.</p></div></div>`;
   else v=`<div class="verdict ${res.rel>=85?"pass":"marg"}"><div style="flex:1"><div class="big">${res.rel>=85?"CERTIFIED":"CERTIFIED · MARGINAL"}</div>
