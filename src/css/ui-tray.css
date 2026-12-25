@@ -32,6 +32,13 @@ html.tray #buildForm .swatches{flex-wrap:nowrap;gap:10px;margin:4px 0 0;padding:
 html.tray #buildForm .fld .lbl>b{margin-left:auto}
 html.tray #buildForm .fld:has(.srow) .lbl{min-height:36px}
 html.tray #buildForm .srow{margin:4px 0 0;padding:0 16px}
+/* a card with the part's picture on its left (app/pics.js). In the list the buttons stay as they are. html.pics: once the garage is up
+   (app/late.js), so a sheet never holds up the first load; a tile is plain until then, and offline before its first visit */
+.pic{background:#2c3037 0 0/1200% auto no-repeat;display:block}.pic.part{display:none}
+html.pics .pic{background-image:url(tex/pic-engines.webp)}html.pics .pic.part{background-image:url(tex/pic-parts.webp)}
+html.tray #buildForm .seg button:has(.pic){position:relative;min-width:178px;max-width:204px;padding-left:96px;text-align:left;align-items:flex-start;overflow:hidden}
+html.tray #buildForm .seg .pic{display:block;position:absolute;left:0;top:0;width:84px;height:64px;border-radius:var(--r) 0 0 var(--r)}
+.prow:has(.pic){grid-template-columns:92px minmax(0,1fr);gap:4px 12px;padding:5px 12px 5px 5px}.prow:has(.pic) .pn{align-self:end}.prow:has(.pic) .pm{align-self:start;text-align:left;white-space:normal}.prow:has(.pic) .pm b{display:inline;margin-right:8px}.prow .pic{grid-row:1/3;width:92px;height:70px;border-radius:calc(var(--r) - 3px)}
 /* the header over the engine: its name where the game's was, the round buttons down the right */
 html.tray #hud .brand{visibility:hidden}
 html.tray #app #tag{left:12px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;right:130px;max-width:none;translate:none;display:block}
