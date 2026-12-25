@@ -78,6 +78,8 @@ html.tray[data-tab=analysis]:not(.desk) #app.rkon #toast{bottom:calc(var(--tabh)
 html.tray .trundo:not([hidden]){display:block;position:absolute;left:12px;bottom:calc(var(--lap) + 10px);z-index:4;height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(18,20,23,.78);color:var(--chalk);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.3)}
 /* a short phone: the four round buttons still fit over the curve */
 @media (max-height:690px){html.tray #tab-test #chart{height:118px}html.tray:not([data-tab=build]) #app #hud .hudbtns{top:calc(48px + env(safe-area-inset-top,0px));gap:2px}}
+/* behind the start screen the view is as tall as its window, so the engine stands in it */
+html.tray.pewhome:not(.desk):not(.side) #app #view{flex:0 0 calc(var(--stg) + 24px)!important}
 /* the labels */
 #pins{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}#pins[hidden]{display:none}
 #pins button{position:absolute;left:0;top:0;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;pointer-events:auto;touch-action:manipulation;color:#f0ece2;font:500 13.5px/1 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap;transition:opacity .15s,visibility .15s}
