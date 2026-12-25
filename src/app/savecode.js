@@ -237,10 +237,13 @@ async function buFileRead(inp){const f=inp.files&&inp.files[0];inp.value="";if(!
   text=String(text).trim();
   buRestoreOpen();$("codeIn").value=text;
   buRestore(text||"\u0000",$("codeErr"));}
-/* the reminder: real progress (a career past week 3, or a few saved blueprints) and no backup in BU_REMIND_DAYS days.
+/* the reminder: real progress (a career past its first eight-round season, or a few saved blueprints) and no backup in BU_REMIND_DAYS days.
+   Safari on an iPhone asks from week 5, because it can clear the game after 7 days. The bar is a row at the top of the page being read, so it covers no button, and stays until it is answered.
+   calm: show it in view now (a week just closed and the board was repainted). Otherwise the page is scrolled down by the row's
+   height, so nothing moves under a finger, and the row is there on the next scroll up.
    Once per session, never over an event, a run, a sheet, Settings, a tour or the intro; it tries again later if busy. */
 function buRemindDue(){if(!S||!S.mode)return false;
-  const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=(BU_SAFARI?2:4))||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
+  const prog=(S.mode==="career"&&S.career&&(+S.career.week||1)>=(BU_SAFARI?5:9))||(Array.isArray(S.blueprints)&&S.blueprints.length>=2);
   if(typeof clFresh==="function"&&clFresh(BU_REMIND_DAYS))return false;   // cloud backup on and recent: no reminder (app/cloud.js)
   return prog&&(!buNum(S.bkAt)||Date.now()-S.bkAt>=BU_REMIND_DAYS*864e5);}
 function buBusy(){const h=document.documentElement.classList;
@@ -248,17 +251,17 @@ function buBusy(){const h=document.documentElement.classList;
     ||$("intro").style.display!=="none"||(typeof tourStep!=="undefined"&&tourStep>=0)||(typeof ff!=="undefined"&&!!ff)||(typeof LS!=="undefined"&&!!LS)
     ||!!document.querySelector("#pwaBar.on,#rcard:not([hidden]),#troom:not([hidden])");}
 function buOpenSaves(){try{renderShop();}catch(e){}setOpen();setTimeout(()=>mSavesView(true,"code"),10);buStoreLine();}   // Settings, Saves, at the backup code
-function buRemind(tries){if(buReminded||!buRemindDue())return;
+function buRemind(tries,calm){if(buReminded||!buRemindDue())return;
   if(buBusy()){if((tries|0)<20)setTimeout(()=>buRemind((tries|0)+1),30000);return;}
   buReminded=true;
   let bar=$("bkBar");
   if(!bar){bar=document.createElement("div");bar.id="bkBar";bar.setAttribute("role","status");
     bar.innerHTML='<span id="bkBarTxt"></span><button type="button" class="btn sm pri" id="bkBarGo">Saves</button><button type="button" class="pwalater" id="bkBarLater" aria-label="Dismiss the backup reminder">Later</button>';
-    ($("app")||document.body).appendChild(bar);
-    $("bkBarLater").addEventListener("click",buRemindHide);
-    $("bkBarGo").addEventListener("click",()=>{buRemindHide();if(buBusy())return;buOpenSaves();});}
+    bar.querySelector("#bkBarLater").addEventListener("click",buRemindHide);
+    bar.querySelector("#bkBarGo").addEventListener("click",()=>{buRemindHide();if(buBusy())return;buOpenSaves();});}
   const d=buNum(S.bkAt)?Math.floor((Date.now()-S.bkAt)/864e5):-1;
-  $("bkBarTxt").textContent=d<0?"No backup yet. Keep a copy off this phone.":`Last backup ${d} days ago. Time for a fresh one.`;
-  requestAnimationFrame(()=>bar.classList.add("on"));
-  clearTimeout(buRemind.t);buRemind.t=setTimeout(buRemindHide,20000);}
+  bar.firstElementChild.textContent=d<0?"No backup yet. Keep a copy off this phone.":`Last backup ${d} days ago. Time for a fresh one.`;
+  const hub=curTab==="events"&&!document.documentElement.classList.contains("evin"),page=$(hub?"evHub":"panel"),box=hub?page.firstElementChild:page,y=page.scrollTop;
+  box.prepend(bar);bar.classList.add("on");
+  if(!calm)page.scrollTop=y+bar.nextElementSibling.getBoundingClientRect().top-bar.getBoundingClientRect().top;}
 function buRemindHide(){const b=typeof document!=="undefined"&&document.getElementById("bkBar");if(b)b.classList.remove("on");}
