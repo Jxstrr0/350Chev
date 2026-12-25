@@ -1446,7 +1446,8 @@ a.why{text-decoration:none;line-height:1.4}a.why u{text-decoration:underline;tex
    The start screen opens a window onto the garage: the engine idles there behind the top of the screen (the side on a
    desktop), and #introRev, the clear stage over it, blips the throttle on a tap (app/boot.js, introStage). The HUD and the
    build tag step aside while the start screen is up, so the window shows only the engine. */
-#intro{--stg:min(34vh,300px);flex-direction:column;justify-content:flex-start;padding-top:0;background:linear-gradient(180deg,rgba(19,21,25,.08) 0,rgba(19,21,25,.22) calc(var(--stg) - 70px),rgba(19,21,25,.94) var(--stg)) local}
+html{--stg:min(34vh,300px)}html.fresh{--stg:min(48vh,460px)}   /* the window on the engine: a first visit has one button, so it gets more */
+#intro{flex-direction:column;justify-content:flex-start;padding-top:0;background:linear-gradient(180deg,rgba(19,21,25,.08) 0,rgba(19,21,25,.22) calc(var(--stg) - 70px),rgba(19,21,25,.94) var(--stg)) local}
 #intro .box{margin:auto 0;width:100%}
 #introRev{flex:0 0 var(--stg);align-self:stretch;margin:0 -24px;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 14px;border:0;background:none;color:var(--chalk);font:inherit;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #introRev span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:3px;background:rgba(19,21,25,.55);border:1px solid rgba(255,255,255,.14)}

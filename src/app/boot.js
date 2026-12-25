@@ -128,7 +128,7 @@ function tick(now){
     if(testing&&BR&&BR.p&&S.env.testType==="bog"&&!BR.failed){const st=BR.p.st;boostBar=st.boost*(on?1:0);dx={tyre:st.phase!=="stage"&&!st.done?Math.min(1,Math.max(0,(st.slip-0.08)*1.6))*(st.phase==="pit"?0.8:1):0};}   // the mud bog: boost from the run, tyre noise from the wheelspin
     if(testing&&PR&&PR.p&&S.env.testType==="pull_sled"&&!PR.failed){const st=PR.p.st;boostBar=st.boost*(on?1:0);dx={tyre:st.phase==="pull"&&!st.done?Math.min(1,Math.max(0,(st.slip-0.1)*1.5)):0};}   // the sled: load from the run, tyre noise from the slip
     ENGINE_SOUND.set(Object.assign({rpm:on?rpm:0,load,cfg:S.cfg,layout:L,boostBar,wear:wi?wi.w:0,als:alsAct,
-      knock:quick?quick.knock.retardDeg:0,profileId:S.profileId||undefined,diesel:SIM.isDiesel(S.cfg),clatter:(quick&&quick.clatter)||0},dx||{}));}
+      knock:quick?quick.knock.retardDeg:0,profileId:(introFresh()?ffPreset().soundProfile:S.profileId)||undefined,diesel:SIM.isDiesel(S.cfg),clatter:(quick&&quick.clatter)||0},dx||{}));}
   requestAnimationFrame(tick);
 }
 
@@ -426,16 +426,21 @@ function bootSafe(){
     try{boot();}catch(e2){if(e2===NO_GL)return false;loadUnread(savSeen);boot();return true;}   // not the engine then: put the save aside and start blank
     setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
 /* ---- the start screen (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each keeping its own
-   look; it opens every launch, not only the first). A first visit picks Career (the big button) or Test cell (app/help.js runs
-   them). After that: one big Continue with where you are, the other mode as this game's extra, then Saves · Settings · Help in
+   look; it opens every launch, not only the first). A first visit has one button, Fire it up: First Fire, on the V6 behind it
+   (1.76.229.0). When that is over the start screen is back with Career (the big button) or Test cell (app/help.js runs them:
+   S.seen is set by that pick). After that: one big Continue with where you are, the other mode as this game's extra, then Saves · Settings · Help in
    the shared order, with a dot on Saves for how safe the game is (the Settings Saves card's count), and the studio foot.
    Settings and Saves open over it (html.pewhome). ---- */
 function introPlaces(){let n=1;const c=typeof clState==="function"?clState():null;if(c&&c.on&&c.code&&c.last>0&&!clErr)n++;
   if(S&&typeof S.bkAt==="number"&&S.bkAt>0&&Date.now()-S.bkAt<30*864e5)n++;return n;}
 function introWhere(){if(typeof dy!=="undefined"&&dy)return`Daily brief #${dy.B.n} · ${dy.B.name}`;if(career()){const c=C();return `Career · week ${c.week} · ${fmt$(c.cash)} · rep ${c.rep}`;}
   const L=LAYOUTS[S.cfg&&S.cfg.layout];return `Test cell · ${S.name||(L?L.name:"the engine on the stand")}`;}
+/* a first visit: nothing picked yet and First Fire not run. Its V6 stands behind the start screen, looks and sound only (S.cfg is the player's own) */
+const introFresh=()=>!S.seen&&!S.firstFireDone&&!ff;
 function introPaint(){if(!S)return;const seen=!!S.seen;
-  $("intro").classList.toggle("seen",seen);$("introFirst").hidden=seen;$("introCont").hidden=!seen;
+  const fresh=introFresh();$("intro").classList.toggle("seen",seen);document.documentElement.classList.toggle("fresh",fresh);
+  $("introNew").hidden=!fresh;$("introPick").hidden=$("introFirst").hidden=seen||fresh;$("introCont").hidden=!seen;
+  if(fresh){const c=ffPreset().cfg;ENGINE_VIS.buildEngine(c,LAYOUTS[c.layout]);}   // the engine they are about to fire
   if(seen){const other=career()?"sandbox":"career";
     $("introCont").innerHTML=`<button type="button" data-go="continue" class="hcont"><b>Continue</b><small>${esc(introWhere())}</small></button>`
       +`<button type="button" data-go="${other}"><b>${other==="career"?"Career":"Test cell"}</b><small>${other==="career"?"Switch to your shop and its race teams":"Every part unlocked and no bills"}</small></button>`

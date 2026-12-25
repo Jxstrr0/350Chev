@@ -60,7 +60,8 @@ document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.ad
    so the career books never see it; the player's own build, name, bench and tab go back after. ---- */
 let ff=null;
 const FF_STEPS=["fire","limit","fix","cert"];
-function ffRig(){const p=PRESETS.find(x=>x.id==="l36")||PRESETS.find(x=>x.cfg.layout==="V6");const env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});
+const ffPreset=()=>PRESETS.find(x=>x.id==="l36")||PRESETS.find(x=>x.cfg.layout==="V6");
+function ffRig(){const p=ffPreset();const env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});
   const base=Object.assign({},SIM.DEFAULT_CFG,p.cfg,{springs:"single"}),stiffer=Object.keys(OPT.springs).filter(k=>OPT.springs[k].rate>OPT.springs.single.rate);let cfg=Object.assign({},base,{redline:6600});
   // lowest redline where single springs float, nothing else breaks, and any stiffer spring holds it
   for(let rl=6400;rl<=7400;rl+=100){const c=Object.assign({},base,{redline:rl}),a=SIM.simulate(c,env),vf=a.tests.find(t=>t.id==="valve_float");
@@ -83,7 +84,7 @@ const FF={
   fix:{go:{t:"Fix it with one change",x:()=>"Valve float is a spring problem. Under Valve springs, fit a stiffer one: try the Beehive.",tgt:"springs",d:3500},
     ok:{t:"Fix it with one change",x:()=>`${S.cfg.springs!=="single"?OPT.springs[S.cfg.springs].name+" fitted. ":""}The valves now follow the cam to about ${ffFloat(quick,S.cfg)} rpm: past the ${S.cfg.redline.toLocaleString()} redline.`,tgt:"springs",auto:2600}},
   cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:3000},run:Object.assign({},FF_RUN,{t:"Certify it"}),
-    done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified: marginal, but it holds. ":"Certified. "}That's the game: build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>ff.to==="career"?"Open my shop":"Open the test cell",last:1},
+    done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified: marginal, but it holds. ":"Certified. "}That's the game: build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>!S.seen?"Build your own":ff.to==="career"?"Open my shop":"Open the test cell",last:1},
     still:{t:"Still breaking",x:()=>"Something else let go: the red bars in the stress report say what. Fix it and pull again, or finish here.",tgt:"verdict",n:"Finish"}}};
 const ffCur=()=>FF[FF_STEPS[ff.step]][ff.phase];
 function ffSet(ph){ff.phase=ph;ff.t0=performance.now();const P=ffCur();
@@ -132,12 +133,13 @@ function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r
   if(!bad&&hp>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const b=el.querySelector("b"),t0=performance.now();
     const step=now=>{const k=Math.min(1,(now-t0)/900);b.textContent=Math.round(hp*(1-Math.pow(1-k,3)))+" hp";if(k<1)el._raf=requestAnimationFrame(step);};el._raf=requestAnimationFrame(step);}
   el._t=setTimeout(()=>{el.className="";},3100);}
-function ffStart(to){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true))return;if(testing){toast("Let the dyno finish first");return;}
+/* lit: the engine is already running when it opens (Fire it up on the start screen was the first step) */
+function ffStart(to,lit){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true))return;if(testing){toast("Let the dyno finish first");return;}
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
   S.cfg=Object.assign({},rig.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});S.profileId=rig.p.soundProfile;S.name=rig.p.name;S.last=null;curTab="build";resetBase();
   if(S.mode!=="sandbox"){S.mode="sandbox";boot();}else{afterCfgChange(true);hud();showTab("build");}
-  $("ff").hidden=false;ff.iv=setInterval(ffTick,200);ffStep(0);anTrack("first_fire_started");}
+  $("ff").hidden=false;if(lit&&!run.idle)$("idleBtn").click();ff.iv=setInterval(ffTick,200);ffStep(0);anTrack("first_fire_started");}
 // Skip or finish. Mid-pull it waits for the dyno to stop so the result lands on the scratch engine.
 function ffEnd(){if(!ff)return;$("ff").hidden=true;if(testing){ff.ending=true;return;}ffFinish(true);}
 function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("ff").hidden=true;const b=f.back;anTrack(f.done?"first_fire_done":"first_fire_skipped");
@@ -146,14 +148,15 @@ function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("f
   curTab=b.tab;rcDrop();
   if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
-  resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
+  resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(!S.seen)trLook("engine");   // back on the start screen: the whole engine in its window
+  if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
 // if the page goes away mid-run, leave the player's own game in storage, not the scratch V6
 function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,sound:S.sound},b=ff.back;
   Object.assign(S,{mode:ff.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,sound:b.sound});save();Object.assign(S,keep);}
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
-// a new player's first tap on the intro runs First Fire before the mode they picked (capture beats the handler above)
-$("intro").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b||S.firstFireDone)return;e.stopPropagation();$("intro").style.display="none";introStage(false,true);const first=!S.seen;S.seen=true;ensureSound();anTrack("game_started",{how:b.dataset.mode,first});ffStart(b.dataset.mode);},true);
+// a new player's one button (1.76.229.0). S.seen stays off, so the start screen comes back by itself (boot) when First Fire ends, with Career and Test cell on it
+$("introNew").addEventListener("click",()=>{$("intro").style.display="none";introStage(false,true);ensureSound();anTrack("game_started",{how:"firstfire",first:true});ffStart(null,true);});
 // buttons that swap the whole game end First Fire first, so they act on the player's own save
 function ffGuard(e){if(!ff)return;const b=e.target.closest("#modeBox button,#replayTour,#resetGame,#foreclose [data-restart],#slots button,#importSave,#exportSave,#bkFileSave,#bkFileLoad,#clSeg button,#clNow,#clGet,#clRestore");if(!b)return;
   if(testing){e.stopPropagation();toast("Let the dyno finish first");return;}ffFinish(!b.matches("#modeBox button,#replayTour"));}
