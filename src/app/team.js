@@ -86,7 +86,7 @@ const PC_ENGINES=3;
 /* the shop's pay, as shares of the season fee: a retainer each round raced, a bonus for a top-three round, a bigger one for
    the championship. Rep per round and for the title is scaled by the series tier (PC_REPK). */
 const PC_RETAIN=0.04,PC_RBONUS=[0.08,0.04,0.02],PC_CBONUS=[0.25,0.12,0.06],PC_CREP=[15,9,5],PC_REPK=[1,1.5,2.5,4,6,9];
-function pcFresh(){return{v:3,season:1,seed:Math.floor(Math.random()*1e9)+1,nid:1,offers:[],team:null,last:null,raced:0,wins:0,podiums:0,titles:0,seasons:0,backs:0,clean:0,earned:0,nitro:0,drv:{}};}
+function pcFresh(){return{v:3,season:1,s1:true,seed:Math.floor(Math.random()*1e9)+1,nid:1,offers:[],team:null,last:null,raced:0,wins:0,podiums:0,titles:0,seasons:0,backs:0,clean:0,earned:0,nitro:0,drv:{}};}
 const pcOkT=T=>!!T&&typeof T==="object"&&!!PC_EVENTS[T.ev]&&!!PC_STYLES[T.style]&&T.budget>0&&T.pay>0;
 /* C().pc, made whole: a new career, or a damaged save, gets the missing pieces */
 function pcS(){const c=C();if(!c.pc||typeof c.pc!=="object"||c.pc.v!==3)c.pc=pcFresh();const p=c.pc,f=pcFresh();
@@ -127,8 +127,14 @@ function pcNextTxt(){const ks=Object.keys(PC_EVENTS).filter(k=>!pcOpen(k));if(!k
 /* a contract offer: the series leans to the top of what the shop's rep and dyno have opened. PC_TOP_P of the offers (since
    1.76.60) come from the top two tiers open; the rest from anything open */
 const PC_TOP_P=0.85;
+/* a new career's first season (Kelbo, 25 December 2026) only sees teams the starting shop can race for: skip is the entry series where
+   its best stock engine came home last or close to it, power how near the middle of the field that engine has to be. p.s1 marks a career
+   started since, so an older save keeps the mix it had */
+const PC_SEASON1={skip:["ostreet","bstreet","hillopen","pstreet"],power:0.82,tries:60};
+const pcSeason1=()=>{const p=pcS();return!!p.s1&&p.season===1&&!dev();};
+function pcSeason1Ok(T){const e=pfList(T).find(x=>!x.miss.length),R=pcK(T).range(T,PC_EVENTS[T.ev]);return!!e&&e.res.peakHp>=(R.lo+R.hi)/2*PC_SEASON1.power;}
 function pcMake(){const p=pcS(),r=pcRand,pick=a=>a[Math.floor(r()*a.length)];
-  const keys=Object.keys(PC_EVENTS).filter(pcOpen);if(!keys.length)keys.push("street");
+  const s1=pcSeason1(),keys=Object.keys(PC_EVENTS).filter(k=>pcOpen(k)&&!(s1&&PC_SEASON1.skip.includes(k)));if(!keys.length)keys.push("street");
   const top=Math.max(...keys.map(k=>PC_EVENTS[k].tier));let pool=r()<PC_TOP_P?keys.filter(k=>PC_EVENTS[k].tier>=top-1):keys;
   /* variety (since 1.76.59), within that pool: a series already on the table is skipped, and a kind of racing not yet on it is preferred */
   const onK=new Set(p.offers.map(o=>o.ev)),onEv=new Set(p.offers.map(o=>PC_EVENTS[o.ev]&&PC_EVENTS[o.ev].ev));
@@ -195,7 +201,8 @@ function pcRescueRounds(T,E,riv){const K=PC_KIND[E.ev],n=(riv||K.rivals(Object.a
 function pcRefill(){const p=pcS();if(pcFull())return;const TT=pcTeams(),clash=o=>TT.some(T=>T.ev===o.ev||T.team===o.team||T.name===o.name);   // a second team: another series, another team and driver
   p.offers=p.offers.filter(T=>!(T.exp<C().week)&&!clash(T));
   const n=PC_OFFERS+(has("hall")&&!dev()?1:0)-(p.passW===C().week?p.passN:0);
-  while(p.offers.length<n){let o=pcMake();for(let i=0;i<30&&clash(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);}}
+  const s1=pcSeason1(),no=o=>clash(o)||(s1&&!pcSeason1Ok(o));
+  while(p.offers.length<n){let o=pcMake();for(let i=0;i<(s1?PC_SEASON1.tries:30)&&no(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);}}
 /* sign a contract: the season's rivals are fixed now, so the points table means something. Round 1 is next week. */
 function pcSign(T){const p=pcS(),E=PC_EVENTS[T.ev],r=rnRng((T.seed^0x7EA)>>>0);
   const t=Object.assign({},T,{round:0,spent:0,pts:0,wear:0,cost:0,hash:null,cfg:null,broken:false,hist:[],w0:C().week,due:C().week+1,map:"race",engines:0});delete t.exp;
