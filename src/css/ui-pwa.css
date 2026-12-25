@@ -1,11 +1,16 @@
 /* ===================== PWA (app/pwa.js): "new version ready" bar, Install row in Settings =====================
-   #bkBar, the backup reminder (app/savecode.js), shares the bar's look */
-#pwaBar,#bkBar,#svBar{position:absolute;left:50%;bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 8px 8px 14px;border-radius:10px;background:#1b1e22;color:#f0ece2;border:1px solid #f26a1b;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-#pwaBar.on,#bkBar.on,#svBar.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+   #bkBar, the backup reminder (app/savecode.js), is a row in the page instead, so it never covers a button */
+#bkBar{display:none;align-items:center;gap:10px;margin:0 0 12px;padding:9px 6px 9px 14px;border:1px solid var(--orange);border-radius:var(--r-lg,10px);background:var(--panel);color:var(--chalk);font-size:14px;font-weight:600;overflow-anchor:none}
+#bkBar.on{display:flex}
+#bkBar span{flex:1 1 auto}
+#pwaBar,#svBar{position:absolute;left:50%;bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 8px 8px 14px;border-radius:10px;background:#1b1e22;color:#f0ece2;border:1px solid #f26a1b;box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#pwaBar.on,#svBar.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #pwaBar span,#bkBar span,#svBar span{min-width:0;line-height:1.25}
 #pwaBar .btn,#bkBar .btn,#svBar .btn{flex:0 0 auto;min-height:44px;min-width:44px;width:auto}
 #pwaBar .pwalater,#bkBar .pwalater,#svBar .pwalater{flex:0 0 auto;min-height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#b4b1aa;font:inherit;font-weight:500}
-#pwaBar .pwalater:hover,#bkBar .pwalater:hover,#svBar .pwalater:hover{color:#f0ece2}
-html.desk #pwaBar,html.desk #bkBar,html.desk #svBar{left:calc((100% - var(--sbw))/2);bottom:20px}
-html.photo #pwaBar,html.photo #bkBar,html.onevent #bkBar,html.photo #svBar,html.onevent #svBar{display:none}
-@media (prefers-reduced-motion:reduce){#pwaBar,#bkBar,#svBar{transition:none}}
+#pwaBar .pwalater:hover,#svBar .pwalater:hover{color:#f0ece2}
+#bkBar .pwalater{color:var(--muted)}
+#bkBar .pwalater:hover{color:var(--chalk)}
+html.desk #pwaBar,html.desk #svBar{left:calc((100% - var(--sbw))/2);bottom:20px}
+html.photo #pwaBar,html.photo #svBar,html.onevent #svBar{display:none}
+@media (prefers-reduced-motion:reduce){#pwaBar,#svBar{transition:none}}
