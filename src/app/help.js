@@ -40,7 +40,7 @@ function tourShow(i){tourStep=i;const st=TOUR[i];if(!st){tourEnd();return;}$("to
   $("tourNext").style.display=i===0&&career()&&!pcTeam()?"none":"";   // step 1 asks for a signature: signing moves the tour on (team.js), so a Next here only skipped it
   if(target&&!sc){setTimeout(tourPlace,380);setTimeout(tourPlace,700);}   // the results rail is not in the panel: its layout settles a beat after the tab switch
   requestAnimationFrame(()=>requestAnimationFrame(tourPlace));}
-function tourEnd(){tourStep=-1;$("tour").hidden=true;S.tourDone=true;save();touchHint();}
+function tourEnd(){tourStep=-1;$("tour").hidden=true;trHome();S.tourDone=true;save();touchHint();}
 function tourAdvance(fromStep){if(tourStep===fromStep)tourShow(fromStep+1);}
 function startTour(){if(!career())return;tourShow(0);}
 $("tourNext").addEventListener("click",()=>tourShow(tourStep+1));$("tourSkip").addEventListener("click",tourEnd);

@@ -203,10 +203,12 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-team.css` | the team offer, season and result cards, budget bar, standings, the race board's rows that open (`pcFold`) |
 | `css/ui-daily.css` | the daily brief's card on Events › Drag and its line on the results card |
 | `css/ui-steel.css` | **Shop steel**, the final word on every surface: colour steps, type, buttons, options, sliders, the foot console (results bar and tabs), Build's drawers, the tach, the run view, event cards and the start screen. Its header lists the rules |
+| `css/ui-tray.css` | Build on an upright phone: the big engine, the parts tray, the labels on the engine (every layout) |
 | `css/ui-stage.css` | event setup: the tall view with the car at the track, the event's name over the sky, the list of rows |
 | `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
+| `vis/pins.js` | where each part of the engine is on the screen, for Build's labels (`ENGINE_VIS.partPins`, `onPins`) |
 | `vis/stage.js` | the car at the track behind an event's setup screen: camera, finger, when to draw (`ENGINE_VIS.stage`) |
 | `vis/props.js` | 8b. workshop polish for Full / Ultra: floor details, light colours |
 | `vis/models.js` | 8c. glTF model props from `models/` dressed into the polish layer on Full / Ultra (`MODEL_FILES`, `modelSpots`, `modelGet`, also used by the pull track, the pits and Cloudsplitter Peak; the `hill-*` files come from `tools/blender/hill-props.py`) |
@@ -227,6 +229,7 @@ Files added after the map above was written (their place in the order is in `man
 | `app/folds.js` | Settings in the shared Longlight layout: the Saves card and Saves page (`mSavesView`), the folds (one open at a time, remembered in `S.folds`) and their one-line summaries |
 | `app/perf.js` | auto-adjust graphics: steps one tier down (ultra > full > lite) when the frame rate stays low |
 | `app/warm.js` | the still first frame of each event (`evWarmFrame`): warms the event's scene and shaders, and is the picture behind its setup screen |
+| `app/tray.js` | Build's parts tray (`html.tray`), the labels and taps on the engine |
 | `app/stage.js` | when that picture is up (`html.onstage`, `.stagelo`), and the event's header over it |
 | `app/evrows.js` | the Race pane of every event as a list of rows (`evRows`) |
 

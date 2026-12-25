@@ -3,6 +3,8 @@
 <div id="app">
   <div id="view">
     <canvas id="gl"></canvas>
+    <div id="pins" hidden></div>
+    <button type="button" class="trundo" id="trUndo" hidden>Undo</button>
     <div id="hud">
       <div class="brand">Prairie Engine Works<small id="weekLbl"></small></div>
       <div class="right">
@@ -36,7 +38,8 @@
     <!-- BUILD -->
     <section class="tabpage on" id="tab-build">
       <p class="clsline" id="clsBuild" hidden></p>
-      <div class="row bhbar" id="bhBar"><button class="btn sm" id="bhUndo" disabled>Undo<small id="bhWhat">nothing yet</small></button><button class="btn sm" id="bhRecent">Recent builds</button></div>
+      <div id="tray"><div class="trparts" id="trParts" role="group" aria-label="Parts of the engine"></div><div class="trrow"><div class="trsets" id="trSets" role="group" aria-label="Settings of this part"></div><button type="button" class="trall" data-trall>All</button></div></div>
+      <div class="row bhbar" id="bhBar"><button class="btn sm" id="bhUndo" disabled>Undo<small id="bhWhat">nothing yet</small></button><button class="btn sm" id="bhRecent">Recent builds</button><button class="btn sm" id="bhEngine" hidden>Engine</button></div>
       <div class="sec acc" id="presetAcc"><button class="acch" data-sec="Base engines" aria-expanded="false"><svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM3 12h18M8 8v12M16 8v12"/><path d="M9 8V5h6v3"/></svg><span class="t">Base engines</span><span class="sum" id="presetSum"></span><span class="chev"></span></button><div class="accb">
         <div class="pbar"><div class="chips" id="pAvail"><span id="pfChips"></span><button class="chip on" data-pa="avail">Available</button><button class="chip" data-pa="all">All</button></div><span class="cnt" id="presetCnt"></span><button class="preset-reset" id="pReset" hidden>Reset</button></div>
         <p class="hint" id="pfHint" data-nofold hidden></p>

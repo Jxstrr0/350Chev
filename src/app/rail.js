@@ -38,7 +38,7 @@ function rlTeam(){const T=typeof pcBenchTeam==="function"?pcBenchTeam():null;if(
     +c.o.map(q=>`<div class="rlq ${q.ok?"ok":"no"}"><span class="n">${esc(q.t)}</span><span class="v">${q.wn?"!":q.ok?"✓":"✗"}</span></div>`).join("")+`</div></div>`;}
 function rlDrag(){const d=RL.drag;if(!d)return"";const old=d.hash!==cfgHash(S.cfg);
   return `<div class="rlsec"><h3>Last drag pass${old?' <em>older build</em>':""}</h3><div class="rld"><div><b>${d.et!=null?d.et.toFixed(2)+"<i>s</i>":"DNF"}</b><span>ET</span></div><div><b>${d.mph!=null?Math.round(d.mph)+"<i>mph</i>":"—"}</b><span>trap</span></div><div><b>${d.sixty?d.sixty.toFixed(3):"—"}</b><span>60 ft</span></div></div>${d.race?`<p class="rlnote">${esc(d.race)}</p>`:""}</div>`;}
-function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;
+function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;pinsSync();
   const app=$("app"),col=railCol(),t=S.env.testType,ev=trackEvt(t),h=cfgHash(S.cfg);
   /* the last drag pass outlives the next dyno pull: keep it apart from S.last */
   if(S.last&&S.last.res&&S.last.res.drag&&S.last.res.drag!==RL.dragRef){const d=S.last.res.drag,R=d.race;RL.dragRef=d;

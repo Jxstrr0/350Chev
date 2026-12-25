@@ -23,6 +23,7 @@ css/ui-glass.css
 css/ui-daily.css
 css/ui-steel.css
 css/ui-stage.css
+css/ui-tray.css
 css/ui-side.css
 html/body.html
 html/ld-libs.html
@@ -128,6 +129,7 @@ vis/band.js
 vis/post.js
 vis/ultra.js
 vis/stage.js
+vis/pins.js
 vis/api.js
 vis/props.js
 vis/models.js
@@ -140,6 +142,7 @@ app/tach.js
 app/analytics.js
 app/build.js
 app/bench.js
+app/tray.js
 app/test.js
 app/weather.js
 app/drag.js
