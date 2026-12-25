@@ -77,9 +77,9 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
   const trop=rcTrop(),tr=trop?`<div class="rctrop holo" data-tier="${esc(trop.tier||"gold")}" data-holo tabindex="0" aria-label="Trophy: ${esc(trop.t)}"><small>Trophy room</small><b>${esc(trop.t)}</b>${trop.nums&&trop.nums.length?`<span>${trop.nums.slice(0,2).map(([k,x])=>`${esc(k)} ${esc(x)}`).join(" · ")}</span>`:""}<i class="hsheen" aria-hidden="true"></i></div>`:"";
   const CL=t==="pull"&&typeof pcLimitLine==="function"?pcLimitLine():null,cl=CL&&CL.bad?`<p class="clsline bad">${CL.html}</p>`:"";   // certified, but not for the signed team's class: say so beside the chip
   const dyl=t==="drag"&&typeof dyRcLine==="function"?dyRcLine():"";   // the daily brief (app/daily.js): counted or practice, and the streak
-  const again=$("runTest");
+  const again=$("runTest"),ag=`<button class="btn${dy?"":" pri"}" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button>`,bk=`<button class="btn${dy?" pri":""}" data-rc="build">Back to build</button>`;   // the same engine pulls the same number: after the dyno the next step is a change
   $("rcBox").innerHTML=`<button class="rcx" data-rc="close" aria-label="Close">✕</button><div class="rckick">${kick}</div>${hero}${chip}${cl}${dyl}${dy?`<canvas id="rcCv" aria-hidden="true"></canvas>`:""}${stats}${tr}
-    <div class="rcact"><button class="btn pri" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button><button class="btn" data-rc="build">Back to build</button><button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
+    <div class="rcact">${dy?bk+ag:ag+bk}<button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
 }
 /* the dyno curve, with the ghost behind: drawChart draws S.base as its dashed baseline, so lend it the ghost for one draw */
 function rcChart(){const cv=$("rcCv");if(!cv||!RC.res||!RC.res.rpms)return;const g=S.base?S.base.res:(RC.ghost!==RC.res?RC.ghost:null),sb=S.base,cb=curves.base;
@@ -92,7 +92,7 @@ function rcShow(){if(RC.open)return;const box=$("rcBox"),wrap=$("rcard");
     try{const vt=document.startViewTransition(()=>{ec.style.viewTransitionName="";box.style.viewTransitionName="rcmorph";go();});
       vt.finished.finally(()=>{box.style.viewTransitionName="";});}catch(e){ec.style.viewTransitionName="";go();}}
   else go();
-  buzz(12);setTimeout(()=>{const b=box.querySelector("[data-rc=again]:not([disabled])")||box.querySelector("[data-rc=build]");if(b&&RC.open)b.focus({preventScroll:true});},60);}
+  buzz(12);setTimeout(()=>{const b=box.querySelector(".rcact .pri:not([disabled])")||box.querySelector("[data-rc=build]");if(b&&RC.open)b.focus({preventScroll:true});},60);}
 function rcClose(then){if(!RC.open)return;RC.open=false;RC.trop=null;
   const wrap=$("rcard"),fin=()=>{wrap.hidden=true;wrap.classList.remove("out");$("rcBox").style.translate="";document.documentElement.classList.remove("rcon");if(then)then();};
   if(rcReduced())fin();else{wrap.classList.add("out");setTimeout(fin,180);}}

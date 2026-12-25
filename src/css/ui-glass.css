@@ -42,7 +42,7 @@ html:not(.desk) #panel{position:relative;margin-top:calc(var(--lap) * -1)}
 html.onevent:not(.desk),html.troom{--lap:0px}
 /* the engine card and rpm readout on the view's bottom edge step up clear of the panel's lip */
 html:not(.desk) #tag{translate:0 calc(var(--lap) * -1)}
-html[data-tab]:not([data-tab=build]):not(.desk) #app:not(.mini):not(.td) .hudbtns{translate:0 calc(var(--lap) * -1)}   /* off the Build tab the HUD buttons sit on the bottom edge too */
+html[data-tab]:not([data-tab=build]):not(.desk):not(.tray) #app:not(.mini):not(.td) .hudbtns{translate:0 calc(var(--lap) * -1)}   /* off the Build tab the HUD buttons sit on the bottom edge too */
 
 /* ---- floating tab bar: a glass pill inset from the edges, over the panel; the panel and everything docked at the foot leave
    room for it through --tabh. The active tab is marked by one sliding glass bead instead of the old top bar. */

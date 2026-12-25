@@ -8,8 +8,8 @@
 #viewBtn.lit::after{position:absolute;margin:0;top:7px;right:7px}
 /* phone, off Build: four buttons along the foot instead of three, so the engine card gives up a little width */
 @media (max-width:600px){
-  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) #tag{right:216px}
-  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) .hudbtns{gap:4px}   /* v1.68: tighter row, a clear gutter to the engine card */
+  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) #tag{right:216px}
+  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) .hudbtns{gap:4px}   /* v1.68: tighter row, a clear gutter to the engine card */
 }
 /* ---- Settings pane: five labelled sections ---- */
 #setPane .setsec{margin-bottom:22px}
@@ -29,10 +29,10 @@
 .thr>span{flex:none}
 .thr input[type=range]{flex:1;min-width:50px;height:44px;margin:0;touch-action:none}
 .thr>b{flex:none;width:4ch;text-align:right;font-family:var(--body);font-weight:500;color:var(--orange2)}
-@media (max-width:600px){html[data-tab]:not([data-tab=build]):not(.desk) .hudbtns>.thr{display:none}}   /* a narrow phone off Build: no room in the row (landscape has room, so the pill sits in it there) */
+@media (max-width:600px){html[data-tab]:not([data-tab=build]):not(.desk):not(.tray) .hudbtns>.thr{display:none}}   /* a narrow phone off Build: no room in the row (landscape has room, so the pill sits in it there) */
 /* phone, off Build (1.76.97.0): the four-button row has no room beside it, so a short pill floats just above the row's right end instead */
 @media (max-width:600px){
-  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) .hudbtns>.thr:not([hidden]):not(.off){display:flex;position:absolute;right:0;bottom:calc(100% + 8px);width:176px;min-width:0;flex:none;padding:0 12px 0 14px}
-  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) .hudbtns>.thr>span{display:none}
+  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) .hudbtns>.thr:not([hidden]):not(.off){display:flex;position:absolute;right:0;bottom:calc(100% + 8px);width:176px;min-width:0;flex:none;padding:0 12px 0 14px}
+  html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) .hudbtns>.thr>span{display:none}
 }
 @media (max-width:400px){.thr>span{display:none}}

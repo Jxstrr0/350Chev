@@ -1,11 +1,11 @@
 /* ===================== BUILD: a big engine, its parts in a tray =====================
-   html.tray (app/tray.js): Build on an upright phone, on its short tray. The view takes what the tray leaves; the panel is as tall as its
-   rows and never scrolls up and down. Everything here only hides or lays out what Build already draws. The labels on the engine (#pins)
+   html.tray (app/tray.js): Build, Test and Analysis on an upright phone, each on a short panel. The view takes what it leaves; the panel is as tall as its
+   rows and never scrolls up and down (Analysis does, when a part is long). Everything here only hides or lays out what the tab already draws. The labels on the engine (#pins)
    are up in every layout. Loaded after ui-stage.css. */
-#tray,#bhEngine[hidden]{display:none}
+#tray,[data-treng][hidden],#anaTabs,#testAll{display:none}
 html.tray #tray{display:block}
 html.tray:not(.desk):not(.side) #app #view{flex:1 1 0!important;min-height:0!important;transition:none}
-html.tray:not(.desk):not(.side) #app #panel{flex:0 0 auto;overflow:hidden;padding:12px 0 calc(var(--tabh) + var(--rkh) + 12px);touch-action:pan-x}
+html.tray:not(.desk):not(.side) #app #panel{flex:0 0 auto;min-height:0;max-height:none;overflow:hidden;padding:12px 0 calc(var(--tabh) + var(--rkh) + 12px);touch-action:pan-x}
 html.tray #tab-build>:not(#tray):not(#buildForm):not(#clsBuild),html.tray #buildForm>.acc:not(.open),html.tray #buildForm .acch,html.tray #buildForm .fld:not(.on){display:none!important}
 html.tray #clsBuild{margin:0 16px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the parts, then the settings of the picked one */
@@ -39,8 +39,32 @@ html.pics .pic{background-image:url(tex/pic-engines.webp)}html.pics .pic.part{ba
 html.tray #buildForm .seg button:has(.pic){position:relative;min-width:178px;max-width:204px;padding-left:96px;text-align:left;align-items:flex-start;overflow:hidden}
 html.tray #buildForm .seg .pic{display:block;position:absolute;left:0;top:0;width:84px;height:64px;border-radius:var(--r) 0 0 var(--r)}
 .prow:has(.pic){grid-template-columns:92px minmax(0,1fr);gap:4px 12px;padding:5px 12px 5px 5px}.prow:has(.pic) .pn{align-self:end}.prow:has(.pic) .pm{align-self:start;text-align:left;white-space:normal}.prow:has(.pic) .pm b{display:inline;margin-right:8px}.prow .pic{grid-row:1/3;width:92px;height:70px;border-radius:calc(var(--r) - 3px)}
+/* Test: which test, the curve, which lines. The rest (the cell, the run log, the report) is in All */
+html.tray #tab-test{position:relative;padding:0 16px}
+html.tray #tab-test>:not(#testType):not(#testSlot):not(#clsTest):not(#testBusy):not(#testAll),html.tray #tab-test #testCore>:not(#chartwrap):not(#curveChips):not(#verdict),html.tray #tab-test #testCore:not(:has([data-td]))>#verdict,html.tray #tab-test :is(#cylwrap,[data-c=cyl]){display:none!important}
+html.tray #testType{margin:0 0 6px}html.tray #testType button{min-height:44px;height:44px;padding:0 6px}html.tray #testType small{display:none}
+html.tray #tab-test #chartwrap{margin:0;padding:6px 4px 2px}html.tray #tab-test #chart{height:clamp(120px,23dvh,190px)}
+html.tray #tab-test #curveChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;margin:6px -16px 0 0;padding-right:64px}html.tray #tab-test #curveChips .chip{flex:0 0 auto}
+html.tray #testAll{display:block;position:absolute;right:0;bottom:0;background:linear-gradient(90deg,transparent,var(--soot) 14px);padding-left:22px}
+#anaTabs+.sec{margin-top:0}.tabpage>[data-treng]{display:block;margin:0 0 10px auto}.tabpage>[data-treng][hidden]{display:none}
+/* a run that broke something: what it was and the teardown take the place of the curve's switches */
+html.tray #tab-test #testCore:has([data-td])>#curveChips{display:none!important}
+html.tray #tab-test #testCore:has([data-td])>#verdict{margin:6px 56px 0 0}
+html.tray #verdict .verdict{margin:0;padding:0 0 0 4px;border:0;background:none;min-height:44px}
+html.tray #verdict .verdict>div{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center}
+html.tray #verdict .big{font-size:16px;align-self:end}
+html.tray #verdict :is(p,.failnote~.failnote,.failnote>:not(b)){display:none}
+html.tray #verdict .failnote{grid-row:2;margin:0;padding:0;border:0;background:none;font-size:0;align-self:start}html.tray #verdict .failnote b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html.tray #verdict .tdgo{grid-column:2;grid-row:1/3;margin:0}html.tray #verdict .tdgo .tdl{display:none}html.tray #verdict .tdgo .btn{min-height:44px}
+html.tray:not(.desk):not(.side) #app.td #panel{padding-bottom:var(--tabh)}html.tray #app.td #panel>*{display:none}   /* the teardown has the whole view */
+/* Analysis: one part at a time, picked from the row. This one scrolls when it is long */
+html.tray #anaTabs{display:flex;position:sticky;top:0;z-index:3;margin:0 0 6px;background:var(--soot)}
+html.tray[data-tab=analysis]:not(.desk):not(.side) #app #panel{flex:0 0 calc(var(--tabh) + var(--rkh) + clamp(230px,42dvh,330px));overflow-y:auto;touch-action:auto}
+html.tray #tab-analysis>:not(#anaTabs):not(.on),html.tray #tab-analysis>.sec>h2,html.tray #tab-analysis>.sfold>summary{display:none!important}
+html.tray #tab-analysis>.on{margin:0 16px;padding:0;border:0;background:none}html.tray #tab-analysis>.sfold.on{margin:0}
+html.tray :is(#cylBig,#tmapCv){height:clamp(120px,21dvh,170px);margin:6px 0}html.tray #cylView button{min-height:44px;height:44px;padding:0 6px}html.tray #cylView small{display:none}
 /* the header over the engine: its name where the game's was, the round buttons down the right */
-html.tray #hud .brand{visibility:hidden}
+html.tray #hud .brand{visibility:hidden}html.tray #repLbl{display:block;max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.tray #app #tag{left:12px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;right:130px;max-width:none;translate:none;display:block}
 html.tray #app #tag .ecard{background:none;box-shadow:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 4px rgba(0,0,0,.75)}
 html.tray #app #hud .hudbtns{position:absolute;right:12px;top:calc(58px + env(safe-area-inset-top,0px));flex-direction:column;gap:6px}
@@ -48,8 +72,12 @@ html.tray #app #hud .hudbtns>.thr{position:fixed;left:-999px}
 html.tray:has(#idleBtn.on) #app #hud .hudbtns>.thr{position:absolute;left:auto;right:52px;top:50px;width:190px}
 /* a pop-up sits over the foot of the view, not on the cards */
 html.tray:not(.desk) #app.rkon #toast{bottom:calc(var(--tabh) + var(--rkh) + 224px)}
+html.tray[data-tab=test]:not(.desk) #app.rkon #toast{bottom:calc(var(--tabh) + var(--rkh) + 152px + clamp(120px,23dvh,190px))}
+html.tray[data-tab=analysis]:not(.desk) #app.rkon #toast{bottom:calc(var(--tabh) + var(--rkh) + 14px + clamp(230px,42dvh,330px))}
 .trundo{display:none}
 html.tray .trundo:not([hidden]){display:block;position:absolute;left:12px;bottom:calc(var(--lap) + 10px);z-index:4;height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(18,20,23,.78);color:var(--chalk);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.3)}
+/* a short phone: the four round buttons still fit over the curve */
+@media (max-height:690px){html.tray #tab-test #chart{height:118px}html.tray:not([data-tab=build]) #app #hud .hudbtns{top:calc(48px + env(safe-area-inset-top,0px));gap:2px}}
 /* the labels */
 #pins{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}#pins[hidden]{display:none}
 #pins button{position:absolute;left:0;top:0;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;pointer-events:auto;touch-action:manipulation;color:#f0ece2;font:500 13.5px/1 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap;transition:opacity .15s,visibility .15s}

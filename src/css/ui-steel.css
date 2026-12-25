@@ -129,7 +129,7 @@ html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
 .ecard .spec b{font-weight:600}
 .ecard .badge{color:var(--lc);gap:6px}
 .ecard .badge::before{width:8px;height:8px;box-shadow:0 0 7px var(--lc)}
-@media (max-width:899px){html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) #tag{right:206px}html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk) #app:not(.mini):not(.td) #tag .ecard{padding:6px 10px;width:100%}}
+@media (max-width:899px){html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) #tag{right:206px}html[data-tab]:not([data-tab=build]):not(.onevent):not(.desk):not(.tray) #app:not(.mini):not(.td) #tag .ecard{padding:6px 10px;width:100%}}
 .ecard.inline{background:var(--soot);border:1px solid var(--edge);border-radius:var(--r)}
 .hudbtns>button,.hudbtns>.thr{background:rgba(18,20,23,.72);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.3)}
 .hudbtns>button.on,#viewBtn.open,#setOpen.open{background:rgba(18,20,23,.82);color:var(--orange2);box-shadow:inset 0 0 0 1.5px rgba(242,106,27,.7),0 3px 10px rgba(0,0,0,.3)}
