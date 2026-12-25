@@ -233,7 +233,7 @@ function buildEngineMesh(cfg, layoutObj){
   })();
 
   /* ---------- intake ---------- */
-  setZone(0);
+  setZone(8);   /* 8 intake */
   LAST_TB=null; LAST_PLEN=null;
   buildIntake(B, {
     L:L, per:per, banks:banks, bore:bore, bankLen:bankLen, bankW:bankW, deckH:deckH,
@@ -693,7 +693,7 @@ function buildRotaryMesh(cfg, L, B, G, extras, t0){
   if(!cast) for(i=0;i<n;i++) B.add(houseKey, BOX(rw*0.62, eHeadH*0.62, bore*0.10), rx(i), ePortY, Hw-bore*0.02);   /* exhaust port boss */
 
   /* ---------- intake: the shared builder, aimed at the -Z flank ---------- */
-  setZone(0);
+  setZone(8);   /* 8 intake */
   var iHeadH=bore*0.62, iPortY=Hh*0.40;
   var bi0={ zs:1, headW:(Hw+bore*0.08)*2/1.04, covW:Hw*1.6, covY:Hh, coverH:bore*0.30, headY:iPortY-iHeadH*0.55, headH:iHeadH,
             covTop:Hh+bore*0.30, exhZ:Hw, inZ:-Hw, matrix:new THREE.Matrix4(), bankLen:bankLen, exhaustTip:exhaustTip, coilLoomEnd:null, injLoomEnd:null, dz:null };
@@ -911,7 +911,7 @@ function buildTwoStrokeMesh(cfg, L, B, G, extras, t0){
   }
 
   /* ---------- intake: reed blocks and carburettors (or a Roots blower) ---------- */
-  setZone(0);
+  setZone(8);
   if(blower){
     setZone(5);
     var bLen=bankLen*0.86, bH=bore*0.95, bW=bore*1.05, bY, bZ;

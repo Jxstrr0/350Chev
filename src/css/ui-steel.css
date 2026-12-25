@@ -177,7 +177,7 @@ html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
 #tab-build .acc.open .acch{grid-template-areas:"ico t chev"}
 #tab-build .acc.open .acch .t{align-self:center;font-size:17px}
 .accb,.acc.open .accb{border-top:1px solid var(--edge);padding:10px 14px 14px}
-.accb .lbl{margin-top:16px;margin-bottom:6px}.accb>.lbl:first-child{margin-top:4px}
+.accb .lbl{margin-top:16px;margin-bottom:6px}.accb>:first-child>.lbl:first-child,.accb>.lbl:first-child{margin-top:4px}
 .prow{background:var(--panel2);border:0;border-radius:var(--r);box-shadow:inset 0 1px 0 var(--key-hi)}
 .prow .pn b{font-size:15px}.prow .pn small,.prow .pm{font-size:13px;letter-spacing:0}
 .prow .pn small{color:var(--muted)}

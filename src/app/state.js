@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.225.0";
+const VERSION="1.76.226.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -482,7 +482,7 @@ $("themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-theme
 $("puSeg").addEventListener("click",e=>{const b=e.target.closest("[data-pu]");if(!b)return;S.psi=b.dataset.pu==="psi";applyPU();save();});
 $("hapSeg").addEventListener("click",e=>{const b=e.target.closest("[data-hap]");if(!b)return;S.haptics=b.dataset.hap==="1";applyTheme();save();if(S.haptics)buzz(12);});
 if(window.matchMedia)window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(S.theme==="auto")applyTheme();});
-$("heatBtn").addEventListener("click",()=>{S.heat=!S.heat;applyHeat();save();toast(S.heat?"HEAT-MAP ON · TAP A ZONE":"HEAT-MAP OFF");});
+$("heatBtn").addEventListener("click",()=>{S.heat=!S.heat;applyHeat();pinsSync();save();toast(S.heat?"HEAT-MAP ON · TAP A ZONE":"HEAT-MAP OFF");});
 (()=>{let d=null;const gl=$("gl");gl.addEventListener("pointerdown",e=>{d={x:e.clientX,y:e.clientY,t:performance.now()};},{passive:true});
   gl.addEventListener("pointerup",e=>{if(!d||!S.heat||e.button)return;const mv=Math.hypot(e.clientX-d.x,e.clientY-d.y),dt=performance.now()-d.t;d=null;if(mv>9||dt>400)return;const z=ENGINE_VIS.zoneAt(e.clientX,e.clientY);if(z)zoneSheet(z);},{passive:true});})();
 /* ---- engine card: name + headline numbers + status, reused everywhere an engine is shown. The card over the 3D view (editable)

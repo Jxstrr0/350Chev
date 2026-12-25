@@ -839,13 +839,13 @@ const ENGINE_SIM = (function () {
         { key: "turbineMat", type: "seg", label: "Hot-side material", optTable: "turbineMat", showIf: (c) => isBoosted(c) && OPT.asp[c.asp].kind === "turbo" },
         { key: "turbine", type: "seg", label: "Turbine geometry", optTable: "turbine", showIf: (c) => isBoosted(c) && OPT.asp[c.asp].kind === "turbo" },
         { key: "als", type: "seg", label: "Anti-lag", optTable: "als", showIf: (c) => isBoosted(c) && OPT.asp[c.asp].kind === "turbo" && !isDiesel(c) },
-        { key: "ic", type: "seg", label: "Charge cooler", optTable: "ic", showIf: isBoosted },
-        { key: "exhaust", type: "seg", label: "Exhaust manifold", optTable: "exhaust", showIf: notTwoStroke },
-        { key: "hdrLen", type: "slider", label: "Header length", min: 60, max: 160, step: 1, nudge: 1, unit: "", fmt: fmtLen("exhaust"), per: mmPer("exhaust"), showIf: hdrTuned }
+        { key: "ic", type: "seg", label: "Charge cooler", optTable: "ic", showIf: isBoosted }
       ]
     },
     {
       title: "Exhaust system", fields: [
+        { key: "exhaust", type: "seg", label: "Exhaust manifold", optTable: "exhaust", showIf: notTwoStroke },
+        { key: "hdrLen", type: "slider", label: "Header length", min: 60, max: 160, step: 1, nudge: 1, unit: "", fmt: fmtLen("exhaust"), per: mmPer("exhaust"), showIf: hdrTuned },
         { key: "xpipe", type: "seg", label: "Two-stroke exhaust", optTable: "xpipe", showIf: isTwoStroke },
         { key: "pipeRpm", type: "slider", label: "Pipe tuned to", min: 1500, max: 13500, minIf: c => isDiesel(c) ? 1200 : 3000, step: 100, nudge: 100, unit: "rpm", fmt: (v) => String(Math.round(v)), showIf: (c) => isTwoStroke(c) && c.xpipe === "chamber" },
         { key: "pipe", type: "seg", label: "Pipe size", optTable: "pipe" },

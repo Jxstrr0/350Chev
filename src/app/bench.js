@@ -48,7 +48,8 @@ function bhShow(e,same){const c=Object.assign({},SIM.DEFAULT_CFG,JSON.parse(JSON
 /* put a whole other engine on the stand. o: {name, prof, msg, sub}. The toast offers Undo, and names what came off when it was the player's own work */
 function benchPut(cfg,o){const was=BH.cur,mine=was&&bhFromBase(was)!=="",n=BH.un[BH.un.length-1];
   bhShow({cfg,name:o.name,prof:o.prof});const e=BH.un[BH.un.length-1];
-  if(e&&e!==n)toast(o.msg,{sub:mine&&was.shown!==engineName()?`${was.shown} is off it.`:o.sub,label:"Undo",fn:()=>bhUndo(e)});else toast(o.msg);}
+  if(e&&e!==n)toast(o.msg,{sub:mine&&was.shown!==engineName()?`${was.shown} is off it.`:o.sub,label:"Undo",fn:()=>bhUndo(e)});else toast(o.msg);
+  if(TRY.back)trayList(false);}
 /* the same for an engine out of a stored list (Recent builds, the run log) */
 function benchLoad(e,msg){if(testing){toast("Let the run finish first");return;}
   const c=Object.assign({},SIM.DEFAULT_CFG,e.cfg);try{cfgGuard(c);}catch(x){return;}
@@ -72,7 +73,7 @@ function bhSheet(){const cur=bhSnap();bhUp=[cur,...bhList().filter(o=>!bhSame(o,
   $("toast").classList.remove("on");$("sheetTitle").textContent="Recent builds";
   $("sheetBody").innerHTML=`<p class="hint" style="margin-top:0">Every engine you ran or swapped out, newest first. The last ${RECENT_MAX} are kept, on this device only. Save a blueprint to keep one for good.</p>`+bhUp.map(bhRow).join("");
   $("sheet").classList.add("on");$("scrim").classList.add("on");}
-function bhPaint(){const b=$("bhUndo"),e=BH.un[BH.un.length-1];b.disabled=!e;const t=e?e.what:"nothing yet";if($("bhWhat").textContent!==t)$("bhWhat").textContent=t;$("bhBar").hidden=false;}
+function bhPaint(){const b=$("bhUndo"),e=BH.un[BH.un.length-1];b.disabled=!e;const t=e?e.what:"nothing yet";if($("bhWhat").textContent!==t)$("bhWhat").textContent=t;$("bhBar").hidden=false;$("trUndo").hidden=!e;}
 $("bhUndo").addEventListener("click",()=>bhUndo());
 $("bhRecent").addEventListener("click",bhSheet);
 $("sheetBody").addEventListener("click",ev=>{const b=ev.target.closest("[data-recent]");if(!b)return;const e=bhUp[+b.dataset.recent];if(!e)return;

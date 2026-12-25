@@ -1,0 +1,55 @@
+/* ===================== BUILD: a big engine, its parts in a tray =====================
+   html.tray (app/tray.js): Build on an upright phone, on its short tray. The view takes what the tray leaves; the panel is as tall as its
+   rows and never scrolls up and down. Everything here only hides or lays out what Build already draws. The labels on the engine (#pins)
+   are up in every layout. Loaded after ui-stage.css. */
+#tray,#bhEngine[hidden]{display:none}
+html.tray #tray{display:block}
+html.tray:not(.desk):not(.side) #app #view{flex:1 1 0!important;min-height:0!important;transition:none}
+html.tray:not(.desk):not(.side) #app #panel{flex:0 0 auto;overflow:hidden;padding:12px 0 calc(var(--tabh) + var(--rkh) + 12px);touch-action:pan-x}
+html.tray #tab-build>:not(#tray):not(#buildForm):not(#clsBuild),html.tray #buildForm>.acc:not(.open),html.tray #buildForm .acch,html.tray #buildForm .fld:not(.on){display:none!important}
+html.tray #clsBuild{margin:0 16px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the parts, then the settings of the picked one */
+.trparts,.trsets{display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+.trparts::-webkit-scrollbar,.trsets::-webkit-scrollbar,html.tray #buildForm .seg::-webkit-scrollbar,html.tray #buildForm .swatches::-webkit-scrollbar{display:none}
+.trparts{gap:6px;padding:2px 16px 0}
+.trparts button{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 13px 0 10px;border:0;border-radius:var(--r);background:var(--panel);color:var(--muted);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap}
+.trparts .sic{width:20px;height:20px;flex:none}
+.trparts button.on{background:var(--panel2);color:var(--chalk);box-shadow:inset 0 0 0 1.5px var(--orange)}.trparts button.on .sic{color:var(--orange2)}
+.trrow{display:flex;align-items:stretch;margin-top:4px}
+.trsets{flex:1 1 auto;min-width:0;gap:4px;padding:0 8px 0 10px}
+.trsets button{flex:0 0 auto;height:44px;padding:0 8px;border:0;background:none;color:var(--muted);font:400 14px/1 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap;position:relative}
+.trsets button.on{color:var(--chalk);font-weight:500}.trsets button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:2px;border-radius:1px;background:var(--orange)}
+.trall{flex:0 0 auto;height:44px;padding:0 16px 0 12px;border:0;background:none;color:var(--orange2);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none}
+/* one setting: cards in a row, or its slider. The same height either way, so the engine never moves */
+html.tray #buildForm .acc.open{margin:0;background:none;border:0;box-shadow:none;border-radius:0}
+html.tray #buildForm .accb{display:block;height:98px;padding:0;overflow:visible}
+html.tray #buildForm .fld.on{height:98px;display:flex;flex-direction:column;justify-content:flex-start}
+html.tray #buildForm .lbl{align-items:center;margin:0;padding:0 16px;min-height:24px;flex:0 0 auto}
+html.tray #buildForm .fld .lbl>span{font-size:0}html.tray #buildForm .fld .lbl>span>*{font-size:12px}html.tray #buildForm .fld .lbl>.q{margin:0 auto 0 0;padding:0;min-height:24px;max-width:100%;text-align:left}
+html.tray #buildForm .seg{display:flex;flex-wrap:nowrap;gap:8px;margin:4px 0 0;padding:0 16px;overflow-x:auto;touch-action:pan-x;background:none;box-shadow:none;scrollbar-width:none;overscroll-behavior-x:contain}
+html.tray #buildForm .seg button{flex:0 0 auto;width:auto;min-width:112px;max-width:176px;height:64px;margin:0}
+html.tray #buildForm .swatches{flex-wrap:nowrap;gap:10px;margin:4px 0 0;padding:4px 16px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}html.tray #buildForm .swatches button{flex:0 0 52px;height:52px}
+html.tray #buildForm .fld .lbl>b{margin-left:auto}
+html.tray #buildForm .fld:has(.srow) .lbl{min-height:36px}
+html.tray #buildForm .srow{margin:4px 0 0;padding:0 16px}
+/* the header over the engine: its name where the game's was, the round buttons down the right */
+html.tray #hud .brand{visibility:hidden}
+html.tray #app #tag{left:12px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;right:130px;max-width:none;translate:none;display:block}
+html.tray #app #tag .ecard{background:none;box-shadow:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+html.tray #app #hud .hudbtns{position:absolute;right:12px;top:calc(58px + env(safe-area-inset-top,0px));flex-direction:column;gap:6px}
+html.tray #app #hud .hudbtns>.thr{position:fixed;left:-999px}
+html.tray:has(#idleBtn.on) #app #hud .hudbtns>.thr{position:absolute;left:auto;right:52px;top:50px;width:190px}
+/* a pop-up sits over the foot of the view, not on the cards */
+html.tray:not(.desk) #app.rkon #toast{bottom:calc(var(--tabh) + var(--rkh) + 224px)}
+.trundo{display:none}
+html.tray .trundo:not([hidden]){display:block;position:absolute;left:12px;bottom:calc(var(--lap) + 10px);z-index:4;height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(18,20,23,.78);color:var(--chalk);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.3)}
+/* the labels */
+#pins{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}#pins[hidden]{display:none}
+#pins button{position:absolute;left:0;top:0;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;pointer-events:auto;touch-action:manipulation;color:#f0ece2;font:500 13.5px/1 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap;transition:opacity .15s,visibility .15s}
+#pins button::before{content:"";position:absolute;inset:7px 0;border-radius:15px;background:rgba(14,16,19,.72);box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:-1}
+#pins button{padding:0 12px 0 10px;z-index:0}
+#pins i{width:9px;height:9px;margin-right:7px;border-radius:50%;background:#f0ece2}
+#pins button.on{color:#131519}#pins button.on::before{background:var(--orange)}#pins button.on i{background:#131519}
+#pins button.off{opacity:0;visibility:hidden}
+html:is(.onevent,.photo,.troom,.pewhome) #pins,#app:is(.td,.onstrip,.pits) :is(#pins,.trundo),html:not([data-tab=build]) :is(#pins,.trundo){display:none!important}
+@media (prefers-reduced-motion:reduce){#pins button{transition:none}}

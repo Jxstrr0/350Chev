@@ -417,6 +417,7 @@ function loop(now){
   ultraFloor(!!(sv&1));   /* Ultra: the sealed floor's mirror pass (and the stock floor back when the tier drops) */
   if(ao) ao.reuse=!!(sv&2);
   if(GFX!=="lite"&&composer) composer.render(); else renderer.render(scene, camera);
+  pinTell();   /* Build's part labels follow the camera (pins.js) */
   if(ao) ao.reuse=false;   /* photo, resize and every other draw path get the full passes */
   renderer.shadowMap.autoUpdate=true;   /* photo, resize and every other draw path see the stock behaviour */
 }

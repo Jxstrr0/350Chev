@@ -143,6 +143,9 @@ const ENGINE_VIS = {
     if(!zones) return;
     for(i=0;i<zones.length;i++){ var z=zones[i]; if(z.zone>0&&z.zone<16) HEAT_UNIFORM.value[z.zone].set(z.r,z.g,z.b,z.amount); }
   },
+  /* where each part is on the screen (pins.js); onPins(fn): fn runs after a draw that moved them, null stops it */
+  partPins: function(){ return partPins(); },
+  onPins: function(fn){ PINS.cb=fn||null; PINS.sig=""; },
   /* which zone is under a screen point (0 = none) */
   zoneAt: function(px, py){
     if(!renderer||!engineRoot||(PITS.on&&!TD.on)) return 0;

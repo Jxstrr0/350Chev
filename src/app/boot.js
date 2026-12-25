@@ -141,7 +141,7 @@ const tabScroll={};const calmScroll=()=>matchMedia("(prefers-reduced-motion: red
 let tabTok=0;
 function tabRender(t){if(t==="test"||t==="events"){evSync(t);renderTest();}else{pitsSync();evPickRender();}if(t==="build"&&buildStale){buildStale=false;renderBuild();}if(t==="build"&&career())renderPresets();if(t==="analysis")renderAnalysis();if(t==="shop"||(t==="events"&&career()))renderShop();}   /* a career's Race tab opens on the race board, which renderShop paints */
 function showTab(t,defer){if(t==="market"){t=career()?"events":"build";if(career()&&!testing&&typeof evhubLeave==="function")evhubLeave();}   /* the old Team tab (a lesson, a link, an old build) is the race board now: Race, out of any event (1.76.174.0) */
-  anTab(t);setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
+  anTab(t);setClose();if(t==="build"&&typeof rnBuildWarn==="function")rnBuildWarn();tabScroll[curTab]=$("panel").scrollTop;if(t!=="test"&&AB.playing)abStop();curTab=t;document.documentElement.setAttribute("data-tab",t);trayLay();document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));tabBead();document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("on",p.id==="tab-"+t));
   const tok=++tabTok,fin=()=>{if(tok!==tabTok)return;tabTok++;tabRender(t);$("panel").scrollTop=tabScroll[t]||0;if(tourStep>=0)requestAnimationFrame(tourPlace);};
   if(!defer){fin();return;}
   const pn=$("panel");if(pn.scrollTop||tabScroll[t])pn.scrollTop=tabScroll[t]||0;   // (a page both at the top needs no scroll, so no forced layout here)
@@ -222,7 +222,8 @@ document.addEventListener("click",e=>{if(Date.now()<swipeSkipClick){e.preventDef
 /* panel heights */
 const DETENTS=["half","tall","peek"];   // tap order; "tall" = a tall panel under the small engine view
 function detentNow(){return miniView?"tall":$("app").classList.contains("free")?"custom":$("app").classList.contains("peek")?"peek":"half";}
-function detentSet(d){viewFree(null);setMini(d==="tall");$("app").classList.toggle("peek",d==="peek");S.viewMini=d==="tall";S.viewPeek=d==="peek";S.viewF=null;detentLabel();}   // all saved with S, so the panel comes back at the height it was left
+function detentSet(d){if(d==="peek"&&curTab==="build"&&trPhone()&&!trGuided()){viewFree(null);trayList(false);return;}   /* Build has its tray there (app/tray.js) */
+  viewFree(null);setMini(d==="tall");$("app").classList.toggle("peek",d==="peek");S.viewMini=d==="tall";S.viewPeek=d==="peek";S.viewF=null;detentLabel();}   // all saved with S, so the panel comes back at the height it was left
 /* a height of your own: f is the view's share of #app's height (null clears it). Kept between 0.12 and 0.8 so neither side vanishes */
 function viewFree(f){const a=$("app");if(f==null){a.classList.remove("free");a.style.removeProperty("--viewf");return;}
   f=Math.max(0.12,Math.min(0.8,+f));a.style.setProperty("--viewf",f.toFixed(4));a.classList.add("free");a.classList.remove("peek");detentLabel();}
@@ -309,7 +310,7 @@ function applyLayout(fromResize){if(!S)return;   // a resize can arrive before t
   document.querySelectorAll("[data-lay]").forEach(b=>b.classList.toggle("on",b.dataset.lay===(S.layoutMode||"phone")));
   $("layBox").hidden=$("kbBox").hidden=!bigScreen()&&S.layoutMode!=="desktop";$("introLay").hidden=!bigScreen();
   if(S.sbw)document.documentElement.style.setProperty("--sbw-user",S.sbw+"px");else document.documentElement.style.removeProperty("--sbw-user");
-  if(want!==was){tipHide();if(!$("viewTray").hidden)viewTray(false);if(!fromResize)window.dispatchEvent(new Event("resize"));}}
+  if(want!==was){tipHide();if(!$("viewTray").hidden)viewTray(false);if(!fromResize)window.dispatchEvent(new Event("resize"));}trayLay();}
 function setLayout(m){if(S.layoutMode===m)return;S.layoutMode=m;applyLayout();applyGfx();applySoundQuality();save();
   if(m==="desktop"&&innerWidth<DESK_MIN)toast("Desktop layout needs a window 900 px wide");}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lay]");if(b){setLayout(b.dataset.lay);buzz(6);}});
@@ -474,7 +475,7 @@ function boot(){
   if(!S.mode)S.mode="sandbox";
   /* 1.76.33: an old career or a Pit Crew game loaded as a fresh team-season career (state.js hydrate): Legacy perks, once, and say so */
   if(S.careerNew){const k=S.careerNew;delete S.careerNew;lgApply();benchUnlock();save();if(S.seen)setTimeout(()=>toast(k==="pit"?"Pit Crew is part of the career now: a fresh career, with your titles in the log":"The career is team seasons now: a fresh shop. Sign a team on the Race tab"),600);}
-  if(S.layoutMode==null)S.layoutMode=detectLayout();applyLayout(true);
+  if(S.layoutMode==null)S.layoutMode=detectLayout();applyLayout(true);trHome();
   for(const k in tabScroll)delete tabScroll[k];$("panel").scrollTop=0; // new shop, new pages: every tab starts at the top
   if(!visReady){try{ENGINE_VIS.init($("gl"));}
     catch(e){if(!/WebGL context/i.test(e&&e.message||""))throw e;   // three.js r128: "Error creating WebGL context."
