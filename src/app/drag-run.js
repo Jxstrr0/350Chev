@@ -240,9 +240,9 @@ function dragLift(on){if(!DR||!DR.d||DR.auto||DR.failed&&on)return;const st=DR.d
 function dragLiftTap(){dragLift(true);setTimeout(()=>dragLift(false),250);}   // a plain click has no hold in it: a quarter-second lift
 function dragRunBtn(st,veh){const b=$("dragBtn"),L=$("dragLift");
   if(st.spin&&!DR.spun&&!DR.auto)buzz([14]);DR.spun=st.spin;
-  const lift=st.lifting?[st.spin?"LIFTING":"HOOKED: LET GO",st.spin?"still spinning":"back on the throttle"]:["HOLD TO LIFT",st.spin?"tyres are spinning: hold until they catch":"flat out · lift if the tyres spin"];
+  const lift=st.lifting?[st.spin?"LIFTING":"HOOKED: LET GO",st.spin?"still spinning":"back on the throttle"]:st.spin||!veh.auto?["HOLD TO LIFT","tyres are spinning: hold until they catch"]:["FLAT OUT","nothing to press: hold to lift only if the tyres spin"];
   if(veh.auto)dragBtnText(lift[0],lift[1]);else{dragBtnText(st.gear<veh.gears?"SHIFT ▲":"FLAT OUT");if(L&&L.dataset.k!==lift[0]+lift[1]){L.dataset.k=lift[0]+lift[1];L.textContent=lift[0]+(st.spin&&!st.lifting?" · tyres are spinning":"");}}
-  const g=DR.auto?"":st.lifting?(st.spin?"lift":"hook"):st.spin?"spin":"",el=veh.auto?b:L;if(el&&el.dataset.grip!==g)el.dataset.grip=g;}
+  const g=DR.auto?"":st.lifting?(st.spin?"lift":"hook"):st.spin?"spin":veh.auto?"go":"",el=veh.auto?b:L;if(el&&el.dataset.grip!==g)el.dataset.grip=g;}
 /* the LIFT button, only with a manual box and your own hands on it; it stays up for the whole run so the view doesn't resize */
 function dragLiftBtn(){let b=$("dragLift");$("dragBtn").dataset.grip="";const on=DR&&!DR.veh.auto;if(!on){if(b)b.style.display="none";return;}
   if(!b){b=document.createElement("button");b.id="dragLift";b.className="btn";$("dragBtn").insertAdjacentElement("afterend",b);holdBtn(b,()=>DR,()=>dragLift(true),()=>dragLift(false),dragLiftTap);}
@@ -256,6 +256,7 @@ function dragNotes(r,res,veh){if(r.et==null||r.broke)return;const lt=r.launch,tw
   r.tips=[];const base=go(L);if(base.et==null)return;let best=base.et,at=L;
   for(const s of [-800,800])for(let i=1;i<3;i++){const rpm=Math.round((L+s*i)/100)*100;if(rpm<(two?2000:1000)||rpm>veh.redline-300)break;const q=go(rpm);if(q.et==null||q.et>=best)break;best=q.et;at=rpm;}
   if(!two&&r.spinTime>0.5&&L>1200&&at!==1200){const q=go(1200);if(q.et!=null&&q.et<best){best=q.et;at=1200;}}   // more engine than tyre: eased out from just off idle it hooks, and that is often too far below L for the steps above to find
+  if(base.et-best>=0.03)r.tipRpm=at;
   if(base.et-best>=0.03)r.tips.push(`Launch rpm: this car wants about ${n(at)}, not ${n(L)}. That is worth ${(base.et-best).toFixed(2)} s here: ${at<L?"it leaves with less wheelspin":"it was falling below its power off the line"}.`);
   if(r.lifts&&!(r.auto&&r.auto.took==null)&&r.ft330&&base.ft330){const d=base.ft330.t-r.ft330.t;if(Math.abs(d)>=0.02)r.tips.push(d>0?`Good foot: lifting when it spun was worth ${d.toFixed(2)} s by 330 ft over staying in it.`:`Lifting cost ${(-d).toFixed(2)} s by 330 ft: only lift while the tyres are really spinning, and get straight back in it.`);}}
 function n2oVeh(env){const b=n2oBottleNow(env);const heat=(S.env.n2oHeater||"on")==="on";

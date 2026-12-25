@@ -434,6 +434,10 @@ const pcPayK=res=>(career()&&C().prestige&&C().prestige.display?1.03:1)*crewFamK
 const pcFreshCost=T=>Math.round(T.cost*PC_FRESH*(crewT("owl")?0.8:1));
 /* the series table: you and the rivals, by points (ties: you first, then the order they signed in) */
 function pcTable(T){const v=pcShop(T);return[{n:pcFirst(T)+" (yours)",pts:T.pts,me:true}].concat(T.rivals.map((x,i)=>({n:x.n,pts:x.pts,shop:v&&i===T.shop.i?v.name:""}))).sort((a,b)=>b.pts-a.pts);}
+/* why a round went as it did and what would help, in a line on the result card: the power against the field's. Quiet on a win, a breakage or a sat-out round */
+function pcWhy(T,out,res,pl){if(!res||out.sat||out.broke||pl===1)return"";const hp=Math.round(res.peakHp),{lo,hi}=pcK(T).range(T,PC_EVENTS[T.ev]),r=x=>(Math.round(x/10)*10).toLocaleString("en-CA"),left=pcLeft(T),bud=left>0?` The team has ${fmt$(left)} left for parts.`:"";
+  const f=`your ${hp.toLocaleString("en-CA")} hp against a field of about ${r(lo)} to ${r(hi)}`;
+  return hp<(lo+hi)/2*0.97?`Short on power: ${f}. Look for more in Build.${bud}`:hp<hi?`Power is in the pack: ${f}. A little more in Build would bring the front in reach.${bud}`:"";}
 /* pay day: the retainer and a top-three bonus; points for every car; rep by the finish (more at the bigger series), less for a broken engine */
 function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],mult=pcRepK(T),K=pcK(T);
   const pl=K.eff(out),podium=pl<=3?pl-1:null;
@@ -451,6 +455,7 @@ function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYL
   if(out.broke){T.broken=true;T.breaks=(T.breaks||0)+1;}
   const txt=pcPlaceTxt(out,T),rd=T.round+1;T.hist.push({r:rd,t:txt,pts,k:pl===1?"good":out.broke?"bad":""});
   p.last={team:T.team,name:T.name,ev:T.ev,eng:auto?(T.eng||engineName()):engineName(),round:rd,season:p.season,txt,lines:out.lines,broke:out.broke,spent:chk?chk.need:0,fee,bonus,rep,pts,win:pl===1,auto:!!auto,w:C().week};
+  const tip=pcWhy(T,out,res,pl);if(tip)p.last.tip=tip;
   if(out.watch)p.last.watch=out.watch;   // a few numbers to replay the race in 3D (app/team-watch.js)
   logEvent(`Team round ${rd} (${T.team}, ${E.n.toLowerCase()}): ${txt.toLowerCase()}: ${pts} pts, ${fmt$(fee+bonus)}, ${rep>=0?"+":""}${rep} rep`,pl===1?"good":out.broke?"bad":"");
   if(!out.sat){spEvent("team",{win:pl===1,finish:podium!=null});crewWork("team",{win:pl===1});}
@@ -534,12 +539,14 @@ const pcOpen1=new Set();
 const pcFold=(key,sum,body,cls)=>`<details class="pcrow ${cls||""}" data-pcrow="${esc(key)}"${pcOpen1.has(key)?" open":""}><summary>${sum}<span class="chev"></span></summary><div class="pcin">${body}</div></details>`;
 $("mkTeam").addEventListener("toggle",e=>{const d=e.target,k=d.dataset&&d.dataset.pcrow;if(!k||!d.isConnected)return;
   if(!d.open)pcOpen1.delete(k);else{pcOpen1.add(k);if(d.classList.contains("team"))$("mkTeam").querySelectorAll("details.team[open]").forEach(x=>{if(x!==d)x.open=false;});}
-  if(tourStep>=0)tourPlace();},true);
+  const o=d.open&&k[0]==="o"&&d.querySelector("[data-pcfits]"),t=o&&(pcS().offers.find(x=>"o"+x.id===k));if(t)o.textContent=pfOfferTxt(t);
+  if(tourStep>=0){if(t)tourOffer(d);tourPlace();}},true);
 function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null),bad=quick?pcHard(T,quick):[];
   const sum=`<span class="pcth">${pcBan(T)}</span><span class="pcs"><b>${esc(T.team)}</b><small>${E.n} · ${fmt$(T.pay)}${T.rescue?" · rescue":T.back?" · asking you back":""}</small>${quick?`<small class="${bad.length?"no":"ok"}">${bad.length?"✗ "+esc(bad[0].t.replace(/^Team rule: /,"")):"✓ Your engine is legal"}</small>`:""}</span>`;
   return pcFold("o"+T.id,sum,`<div class="client">Driver ${esc(T.name)} · ${pcWhere(T)}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
     <p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.purse&&PC_PURSE[T.purse]?`<p class="pcst"><b>${PC_PURSE[T.purse].n}.</b> ${PC_PURSE[T.purse].d}</p>`:""}${T.rule&&PC_RULES[T.rule]?`<p class="pcmid"><b>Team rule.</b> ${esc(pcRuleTxt(T))}. They pay ${Math.round((PC_RULES[T.rule].payK-1)*100)}% more on the fee for it.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}${pcRulesHtml(T)}
+    ${T.fit?"":`<p class="hint" data-nofold data-pcfits>${pcOpen1.has("o"+T.id)?pfOfferTxt(T):""}</p>`}
     <p class="mkline"><span>Parts budget <b>${fmt$(T.budget)}</b></span><span>A round raced <b>${fmt$(Math.round(T.pay*PC_RETAIN*k/50)*50)}</b></span><span>Title <b>${fmt$(Math.round(T.pay*PC_CBONUS[0]*(st.winK||1)*k/50)*50)}</b></span></p>
     <p class="hint">${T.rescue?`${PC_ROUNDS-T.rescue} rounds left`:`${PC_ROUNDS} rounds`}, one every ${PC_GAP} weeks. The budget pays for the engine; the fee is yours, with a bonus for every podium. ${T.fit?"Open while this engine is the certified one.":`Offer open till week ${T.exp}.`}</p>
     <div class="row"><button class="btn sm" data-pcsign="${T.id}">Sign with ${esc(T.team)}</button>${T.fit?"":`<button class="btn sm ghost" data-pcpass="${T.id}">Pass</button>`}</div>`,"team");}
@@ -584,7 +591,7 @@ function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(
   else s+=`<p class="hint">Build the engine for the season and certify it on the dyno. Whatever is left of the budget pays for freshen-ups, rebuilds and changes later.</p>`;
   s+=`<div class="pcchk">${c.o.map(x=>`<div class="${x.wn?"wn":x.ok?"ok":"no"}">${x.wn?"!":x.ok?"✓":"✗"} ${esc(x.t)}</div>`).join("")}</div>${pcMapHtml(T)}
     ${due?"":`<p class="hint">Round ${rd} is race week ${T.due}: ${pcSkip()?"To race week gets you there in one tap (1 wk at the top closes just one, for the event nights)":"close the week to get there"}. Close week on race week races it with the season engine as it stands.</p>`}
-    ${due&&!c.ok?`<p class="hint pcbad" data-nofold>Can't race yet: ${esc(c.o.filter(x=>!x.ok&&!x.wn).map(x=>x.t).join("; "))}.</p>`:""}
+    ${due&&!c.ok?`<p class="hint pcbad" data-nofold>Can't race yet: ${esc(c.o.filter(x=>!x.ok&&!x.wn).map(x=>x.t).join("; "))}.</p>${c.res&&pcHard(T,c.res).length?`<div class="row">${PF_BTN}</div>`:""}`:""}
     <div class="row">${due?`<button class="btn${c.ok?" pri":" ghost"}" data-pcgo ${c.ok?"":"disabled"}>Race round ${rd}</button>`:`<button class="btn pri" data-pcweek>${pcSkip()?"To race week":"Close week"}</button>`}`;
   if(same&&!T.broken&&T.wear>0)s+=`<button class="btn sm" data-pcfresh ${fresh>left||T.dh===T.round?"disabled":""}>${T.dh===T.round?"No time to freshen up":`Freshen up · ${fmt$(fresh)}`}</button>`;
   if(T.hash!=null&&!same)s+=`<button class="btn sm ghost" data-pcback>Put the season engine back</button>`;
@@ -607,7 +614,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   $("pcJob").innerHTML=TT.length?`<div class="sec"><h2>Your team${TT.length>1?"s":""}</h2>${TT.map((x,i)=>`<div data-pct="${i}">${pcTeamCard(x)}</div>`).join("")}</div>`:"";
   const L=p.last;let lh="";
   if(L){lh=`<div class="card pcres${L.win?" win":L.broke?" bad":""}"><h3>${esc(L.txt)}<span>season ${L.season} · round ${L.round}</span></h3><div class="client">${esc(L.team)} · ${esc(L.name)} · ${PC_EVENTS[L.ev].n} · ${esc(L.eng)}${L.auto?(L.txt==="Sat out"?" · at Close week":" · raced at Close week"):""}</div>
-    <div class="pcl">${L.lines.map(x=>`<div>${esc(x)}</div>`).join("")}</div>
+    ${L.tip?`<p class="pcmid"><b>Why.</b> ${esc(L.tip)}</p>`:""}<div class="pcl">${L.lines.map(x=>`<div>${esc(x)}</div>`).join("")}</div>
     <p class="mkline"><span>Points <b>${L.pts}</b></span>${L.spent?`<span>Engine work <b>${fmt$(L.spent)}</b></span>`:""}<span>Pay <b>${fmt$(L.fee+L.bonus)}</b></span><span>Rep for the round <b>${L.rep>=0?"+":""}${L.rep}</b></span>${L.goal?`<span>Goal bonus <b>${L.goal.cash?"+"+fmt$(L.goal.cash):""}${L.goal.cash&&L.goal.rep?" · ":""}${L.goal.rep?"+"+L.goal.rep+" rep":""}</b></span>`:""}</p>`;
     const X=L.end;if(X)lh+=`<div class="pcend${X.pos===1?" win":""}"><h3>${X.pos===1?"Champions!":`Season over: P${X.pos} of ${X.of}`}</h3>
       <div class="pctab">${X.top.map((x,i)=>`<div class="${x.me?"me":""}"><span>${i+1}</span><span>${esc(x.n)}</span><b>${x.pts}</b></div>`).join("")}</div>

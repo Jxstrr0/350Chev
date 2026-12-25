@@ -57,9 +57,9 @@ function rcTry(){if(testing||!RC.res||S.rcOff)return;
   rcShow();}
 
 /* ---- building the card ---- */
-function rcVerdict(){const v=$("verdict").querySelector(".verdict");if(!v)return null;const b=v.querySelector(".big"),p=v.querySelector("p");
+function rcVerdict(){const v=$("verdict").querySelector(".verdict");if(!v)return null;const b=v.querySelector(".big"),p=v.querySelector("p"),y=v.querySelector("p.why");   // .why: the plain reason (dragWhy, app/results.js), which the card shows in place of the numbers
   const big=b?b.innerHTML.replace(/<br\s*\/?>/gi," · ").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/\s+/g," ").trim():"";
-  return{cls:v.classList.contains("pass")?"pass":v.classList.contains("fail")?"fail":"marg",big,p:p?p.textContent.replace(/\s+/g," ").trim():""};}
+  return{cls:v.classList.contains("pass")?"pass":v.classList.contains("fail")?"fail":"marg",big,p:p?p.textContent.replace(/\s+/g," ").trim():"",why:y?y.textContent:""};}
 function rcHero(){const t=RC.env.testType,f=RC_HERO[t];let h=null;try{h=f?f(RC.res):null;}catch(e){h=null;}return h;}
 function rcDelta(h){const t=RC.env.testType;let ref=null,lbl="";
   if(rcDyno(t)){const g=S.base?S.base.res:RC.ghost;if(g&&g!==RC.res){ref=g.peakHp;lbl=S.base?S.base.label:"last pull";}}
@@ -73,7 +73,7 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
     :`<div class="rchero rctext ${v?v.cls:""}"><b id="rcHero">${esc(v&&v.big||"Run complete")}</b></div>`;
   const chip=h&&v&&v.big?`<div class="rcchip ${v.cls}">${esc(v.big)}</div>`:"";
   const stats=dy?`<div class="rcstats"><div><b>${Math.round(res.peakTq)}</b><span>Nm @ ${res.peakTqRpm.toLocaleString()}</span></div><div><b>${Math.round(res.rel)}</b><span>reliability</span></div><div><b>${res.peakHpRpm.toLocaleString()}</b><span>rpm at peak</span></div></div>`
-    :v&&v.p?`<p class="rcp">${esc(v.p.length>170?v.p.slice(0,168)+"…":v.p)}</p>`:"";
+    :v&&v.why?`<p class="rcp">${esc(v.why)}</p>`:v&&v.p?`<p class="rcp">${esc(v.p.length>170?v.p.slice(0,168)+"…":v.p)}</p>`:"";
   const trop=rcTrop(),tr=trop?`<div class="rctrop holo" data-tier="${esc(trop.tier||"gold")}" data-holo tabindex="0" aria-label="Trophy: ${esc(trop.t)}"><small>Trophy room</small><b>${esc(trop.t)}</b>${trop.nums&&trop.nums.length?`<span>${trop.nums.slice(0,2).map(([k,x])=>`${esc(k)} ${esc(x)}`).join(" · ")}</span>`:""}<i class="hsheen" aria-hidden="true"></i></div>`:"";
   const CL=t==="pull"&&typeof pcLimitLine==="function"?pcLimitLine():null,cl=CL&&CL.bad?`<p class="clsline bad">${CL.html}</p>`:"";   // certified, but not for the signed team's class: say so beside the chip
   const dyl=t==="drag"&&typeof dyRcLine==="function"?dyRcLine():"";   // the daily brief (app/daily.js): counted or practice, and the streak

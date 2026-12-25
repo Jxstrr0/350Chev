@@ -2,18 +2,27 @@
    Since 1.76.114.0 the old descriptive steps (Events, Analysis, Sponsors, Shop) are one line in the last step, which ends on the
    button that moves the season on (To race week / Close week, or Race round N once it is due). text may be a function. ---- */
 const TOUR=[
-  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"This is the Race tab: your team on top, your own racing below. Teams call with an offer: one series, eight rounds. Tap a team to read its offer. Its parts budget pays for the engine; the season fee is yours, paid as you race. Then tap Sign with… on the one you like."},
-  {tab:"build",sel:'#presets [data-id="l36"]',pre:tourPresetPrep,pre2:tourPresetRow,title:"Build the team's engine",text:"The {n} green-tagged Starter engines use only parts your bay already has. Tap one that passes the team's class rules (listed on its card) and keep the build cost under its budget. For a gas series the Three-eight V6 is the strongest first try: the small fours are well off the pace there."},
+  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"These teams need an engine for an eight-round season. Tap one to read its offer. Its parts budget pays for the engine, and the season fee is yours, paid as you race."},
+  {tab:"build",get sel(){return pfTeam()?"#presets .prow":'#presets [data-id="l36"]';},pre:tourPresetPrep,pre2:tourPresetRow,title:"Build the team's engine",text:tourBuildText},
   {tab:"test",sel:"#rlRun",title:"Certify it on the dyno",text:()=>`A team only races a certified engine. Tap Run for a dyno pull${career()?` (${fmt$(testCost())}, the price is on the button)`:""}. No failures and under the dyno's cap means it's certified.`},
   {tab:"market",sel:"#pcJob [data-pcgo],#pcJob [data-pcweek]",title:"Now go racing",text:tourRaceText}
 ];
 /* the last step: what's next for the team, in the words on its buttons, and where the rest of the game lives */
 function tourRaceText(){const T=typeof pcTeam==="function"&&pcTeam(),later=" Your own racing is under the team on this tab, sponsors and rivals at the bottom, and Analysis and the Shop are there when you want more: read the data, grow the shop.";
   if(!T)return "Sign a team first: its offers are on this tab."+later;
-  const rd=T.round+1,due=C().week>=T.due;
+  const rd=T.round+1,due=C().week>=T.due,bad=quick?pcHard(T,quick):[];
+  if(bad.length)return `This engine can't race for ${T.team}: ${bad[0].t}. Tap Show engines that fit on the team card, pick one and certify it.`;
   return (due?`Round ${rd} is due. Tap Race round ${rd} on the team card.`:`Round ${rd} is race week ${T.due}. Tap ${typeof pcSkip==="function"&&pcSkip()?"To race week":"Close week"} to get there, then Race round ${rd}.`)+later;}
-let tourStep=-1;   // step 2 points at the Three-eight V6 (l36), the starter with the power for a gas series (PEW playtest, 30 Nov 2026: the Two-four lost round 1 by 3 s)
-function tourPresetPrep(){S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();tourPresetRow();}
+/* step 2: the engines the signed team can race, strongest first (pfRender, app/team-fit.js), with the box pointing at the top one. It used
+   to send everybody to the Three-eight V6, which the small classes don't take (playtest of 25 December 2026). With no team it still does */
+function tourBuildText(){const T=pfTeam();if(!T)return`The ${tourStarters()} green-tagged Starter engines use only parts your bay already has. The Three-eight V6 is the strongest first try.`;
+  const L=pfList(T);if(L.some(e=>!e.miss.length))return`These can all race for ${T.team} as they come, strongest first. Tap the top one. You can change its parts any time.`;
+  return`Nothing your shop can build fits ${T.team} as it comes. ${L.some(e=>e.miss.length===1)?"The ones here are one change away, and each says what is in the way. Tap the top one.":"Tap an engine and change it to meet the class rules on the team's card."}`;}
+/* step 1: an opened offer moves up clear of the box, whose words shrink to what to tap next */
+function tourOffer(d){const b=d.querySelector("[data-pcsign]");if(tourStep!==0||!b)return;$("tourText").textContent=`Like it? Tap ${b.textContent} at the foot of the offer. Or open another team.`;
+  const h=$("evHub"),strip=h.querySelector(".mkstrip");h.scrollTop+=d.getBoundingClientRect().top-h.getBoundingClientRect().top-(strip?strip.offsetHeight:0)-24;tourPlace();}
+let tourStep=-1;
+function tourPresetPrep(){if(pfTeam()){S.bOpen="Base engines";syncOpenSec();}S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();tourPresetRow();}
 function tourPresetRow(){const c=document.querySelector('#presets [data-id="l36"]');if(c){const row=c.parentElement,rr=row.getBoundingClientRect(),cr=c.getBoundingClientRect();row.scrollLeft+=cr.left-rr.left-16;}}
 const tourStarters=()=>PRESETS.filter(p=>p.starter&&!presetLocked(p.cfg)).length;
 function tourPlace(){const st=TOUR[tourStep];if(!st)return;let el=document.querySelector(st.sel);if(el&&!el.offsetParent)el=null;const app=$("app").getBoundingClientRect();const spot=$("tourSpot"),box=$("tourBox");
@@ -27,7 +36,7 @@ function tourShow(i){tourStep=i;const st=TOUR[i];if(!st){tourEnd();return;}$("to
   const target=document.querySelector(st.sel);const sc=target&&($("evHub").contains(target)?$("evHub"):$("panel").contains(target)?$("panel"):null);   // the race board scrolls by itself
   if(sc){const go=n=>{if(tourStep!==i)return;if(st.pre2)st.pre2();const t2=document.querySelector(st.sel)||target,pr=sc.getBoundingClientRect(),tr=t2.getBoundingClientRect(),dy=(tr.top-pr.top)-Math.max(sideOn()&&tr.height>pr.height*0.5?70:pr.height*0.38,tr.height>pr.height*0.5&&!sideOn()?($("tourBox").offsetHeight||0)+32:0);   // a long target starts under the box, not behind it (sideways the box is beside it)
     const at=sc.scrollTop;sc.scrollTop+=dy;tourPlace();if(n>0&&Math.abs(dy)>3&&(n>12||sc.scrollTop!==at))setTimeout(()=>go(n-1),350);else setTimeout(tourPlace,380);};setTimeout(()=>go(16),60);}
-  $("tourStep").textContent=`Step ${i+1} of ${TOUR.length}`;$("tourTitle").textContent=st.title;$("tourText").textContent=(typeof st.text==="function"?st.text():st.text).replace("{n}",tourStarters());$("tourNext").textContent=i===TOUR.length-1?"Got it":"Next";
+  $("tourStep").textContent=`Step ${i+1} of ${TOUR.length}`;$("tourTitle").textContent=st.title;$("tourText").textContent=(typeof st.text==="function"?st.text():st.text);$("tourNext").textContent=i===TOUR.length-1?"Got it":"Next";
   $("tourNext").style.display=i===0&&career()&&!pcTeam()?"none":"";   // step 1 asks for a signature: signing moves the tour on (team.js), so a Next here only skipped it
   if(target&&!sc){setTimeout(tourPlace,380);setTimeout(tourPlace,700);}   // the results rail is not in the panel: its layout settles a beat after the tab switch
   requestAnimationFrame(()=>requestAnimationFrame(tourPlace));}

@@ -6,6 +6,7 @@
 #mkTeam .pcchk .ok{color:var(--good)}
 #mkTeam .pcchk .no{color:var(--warn)}
 #mkTeam .pcchk .wn{color:var(--orange)}
+#pcLast{scroll-margin-top:80px}   /* clear of the sticky strip, so a round's result opens on its heading */
 #mkTeam .pcres.win{border-color:var(--good)}
 #mkTeam .pcres.bad{border-color:var(--crit)}
 #mkTeam .pcl{font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 8px}
