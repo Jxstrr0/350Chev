@@ -381,6 +381,7 @@ function evCut(){
 }
 /* draw the event scene that owns the view, if one does */
 function eventDraw(now){
+  evRest(now);   /* here too: a first draw can come from a resize, and the event left behind should be gone before the new one is sent */
   if(ROAD.on && ROAD.W){ if(ROAD.minMs && now-ROAD.lastR<ROAD.minMs && now>=ROAD.lastR) return true; ROAD.lastR=now; roadRender(); return true; }
   if(HILL.on && HILL.W){ hillRender(); return true; }
   if(OVAL.on && OVAL.built){ ovalRender(); return true; }
@@ -396,6 +397,7 @@ function loop(now){
   if(!renderer) return;
   now = now>0 ? now : performance.now();
   if(!frameDue(now)) return;
+  evRest(now);   /* the events left behind let go of their graphics memory (evrest.js) */
   if(viewOff){ clock.getDelta(); return; }
   fpsCount(now);
   idleMs=0;   /* every drawn frame decides again; only the still garage below slows the next one */

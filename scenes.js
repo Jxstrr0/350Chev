@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.229.1*/
+/*pew-scenes 1.76.230.0*/
 
 
 
@@ -320,6 +320,7 @@ function stripSkyLate(sky){
 
 
 var SKYC={rt:null, cam:null, sc:null, mesh:null, key:"", held:0, at:0, ok:false, mir:false, drift:"", vals:null, N:1024, STRIPS:8};
+EVR.rest=function(){ if(SKYC.rt){ SKYC.rt.dispose(); SKYC.key=""; } };   
 function skyKeep(sky){
   var m=new THREE.ShaderMaterial({ uniforms:{uC:{value:null}, uLin:{value:0}}, vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
     fragmentShader:"uniform samplerCube uC; uniform float uLin; varying vec3 vDir; void main(){ vec3 c=textureCube(uC,vDir).rgb; if(uLin>0.5) c=pow(c,vec3(2.2)); gl_FragColor=vec4(c,1.0); }", side:THREE.BackSide, depthWrite:false });
