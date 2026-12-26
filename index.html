@@ -2834,6 +2834,8 @@ html.tray .trundo:not([hidden]){display:block;position:absolute;left:12px;bottom
 
 @media (max-height:690px){html.tray #tab-test #chart{height:118px}html.tray:not([data-tab=build]) #app #hud .hudbtns{top:calc(48px + env(safe-area-inset-top,0px));gap:2px}}
 
+@media (max-height:628px){html.tray #app #hud .hudbtns{display:grid;grid-template-columns:44px 44px}html.tray:has(#idleBtn.on) #app #hud .hudbtns>.thr{right:102px}}
+
 html.tray.pewhome:not(.desk):not(.side) #app #view{flex:0 0 calc(var(--stg) + 24px)!important}
 
 #pins{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}#pins[hidden]{display:none}
@@ -2886,7 +2888,10 @@ html.side #app .rlrun{min-height:44px;min-width:76px}
 
 html.side #app #tag{right:12px!important;max-width:min(300px,100% - 24px)}
 html.side.revs:not(.onevent) #app #tag{max-width:calc(100% - 140px)}
-html.side .hudbtns>.thr{flex:1 1 0;min-width:0;max-width:220px}html.side .thr>span{display:none}
+html.side .hudbtns{flex-wrap:wrap}html.side .hudbtns>.thr{flex:1 1 0;min-width:110px;max-width:220px}html.side .thr>span{display:none}
+
+html.side #hud{container-type:inline-size}
+@container (max-width:309px){html.side .hudbtns>.thr{order:1}html.side .hudbtns>.thr.off{display:none}}
 html.side :is(#toast,#achToast){left:calc(var(--sidew) + (100% - var(--sidew) - var(--panw)) / 2);max-width:300px}
 html.side #evHub{left:var(--sidew);padding:16px calc(16px + var(--sr)) calc(20px + var(--sb)) 16px}
 

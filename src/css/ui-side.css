@@ -39,7 +39,10 @@ html.side #app .rlrun{min-height:44px;min-width:76px}
 /* over the view */
 html.side #app #tag{right:12px!important;max-width:min(300px,100% - 24px)}   /* the narrow-phone rules in ui-steel.css keep it off buttons that stand elsewhere here */
 html.side.revs:not(.onevent) #app #tag{max-width:calc(100% - 140px)}
-html.side .hudbtns>.thr{flex:1 1 0;min-width:0;max-width:220px}html.side .thr>span{display:none}
+html.side .hudbtns{flex-wrap:wrap}html.side .hudbtns>.thr{flex:1 1 0;min-width:110px;max-width:220px}html.side .thr>span{display:none}
+/* a view too narrow for the pill beside the four buttons: it waits for a running engine and takes a row of its own, or the Settings gear ends up under the panel */
+html.side #hud{container-type:inline-size}
+@container (max-width:309px){html.side .hudbtns>.thr{order:1}html.side .hudbtns>.thr.off{display:none}}
 html.side :is(#toast,#achToast){left:calc(var(--sidew) + (100% - var(--sidew) - var(--panw)) / 2);max-width:300px}
 html.side #evHub{left:var(--sidew);padding:16px calc(16px + var(--sr)) calc(20px + var(--sb)) 16px}
 
