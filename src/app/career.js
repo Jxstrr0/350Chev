@@ -199,12 +199,12 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
   const due=pcDue();if(due&&!confirm(due))return;
-  const w0=C().week;let oh=0,why="";
+  const w0=C().week,paid=C().loanPaid||0;let oh=0,why="";
   for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;advanceWeek();oh+=overhead();
     why=C().cash<FORECLOSE_AT?"the bank is calling":spS().offers.length>so?"a sponsor called":rd&&!C().rndActive?"R&D finished":"";
     if(why)break;}
   save();hud();renderShop();const k=C().week-w0,early=why&&k<n;   // stopped short of race week: say why, or the skip looks broken
-  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${C().loan>0?" · BANK "+fmt$(loanInt()+loanPay()):""}${early?` · PAUSED: ${why.toUpperCase()}`:""}`);
+  toast(`${k>1?`WEEKS ${w0+1}–${C().week}`:`WEEK ${C().week}`} · OVERHEAD ${fmt$(oh)}${(C().loanPaid||0)>paid?" · BANK "+fmt$(C().loanPaid-paid):""}${early?` · PAUSED: ${why.toUpperCase()}`:""}`);
   setTimeout(()=>buRemind(0,true),0);}   // between weeks is a calm moment for the backup reminder (app/savecode.js)
 $("nextWeek").addEventListener("click",()=>closeWeeks(pcSkip()||1));
 $("oneWeek").addEventListener("click",()=>closeWeeks(1));

@@ -2,7 +2,7 @@
    Since 1.76.114.0 the old descriptive steps (Events, Analysis, Sponsors, Shop) are one line in the last step, which ends on the
    button that moves the season on (To race week / Close week, or Race round N once it is due). text may be a function. ---- */
 const TOUR=[
-  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"These teams need an engine for an eight-round season. Tap one to read its offer. Its parts budget pays for the engine, and the season fee is yours, paid as you race."},
+  {tab:"market",sel:"#pcOfSec",title:"Sign a race team",text:"These teams need an engine for an eight-round season. Tap one to read its offer. Its parts budget pays for the engine. You are paid a share of the season fee each round you race, and more for podiums and the title."},
   {tab:"build",get sel(){return pfTeam()?"#presets .prow":'#presets [data-id="l36"]';},pre:tourPresetPrep,pre2:tourPresetRow,title:"Build the team's engine",text:tourBuildText},
   {tab:"test",sel:"#rlRun",title:"Certify it on the dyno",text:()=>`A team only races a certified engine. Tap Run for a dyno pull${career()?` (${fmt$(testCost())}, the price is on the button)`:""}. No failures and under the dyno's cap means it's certified.`},
   {tab:"market",sel:"#pcJob [data-pcgo],#pcJob [data-pcweek]",title:"Now go racing",text:tourRaceText}
@@ -12,6 +12,8 @@ function tourRaceText(){const T=typeof pcTeam==="function"&&pcTeam(),later=" You
   if(!T)return "Sign a team first: its offers are on this tab."+later;
   const rd=T.round+1,due=C().week>=T.due,bad=quick?pcHard(T,quick):[];
   if(bad.length)return `This engine can't race for ${T.team}: ${bad[0].t}. Tap Show engines that fit on the team card, pick one and certify it.`;
+  const wait=pcChecks(T).o.find(x=>!x.ok);   // not certified yet, or over budget: Race round stays grey, and Close week would only sit the round out
+  if(wait)return /^Certify/.test(wait.t)?`This engine isn't certified yet, and ${T.team} can only race one that is. Open Test and tap Run, then come back to this tab.`:`This engine can't race for ${T.team} yet. ${wait.t}.`;
   return (due?`Round ${rd} is due. Tap Race round ${rd} on the team card.`:`Round ${rd} is race week ${T.due}. Tap ${typeof pcSkip==="function"&&pcSkip()?"To race week":"Close week"} to get there, then Race round ${rd}.`)+later;}
 /* step 2: the engines the signed team can race, strongest first (pfRender, app/team-fit.js), with the box pointing at the top one. It used
    to send everybody to the Three-eight V6, which the small classes don't take (playtest of 25 December 2026). With no team it still does */
@@ -22,19 +24,27 @@ function tourBuildText(){const T=pfTeam();if(!T)return`The ${tourStarters()} gre
 function tourOffer(d){const b=d.querySelector("[data-pcsign]");if(tourStep!==0||!b)return;$("tourText").textContent=`Like it? Tap ${b.textContent} at the foot of the offer. Or open another team.`;
   const h=$("evHub"),strip=h.querySelector(".mkstrip");h.scrollTop+=d.getBoundingClientRect().top-h.getBoundingClientRect().top-(strip?strip.offsetHeight:0)-24;tourPlace();}
 let tourStep=-1;
+/* the race board was painted again (pcRender, app/team.js): the last step's words follow what is next */
+function tourAgain(){if(tourStep!==TOUR.length-1)return;$("tourText").textContent=tourRaceText();requestAnimationFrame(tourPlace);}
 function tourPresetPrep(){if(pfTeam()){S.bOpen="Base engines";syncOpenSec();}S.pSort="layout";S.pFam="all";S.pCls="all";renderPresets();tourPresetRow();}
 function tourPresetRow(){const c=document.querySelector('#presets [data-id="l36"]');if(c){const row=c.parentElement,rr=row.getBoundingClientRect(),cr=c.getBoundingClientRect();row.scrollLeft+=cr.left-rr.left-16;}}
 const tourStarters=()=>PRESETS.filter(p=>p.starter&&!presetLocked(p.cfg)).length;
 function tourPlace(){const st=TOUR[tourStep];if(!st)return;let el=document.querySelector(st.sel);if(el&&!el.offsetParent)el=null;const app=$("app").getBoundingClientRect();const spot=$("tourSpot"),box=$("tourBox");
   if(el){const r=el.getBoundingClientRect();spot.style.display="";const sl=Math.max(4,r.left-app.left-6),st2=Math.max(4,r.top-app.top-6),sr=Math.min(app.width-4,r.right-app.left+6),sb=Math.min(app.height-4,r.bottom-app.top+6);spot.style.left=sl+"px";spot.style.top=st2+"px";spot.style.width=Math.max(20,sr-sl)+"px";spot.style.height=Math.max(20,sb-st2)+"px";
-    const below=r.bottom-app.top+16;const boxH=box.offsetHeight||170;if(below+boxH<app.height-70){box.style.top=below+"px";box.style.bottom="auto";}else if(r.top-app.top-16-boxH>=8){box.style.top="auto";box.style.bottom=(app.height-(r.top-app.top)+16)+"px";}
-    else{box.style.top="auto";box.style.bottom="90px";}}   // a target taller than the screen (the team offers): the box sits low on the screen, over it
+    const below=r.bottom-app.top+16;const boxH=box.offsetHeight||170;if(below+boxH<app.height-70){box.style.top=below+"px";box.style.bottom="auto";}else if(r.top-app.top-16-boxH>=8&&r.top<app.bottom-70){box.style.top="auto";box.style.bottom=(app.height-(r.top-app.top)+16)+"px";}
+    else{box.style.top="auto";box.style.bottom=tourStep===0?"8px":"90px";}}   // no room above or below it, or it is off the screen: the box sits low, over the tab bar only while there are offers to read
   else{spot.style.display="none";box.style.top="auto";box.style.bottom="90px";}
   deskBox(box,el&&el.getBoundingClientRect());}
 function tourShow(i){tourStep=i;const st=TOUR[i];if(!st){tourEnd();return;}$("tour").hidden=false;showTab(st.tab);if(st.pre)st.pre();
   accReveal(document.querySelector(st.sel));anaReveal(document.querySelector(st.sel));
   const target=document.querySelector(st.sel);const sc=target&&($("evHub").contains(target)?$("evHub"):$("panel").contains(target)?$("panel"):null);   // the race board scrolls by itself
-  if(sc){const go=n=>{if(tourStep!==i)return;if(st.pre2)st.pre2();const t2=document.querySelector(st.sel)||target,pr=sc.getBoundingClientRect(),tr=t2.getBoundingClientRect(),dy=(tr.top-pr.top)-Math.max(sideOn()&&tr.height>pr.height*0.5?70:pr.height*0.38,tr.height>pr.height*0.5&&!sideOn()?($("tourBox").offsetHeight||0)+32:0);   // a long target starts under the box, not behind it (sideways the box is beside it)
+  if(sc){const go=n=>{if(tourStep!==i)return;if(st.pre2)st.pre2();const t2=document.querySelector(st.sel)||target,pr=sc.getBoundingClientRect(),tr=t2.getBoundingClientRect(),long=tr.height>pr.height*0.5,boxH=$("tourBox").offsetHeight||0,phone=!sideOn()&&!deskOn(),strip=phone&&sc.querySelector(".mkstrip"),head=strip?strip.getBoundingClientRect().bottom-pr.top+10:0;
+    /* where the target should start. A long one starts under the box, not behind it (sideways the box is beside it), or on a short phone
+       at the top of the board, with the box at the foot. A button on the board goes high enough for the box to fit between it and the tabs */
+    let want=long&&sideOn()?70:Math.max(pr.height*0.38,long?boxH+32:0);
+    if(strip&&long&&(tr.top-pr.top+sc.scrollTop<want||pr.height-want<want*1.2))want=head;
+    if(strip&&!long)want=Math.max(head,Math.min(want,pr.height-86-boxH-tr.height));
+    const dy=(tr.top-pr.top)-want;
     const at=sc.scrollTop;sc.scrollTop+=dy;tourPlace();if(n>0&&Math.abs(dy)>3&&(n>12||sc.scrollTop!==at))setTimeout(()=>go(n-1),350);else setTimeout(tourPlace,380);};setTimeout(()=>go(16),60);}
   $("tourStep").textContent=`Step ${i+1} of ${TOUR.length}`;$("tourTitle").textContent=st.title;$("tourText").textContent=(typeof st.text==="function"?st.text():st.text);$("tourNext").textContent=i===TOUR.length-1?"Got it":"Next";
   $("tourNext").style.display=i===0&&career()&&!pcTeam()?"none":"";   // step 1 asks for a signature: signing moves the tour on (team.js), so a Next here only skipped it
@@ -44,13 +54,14 @@ function tourEnd(){tourStep=-1;$("tour").hidden=true;trHome();S.tourDone=true;sa
 function tourAdvance(fromStep){if(tourStep===fromStep)tourShow(fromStep+1);}
 function startTour(){if(!career())return;tourShow(0);}
 $("tourNext").addEventListener("click",()=>tourShow(tourStep+1));$("tourSkip").addEventListener("click",tourEnd);
-$("replayTour").addEventListener("click",()=>{if(!career()){setMode("career");}S.tourDone=false;showTab("build");startTour();});
+$("replayTour").addEventListener("click",()=>{S.seen=true;   // asking for the career tour picks Career, so boot() doesn't put the start screen back over it
+  if(!career()){setMode("career");}S.tourDone=false;showTab("build");startTour();});
 window.addEventListener("resize",()=>{if(tourStep>=0)tourPlace();});
 $("panel").addEventListener("scroll",()=>{if(tourStep>=0)tourPlace();},{passive:true});
 function setMode(m){
   if(S.mode===m)return;if(testing){toast("Let the run finish first");return;}S.mode=m;
-  if(!career()&&dragOwn){Object.assign(S.env,dragOwn);dragOwn=null;}   // the Test cell's own drag car, set aside for the street class (drag.js)
-  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet: starting from the base four.");}
+  if(!career()&&S.dragOwn){Object.assign(S.env,S.dragOwn);delete S.dragOwn;}   // the Test cell's own drag car, set aside for the street class (drag.js)
+  if(career()&&presetLocked(S.cfg)){benchUnlock();toast("Career bay can't fit that design yet: starting from the base four.");}
   save();boot();
 }
 document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.addEventListener("click",()=>{const first=!S.seen;$("intro").style.display="none";S.seen=true;ensureSound();setMode(b.dataset.mode);save();if(career()&&!S.tourDone)setTimeout(startTour,350);else touchHint();
@@ -59,7 +70,7 @@ document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.ad
    springs give up, fit a stiffer spring, certify it. It runs in the test cell on a borrowed engine,
    so the career books never see it; the player's own build, name, bench and tab go back after. ---- */
 let ff=null;
-const FF_STEPS=["fire","limit","fix","cert"];
+const FF_STEPS=["fire","limit","fix","cert"];   // a step's Next shows after d ms. The last one has none until its pull is in: Next there ended First Fire without the pull
 const ffPreset=()=>PRESETS.find(x=>x.id==="l36")||PRESETS.find(x=>x.cfg.layout==="V6");
 function ffRig(){const p=ffPreset();const env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});
   const base=Object.assign({},SIM.DEFAULT_CFG,p.cfg,{springs:"single"}),stiffer=Object.keys(OPT.springs).filter(k=>OPT.springs[k].rate>OPT.springs.single.rate);let cfg=Object.assign({},base,{redline:6600});
@@ -83,7 +94,7 @@ const FF={
     held:{t:"It held",x:()=>"You changed something and it survived. Next shows the one-part fix anyway.",tgt:"verdict"}},
   fix:{go:{t:"Fix it with one change",x:()=>"Valve float is a spring problem. Under Valve springs, fit a stiffer one: try the Beehive.",tgt:"springs",d:3500},
     ok:{t:"Fix it with one change",x:()=>`${S.cfg.springs!=="single"?OPT.springs[S.cfg.springs].name+" fitted. ":""}The valves now follow the cam to about ${ffFloat(quick,S.cfg)} rpm: past the ${S.cfg.redline.toLocaleString()} redline.`,tgt:"springs",auto:2600}},
-  cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:3000},run:Object.assign({},FF_RUN,{t:"Certify it"}),
+  cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:1e9},run:Object.assign({},FF_RUN,{t:"Certify it"}),
     done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified: marginal, but it holds. ":"Certified. "}That's the game: build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>!S.seen?"Build your own":ff.to==="career"?"Open my shop":"Open the test cell",last:1},
     still:{t:"Still breaking",x:()=>"Something else let go: the red bars in the stress report say what. Fix it and pull again, or finish here.",tgt:"verdict",n:"Finish"}}};
 const ffCur=()=>FF[FF_STEPS[ff.step]][ff.phase];
@@ -135,6 +146,7 @@ function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r
   el._t=setTimeout(()=>{el.className="";},3100);}
 /* lit: the engine is already running when it opens (Fire it up on the start screen was the first step) */
 function ffStart(to,lit){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true))return;if(testing){toast("Let the dyno finish first");return;}
+  if(typeof LS!=="undefined"&&LS&&typeof lsEnd==="function")lsEnd(false);   // one guide at a time
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
   S.cfg=Object.assign({},rig.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});S.profileId=rig.p.soundProfile;S.name=rig.p.name;S.last=null;curTab="build";resetBase();
@@ -146,13 +158,12 @@ function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("f
   run.idle=b.idle;$("idleBtn").classList.toggle("on",run.idle);
   Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)
   curTab=b.tab;rcDrop();
-  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
+  benchUnlock();
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
   resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(!S.seen)trLook("engine");   // back on the start screen: the whole engine in its window
   if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
-// if the page goes away mid-run, leave the player's own game in storage, not the scratch V6
-function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,sound:S.sound},b=ff.back;
-  Object.assign(S,{mode:ff.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,sound:b.sound});save();Object.assign(S,keep);}
+// if the page goes away mid-run, save: what is written is the player's own game, not the scratch V6 (lentFix, app/state.js)
+function ffSafeSave(){if(ff)save();}
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 // a new player's one button (1.76.229.0). S.seen stays off, so the start screen comes back by itself (boot) when First Fire ends, with Career and Test cell on it

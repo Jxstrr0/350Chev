@@ -182,9 +182,11 @@ FAIL_VISUAL.fuel_delivery="knock";   // a lean cylinder rattles, then the crown 
 FAIL_VISUAL.cold_start="seize";      // a diesel that won't light just winds down on the starter
 Object.assign(FAIL_VISUAL,{ts_seize:"seize",port_wear:"knock",crank_seals:"seize",pipe_crack:"steam",plug_foul:"seize",scav_air:"seize"});   // two-stroke: a seizure locks it, a cracked pipe hisses
 Object.assign(FAIL_VISUAL,{apex_seal:"knock",housing_chatter:"knock",carbon_seals:"knock",oil_metering:"seize",coolant_seal:"steam",eshaft:"crank",seal_wear:"knock"});   // rotary: a broken or worn-out seal rattles and smokes, a blown O-ring steams
+/* what let go on an over-rev, as a test id: the shake at the end of the run and the teardown both go by it */
+function overrevId(res){const e=(res.overrev.events||[]).join(" ");return /Valve float/.test(e)?"valve_piston":/Rod beam/.test(e)?"rod_tension":/Rod bolts/.test(e)?"rod_bolts":/oil pressure|Rotor bearings/.test(e)?"bearing_load":/Apex seals/.test(e)?"apex_seal":/eccentric shaft/.test(e)?"eshaft":null;}
 function failKindOf(res,env){
   let id=null;
-  if(env.testType==="overrev"&&res.overrev&&!res.overrev.survived){const e=(res.overrev.events||[]).join(" ");id=/Valve float/.test(e)?"valve_piston":/Rod beam/.test(e)?"rod_tension":/Rod bolts/.test(e)?"rod_bolts":/oil pressure/.test(e)?"bearing_load":/Apex seals/.test(e)?"apex_seal":/eccentric shaft/.test(e)?"eshaft":/Rotor bearings/.test(e)?"bearing_load":null;}
+  if(env.testType==="overrev"&&res.overrev&&!res.overrev.survived)id=overrevId(res);
   else if(env.testType==="endurance"&&res.endurance&&res.endurance.failedAtHour!=null){const dm=res.endurance.damage||{};for(const t of res.tests){if(dm[t.id]>=1){id=t.id;break;}}}
   if(!id&&res.fails.length){const t=res.tests.find(x=>x.name===res.fails[0]);id=t?t.id:null;}
   return FAIL_VISUAL[id]||"rod";
@@ -206,7 +208,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="pull"&&!pcLimitGate(cost))return;
   if(S.env.testType==="pull"&&!rnPullGate(cost))return;   // a race night is on with another engine: it will refuse this one (app/drag.js)   // this build can't race for the signed team: ask before the pull is paid for
   if(typeof dyGate==="function"&&!dyGate())return;   // the daily brief: its car and air go back on, and an engine that breaks the brief can't run (app/daily.js)
-  if(career()){C().cash-=cost;hud();}
+  if(career()){C().cash-=cost;hud();setTimeout(save,0);}   // saved once the start below has marked the week too: a page closed mid-run doesn't give the fee and the class back
   testing=true;abStop();renderTest();ensureSound();
   if(S.env.testType!=="drag"){ENGINE_VIS.setStrip({on:false});ENGINE_VIS.stripRace&&ENGINE_VIS.stripRace(null);}
   if(S.env.testType!=="pull_sled"&&ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:false});
@@ -465,7 +467,7 @@ const TD_SPECIAL={lean:1,backfire:1,panel:1,turbo:1,manifold:1,piston:1,worn:1};
 function tdFail(L){   // {id, test} for a run that broke, else null
   if(!L||!L.res)return null;const res=L.res,env=L.env||{},tt=env.testType;let id=null;
   const fromTests=()=>{let i=null;
-    if(tt==="overrev"&&res.overrev&&!res.overrev.survived){const e=(res.overrev.events||[]).join(" ");i=/Valve float/.test(e)?"valve_piston":/Rod beam/.test(e)?"rod_tension":/Rod bolts/.test(e)?"rod_bolts":/oil pressure/.test(e)?"bearing_load":null;}
+    if(tt==="overrev"&&res.overrev&&!res.overrev.survived)i=overrevId(res);
     else if(tt==="endurance"&&res.endurance&&res.endurance.failedAtHour!=null){const dm=res.endurance.damage||{};for(const t of res.tests)if(dm[t.id]>=1){i=t.id;break;}}
     if(!i&&res.fails&&res.fails.length){const t=res.tests.find(x=>x.name===res.fails[0]);i=t?t.id:null;}return i;};
   if(tt==="drag"){if(!res.dragFailed)return null;const k=res.dragFailKind;id=TD_SPECIAL[k]?k:(fromTests()||k||"rod");}

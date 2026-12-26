@@ -14,6 +14,7 @@ html.evin #evHead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 /* the landing: over the whole app (below the tab bar), the page behind it hidden from taps and readers */
 #evHub{display:none;position:absolute;inset:0;z-index:11;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--soot);padding:max(18px,env(safe-area-inset-top)) 16px calc(var(--tabh) + 28px)}
 html[data-tab=events]:not(.evin) #evHub{display:block}
+html:not(.desk):not(.side) #app:has(#tour:not([hidden])) #evHub{padding-bottom:320px}   /* the tour card sits at the foot: the end of the board, and an open offer's Sign button, can be scrolled clear of it */
 #app:has(#tab-events.pcw) #evHub{display:none!important}
 html[data-tab=events]:not(.evin) #tab-events:not(.pcw){visibility:hidden}
 html.desk #evHub{padding-top:68px;padding-left:28px;padding-right:28px}

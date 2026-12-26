@@ -140,7 +140,7 @@ function rivIssue(){const s=rivS(),c=C(),pl=c.rep;
   logEvent(beat?`${v.name} posted ${rivTgtTxt(s.ch)} (${rivWhere(s.ch)}) and dares you to beat it. See Team`:`${v.name} challenges you at ${RIV_EV_TXT[ev]}: see Market`,"");toastAfter(`${v.name} wants a head-to-head`);}
 /* a result in the field: the open challenge, if it is on and about this event */
 function rivalsEvent(kind,o){const s=rivS(),ch=s.ch;if(!ch||ch.st!=="on"||ch.ev!==kind)return;
-  if(kind==="drag"){const d=S.last&&S.last.res&&S.last.res.drag;if(!(d&&d.race)||(typeof DR!=="undefined"&&DR&&DR.night))return;}   // a heads-up pass only: not a solo pass, not race night
+  if(kind==="drag"){const d=S.last&&S.last.res&&S.last.res.drag;if(!(d&&d.race)||d.race.friend||(typeof DR!=="undefined"&&DR&&DR.night))return;}   // a heads-up pass only: not a solo pass, a friend's engine code or race night
   if(kind==="oval"&&o.heat)return;   // the feature decides it
   if(kind==="road"&&(o.sw||o.ch!==ch.car||o.trk!==ch.trk))return;   // only a lap in the posted car on the posted circuit
   if((kind==="salt"||kind==="hill")&&ch.need==="beat"&&o.k!==ch.k)return;   // only a run in the posted class
