@@ -6,9 +6,9 @@ let DR=null;
    or a run starts; the Test cell's car comes back when you go back there (setMode). */
 const STREET_PURSE=[800,1200];   // a race night's winner: the least and the most
 function dragStreetOnly(){return career()&&!has("race");}
-let dragOwn=null;
+/* the Test cell's own drag car is put aside in the save (S.dragOwn), so closing the game in the career doesn't lose it */
 function dragClassFix(){const e=S.env;if(!dragStreetOnly()||((e.body||"street")==="street"&&e.tyre==="street"))return;
-  const st=Object.assign({body:"street"},BODY_SETUP.street);if(!dragOwn){dragOwn={};for(const k in st)dragOwn[k]=e[k];}
+  const st=Object.assign({body:"street"},BODY_SETUP.street);if(!S.dragOwn){S.dragOwn={};for(const k in st)S.dragOwn[k]=e[k];}
   Object.assign(e,st);e.launchRpm=Math.min(e.launchRpm,S.cfg.redline);if(e.gearSet==="custom")dragGearFill();}
 /* bolt-on wheelie bars: only for bodies that do not already have them; ~10 kg on the tail */
 const WBAR_KG=10,WBAR_COST=1500;function wbarOwned(){if(career()&&!C().wbarOwn&&S.env&&S.env.wbar==="yes")C().wbarOwn=1;return !career()||!!C().wbarOwn;}   // career: paid once (C().wbarOwn), then re-fitted free; sandbox free; saves fitted before the price keep theirs

@@ -190,6 +190,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{fuelMigrate();}catch(e){}
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
+  if(S.dragOwn!==undefined)try{const e=Object.assign({},SIM.DEFAULT_ENV,S.dragOwn);envGuard(e);S.dragOwn={body:e.body};for(const k in BODY_SETUP.street)S.dragOwn[k]=e[k];}catch(e){delete S.dragOwn;}   // the Test cell's drag car, put aside for the street class (app/drag.js): the same check
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints.filter(b=>b&&typeof b==="object"&&b.cfg&&typeof b.cfg==="object"):[];
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)

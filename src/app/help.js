@@ -50,8 +50,8 @@ window.addEventListener("resize",()=>{if(tourStep>=0)tourPlace();});
 $("panel").addEventListener("scroll",()=>{if(tourStep>=0)tourPlace();},{passive:true});
 function setMode(m){
   if(S.mode===m)return;if(testing){toast("Let the run finish first");return;}S.mode=m;
-  if(!career()&&dragOwn){Object.assign(S.env,dragOwn);dragOwn=null;}   // the Test cell's own drag car, set aside for the street class (drag.js)
-  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;toast("Career bay can't fit that design yet: starting from the base four.");}
+  if(!career()&&S.dragOwn){Object.assign(S.env,S.dragOwn);delete S.dragOwn;}   // the Test cell's own drag car, set aside for the street class (drag.js)
+  if(career()&&presetLocked(S.cfg)){benchUnlock();toast("Career bay can't fit that design yet: starting from the base four.");}
   save();boot();
 }
 document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.addEventListener("click",()=>{const first=!S.seen;$("intro").style.display="none";S.seen=true;ensureSound();setMode(b.dataset.mode);save();if(career()&&!S.tourDone)setTimeout(startTour,350);else touchHint();
@@ -148,7 +148,7 @@ function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("f
   run.idle=b.idle;$("idleBtn").classList.toggle("on",run.idle);
   Object.assign(S,{cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,mode:f.to,firstFireDone:true,ffSkipped:!f.done&&!(S.firstFireDone&&!S.ffSkipped)});   // ffSkipped: skipped and never finished, so no First fire award (results.js)
   curTab=b.tab;rcDrop();
-  if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;}
+  benchUnlock();
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
   resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(!S.seen)trLook("engine");   // back on the start screen: the whole engine in its window
   if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
