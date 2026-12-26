@@ -492,6 +492,7 @@ function boot(){
   /* Test / Events picks: an older save only has S.env.testType, so it seeds whichever tab owns it */
   if(!EV_T.includes(S.evPick))S.evPick=EV_T.includes(S.env.testType)?S.env.testType:"drag";
   if(!DYNO_T.includes(S.testPick))S.testPick=DYNO_T.includes(S.env.testType)?S.env.testType:"pull";
+  poLoad();   // a pull-off that was waiting when the page closed (app/pull.js)
   advSet($("abSec"),!!(S.advOpen&&S.advOpen.ab));
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
@@ -499,6 +500,7 @@ function boot(){
   if(!S.seen)$("intro").style.display="flex";introPaint();   // the start screen: shown at every launch by start(), and always until a mode is picked
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();
+  poLoadRan();
 }
 function start(hot){
   load();

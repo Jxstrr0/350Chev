@@ -503,6 +503,7 @@ function pcRace(sat,T,b){T=T||pcTeam();if(!T||testing)return;if(C().week<T.due){
   const chk=sat?null:pcChecks(T);if(chk&&!chk.ok){toast("Not ready: "+(chk.o.find(x=>!x.ok)||{}).t);return;}
   if(b){b.disabled=true;b.textContent="Race day…";}
   setTimeout(()=>{if(!pcRun(T,chk,sat,false)){toast("Race day was rained out: try again");pcRender();return;}
+    if(tourStep===TOUR.length-1)tourEnd();   // the tour's last step was to race this
     save();hud();renderShop();const L=pcS().last;toast(L.end?`SEASON OVER · ${L.end.pos===1?"CHAMPIONS":"P"+L.end.pos}`:`ROUND ${L.round} · ${L.txt.toUpperCase()}`);buzz(L.win||(L.end&&L.end.pos===1)?[30,40,30]:20);
     const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start",behavior:"smooth"});},40);}
 /* Close week: a round due this week and not yet raced runs now, with the season engine (or sits out without one) */
@@ -555,7 +556,7 @@ function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null)
     <p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.purse&&PC_PURSE[T.purse]?`<p class="pcst"><b>${PC_PURSE[T.purse].n}.</b> ${PC_PURSE[T.purse].d}</p>`:""}${T.rule&&PC_RULES[T.rule]?`<p class="pcmid"><b>Team rule.</b> ${esc(pcRuleTxt(T))}. They pay ${Math.round((PC_RULES[T.rule].payK-1)*100)}% more on the fee for it.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}${pcRulesHtml(T)}
     ${T.fit?"":`<p class="hint" data-nofold data-pcfits>${pcOpen1.has("o"+T.id)?pfOfferTxt(T):""}</p>`}
     <p class="mkline"><span>Parts budget <b>${fmt$(T.budget)}</b></span><span>A round raced <b>${fmt$(Math.round(T.pay*PC_RETAIN*k/50)*50)}</b></span><span>Title <b>${fmt$(Math.round(T.pay*PC_CBONUS[0]*(st.winK||1)*k/50)*50)}</b></span></p>
-    <p class="hint">${T.rescue?`${PC_ROUNDS-T.rescue} rounds left`:`${PC_ROUNDS} rounds`}, one every ${PC_GAP} weeks. The budget pays for the engine; the fee is yours, with a bonus for every podium. ${T.fit?"Open while this engine is the certified one.":`Offer open till week ${T.exp}.`}</p>
+    <p class="hint">${T.rescue?`${PC_ROUNDS-T.rescue} rounds left`:`${PC_ROUNDS} rounds`}, one every ${PC_GAP} weeks. The budget pays for the engine. You are paid a share of the fee each round you race, and more for podiums and the title. ${T.fit?"Open while this engine is the certified one.":`Offer open till week ${T.exp}.`}</p>
     <div class="row"><button class="btn sm" data-pcsign="${T.id}">Sign with ${esc(T.team)}</button>${T.fit?"":`<button class="btn sm ghost" data-pcpass="${T.id}">Pass</button>`}</div>`,"team");}
 /* the hard rules a build must meet to race for a team at all: the series' class rules (displacement, cubic inches, the pull
    classes' tech), a naturally aspirated class, the team's own rule. All checked against the engine on the bench (res: its
@@ -635,7 +636,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   $("pcNext").textContent=(T?`A second team: from ${PC_TWO_REP} rep the shop can supply two at once, in another series, its rounds on the weeks between ${T.team}'s. Each has its own budget and season engine; Put the season engine back swaps them on the bench.`
     :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
   $("pcRoster").innerHTML=full||!p.offers.length?"":`<div class="card pclist">${p.offers.map(pcOffer).join("")}</div>`;
-  pcShowRender();pcFitRender();
+  pcShowRender();pcFitRender();tourAgain();
 }
 /* the header's week line, and the build cost in the results bar in red when it is more than the team has left */
 function pcHud(){if(!career())return;const T=pcBenchTeam();let over=false,t=`Week ${C().week}`;

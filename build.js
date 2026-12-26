@@ -334,6 +334,7 @@ async function sound(url, r) {
     return btoa(s) === want.slice(cut + 1);
   } catch (_) { return true; }   /* no way to check here: leave it to the page, which checks every time */
 }
+const IS_MEDIA = /\\/(sounds|models|tex|sponsors|banners)\\//;
 const LIB_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 const BASE = new URL("./", self.location).pathname;
 /* an opaque script in any library cache means the page that cache serves cannot load three.js (see above) */
@@ -351,7 +352,8 @@ self.addEventListener("install", e => {
     if (await brokenLibs()) self.skipWaiting();
     const c = await caches.open(CACHE);
     await Promise.all(PRECACHE.map(async f => {
-      const r = await fetch(new Request(f, { cache: "reload" }));
+      /* asked under the address the page was opened at, and checked with the server, not sent again when the browser already has these bytes */
+      const r = await fetch(new Request(f === "index.html" ? "./" : f, { cache: "no-cache" }));
       if (!r.ok) throw new Error(f + " " + r.status);
       await c.put(f, r);
     }));
@@ -367,7 +369,22 @@ self.addEventListener("activate", e => {
     await self.clients.claim();
   })());
 });
-self.addEventListener("message", e => { if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("message", e => {
+  const d = e.data;
+  if (d && d.type === "SKIP_WAITING") self.skipWaiting();
+  if (d && d.type === "KEEP" && Array.isArray(d.urls)) e.waitUntil(keep(d.urls));
+});
+/* the pictures, models and fonts the page fetched before the first worker took over: kept too, from the browser's own cache (src/app/pwa.js) */
+async function keep(urls) {
+  for (const x of urls.slice(0, 200)) try {
+    const u = new URL(x), own = u.origin === self.location.origin;
+    if (own ? !u.pathname.startsWith(BASE) || !IS_MEDIA.test(u.pathname) : !LIB_HOSTS.includes(u.hostname)) continue;
+    const key = own ? u.origin + u.pathname : u.href;
+    if (await (await caches.open(own ? MEDIA : LIBS)).match(key)) continue;
+    const r = await fetch(key, { mode: "cors", cache: "force-cache" });
+    if (r.status === 200 && await sound(key, r)) await put(own ? MEDIA : LIBS, key, r);
+  } catch (_) {}
+}
 async function put(name, q, r) { try { const c = await caches.open(name); await c.put(q, r); } catch (_) {} }
 self.addEventListener("fetch", e => {
   const q = e.request;
@@ -384,7 +401,7 @@ self.addEventListener("fetch", e => {
       try {
         const r = await fetch(q);
         /* saved once, under the plain address: never for a page navigation, and whatever follows a "?" is dropped */
-        if (r.status === 200 && !q.headers.has("range") && q.mode !== "navigate" && /\\/(sounds|models|tex|sponsors|banners)\\//.test(u.pathname)) e.waitUntil(put(MEDIA, u.origin + u.pathname, r.clone()));
+        if (r.status === 200 && !q.headers.has("range") && q.mode !== "navigate" && IS_MEDIA.test(u.pathname)) e.waitUntil(put(MEDIA, u.origin + u.pathname, r.clone()));
         return r;
       } catch (err) {
         if (q.mode === "navigate") { const h = await (await caches.open(CACHE)).match("index.html"); if (h) return h; }

@@ -6,9 +6,9 @@ let DR=null;
    or a run starts; the Test cell's car comes back when you go back there (setMode). */
 const STREET_PURSE=[800,1200];   // a race night's winner: the least and the most
 function dragStreetOnly(){return career()&&!has("race");}
-let dragOwn=null;
+/* the Test cell's own drag car is put aside in the save (S.dragOwn), so closing the game in the career doesn't lose it */
 function dragClassFix(){const e=S.env;if(!dragStreetOnly()||((e.body||"street")==="street"&&e.tyre==="street"))return;
-  const st=Object.assign({body:"street"},BODY_SETUP.street);if(!dragOwn){dragOwn={};for(const k in st)dragOwn[k]=e[k];}
+  const st=Object.assign({body:"street"},BODY_SETUP.street);if(!S.dragOwn){S.dragOwn={};for(const k in st)S.dragOwn[k]=e[k];}
   Object.assign(e,st);e.launchRpm=Math.min(e.launchRpm,S.cfg.redline);if(e.gearSet==="custom")dragGearFill();}
 /* bolt-on wheelie bars: only for bodies that do not already have them; ~10 kg on the tail */
 const WBAR_KG=10,WBAR_COST=1500;function wbarOwned(){if(career()&&!C().wbarOwn&&S.env&&S.env.wbar==="yes")C().wbarOwn=1;return !career()||!!C().wbarOwn;}   // career: paid once (C().wbarOwn), then re-fitted free; sandbox free; saves fitted before the price keep theirs
@@ -29,12 +29,18 @@ function launchLine(cfg,short){const lt=SIM.launchTech(cfg);const b=[];const als
   if(lt.launchCtl==="two_step")b.push(`two-step ${lt.twoStepRpm.toLocaleString()}`);else if(lt.launchCtl==="two_step_retard")b.push(`two-step ${lt.twoStepRpm.toLocaleString()} · ${Math.round(lt.launchRetard)}° retard`);
   if(lt.transBrake==="trans_brake")b.push("trans-brake");else if(lt.transBrake==="line_lock")b.push("line lock");return b.join(" · ");}
 function hKey(h){let x=5381;for(let i=0;i<h.length;i++)x=((x*33)^h.charCodeAt(i))>>>0;return x.toString(36);}
-function dragWear(){if(!career())return null;const h=hKey(cfgHash(S.cfg));C().wear=C().wear||{};return C().wear[h]||0;}
+/* wear belongs to the metal, so it is kept by the engine without the settings a tuner turns: a degree of timing used to read as a new
+   engine with no wear at all. Wear from before 1.76.229.1 was kept by the whole engine, and moves over the first time it is read */
+const WEAR_TUNE=["timing","lambda","boost","redline","map","ethanolPct","oilGrade"],WEAR_OF={};   // WEAR_OF: whole engine -> wear key, for a run that books its wear when it ends (testSnap)
+function wearKey(c){const o=Object.assign({},c);for(const k of WEAR_TUNE)o[k]=SIM.DEFAULT_CFG[k];return"w"+hKey(cfgHash(o));}
+function wearAt(k,h){const W=C().wear=C().wear||{};if(W[k]==null&&W[h]>0)W[k]=W[h];return W[k]||0;}
+function dragWear(){return career()?wearAt(wearKey(S.cfg),hKey(cfgHash(S.cfg))):null;}
+function wearFresh(){C().wear=C().wear||{};C().wear[wearKey(S.cfg)]=0;}
 function wearBudget(res){return res.raceSpec?res.racePasses:Math.max(2,Math.round(res.lifeHours/25));}
 function wearInfo(res){const p=dragWear();if(p==null||!res)return null;const b=wearBudget(res);return{passes:+p.toFixed(1),budget:b,w:Math.min(1.5,p/Math.max(1,b))};}
-function addWear(n,hk){if(!career())return;const h=hk||hKey(cfgHash(S.cfg));C().wear=C().wear||{};C().wear[h]=+((C().wear[h]||0)+n).toFixed(2);}
+function addWear(n,hk){if(!career())return;const h=hk||hKey(cfgHash(S.cfg)),k=hk&&WEAR_OF[hk]||wearKey(S.cfg);C().wear[k]=+(wearAt(k,h)+n).toFixed(2);}
 /* a test reads the build, mode and career it started on; a run whose mode or career changed underneath books nothing */
-function testSnap(){return{cfg:Object.assign({},S.cfg),h:cfgHash(S.cfg),car:S.career,mode:S.mode};}
+function testSnap(){WEAR_OF[hKey(cfgHash(S.cfg))]=wearKey(S.cfg);return{cfg:Object.assign({},S.cfg),h:cfgHash(S.cfg),car:S.career,mode:S.mode};}
 function testSame(s){return!!s&&S.mode===s.mode&&S.career===s.car;}
 function freshenCost(res){return Math.max(500,Math.round(res.cost*0.15/50)*50);}
 function rnFreshCost(res){const c=freshenCost(res),k=career()?crewRnFreshK():1;return k===1?c:Math.round(c*k/50)*50;}   // race-night pits: the crew's fast hands or nerves (app/crew.js)
@@ -141,7 +147,7 @@ function n2oEnvHtml(){const k=n2oKit(),e=S.env,b=n2oBottleNow(),heat=(e.n2oHeate
     <p class="hint">Purge on the line: hold <b>PURGE</b> (or <kbd>P</kbd>) while staged until it spits white: that fills the line with liquid so the hit is full strength. An unpurged line sends gas first and the shot comes in soft.</p>`;}
 function n2oSlip(n){const g=["1st","2nd","3rd","4th","5th","6th","7th"][Math.max(0,(n.onGear||1)-1)];
   return `${n.shotHp} shot ${n.cut?"cut by a backfire":n.on?`on ${n.act==="window"?"at the window":"at "+n.onMph+" mph"} in ${g}`:"never came on"} · ${n.psi.toLocaleString("en-CA")} psi${n.purged>0.3?` after a ${n.purged.toFixed(1)} s purge`:" · not purged"}`;}
-$("testExtra").addEventListener("click",e=>{if(e.target.closest("#freshen")){const l=S.last;if(!l||!career())return;const c=freshenCost(l.res);if(C().cash<c){toast("Not enough cash for a freshen");return;}C().cash-=c;C().wear[hKey(cfgHash(S.cfg))]=0;logEvent(`Freshened ${engineName()}: ${fmt$(c)}`);hud();save();renderTest();toast("Rings, bearings and a hone: like new");return;}
+$("testExtra").addEventListener("click",e=>{if(e.target.closest("#freshen")){const l=S.last;if(!l||!career())return;const c=freshenCost(l.res);if(C().cash<c){toast("Not enough cash for a freshen");return;}C().cash-=c;wearFresh();logEvent(`Freshened ${engineName()}: ${fmt$(c)}`);hud();save();renderTest();toast("Rings, bearings and a hone: like new");return;}
   if(!e.target.closest("#shareSlip"))return;const l=S.last;if(!l||!l.res.drag)return;shareSlip(l);});
 /* ---- race night: heads-up eliminations and bracket racing ----
    Two qualifying passes (time trials in bracket), then an 8-car ladder: quarter, semi, final against AI rivals of the
@@ -206,7 +212,8 @@ function rnPurseEt(et){return et<7?6000:et<8?4000:et<9?2000:et<10?1000:et<11?500
 function rnMoney(et,br){const st=dragStreetOnly(),p=rnPurseEt(et),purse=Math.round((st?Math.min(STREET_PURSE[1],Math.max(STREET_PURSE[0],4*p)):Math.max(1500,6*p))*(br?0.8:1)/50)*50;
   return{purse,entry:Math.max(rnEntryMin(),Math.round(purse*0.08/50)*50)};}
 function rnEntryMin(){return dragStreetOnly()?50:150;}
-function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===3?n:null;}
+function rnCur(){if(typeof dy!=="undefined"&&dy)return null;   // the Test cell's race night waits behind the daily brief (app/daily.js)
+  const n=career()?C().rn:S.rnSb;return n&&n.v===3?n:null;}
 function rnSetN(n){if(career())C().rn=n;else S.rnSb=n;}
 function rnLive(){const n=rnCur();return n&&!n.done?n:null;}
 /* pits tuning on top of the Test-tab car: pressure and shocks (always), and on a night the class-locked parts */
@@ -220,9 +227,16 @@ function rnNightK(stage){return S.night?1:Math.min(1,(stage||0)/4);}
 function rnStageName(N,s){return N.fmt==="bracket"&&s<2?RN_TT[s]:RN_STAGE[s];}
 function rnOppIdx(N){if(N.stage<2)return N.qopp[N.stage];const m=N.rounds[N.stage-2].find(x=>x.a===0||x.b===0);return m?(m.a===0?m.b:m.a):1;}
 function rnSuggest(N){const p=(N.passes||[]).filter(x=>x.et!=null&&!x.dq).slice(-1)[0];const et=p?p.et:N.et0;return Math.floor((et-0.01)*100)/100;}
+/* what a heads-up field is paced off: the car as entered, unless its 1st gear, final drive, launch, pressures or shocks are worse than the
+   ones the game fills in by itself (the stock setup's and the body's, the slower of the two). All of those can be changed in the pits, so
+   a night entered on silly gears drew a field seconds slower than the car */
+function rnPace(veh,b){const D=SIM.DEFAULT_ENV,T=SIM.DEFAULT_CFG,rl=S.cfg.redline,q=[D,BODY_SETUP[veh.body]||BODY_SETUP.street].map(s=>{const two=Math.min(T.twoStepRpm,rl);
+    const v=Object.assign({},veh,{first:s.first,final:s.final,twoStepRpm:two,launchRetard:T.launchRetard,launchRpm:veh.launchCtl!=="none"?two:Math.min(s.launchRpm,rl)});
+    delete v.ratios;delete v.tyrePsi;delete v.shocks;return rnBaseline(v);}).sort((x,y)=>y.et-x.et)[0];
+  return q.et<b.et?q:b;}
 function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
   if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}
-  const veh=rnVeh(dragVeh()),b=rnBaseline(veh),body=veh.body||"street";
+  const veh=rnVeh(dragVeh()),b0=rnBaseline(veh),b=fmt==="elim"?rnPace(veh,b0):b0,body=veh.body||"street";
   if(career()&&b.mph>150&&!veh.chute){toast("Tech won't take it: over 150 mph needs a parachute");return;}
   const qk=fmt==="bracket"&&!!S.env.dragQuick;if(career()&&qk&&C().rep<BR_REP){toast(`Bracket night opens at ${BR_REP} rep`);return;}
   const rnKey=fmt+(qk?"q":"")+":"+body;if(career()&&(C().rnDone||{})[rnKey]===C().week){toast(`One ${RN_FMT[fmt].toLowerCase()} night a week for the ${SIM.AERO[body].n} class: back next week`);return;}

@@ -171,10 +171,15 @@ function savePut(j){try{localStorage.setItem("pew2-save",j);}catch(e){const p=pr
 function save(){if(savStale)return;
   try{bhNote();}catch(e){}   // undo and recent builds (app/bench.js)
   try{const was=localStorage.getItem("pew2-save");if(savSeen!==undefined&&was!=null&&was!==savSeen){savOther();return;}}catch(e){}
-  try{if(typeof lgSync==="function")lgSync();let o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});if(typeof dySaveFix==="function")o=dySaveFix(o);   // the daily brief's engine is borrowed: the player's own game is what goes in storage (app/daily.js)
-  savePut(JSON.stringify(o));savFull(false);if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){savFull(true);}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
+  try{if(typeof lgSync==="function")lgSync();savePut(JSON.stringify(snapshot()));savFull(false);if(S.mode&&typeof buPersist==="function")buPersist();}catch(e){savFull(true);}if(typeof ppSync==="function")ppSync();if(typeof clSoon==="function")clSoon();}   // buPersist: app/savecode.js asks the browser to keep the storage, once; ppSync: app/passport.js keeps the Longlight Passport stamp
 function slimRes(r){return{hash:r.hash,cfg:r.cfg,env:r.env,label:r.label,res:r.res};}
-function snapshot(){const o=Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null});return typeof dySaveFix==="function"?dySaveFix(o):o;}
+function snapshot(){return lentFix(Object.assign({},S,{last:S.last?slimRes(S.last):null,base:S.base?slimRes(S.base):null}));}
+/* First Fire, a lesson and the daily brief borrow the bench. While one runs, what is written is the player's own game (its .back), so a
+   crash or a closed page can't leave the borrowed engine in the save (app/help.js, app/glossary.js, app/daily.js) */
+function lentFix(o){const f=(typeof ff!=="undefined"&&ff)||(typeof LS!=="undefined"&&LS)||null;
+  if(f){const b=f.back;Object.assign(o,{mode:f.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last?slimRes(b.last):null,base:null,sound:b.sound});
+    if(b.picks)Object.assign(o,{evPick:b.picks[0],testPick:b.picks[1],evTab:b.evTab,advSec:b.advSec});}
+  return typeof dySaveFix==="function"?dySaveFix(o):o;}
 function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=null;Object.assign(S,o);delete S.bay;delete S.pit;
   /* 1.76.33: the career became team seasons. A career from before (no cv:2) starts over, and a Pit Crew game becomes a career;
      boot() applies the Legacy perks and tells the player once (S.careerNew) */
@@ -185,6 +190,7 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   try{fuelMigrate();}catch(e){}
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
+  if(S.dragOwn!==undefined)try{const e=Object.assign({},SIM.DEFAULT_ENV,S.dragOwn);envGuard(e);S.dragOwn={body:e.body};for(const k in BODY_SETUP.street)S.dragOwn[k]=e[k];}catch(e){delete S.dragOwn;}   // the Test cell's drag car, put aside for the street class (app/drag.js): the same check
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints.filter(b=>b&&typeof b==="object"&&b.cfg&&typeof b.cfg==="object"):[];
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)

@@ -10,7 +10,7 @@
    (SRI) before it is saved and before a saved copy is served: a copy that doesn't match is thrown out and fetched again, so one
    bad copy can't keep the game from starting on every visit. */
 "use strict";
-const CACHE = "pew-shell-v1.76.230.0-0504db3cda", MEDIA = "pew-media-v1-01a2620b", LIBS = "pew-libs-v2";
+const CACHE = "pew-shell-v1.76.230.0-f71bb1a9b7", MEDIA = "pew-media-v1-01a2620b", LIBS = "pew-libs-v2";
 const PRECACHE = ["index.html","scenes.js","app-late.js","sim-late.js","manifest.webmanifest","passport-stamp.html","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png"], CDN = ["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js","https://static.cloudflareinsights.com/beacon.min.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js"];
 const SRI = {"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js":"sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js":"sha384-nhO9toQuMo5osCuA0l+YFpSqscZWxDu251Bnho2gD3kSPv1neEwHg0LyEmrA+mPj","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js":"sha384-mY+ii969jnDCI2HjRHftH2NZVkIO5ZGUkcnGCg3oVJ3kVstWQXwerYWBg+nbUG4R","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js":"sha384-oolHSqfhyZ93/WnHwbxKVk50Dzix102iutPlvXoWoxH7ZBXC8+fLQ8UnR9+gP9DA","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js":"sha384-GkidzTYmQg24v13sa3xhBBbvOLbVLO1QxfyKLdOWweQqNqS/iWwUst2T1fER2Xrg","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js":"sha384-pG/SGpuNNuluvSd84K35qyRFdMxn8P8MyqIQuxjUb0wPPRgJ7yDLRQT64nLuT8CR","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js":"sha384-I3lsvPeDJYFrEAzn/TA0yhc/SCYKwpyfyq8lKzHYKohu43H9f7xc/Q9ZWgSVUDl3","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js":"sha384-2EpLreWSFuZsk4hcSplXLhlHd/wzvDNF907bTGIXSXM0SlhJNzy4YK0DhBFvkFEs","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js":"sha384-aVQ2QnWkoxhOefDB0YZB64OPVzujvccydpcC7UqMDJUK0ChwA382zOHmrWHGDRRa","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js":"sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js":"sha384-o5gViontwLwU3Z8McqwM/rtuxIptKAXp3BJdeyXdEukqzlSLHsAUP27WxNrvg5zM","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js":"sha384-QJHOkdPsx51pQSATTCNMomyvcOrMD34+38JFwM0qCSHO9AORZ75psXd+BqTj/uhg","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js":"sha384-FOfA/KeY2vXqB0oljp5J+SZ+W3EoTNj5gACDurc3L8eAONa77OY1YvI0YCg2eoeM"};
 /* true when these bytes match the fingerprint the page will check them against (or the page has none for this address) */
@@ -24,6 +24,7 @@ async function sound(url, r) {
     return btoa(s) === want.slice(cut + 1);
   } catch (_) { return true; }   /* no way to check here: leave it to the page, which checks every time */
 }
+const IS_MEDIA = /\/(sounds|models|tex|sponsors|banners)\//;
 const LIB_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 const BASE = new URL("./", self.location).pathname;
 /* an opaque script in any library cache means the page that cache serves cannot load three.js (see above) */
@@ -41,7 +42,8 @@ self.addEventListener("install", e => {
     if (await brokenLibs()) self.skipWaiting();
     const c = await caches.open(CACHE);
     await Promise.all(PRECACHE.map(async f => {
-      const r = await fetch(new Request(f, { cache: "reload" }));
+      /* asked under the address the page was opened at, and checked with the server, not sent again when the browser already has these bytes */
+      const r = await fetch(new Request(f === "index.html" ? "./" : f, { cache: "no-cache" }));
       if (!r.ok) throw new Error(f + " " + r.status);
       await c.put(f, r);
     }));
@@ -57,7 +59,22 @@ self.addEventListener("activate", e => {
     await self.clients.claim();
   })());
 });
-self.addEventListener("message", e => { if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("message", e => {
+  const d = e.data;
+  if (d && d.type === "SKIP_WAITING") self.skipWaiting();
+  if (d && d.type === "KEEP" && Array.isArray(d.urls)) e.waitUntil(keep(d.urls));
+});
+/* the pictures, models and fonts the page fetched before the first worker took over: kept too, from the browser's own cache (src/app/pwa.js) */
+async function keep(urls) {
+  for (const x of urls.slice(0, 200)) try {
+    const u = new URL(x), own = u.origin === self.location.origin;
+    if (own ? !u.pathname.startsWith(BASE) || !IS_MEDIA.test(u.pathname) : !LIB_HOSTS.includes(u.hostname)) continue;
+    const key = own ? u.origin + u.pathname : u.href;
+    if (await (await caches.open(own ? MEDIA : LIBS)).match(key)) continue;
+    const r = await fetch(key, { mode: "cors", cache: "force-cache" });
+    if (r.status === 200 && await sound(key, r)) await put(own ? MEDIA : LIBS, key, r);
+  } catch (_) {}
+}
 async function put(name, q, r) { try { const c = await caches.open(name); await c.put(q, r); } catch (_) {} }
 self.addEventListener("fetch", e => {
   const q = e.request;
@@ -74,7 +91,7 @@ self.addEventListener("fetch", e => {
       try {
         const r = await fetch(q);
         /* saved once, under the plain address: never for a page navigation, and whatever follows a "?" is dropped */
-        if (r.status === 200 && !q.headers.has("range") && q.mode !== "navigate" && /\/(sounds|models|tex|sponsors|banners)\//.test(u.pathname)) e.waitUntil(put(MEDIA, u.origin + u.pathname, r.clone()));
+        if (r.status === 200 && !q.headers.has("range") && q.mode !== "navigate" && IS_MEDIA.test(u.pathname)) e.waitUntil(put(MEDIA, u.origin + u.pathname, r.clone()));
         return r;
       } catch (err) {
         if (q.mode === "navigate") { const h = await (await caches.open(CACHE)).match("index.html"); if (h) return h; }

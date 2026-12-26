@@ -390,7 +390,8 @@ check("a save from the rally raid versions loads with the raid's leftovers clear
 function loadCloud(store, itch) {
   const el = () => ({ addEventListener() {}, querySelectorAll: () => [], classList: { toggle() {} }, hidden: false, textContent: "" });
   const ctx = { localStorage: store || fakeStorage(), crypto: require("crypto").webcrypto, S: null, navigator: {}, $: el,
-    document: { addEventListener() {}, hidden: false }, addEventListener() {}, setTimeout, clearTimeout, toast() {} };
+    on: {}, setTimeout, clearTimeout, toast() {} };
+  ctx.document = { addEventListener: (t, f) => { ctx.on[t] = f; }, hidden: false }; ctx.addEventListener = ctx.document.addEventListener;
   if (itch) ctx.ON_ITCH = true;   // the itch.io copy (app/state.js sets it from the address)
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;}};", ctx, { filename: "cloud.js" });
@@ -454,6 +455,20 @@ check("a backup code never carries this phone's daily brief streak", () => {
   assert(!JSON.stringify(back).includes("pew2-daily") && !JSON.stringify(back).includes("2026-12-12"));
 });
 
+/* First Fire, a lesson and the daily brief borrow the bench (lentFix, src/app/state.js): what is written is the player's own game */
+check("a save written during First Fire, a lesson or the daily brief holds the player's own engine", () => {
+  const st = fs.readFileSync(STATE, "utf8"), daily = fs.readFileSync(path.join(ROOT, "src", "app", "daily.js"), "utf8");
+  const pick = (src, re, what) => { const m = re.exec(src); assert(m, what + " not found"); return m[0]; };
+  const code = [pick(st, /^function slimRes\(.*$/m, "slimRes"), pick(st, /^function snapshot\(.*$/m, "snapshot"), pick(st, /^function lentFix\([\s\S]*?\n  return [^\n]*$/m, "lentFix"), pick(daily, /^function dySaveFix\(.*$/m, "dySaveFix")].join("\n");
+  assert(/^  .*savePut\(JSON\.stringify\(snapshot\(\)\)\)/m.test(st), "save() writes something other than snapshot()");
+  const mine = { cfg: { layout: "V8" }, env: { testType: "drag" }, profileId: "v8", name: "My engine", last: { hash: "h", cfg: {}, env: {}, label: "", res: {} }, sound: false, picks: ["drag", "pull"], evTab: "race", advSec: null };
+  const run = who => { const ctx = { ff: null, LS: null, dy: null, S: Object.assign({}, game(), { mode: "sandbox", cfg: { layout: "V6" }, env: { testType: "pull" }, profileId: "v6", name: "Scratch", last: null, sound: true }) };
+    if (who) ctx[who] = { to: "career", back: mine }; vm.createContext(ctx); vm.runInContext(code, ctx); return JSON.parse(JSON.stringify(ctx.snapshot())); };
+  assert.strictEqual(run(null).name, "Scratch", "with nothing borrowed the bench is what is saved");
+  for (const who of ["ff", "LS", "dy"]) { const o = run(who);
+    assert.deepStrictEqual([o.mode, o.cfg.layout, o.env.testType, o.profileId, o.name, o.last && o.last.hash], ["career", "V8", "drag", "v8", "My engine", "h"], who); }
+});
+
 /* two phones on one cloud code (1.76.177.0): a send looks first, and never writes over a copy another phone sent */
 checks.push(["cloud backup sends over its own copy, and stops when another phone's game is up there", async () => {
   const bu = load(); const mk = week => { bu.live = game(); bu.live.career.week = week; return bu.buMake(); };
@@ -467,9 +482,38 @@ checks.push(["cloud backup sends over its own copy, and stops when another phone
   ctx.buMake = () => mk(11); await go(); assert.strictEqual(puts, 2, "over its own copy: fine");
   dead = true; ctx.buMake = () => mk(12); await go(); dead = false; assert.strictEqual(puts, 3);
   ctx.buMake = () => mk(13); await go(); assert.strictEqual(puts, 4, "a send whose answer was lost is still its own");
+  /* the answer lost, then a send that never arrives: the copy up there is still this phone's */
+  dead = true; ctx.buMake = () => mk(20); await go(); dead = false; assert.strictEqual(puts, 5);
+  const real = ctx.fetch; ctx.fetch = async (u, o) => { if (o.method === "PUT") throw new Error("no signal"); return real(u, o); };
+  ctx.buMake = () => mk(21); await go(); await c.clSend(true); ctx.fetch = real;
+  ctx.buMake = () => mk(22); await go(); assert.strictEqual(puts, 6, "paused over its own copy"); assert.strictEqual(bu.buRead(up).data.save.career.week, 22);
   up = bu.buCode(mk(30)); ctx.buMake = () => mk(14); await go();
-  assert.strictEqual(puts, 4, "wrote over the other phone's game"); assert.strictEqual(bu.buRead(up).data.save.career.week, 30);
-  await go(); assert.strictEqual(puts, 4, "stays paused until the player picks");
+  assert.strictEqual(puts, 6, "wrote over the other phone's game"); assert.strictEqual(bu.buRead(up).data.save.career.week, 30);
+  await go(); assert.strictEqual(puts, 6, "stays paused until the player picks");
+}]);
+
+/* the send as the page closes can't look first: a look from before the page was put away, or before one that failed, doesn't count */
+checks.push(["a closing send goes on a fresh look only: not after the page was away, or after a look failed", async () => {
+  const bu = load(); const mk = week => { bu.live = game(); bu.live.career.week = week; return bu.buMake(); };
+  const st = fakeStorage(); st.setItem("pew2-cloud", '{"code":"K7QF-2MXP-9WCD-HT4R","on":true,"last":0,"fp":""}');
+  const c = loadCloud(st), ctx = c.ctx, settle = () => new Promise(r => setImmediate(r)); let up = null, puts = 0, deaf = false, timer = null;
+  Object.assign(ctx, { S: { mode: "career" }, buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: () => "", snapshot: () => ({}), fmt$: String,
+    setTimeout: f => { timer = f; return 1; }, clearTimeout: () => { timer = null; },
+    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; return { ok: true, status: 200 }; }
+      if (deaf) throw new Error("no answer");
+      return up ? { ok: true, status: 200, json: async () => ({ savedAt: 1, code: up }) } : { ok: false, status: 404 }; } });
+  const play = week => { ctx.buMake = () => mk(week); c.clSoon(); };
+  const wait = async () => { const f = timer; timer = null; if (f) f(); await settle(); };   // the 15 s go by
+  const view = async hidden => { ctx.document.hidden = hidden; ctx.on.visibilitychange(); await settle(); };
+  const close = async () => { await view(true); ctx.on.pagehide(); await settle(); };
+  const week = () => bu.buRead(up).data.save.career.week;
+  play(10); await wait(); play(11); await close(); assert.strictEqual(week(), 11, "one phone: a close right after playing still sends");
+  await view(false); play(12); await view(true); assert.strictEqual(puts, 2, "sent on a look from before the page was away");
+  await view(false); await wait(); assert.strictEqual(week(), 12, "one phone: what waited goes up on the way back, with no pause");
+  play(13); deaf = true; await wait(); deaf = false; await close(); assert.strictEqual(puts, 3, "sent after a look that failed");
+  await view(false); await wait(); assert.strictEqual(week(), 13);
+  up = bu.buCode(mk(30)); await view(true); await view(false); play(14); await close();   // another phone played while this one was away
+  assert.strictEqual(week(), 30, "wrote over the other phone's game as the page closed");
 }]);
 
 (async () => {
