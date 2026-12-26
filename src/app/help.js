@@ -59,7 +59,7 @@ document.querySelectorAll("#modeBox button, #intro [data-mode]").forEach(b=>b.ad
    springs give up, fit a stiffer spring, certify it. It runs in the test cell on a borrowed engine,
    so the career books never see it; the player's own build, name, bench and tab go back after. ---- */
 let ff=null;
-const FF_STEPS=["fire","limit","fix","cert"];
+const FF_STEPS=["fire","limit","fix","cert"];   // a step's Next shows after d ms. The last one has none until its pull is in: Next there ended First Fire without the pull
 const ffPreset=()=>PRESETS.find(x=>x.id==="l36")||PRESETS.find(x=>x.cfg.layout==="V6");
 function ffRig(){const p=ffPreset();const env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});
   const base=Object.assign({},SIM.DEFAULT_CFG,p.cfg,{springs:"single"}),stiffer=Object.keys(OPT.springs).filter(k=>OPT.springs[k].rate>OPT.springs.single.rate);let cfg=Object.assign({},base,{redline:6600});
@@ -83,7 +83,7 @@ const FF={
     held:{t:"It held",x:()=>"You changed something and it survived. Next shows the one-part fix anyway.",tgt:"verdict"}},
   fix:{go:{t:"Fix it with one change",x:()=>"Valve float is a spring problem. Under Valve springs, fit a stiffer one: try the Beehive.",tgt:"springs",d:3500},
     ok:{t:"Fix it with one change",x:()=>`${S.cfg.springs!=="single"?OPT.springs[S.cfg.springs].name+" fitted. ":""}The valves now follow the cam to about ${ffFloat(quick,S.cfg)} rpm: past the ${S.cfg.redline.toLocaleString()} redline.`,tgt:"springs",auto:2600}},
-  cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:3000},run:Object.assign({},FF_RUN,{t:"Certify it"}),
+  cert:{go:{t:"Certify it",x:()=>"Same pull, one part changed. Tap Run again.",tgt:"run",d:1e9},run:Object.assign({},FF_RUN,{t:"Certify it"}),
     done:{t:"Build, break, fix",x:()=>`${S.last&&S.last.res.rel<85?"Certified: marginal, but it holds. ":"Certified. "}That's the game: build it, break it on the dyno, fix the weak link.`,tgt:"verdict",n:()=>!S.seen?"Build your own":ff.to==="career"?"Open my shop":"Open the test cell",last:1},
     still:{t:"Still breaking",x:()=>"Something else let go: the red bars in the stress report say what. Fix it and pull again, or finish here.",tgt:"verdict",n:"Finish"}}};
 const ffCur=()=>FF[FF_STEPS[ff.step]][ff.phase];
