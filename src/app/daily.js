@@ -71,7 +71,7 @@ function dyCheck(){if(!dy)return[];const B=dy.B,A=B.rule!=="open"&&hasOwn(PC_RUL
 function dyCls(){if(!dy)return;const L=dyCheck(),bad=L.some(x=>!x.ok),html=`<b>Daily brief #${dy.B.n}</b> · `+L.map(x=>`${x.ok?"✓":"✗"} ${esc(x.t)}`).join(" · ");
   for(const id of ["clsBuild","clsTest"]){const el=$(id);if(!el)continue;el.hidden=id==="clsTest"&&!bad;el.classList.toggle("bad",bad);if(el._h!==html){el._h=html;el.innerHTML=html;}}}
 /* results.js runTest, before the money and the strip: the brief's car and air go back on, and an engine that breaks the brief can't run */
-function dyGate(){if(!dy||S.env.testType!=="drag")return true;if(typeof rnCur==="function"&&rnCur()){toast("Leave the race night first: the brief is a test & tune pass");return false;}
+function dyGate(){if(!dy||S.env.testType!=="drag")return true;
   dyLock();const bad=dyCheck().find(x=>!x.ok);if(bad){toast("Not legal for today's brief: "+bad.t);return false;}
   if(dy.B.key!==dyToday()&&!dy.stale){dy.stale=true;toast("A new brief is up. Leave this one to open it: this pass is practice");}
   return true;}

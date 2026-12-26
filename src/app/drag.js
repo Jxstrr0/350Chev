@@ -212,7 +212,8 @@ function rnPurseEt(et){return et<7?6000:et<8?4000:et<9?2000:et<10?1000:et<11?500
 function rnMoney(et,br){const st=dragStreetOnly(),p=rnPurseEt(et),purse=Math.round((st?Math.min(STREET_PURSE[1],Math.max(STREET_PURSE[0],4*p)):Math.max(1500,6*p))*(br?0.8:1)/50)*50;
   return{purse,entry:Math.max(rnEntryMin(),Math.round(purse*0.08/50)*50)};}
 function rnEntryMin(){return dragStreetOnly()?50:150;}
-function rnCur(){const n=career()?C().rn:S.rnSb;return n&&n.v===3?n:null;}
+function rnCur(){if(typeof dy!=="undefined"&&dy)return null;   // the Test cell's race night waits behind the daily brief (app/daily.js)
+  const n=career()?C().rn:S.rnSb;return n&&n.v===3?n:null;}
 function rnSetN(n){if(career())C().rn=n;else S.rnSb=n;}
 function rnLive(){const n=rnCur();return n&&!n.done?n:null;}
 /* pits tuning on top of the Test-tab car: pressure and shocks (always), and on a night the class-locked parts */
