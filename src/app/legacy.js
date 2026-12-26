@@ -17,9 +17,13 @@ const LG_PERKS=[
   {id:"bank",name:"Good credit",desc:"The bank charges less interest on the credit line.",tiers:[[3,"1.5% a week"],[6,"1.0% a week"]],val:[.015,.01]}
 ];
 let LG=null;
-function lgBlank(){return{v:1,pts:0,total:0,resets:0,best:{cash:0,rep:0,hp:0,sold:0,week:0,value:0},perk:{},pick:{},pending:false};}
+/* a career is sold for points once. Points live outside the save slots, so a slot saved before the sale could be loaded and sold again.
+   Every career has an id; one from before 1.76.229.1 gets it from what the save holds, so the same slot always gets the same one */
+function lgId(){const c=C();if(typeof c.id!=="string"||!/^[a-z0-9]{1,12}$/.test(c.id))c.id=hKey([c.seed,c.week,c.cash,c.rep].join("|"));return c.id;}
+const lgSold=()=>lgRec().sold.includes(lgId());
+function lgBlank(){return{v:1,pts:0,total:0,resets:0,best:{cash:0,rep:0,hp:0,sold:0,week:0,value:0},perk:{},pick:{},sold:[],pending:false};}
 function lgRec(){if(LG)return LG;let o=null;try{const j=localStorage.getItem(LG_KEY);if(j)o=cleanText(JSON.parse(j));}catch(e){}
-  LG=Object.assign(lgBlank(),o&&typeof o==="object"?o:{});LG.best=Object.assign(lgBlank().best,LG.best||{});if(!LG.perk||typeof LG.perk!=="object")LG.perk={};if(!LG.pick||typeof LG.pick!=="object")LG.pick={};return LG;}
+  LG=Object.assign(lgBlank(),o&&typeof o==="object"?o:{});LG.best=Object.assign(lgBlank().best,LG.best||{});if(!Array.isArray(LG.sold))LG.sold=[];if(!LG.perk||typeof LG.perk!=="object")LG.perk={};if(!LG.pick||typeof LG.pick!=="object")LG.pick={};return LG;}
 function lgSave(){try{localStorage.setItem(LG_KEY,JSON.stringify(lgRec()));}catch(e){}}
 function lgTier(id){return Math.max(0,Math.min(3,lgRec().perk[id]|0));}
 function lgPerk(id){return LG_PERKS.find(p=>p.id===id);}
@@ -31,7 +35,7 @@ function lgCrewLv(){return career()&&lgTier("crew")?2:1;}
 function lgUpgOpts(){return UPGRADES.filter(u=>!u.needs);}
 function lgRndOpts(){return RND.filter(r=>r.unlock);}
 /* rep bonus: whatever rep arrived since the last save is topped up by the perk %, carrying the fraction */
-function lgSync(){if(!career())return;const c=C();if(c.lgRep==null){c.lgRep=c.rep;return;}const d=c.rep-c.lgRep,pct=lgVal("rep");
+function lgSync(){if(!career())return;lgId();const c=C();if(c.lgRep==null){c.lgRep=c.rep;return;}const d=c.rep-c.lgRep,pct=lgVal("rep");
   if(d>0&&pct){const f=(c.lgFrac||0)+d*pct,w=Math.floor(f);c.lgFrac=f-w;c.rep+=w;}c.lgRep=c.rep;}
 function lgSaleValue(){const c=C();let up=0,pr=0;for(const u of UPGRADES)if(c.owned[u.id])up+=u.price;for(const p of PRESTIGE)if(c.prestige&&c.prestige[p.id])pr+=p.price;
   const loan=c.loan||0,v=Math.max(0,Math.round(c.cash-loan+up*.5+pr*.5));return{cash:c.cash,loan,up:Math.round(up*.5),pr:Math.round(pr*.5),value:v,pts:Math.max(1,Math.floor(v/LG_PTS_PER))};}
@@ -41,10 +45,11 @@ function lgApply(){const c=C(),r=lgRec();c.cash+=lgVal("cash");c.lgRep=0;
   if(lgTier("rnd")){const x=lgRndOpts().find(q=>q.id===r.pick.rnd);if(x){c.rnd[x.id]=1;for(const u of x.unlock)c.unlocks[u]=true;}}
   if(typeof syncShop==="function")syncShop();}
 function lgSell(){if(!career())return;if(typeof testing!=="undefined"&&testing){toast("Let the run finish first");return;}
+  if(lgSold()){toast("This shop has been sold already. It earned its points once.");return;}
   const v=lgSaleValue(),r=lgRec();
   if(!confirm(`Sell the shop?\n\nCash ${fmt$(v.cash)}${v.loan?`, loan −${fmt$(v.loan)}`:""}\nUpgrades (half price) ${fmt$(v.up)}\nPrestige (half price) ${fmt$(v.pr)}\nSale value ${fmt$(v.value)}\n\n= ${v.pts} Legacy point${v.pts===1?"":"s"} (you have ${r.pts}).\nYour career restarts at week 1. Blueprints and Legacy perks are kept.`))return;
   const c=C(),b=r.best;r.pts+=v.pts;r.total+=v.pts;r.resets++;b.cash=Math.max(b.cash,c.cash);b.rep=Math.max(b.rep,c.rep);b.hp=Math.max(b.hp,c.bestHp||0);b.week=Math.max(b.week,c.week||0);b.value=Math.max(b.value,v.value);
-  r.pending=true;lgSave();lgOpen();lgHud();}
+  r.sold=r.sold.concat(lgId()).slice(-200);r.pending=true;lgSave();lgOpen();lgHud();}
 function lgStart(){const r=lgRec();r.pending=false;lgSave();lgClose();S.career=freshCareer();lgApply();benchUnlock();save();boot();toast(`Legacy ${r.resets}. New shop, new name.`);}
 function lgBuy(id){const r=lgRec(),p=lgPerk(id),t=lgTier(id);if(!p||t>=p.tiers.length)return;const cost=p.tiers[t][0];if(r.pts<cost)return;r.pts-=cost;r.perk[id]=t+1;
   if(p.pick==="upg"&&!r.pick.upg)r.pick.upg=lgUpgOpts()[0].id;if(p.pick==="rnd"&&!r.pick.rnd)r.pick.rnd=lgRndOpts()[0].id;lgSave();lgDraw();}
@@ -61,10 +66,10 @@ function lgOpen(){let o=$("lgOver");if(!o){o=document.createElement("div");o.id=
     document.body.appendChild(o);}
   $("lgN").textContent=lgRec().resets;lgDraw();o.style.display="flex";o.querySelector(".lgcard").scrollTop=0;}
 function lgClose(){const o=$("lgOver");if(o)o.style.display="none";}
-function lgBoot(){lgHud();if(lgRec().pending&&career())lgOpen();else lgClose();}
+function lgBoot(){if(career())lgId();lgHud();if(lgRec().pending&&career())lgOpen();else lgClose();}
 function renderLegacy(){const el=$("legacyBox");if(!el)return;const r=lgRec(),legend=career()&&repTierIdx()>=LG_NEED_TIER;
   el.style.display=career()&&(legend||r.resets>0||r.pts>0)?"":"none";if(el.style.display==="none")return;
   const v=legend?lgSaleValue():null;
   el.innerHTML=`<details class="sfold"><summary>Legacy <span class="cnt">${r.resets?`N${r.resets} · `:""}${r.pts} pts</span></summary><div class="sfb">${lgBodyHtml(false)}
-    ${legend?`<p class="hint" style="margin:10px 0">Legend rep reached. Selling the shop now is worth <b>${fmt$(v.value)}</b> = <b>${v.pts}</b> Legacy point${v.pts===1?"":"s"}.</p><button class="btn danger" id="lgSell" style="width:100%">Sell the shop</button>`:`<p class="hint" style="margin:10px 0">Reach Legend rep to sell the shop for more Legacy points.</p>`}</div></details>`;
+    ${legend&&lgSold()?`<p class="hint" style="margin:10px 0">This shop has been sold already, so it earns no more Legacy points. You can keep running it.</p>`:legend?`<p class="hint" style="margin:10px 0">Legend rep reached. Selling the shop now is worth <b>${fmt$(v.value)}</b> = <b>${v.pts}</b> Legacy point${v.pts===1?"":"s"}.</p><button class="btn danger" id="lgSell" style="width:100%">Sell the shop</button>`:`<p class="hint" style="margin:10px 0">Reach Legend rep to sell the shop for more Legacy points.</p>`}</div></details>`;
   const s=$("lgSell");if(s)s.addEventListener("click",lgSell);}
