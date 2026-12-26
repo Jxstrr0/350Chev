@@ -141,6 +141,7 @@ app/state.js
 app/tach.js
 app/analytics.js
 app/pics.js
+app/slider.js
 app/build.js
 app/bench.js
 app/tray.js
