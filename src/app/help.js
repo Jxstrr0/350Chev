@@ -44,7 +44,8 @@ function tourEnd(){tourStep=-1;$("tour").hidden=true;trHome();S.tourDone=true;sa
 function tourAdvance(fromStep){if(tourStep===fromStep)tourShow(fromStep+1);}
 function startTour(){if(!career())return;tourShow(0);}
 $("tourNext").addEventListener("click",()=>tourShow(tourStep+1));$("tourSkip").addEventListener("click",tourEnd);
-$("replayTour").addEventListener("click",()=>{if(!career()){setMode("career");}S.tourDone=false;showTab("build");startTour();});
+$("replayTour").addEventListener("click",()=>{S.seen=true;   // asking for the career tour picks Career, so boot() doesn't put the start screen back over it
+  if(!career()){setMode("career");}S.tourDone=false;showTab("build");startTour();});
 window.addEventListener("resize",()=>{if(tourStep>=0)tourPlace();});
 $("panel").addEventListener("scroll",()=>{if(tourStep>=0)tourPlace();},{passive:true});
 function setMode(m){
@@ -135,6 +136,7 @@ function ffBeat(l,bad,st){const el=$("ffBeat");if(!el||!l||!l.res)return;const r
   el._t=setTimeout(()=>{el.className="";},3100);}
 /* lit: the engine is already running when it opens (Fire it up on the start screen was the first step) */
 function ffStart(to,lit){if(ff)return;if(typeof dy!=="undefined"&&dy&&!dyLeave(true))return;if(testing){toast("Let the dyno finish first");return;}
+  if(typeof LS!=="undefined"&&LS&&typeof lsEnd==="function")lsEnd(false);   // one guide at a time
   closeSheet();if(tourStep>=0){tourStep=-1;$("tour").hidden=true;}
   const rig=ffRig();ff={to:to||S.mode||"sandbox",rig,step:0,phase:"go",t0:0,ref:null,back:{cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,tab:curTab,idle:run.idle,sound:S.sound,tabs:Object.assign({},tabScroll,{[curTab]:$("panel").scrollTop})}};tabScroll.build=0;
   S.cfg=Object.assign({},rig.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,{testType:"pull"});S.profileId=rig.p.soundProfile;S.name=rig.p.name;S.last=null;curTab="build";resetBase();
@@ -150,9 +152,8 @@ function ffFinish(hand){const f=ff;if(!f)return;ff=null;clearInterval(f.iv);$("f
   if(S.sound!==b.sound){S.sound=b.sound;$("sndBtn").classList.toggle("on",S.sound);if(!S.sound)ENGINE_SOUND.stop();}
   resetBase();if(f.done)achCheck({type:"ff"});save();boot();Object.assign(tabScroll,b.tabs);$("panel").scrollTop=b.tabs[curTab]||0;if(!S.seen)trLook("engine");   // back on the start screen: the whole engine in its window
   if(hand&&career()&&!S.tourDone)setTimeout(startTour,350);}
-// if the page goes away mid-run, leave the player's own game in storage, not the scratch V6
-function ffSafeSave(){if(!ff)return;const keep={mode:S.mode,cfg:S.cfg,env:S.env,profileId:S.profileId,name:S.name,last:S.last,sound:S.sound},b=ff.back;
-  Object.assign(S,{mode:ff.to,cfg:b.cfg,env:b.env,profileId:b.profileId,name:b.name,last:b.last,sound:b.sound});save();Object.assign(S,keep);}
+// if the page goes away mid-run, save: what is written is the player's own game, not the scratch V6 (lentFix, app/state.js)
+function ffSafeSave(){if(ff)save();}
 $("ffSkip").addEventListener("click",ffEnd);$("ffNext").addEventListener("click",ffNext);$("ffShow").addEventListener("click",ffShow);
 $("replayFF").addEventListener("click",()=>{ensureSound();ffStart(S.mode);});
 // a new player's one button (1.76.229.0). S.seen stays off, so the start screen comes back by itself (boot) when First Fire ends, with Career and Test cell on it

@@ -454,6 +454,20 @@ check("a backup code never carries this phone's daily brief streak", () => {
   assert(!JSON.stringify(back).includes("pew2-daily") && !JSON.stringify(back).includes("2026-12-12"));
 });
 
+/* First Fire, a lesson and the daily brief borrow the bench (lentFix, src/app/state.js): what is written is the player's own game */
+check("a save written during First Fire, a lesson or the daily brief holds the player's own engine", () => {
+  const st = fs.readFileSync(STATE, "utf8"), daily = fs.readFileSync(path.join(ROOT, "src", "app", "daily.js"), "utf8");
+  const pick = (src, re, what) => { const m = re.exec(src); assert(m, what + " not found"); return m[0]; };
+  const code = [pick(st, /^function slimRes\(.*$/m, "slimRes"), pick(st, /^function snapshot\(.*$/m, "snapshot"), pick(st, /^function lentFix\([\s\S]*?\n  return [^\n]*$/m, "lentFix"), pick(daily, /^function dySaveFix\(.*$/m, "dySaveFix")].join("\n");
+  assert(/^  .*savePut\(JSON\.stringify\(snapshot\(\)\)\)/m.test(st), "save() writes something other than snapshot()");
+  const mine = { cfg: { layout: "V8" }, env: { testType: "drag" }, profileId: "v8", name: "My engine", last: { hash: "h", cfg: {}, env: {}, label: "", res: {} }, sound: false, picks: ["drag", "pull"], evTab: "race", advSec: null };
+  const run = who => { const ctx = { ff: null, LS: null, dy: null, S: Object.assign({}, game(), { mode: "sandbox", cfg: { layout: "V6" }, env: { testType: "pull" }, profileId: "v6", name: "Scratch", last: null, sound: true }) };
+    if (who) ctx[who] = { to: "career", back: mine }; vm.createContext(ctx); vm.runInContext(code, ctx); return JSON.parse(JSON.stringify(ctx.snapshot())); };
+  assert.strictEqual(run(null).name, "Scratch", "with nothing borrowed the bench is what is saved");
+  for (const who of ["ff", "LS", "dy"]) { const o = run(who);
+    assert.deepStrictEqual([o.mode, o.cfg.layout, o.env.testType, o.profileId, o.name, o.last && o.last.hash], ["career", "V8", "drag", "v8", "My engine", "h"], who); }
+});
+
 /* two phones on one cloud code (1.76.177.0): a send looks first, and never writes over a copy another phone sent */
 checks.push(["cloud backup sends over its own copy, and stops when another phone's game is up there", async () => {
   const bu = load(); const mk = week => { bu.live = game(); bu.live.career.week = week; return bu.buMake(); };
