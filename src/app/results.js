@@ -206,7 +206,7 @@ $("runTest").addEventListener("click",()=>{
   if(S.env.testType==="pull"&&!pcLimitGate(cost))return;
   if(S.env.testType==="pull"&&!rnPullGate(cost))return;   // a race night is on with another engine: it will refuse this one (app/drag.js)   // this build can't race for the signed team: ask before the pull is paid for
   if(typeof dyGate==="function"&&!dyGate())return;   // the daily brief: its car and air go back on, and an engine that breaks the brief can't run (app/daily.js)
-  if(career()){C().cash-=cost;hud();}
+  if(career()){C().cash-=cost;hud();setTimeout(save,0);}   // saved once the start below has marked the week too: a page closed mid-run doesn't give the fee and the class back
   testing=true;abStop();renderTest();ensureSound();
   if(S.env.testType!=="drag"){ENGINE_VIS.setStrip({on:false});ENGINE_VIS.stripRace&&ENGINE_VIS.stripRace(null);}
   if(S.env.testType!=="pull_sled"&&ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:false});
