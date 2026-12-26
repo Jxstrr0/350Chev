@@ -29,12 +29,18 @@ function launchLine(cfg,short){const lt=SIM.launchTech(cfg);const b=[];const als
   if(lt.launchCtl==="two_step")b.push(`two-step ${lt.twoStepRpm.toLocaleString()}`);else if(lt.launchCtl==="two_step_retard")b.push(`two-step ${lt.twoStepRpm.toLocaleString()} · ${Math.round(lt.launchRetard)}° retard`);
   if(lt.transBrake==="trans_brake")b.push("trans-brake");else if(lt.transBrake==="line_lock")b.push("line lock");return b.join(" · ");}
 function hKey(h){let x=5381;for(let i=0;i<h.length;i++)x=((x*33)^h.charCodeAt(i))>>>0;return x.toString(36);}
-function dragWear(){if(!career())return null;const h=hKey(cfgHash(S.cfg));C().wear=C().wear||{};return C().wear[h]||0;}
+/* wear belongs to the metal, so it is kept by the engine without the settings a tuner turns: a degree of timing used to read as a new
+   engine with no wear at all. Wear from before 1.76.229.1 was kept by the whole engine, and moves over the first time it is read */
+const WEAR_TUNE=["timing","lambda","boost","redline","map","ethanolPct","oilGrade"],WEAR_OF={};   // WEAR_OF: whole engine -> wear key, for a run that books its wear when it ends (testSnap)
+function wearKey(c){const o=Object.assign({},c);for(const k of WEAR_TUNE)o[k]=SIM.DEFAULT_CFG[k];return"w"+hKey(cfgHash(o));}
+function wearAt(k,h){const W=C().wear=C().wear||{};if(W[k]==null&&W[h]>0)W[k]=W[h];return W[k]||0;}
+function dragWear(){return career()?wearAt(wearKey(S.cfg),hKey(cfgHash(S.cfg))):null;}
+function wearFresh(){C().wear=C().wear||{};C().wear[wearKey(S.cfg)]=0;}
 function wearBudget(res){return res.raceSpec?res.racePasses:Math.max(2,Math.round(res.lifeHours/25));}
 function wearInfo(res){const p=dragWear();if(p==null||!res)return null;const b=wearBudget(res);return{passes:+p.toFixed(1),budget:b,w:Math.min(1.5,p/Math.max(1,b))};}
-function addWear(n,hk){if(!career())return;const h=hk||hKey(cfgHash(S.cfg));C().wear=C().wear||{};C().wear[h]=+((C().wear[h]||0)+n).toFixed(2);}
+function addWear(n,hk){if(!career())return;const h=hk||hKey(cfgHash(S.cfg)),k=hk&&WEAR_OF[hk]||wearKey(S.cfg);C().wear[k]=+(wearAt(k,h)+n).toFixed(2);}
 /* a test reads the build, mode and career it started on; a run whose mode or career changed underneath books nothing */
-function testSnap(){return{cfg:Object.assign({},S.cfg),h:cfgHash(S.cfg),car:S.career,mode:S.mode};}
+function testSnap(){WEAR_OF[hKey(cfgHash(S.cfg))]=wearKey(S.cfg);return{cfg:Object.assign({},S.cfg),h:cfgHash(S.cfg),car:S.career,mode:S.mode};}
 function testSame(s){return!!s&&S.mode===s.mode&&S.career===s.car;}
 function freshenCost(res){return Math.max(500,Math.round(res.cost*0.15/50)*50);}
 function rnFreshCost(res){const c=freshenCost(res),k=career()?crewRnFreshK():1;return k===1?c:Math.round(c*k/50)*50;}   // race-night pits: the crew's fast hands or nerves (app/crew.js)
@@ -141,7 +147,7 @@ function n2oEnvHtml(){const k=n2oKit(),e=S.env,b=n2oBottleNow(),heat=(e.n2oHeate
     <p class="hint">Purge on the line: hold <b>PURGE</b> (or <kbd>P</kbd>) while staged until it spits white: that fills the line with liquid so the hit is full strength. An unpurged line sends gas first and the shot comes in soft.</p>`;}
 function n2oSlip(n){const g=["1st","2nd","3rd","4th","5th","6th","7th"][Math.max(0,(n.onGear||1)-1)];
   return `${n.shotHp} shot ${n.cut?"cut by a backfire":n.on?`on ${n.act==="window"?"at the window":"at "+n.onMph+" mph"} in ${g}`:"never came on"} · ${n.psi.toLocaleString("en-CA")} psi${n.purged>0.3?` after a ${n.purged.toFixed(1)} s purge`:" · not purged"}`;}
-$("testExtra").addEventListener("click",e=>{if(e.target.closest("#freshen")){const l=S.last;if(!l||!career())return;const c=freshenCost(l.res);if(C().cash<c){toast("Not enough cash for a freshen");return;}C().cash-=c;C().wear[hKey(cfgHash(S.cfg))]=0;logEvent(`Freshened ${engineName()}: ${fmt$(c)}`);hud();save();renderTest();toast("Rings, bearings and a hone: like new");return;}
+$("testExtra").addEventListener("click",e=>{if(e.target.closest("#freshen")){const l=S.last;if(!l||!career())return;const c=freshenCost(l.res);if(C().cash<c){toast("Not enough cash for a freshen");return;}C().cash-=c;wearFresh();logEvent(`Freshened ${engineName()}: ${fmt$(c)}`);hud();save();renderTest();toast("Rings, bearings and a hone: like new");return;}
   if(!e.target.closest("#shareSlip"))return;const l=S.last;if(!l||!l.res.drag)return;shareSlip(l);});
 /* ---- race night: heads-up eliminations and bracket racing ----
    Two qualifying passes (time trials in bracket), then an 8-car ladder: quarter, semi, final against AI rivals of the
