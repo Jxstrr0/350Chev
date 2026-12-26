@@ -58,7 +58,8 @@ async function clLook(c){const r=await fetch(CL_URL+c.code,{cache:"no-store",cre
   if(r.status===404){clOkAt=Date.now();return true;}
   if(!r.ok)throw new Error("cloud "+r.status);
   const a=await r.json();let d=null;try{const b=buRead(a&&a.code);d=b.kind==="full"?b.data:null;}catch(e){}
-  if(d){const f=clFpOf(d);if(f!==c.fp&&f!==c.tryFp){clThere=d;return false;}}
+  if(d){const f=clFpOf(d);if(f===c.tryFp){c.fp=f;delete c.tryFp;}   // that send did arrive: it is the last copy now, before the next try takes its place
+    else if(f!==c.fp){clThere=d;return false;}}
   clOkAt=Date.now();return true;}
 function clSoon(){const c=clState();if(CL_ITCH||!c.on||!clProgress()||clErr==="newer")return;
   clDirty=true;if(!clTimer)clTimer=setTimeout(()=>clSend(false),CL_WAIT);}
@@ -68,7 +69,7 @@ async function clSend(leaving){clearTimeout(clTimer);clTimer=0;const c=clState()
   let d,code;try{d=buMake();code=buCode(d);}catch(e){return;}
   const fp=clFpOf(d);
   if(fp===c.fp&&!clForce){clDirty=false;return;}
-  if(leaving&&(code.length>CL_KEEPALIVE||clBusy||Date.now()-clOkAt>CL_LOOKED))return;   // too big to go as the page closes, or not sure whose copy is up there: it goes next time
+  if(leaving&&(code.length>CL_KEEPALIVE||clBusy||(c.tryFp&&c.tryFp!==fp)||Date.now()-clOkAt>CL_LOOKED))return;   // too big to go as the page closes, or not sure whose copy is up there: it goes next time
   if(!c.code){c.code=clNew();clStore();}
   clDirty=false;clBusy=true;const was=clForce;clForce=false;
   try{if(!leaving&&!await clLook(c)){clErr="newer";toast("Another phone has a different game in your cloud backup. See Settings, Saves");return;}

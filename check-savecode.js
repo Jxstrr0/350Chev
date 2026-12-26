@@ -481,9 +481,14 @@ checks.push(["cloud backup sends over its own copy, and stops when another phone
   ctx.buMake = () => mk(11); await go(); assert.strictEqual(puts, 2, "over its own copy: fine");
   dead = true; ctx.buMake = () => mk(12); await go(); dead = false; assert.strictEqual(puts, 3);
   ctx.buMake = () => mk(13); await go(); assert.strictEqual(puts, 4, "a send whose answer was lost is still its own");
+  /* the answer lost, then a send that never arrives: the copy up there is still this phone's */
+  dead = true; ctx.buMake = () => mk(20); await go(); dead = false; assert.strictEqual(puts, 5);
+  const real = ctx.fetch; ctx.fetch = async (u, o) => { if (o.method === "PUT") throw new Error("no signal"); return real(u, o); };
+  ctx.buMake = () => mk(21); await go(); await c.clSend(true); ctx.fetch = real;
+  ctx.buMake = () => mk(22); await go(); assert.strictEqual(puts, 6, "paused over its own copy"); assert.strictEqual(bu.buRead(up).data.save.career.week, 22);
   up = bu.buCode(mk(30)); ctx.buMake = () => mk(14); await go();
-  assert.strictEqual(puts, 4, "wrote over the other phone's game"); assert.strictEqual(bu.buRead(up).data.save.career.week, 30);
-  await go(); assert.strictEqual(puts, 4, "stays paused until the player picks");
+  assert.strictEqual(puts, 6, "wrote over the other phone's game"); assert.strictEqual(bu.buRead(up).data.save.career.week, 30);
+  await go(); assert.strictEqual(puts, 6, "stays paused until the player picks");
 }]);
 
 (async () => {
