@@ -136,6 +136,14 @@ again. Make a fresh set of the baseline on your own machine before you compare.
 - **The oval has about twice the draw calls of the next heaviest event**, on every tier.
 - A garage standing still reuses its shadows and shading for some frames, so its count swings. Compare the busiest frame.
 
+### Lane 8a is done (1.76.230.0, 26 December 2026)
+
+The race itself is off (Kelbo, 26 December 2026); fixes go in one at a time. An event's world now leaves graphics memory after the
+player leaves it (`src/vis/evrest.js`). After one lap of nine events, back in the garage for about 25 seconds, main then the fix, same
+machine: Ultra 1,040 MB to about 260 MB (it starts at 245). The most it held at any moment on Ultra went from 1,040 MB to 421 MB. Going
+back into an event took about 0.2 to 0.6 s longer in the cloud browser's software 3D (3.5 to 4.9 s before), and the picture there was the
+same, pixel for pixel. This is a shorter lap than `soak`, which was not run again.
+
 ### Changes to the plan below
 
 - **Drop lanes 3 and 4** (physics tables and speed). There is almost nothing to win at startup.

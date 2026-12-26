@@ -39,7 +39,8 @@ function warmScene(kind, o){   /* the scene the frame o draws in, if it is built
   if(kind==="hill") return HILL.W&&HILL.W.T===(o&&o.course)&&HILL.W.tier===GFX ? HILL.W.scene : null;
   var W=o&&o.track&&ROAD.worlds[o.track.id]; return W ? W.scene : null;
 }
-function freeOthers(keep){ if(GFX!=="lite") return; ["strip","pull","bog","boat","salt"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
+function freeOthers(keep){ if(GFX!=="lite") return; evrFree(EVR.list.filter(function(e){ return e.es===keep; })[0]||null);   /* their pictures first (evrest.js): a world taken apart can't say what it held */
+  ["strip","pull","bog","boat","salt"].forEach(function(n){ if(n!==keep) sceneFree(n); }); }
 const ENGINE_VIS = {
 
   init: function(canvas){

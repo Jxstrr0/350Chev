@@ -319,6 +319,7 @@ function stripSkyLate(sky){
    and all the time (sky.userData.drift: {uniform: step}, the hill's mountains sinking as the car climbs) is refreshed in place, a step
    too small to see at a time. Ultra's mirror of the river (SKYC.mir, vis/boat.js) reads the same cube: the chop breaks it up anyway. */
 var SKYC={rt:null, cam:null, sc:null, mesh:null, key:"", held:0, at:0, ok:false, mir:false, drift:"", vals:null, N:1024, STRIPS:8};
+EVR.rest=function(){ if(SKYC.rt){ SKYC.rt.dispose(); SKYC.key=""; } };   /* every event is put away (evrest.js): the cube goes too, and is filled again as on a first visit */
 function skyKeep(sky){
   var m=new THREE.ShaderMaterial({ uniforms:{uC:{value:null}, uLin:{value:0}}, vertexShader:"varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w; }",
     fragmentShader:"uniform samplerCube uC; uniform float uLin; varying vec3 vDir; void main(){ vec3 c=textureCube(uC,vDir).rgb; if(uLin>0.5) c=pow(c,vec3(2.2)); gl_FragColor=vec4(c,1.0); }", side:THREE.BackSide, depthWrite:false });

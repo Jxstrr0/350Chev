@@ -6,10 +6,11 @@
    one evening and never rest each other.
    Resting only frees what the graphics chip holds: shapes, pictures, shadow maps and the composer's buffers. The world itself and its
    compiled shaders stay, and three.js sends a shape or a picture again the next time it is drawn, so going back rebuilds nothing.
-   What a scene drew once and can't send again (reflections, the kept sky) is left alone, and so is anything the garage or the event
+   What a scene drew once and can't send again (reflections) is left alone, and so is anything the garage or the event
    now on screen also uses.
    ==========================================================================*/
-var EVR_WAIT=20000, EVR={list:[], seen:0};   /* list: {es, s: scene, c: composer} of each world that may hold graphics memory */
+var EVR_WAIT=20000, EVR={list:[], seen:0, rest:null};   /* list: {es, s: scene, c: composer} of each world that may hold graphics memory; rest: the
+                                                           kept sky's own way to let go (strip.js), once no event is left */
 function evrHome(es){ return {strip:STRIP, pits:PITS, pull:PULL, bog:BOG, boat:BOAT, salt:SALT, road:ROAD, hill:HILL, oval:OVAL, trophy:TROPHY}[es]; }
 function evRest(now){
   var es=ENGINE_VIS.eventScene();
@@ -35,6 +36,7 @@ function evrFree(on){
     if(e.c && !stay.some(function(q){ return q.c===e.c; })) fxRest(e.c);
   });
   all.forEach(function(x){ if(!keep.has(x)) x.dispose(); });
+  if(!stay.length && EVR.rest) EVR.rest();
 }
 /* what a tree holds on the graphics chip that can be sent again */
 function evrHeld(root, out){
