@@ -20,6 +20,7 @@ node build.js            # rebuild index.html, scenes.js, app-late.js, sim-late.
 node build.js --check    # exit 1 if either is stale, a script block does not compile, a function is declared twice, markup has a handler attribute (onclick and the like), or code sits after a // on the same line
 node check-savecode.js   # 30 save-code checks: round trip, damaged and cut-off codes, storage full, old PEW2 codes, hidden markup, oversized codes, the engine guard, __proto__ keys, the career guard, the rally raid's leftovers, cloud codes, the cloud key, the itch copy's cloud rule, the Supporter key, the daily brief's key, two phones on one cloud code and an engine code pasted into Restore
 node tools/sim-test.js   # 500 sim numbers (ten engines, the dyno and all ten events) against tools/sim-baseline.json
+node tools/scoreboard.js # load time, downloads, memory and draw calls, against tools/scoreboard-baseline.json (needs Playwright; its header lists the commands)
 ```
 
 Run the first three before every commit. Run `node tools/sim-test.js` whenever `src/sim/` changes: it lists every number that moved. If the move was meant, `node tools/sim-test.js --update` and paste the list into the commit message; if it was not, you just found a bug. To play a local copy: `python3 -m http.server` in the repo root and open it in a browser. The service worker only registers on a real host (or with `?sw=1`), so local testing is never cached.
@@ -89,6 +90,7 @@ When changing physics, run `node tools/sim-test.js` (it covers every event, not 
 - `src/vis/models.js` and `models/`: the glTF props for the workshop, the pull track (`PULL_PROPS` in `src/vis/pull.js`) and the drag pits (`PITS_MODELS` in `src/vis/pits.js`), Full / Ultra, and `tools/pack-model.py`, which packs a downloaded model for them.
 - `tex/` and `tools/blender/`: baked art and the Blender scripts that render it (`envPanoUse` in `src/vis/core.js` loads the reflection pictures; `bakeUni` there loads a ground tile for the `bk*` shader helpers and `STRIP_BAKES` table in `src/vis/strip.js`).
 - `tools/sim-test.js` and `tools/sim-baseline.json`: the sim regression check (see Commands).
+- `tools/scoreboard.js` and `tools/scoreboard-baseline.json`: the speed and memory measurements (cloud browser, not a phone); `docs/OPTIMIZATION-RACE.md` has the results and what they say.
 - `tools/engine-pics.js`: takes the pictures of the base engines and parts (`tex/pic-*.webp`, `src/app/pics.js`) from the built game (needs Playwright; run by hand after a change to how an engine looks, a new base engine or a new option in one of its `PARTS`; about four minutes).
 - `tools/make-icons.js`: renders `icons/` (needs Playwright; run by hand, output is committed).
 
