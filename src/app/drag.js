@@ -227,9 +227,16 @@ function rnNightK(stage){return S.night?1:Math.min(1,(stage||0)/4);}
 function rnStageName(N,s){return N.fmt==="bracket"&&s<2?RN_TT[s]:RN_STAGE[s];}
 function rnOppIdx(N){if(N.stage<2)return N.qopp[N.stage];const m=N.rounds[N.stage-2].find(x=>x.a===0||x.b===0);return m?(m.a===0?m.b:m.a):1;}
 function rnSuggest(N){const p=(N.passes||[]).filter(x=>x.et!=null&&!x.dq).slice(-1)[0];const et=p?p.et:N.et0;return Math.floor((et-0.01)*100)/100;}
+/* what a heads-up field is paced off: the car as entered, unless its 1st gear, final drive, launch, pressures or shocks are worse than the
+   ones the game fills in by itself (the stock setup's and the body's, the slower of the two). All of those can be changed in the pits, so
+   a night entered on silly gears drew a field seconds slower than the car */
+function rnPace(veh,b){const D=SIM.DEFAULT_ENV,T=SIM.DEFAULT_CFG,rl=S.cfg.redline,q=[D,BODY_SETUP[veh.body]||BODY_SETUP.street].map(s=>{const two=Math.min(T.twoStepRpm,rl);
+    const v=Object.assign({},veh,{first:s.first,final:s.final,twoStepRpm:two,launchRetard:T.launchRetard,launchRpm:veh.launchCtl!=="none"?two:Math.min(s.launchRpm,rl)});
+    delete v.ratios;delete v.tyrePsi;delete v.shocks;return rnBaseline(v);}).sort((x,y)=>y.et-x.et)[0];
+  return q.et<b.et?q:b;}
 function rnEnter(){const fmt=S.env.dragFmt;if(!RN_FMT[fmt])return;
   if(career()&&!(C().cert&&C().cert.ok&&C().cert.hash===cfgHash(S.cfg))){toast("Certify this engine on the dyno first");return;}
-  const veh=rnVeh(dragVeh()),b=rnBaseline(veh),body=veh.body||"street";
+  const veh=rnVeh(dragVeh()),b0=rnBaseline(veh),b=fmt==="elim"?rnPace(veh,b0):b0,body=veh.body||"street";
   if(career()&&b.mph>150&&!veh.chute){toast("Tech won't take it: over 150 mph needs a parachute");return;}
   const qk=fmt==="bracket"&&!!S.env.dragQuick;if(career()&&qk&&C().rep<BR_REP){toast(`Bracket night opens at ${BR_REP} rep`);return;}
   const rnKey=fmt+(qk?"q":"")+":"+body;if(career()&&(C().rnDone||{})[rnKey]===C().week){toast(`One ${RN_FMT[fmt].toLowerCase()} night a week for the ${SIM.AERO[body].n} class: back next week`);return;}
