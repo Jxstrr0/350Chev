@@ -14,7 +14,8 @@
    week 10 back over week 30. Now a send looks first. When the copy up there isn't the one this phone last sent (its fingerprint
    matches neither fp nor tryFp, a send whose answer never came), nothing goes up: clErr is "newer" and the card shows both games
    with Get that game and Keep this one. A send as the page closes can't wait for an answer, so it only goes if a look
-   in the last five minutes was fine.
+   in the last five minutes was fine. A look stops counting when one fails, and when the page has been put away and comes
+   back (another phone may have played since); whatever still waits then goes the usual way, with a look first.
    Restoring: the code typed on another phone fetches the copy, which then goes through the Restore sheet like a pasted
    code: every check (buRead) and the same confirm. Only then does this phone take on the cloud code and back up to it.
    The itch.io copy (1.76.170.1): on itch every game runs from one shared address, so another itch game can read this
@@ -54,7 +55,7 @@ function clFresh(days){const c=clState();return c.on&&!!c.code&&c.last>0&&Date.n
 
 const clFpOf=d=>clFp(JSON.stringify(Object.assign({},d,{at:0})));
 /* is the copy up there still the one this phone sent? true: yes, or there is none, or it can't be read (nothing to lose) */
-async function clLook(c){const r=await fetch(CL_URL+c.code,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+async function clLook(c){clOkAt=0;const r=await fetch(CL_URL+c.code,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
   if(r.status===404){clOkAt=Date.now();return true;}
   if(!r.ok)throw new Error("cloud "+r.status);
   const a=await r.json();let d=null;try{const b=buRead(a&&a.code);d=b.kind==="full"?b.data:null;}catch(e){}
@@ -81,7 +82,7 @@ async function clSend(leaving){clearTimeout(clTimer);clTimer=0;const c=clState()
   catch(e){clDirty=true;clForce=was;clErr=navigator.onLine===false?"offline":"failed";if(!leaving)clTimer=setTimeout(()=>clSend(false),CL_RETRY);}
   finally{clBusy=false;clRender();}}
 addEventListener("pagehide",()=>{if(clDirty)clSend(true);});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&clDirty)clSend(true);});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)clOkAt=0;if(clDirty){if(document.hidden)clSend(true);else clSoon();}});   // back again: the last look is old news, and a send that waited is timed again
 addEventListener("online",()=>{if(clDirty)clSend(false);});
 
 /* ---- Settings › Save › Cloud backup ---- */

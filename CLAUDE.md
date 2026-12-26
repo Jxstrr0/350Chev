@@ -18,7 +18,7 @@ Prairie Engine Works is a browser engine-builder by Longlight Interactive: pick 
 ```
 node build.js            # rebuild index.html, scenes.js, app-late.js, sim-late.js and sw.js from src/
 node build.js --check    # exit 1 if either is stale, a script block does not compile, a function is declared twice, markup has a handler attribute (onclick and the like), or code sits after a // on the same line
-node check-savecode.js   # 31 save-code checks: round trip, damaged and cut-off codes, storage full, old PEW2 codes, hidden markup, oversized codes, the engine guard, __proto__ keys, the career guard, the rally raid's leftovers, cloud codes, the cloud key, the itch copy's cloud rule, the Supporter key, the daily brief's key, two phones on one cloud code and an engine code pasted into Restore
+node check-savecode.js   # 32 save-code checks: round trip, damaged and cut-off codes, storage full, old PEW2 codes, hidden markup, oversized codes, the engine guard, __proto__ keys, the career guard, the rally raid's leftovers, cloud codes, the cloud key, the itch copy's cloud rule, the Supporter key, the daily brief's key, two phones on one cloud code, the fresh look a closing send needs and an engine code pasted into Restore
 node tools/sim-test.js   # 500 sim numbers (ten engines, the dyno and all ten events) against tools/sim-baseline.json
 node tools/scoreboard.js # load time, downloads, memory and draw calls, against tools/scoreboard-baseline.json (needs Playwright; its header lists the commands)
 ```
