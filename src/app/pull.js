@@ -6,7 +6,7 @@ const PULL_NAMES={truck:["Dirty Deeds","Smoke Show","Black Gold","Coal Roller","
 const ordN=n=>n+(n%10===1&&n%100!==11?"st":n%10===2&&n%100!==12?"nd":n%10===3&&n%100!==13?"rd":"th");
 function pullRand(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 /* ---- the night around the hook: a running order, dirt that changes under it, a points series, the pull-off ---- */
-let PO=null;   // a pull-off waiting for the player: the first hook's result and the field that tied it
+let PO=null;   // a pull-off waiting for the player: the first hook's result and the field that tied it. It is also kept with that result (poKeep, poLoad)
 const PULL_ORDER=["gas","street","smoker26","hotfarm","superstock","unlimited"];   // classes run in this order; the crew re-preps between them
 const PULL_PTS=[20,18,16,14,12,10,8,6,4,2],PULL_FULL_PTS=3,PULL_SER_N=6,PULL_TITLE=5000,PULL_SB={};
 const pClamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pullTrkName=t=>SIM.pullTrackName?SIM.pullTrackName(t):"";
@@ -102,11 +102,21 @@ function pullHookedWk(k){return career()&&!PO&&pullFmt()==="night"&&(C().pullWk|
 function pullSeed(k){const ix=Object.keys(SIM.PULL_CLASSES).indexOf(k)+1;if(!career())return PULL_SB[ix]||(PULL_SB[ix]=Math.floor(Math.random()*1e9)+1);if(!C().pullSeed)C().pullSeed=Math.floor(Math.random()*1e9);return(C().pullSeed^(C().week*7919)^(ix*104729))>>>0;}
 /* the pull-off buttons on the verdict */
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-po]");if(!b||testing)return;if(b.dataset.po==="go"&&PO){S.env.testType="pull_sled";$("runTest").click();}else if(b.dataset.po==="concede")poConcede("Pull-off conceded");});
+/* the pull-off is part of the save: what PO needs beyond the first hook's own result goes in that result (S.last.res.pull.poKeep), so a
+   reload finds it still waiting. One that had been started when the page closed counts as conceded (poLoadRan), or closing the page would be a
+   second try. boot() (app/boot.js) calls both */
+const poKeep=()=>({mode:S.mode,k:PO.k,n:PO.n,fmt:PO.fmt,fseed:PO.fseed,gear:PO.veh.gear,field:PO.field.map(f=>({n:f.n,ft:f.ft,full:f.full,po:f.po!=null?f.po:null})),track:PO.ev.track||null,draw:PO.ev.draw,of:PO.ev.n});
+function poLoad(){PO=null;const L=S.last,r1=L&&L.res&&L.res.pull,q=r1&&r1.poPending&&r1.poKeep;if(!q||typeof q!=="object"||q.mode!==S.mode)return;
+  const num=(v,a,b)=>typeof v==="number"&&v>=a&&v<=b,t=q.track;   // a save can come from anyone: anything odd in it and there is no pull-off
+  if(!Object.prototype.hasOwnProperty.call(SIM.PULL_CLASSES,q.k)||!["night","series","practice"].includes(q.fmt)||!num(q.n,1,12)||!num(q.fseed,0,4294967296)||!num(q.gear,0,20)||!num(q.of,1,13)||!(q.draw==null||num(q.draw,0,13))||!num(r1.distFt,0,301)
+    ||!(t==null||num(t.moist,0,1)&&num(t.cut,0,1))||!Array.isArray(q.field)||q.field.length>12||!q.field.every(f=>f&&typeof f.n==="string"&&num(f.ft,0,300)&&(f.po==null||num(f.po,0,300))))return;
+  PO={k:q.k,r1,res:L.res,env:L.env,field:q.field,fseed:q.fseed,ev:{fmt:q.fmt,field:q.field,track:t,draw:q.draw,n:q.of},fmt:q.fmt,veh:{gear:q.gear},hash:L.hash,snap:{cfg:L.cfg,h:L.hash,car:S.career,mode:S.mode},hk:hKey(L.hash),n:q.n};}
+function poLoadRan(){if(PO&&PO.r1.poRan)poConcede("Pull-off conceded: the page closed while you were on the sled");}
 function pullSettle(r,c){const {k,res,env,failed}=c,sn=c.snap,same=!sn||testSame(sn),C0=SIM.PULL_CLASSES[k],f1=c.first,dq=r.broke==="runaway"&&!c.isPO;   // grenaded on a hook: disqualified
   const me={n:engineName().slice(0,26),ft:f1.distFt,full:f1.full,po:c.po,me:true,dq};
   const rows=c.field.map(f=>({n:f.n,ft:f.ft,full:f.full,po:f.po!=null?f.po:null})).concat([me]).sort((a,b)=>(a.dq?1:0)-(b.dq?1:0)||b.ft-a.ft||((b.po||0)-(a.po||0))||(a.me?-1:b.me?1:0));
   r.field=rows;r.place=rows.indexOf(me)+1;r.of=rows.length;r.pullOff=c.po;r.clsName=C0.n;r.tier=C0.tier;r.gearName=(SIM.pullGears(k)[c.veh.gear]||[""])[0];
-  r.dq=dq;r.fmt=c.fmt;r.draw=c.ev&&c.ev.draw;r.hooks=c.ev&&c.ev.n;r.poPending=!!c.pending;r.poN=c.pending&&PO?PO.n:0;if(c.isPO){r.poRun=!c.conceded;r.conceded=!!c.conceded;r.first=f1.distFt;}
+  r.dq=dq;r.fmt=c.fmt;r.draw=c.ev&&c.ev.draw;r.hooks=c.ev&&c.ev.n;r.poPending=!!c.pending;r.poN=c.pending&&PO?PO.n:0;if(r.poPending&&PO)r.poKeep=poKeep();else delete r.poKeep;if(c.isPO){r.poRun=!c.conceded;r.conceded=!!c.conceded;r.first=f1.distFt;}
   if(failed){r.broke=r.broke||c.failKind;r.failKind=r.failKind||c.failKind;}
   if(!c.isPO&&same)pullPb(r,failed);
   if(!r.poPending&&c.fmt==="series"&&same)pullSerScore(k,rows,r);
