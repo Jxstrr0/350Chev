@@ -27,6 +27,12 @@ function fxBuf(w, h, ms){
   return rt;
 }
 function fxNoDepthCopy(rt){ if(rt.isWebGLMultisampleRenderTarget && rt.depthBuffer && !rt.depthTexture){ var was=renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setRenderTarget(was); rt.depthBuffer=rt.stencilBuffer=false; } }
+/* let go of every buffer a composer and its passes draw into (evrest.js): they are made again the next time it draws */
+function fxRest(C){
+  var free=function(rt){ if(!rt || !rt.isWebGLRenderTarget) return; rt.dispose(); if(rt.isWebGLMultisampleRenderTarget){ rt.depthBuffer=true; rt.stencilBuffer=!rt.depthTexture; } };   /* see fxBuf */
+  free(C.renderTarget1); free(C.renderTarget2);
+  C.passes.forEach(function(p){ for(var k in p){ if(Array.isArray(p[k])) p[k].forEach(free); else free(p[k]); } });
+}
 /* rp: the composer's first pass. Ultra's shading pass (ultraSSAO) keeps its own multisampled picture, so there the buffers stay plain */
 function fxComposer(rp){
   var ds=renderer.getDrawingBufferSize(new THREE.Vector2()), C=new THREE.EffectComposer(renderer, fxBuf(ds.x, ds.y, 0));

@@ -128,6 +128,7 @@ scenes.js: vis/oval.js
 vis/band.js
 vis/post.js
 vis/ultra.js
+vis/evrest.js
 vis/stage.js
 vis/pins.js
 vis/api.js
