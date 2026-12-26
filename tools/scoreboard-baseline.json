@@ -1,0 +1,1827 @@
+{
+ "version": "1.76.229.0",
+ "commit": "47706dc",
+ "size": {
+  "index.html": {
+   "raw": 2584030,
+   "gzip": 791657
+  },
+  "scenes.js": {
+   "raw": 842135,
+   "gzip": 281145
+  },
+  "app-late.js": {
+   "raw": 337678,
+   "gzip": 115708
+  },
+  "sim-late.js": {
+   "raw": 190177,
+   "gzip": 60715
+  },
+  "code": {
+   "raw": 3954020,
+   "gzip": 1249225
+  },
+  "models": {
+   "files": 66,
+   "raw": 13011151
+  },
+  "sounds": {
+   "files": 248,
+   "raw": 5964118
+  },
+  "tex": {
+   "files": 38,
+   "raw": 3568532
+  }
+ },
+ "load": {
+  "lite": {
+   "first": {
+    "firstPaintS": {
+     "median": 0.38,
+     "min": 0.22,
+     "max": 0.44
+    },
+    "garageS": {
+     "median": 11.27,
+     "min": 11.03,
+     "max": 11.68
+    },
+    "everythingS": {
+     "median": 14.7,
+     "min": 14.29,
+     "max": 15.57
+    },
+    "blockedS": {
+     "median": 5.17,
+     "min": 4.83,
+     "max": 5.48
+    },
+    "beforeGarage": {
+     "requests": 16,
+     "KB": 1771
+    },
+    "total": {
+     "requests": 19,
+     "KB": 1958
+    },
+    "offlineCopy": {
+     "requests": 23,
+     "KB": 1312
+    },
+    "memory": {
+     "heapMB": 9.3,
+     "buffersMB": 8.9,
+     "gpuMB": 44.8,
+     "gpuPeakMB": 44.8,
+     "nodes": 5010,
+     "listeners": 546
+    }
+   },
+   "return": {
+    "firstPaintS": {
+     "median": 0.14,
+     "min": 0.13,
+     "max": 0.26
+    },
+    "garageS": {
+     "median": 5.99,
+     "min": 5.85,
+     "max": 6.65
+    },
+    "everythingS": {
+     "median": 9.27,
+     "min": 9.07,
+     "max": 9.87
+    },
+    "blockedS": {
+     "median": 5.48,
+     "min": 5.38,
+     "max": 5.91
+    },
+    "beforeGarage": {
+     "requests": 6,
+     "KB": 0
+    },
+    "total": {
+     "requests": 6,
+     "KB": 0
+    },
+    "offlineCopy": {
+     "requests": 0,
+     "KB": 0
+    },
+    "memory": {
+     "heapMB": 9.8,
+     "buffersMB": 8.9,
+     "gpuMB": 44.8,
+     "gpuPeakMB": 44.8,
+     "nodes": 5008,
+     "listeners": 544
+    }
+   },
+   "downloads": [
+    [
+     "/",
+     775
+    ],
+    [
+     "/models/room-shop0.bin",
+     331
+    ],
+    [
+     "/ajax/libs/three.js/r128/three.min.js",
+     146
+    ],
+    [
+     "/tex/pic-parts.webp",
+     122
+    ],
+    [
+     "/tex/rm-block.jpg",
+     116
+    ],
+    [
+     "/app-late.js",
+     113
+    ],
+    [
+     "/models/room-cell.bin",
+     86
+    ],
+    [
+     "/tex/env-testcell.jpg",
+     55
+    ],
+    [
+     "/tex/env-workshop.jpg",
+     41
+    ],
+    [
+     "/tex/rl-shop0.jpg",
+     33
+    ],
+    [
+     "/tex/rl-cell.jpg",
+     31
+    ],
+    [
+     "/s/barlow/v13/7cHpv4kjgoGqM7E_DMs5.woff2",
+     22
+    ],
+    [
+     "/s/barlow/v13/7cHqv4kjgoGqM7E30-8s51os.woff2",
+     22
+    ],
+    [
+     "/s/barlow/v13/7cHqv4kjgoGqM7E3_-gs51os.woff2",
+     21
+    ],
+    [
+     "/tex/sh-contact.jpg",
+     12
+    ],
+    [
+     "/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeJI91R5_F.woff2",
+     10
+    ],
+    [
+     "/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkebIl1R5_F.woff2",
+     10
+    ],
+    [
+     "/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeQI51R5_F.woff2",
+     10
+    ],
+    [
+     "/css2",
+     1
+    ]
+   ]
+  },
+  "full": {
+   "first": {
+    "firstPaintS": {
+     "median": 0.28,
+     "min": 0.22,
+     "max": 0.47
+    },
+    "garageS": {
+     "median": 22.05,
+     "min": 16.31,
+     "max": 22.4
+    },
+    "everythingS": {
+     "median": 29.09,
+     "min": 27.72,
+     "max": 31.45
+    },
+    "blockedS": {
+     "median": 10.41,
+     "min": 9.62,
+     "max": 11.04
+    },
+    "beforeGarage": {
+     "requests": 45,
+     "KB": 3021
+    },
+    "total": {
+     "requests": 50,
+     "KB": 3744
+    },
+    "offlineCopy": {
+     "requests": 11,
+     "KB": 1275
+    },
+    "memory": {
+     "heapMB": 13.3,
+     "buffersMB": 109,
+     "gpuMB": 111.2,
+     "gpuPeakMB": 111.2,
+     "nodes": 5133,
+     "listeners": 550
+    }
+   },
+   "return": {
+    "firstPaintS": {
+     "median": 0.3,
+     "min": 0.24,
+     "max": 0.33
+    },
+    "garageS": {
+     "median": 10.06,
+     "min": 9.75,
+     "max": 11.49
+    },
+    "everythingS": {
+     "median": 18.34,
+     "min": 17.86,
+     "max": 19.99
+    },
+    "blockedS": {
+     "median": 9.36,
+     "min": 8.99,
+     "max": 10.67
+    },
+    "beforeGarage": {
+     "requests": 15,
+     "KB": 0
+    },
+    "total": {
+     "requests": 15,
+     "KB": 0
+    },
+    "offlineCopy": {
+     "requests": 0,
+     "KB": 0
+    },
+    "memory": {
+     "heapMB": 13.8,
+     "buffersMB": 110.4,
+     "gpuMB": 111.2,
+     "gpuPeakMB": 111.2,
+     "nodes": 5132,
+     "listeners": 544
+    }
+   },
+   "downloads": [
+    [
+     "/",
+     775
+    ],
+    [
+     "/models/venue-kit.glb",
+     496
+    ],
+    [
+     "/models/welding-cart.glb",
+     361
+    ],
+    [
+     "/models/room-shop0.bin",
+     331
+    ],
+    [
+     "/models/extinguisher.glb",
+     180
+    ],
+    [
+     "/models/eng-parts.glb",
+     168
+    ],
+    [
+     "/ajax/libs/three.js/r128/three.min.js",
+     146
+    ],
+    [
+     "/tex/pic-parts.webp",
+     122
+    ],
+    [
+     "/tex/rm-block.jpg",
+     116
+    ],
+    [
+     "/app-late.js",
+     113
+    ],
+    [
+     "/tex/sf-castiron-n.jpg",
+     96
+    ],
+    [
+     "/models/room-cell.bin",
+     86
+    ],
+    [
+     "/models/cast-vee.glb",
+     75
+    ],
+    [
+     "/models/cast-inline.glb",
+     70
+    ],
+    [
+     "/tex/env-testcell.jpg",
+     55
+    ],
+    [
+     "/tex/sf-castalu-n.jpg",
+     45
+    ],
+    [
+     "/tex/env-workshop.jpg",
+     41
+    ],
+    [
+     "/tex/fx-smoke.jpg",
+     41
+    ],
+    [
+     "/tex/rl-shop0.jpg",
+     33
+    ],
+    [
+     "/models/cast-sohc.glb",
+     32
+    ],
+    [
+     "/tex/sf-paint-n.jpg",
+     32
+    ],
+    [
+     "/models/cast-exh.glb",
+     31
+    ],
+    [
+     "/tex/rl-cell.jpg",
+     31
+    ],
+    [
+     "/models/cast-pan.glb",
+     29
+    ],
+    [
+     "/tex/sf-castiron.jpg",
+     24
+    ]
+   ]
+  },
+  "ultra": {
+   "first": {
+    "firstPaintS": {
+     "median": 0.22,
+     "min": 0.22,
+     "max": 0.38
+    },
+    "garageS": {
+     "median": 20.64,
+     "min": 16.03,
+     "max": 20.94
+    },
+    "everythingS": {
+     "median": 27.21,
+     "min": 26.49,
+     "max": 27.96
+    },
+    "blockedS": {
+     "median": 9.49,
+     "min": 8.86,
+     "max": 10.05
+    },
+    "beforeGarage": {
+     "requests": 45,
+     "KB": 3021
+    },
+    "total": {
+     "requests": 50,
+     "KB": 3744
+    },
+    "offlineCopy": {
+     "requests": 11,
+     "KB": 1275
+    },
+    "memory": {
+     "heapMB": 14,
+     "buffersMB": 110.1,
+     "gpuMB": 152.2,
+     "gpuPeakMB": 152.2,
+     "nodes": 5140,
+     "listeners": 550
+    }
+   },
+   "return": {
+    "firstPaintS": {
+     "median": 0.13,
+     "min": 0.12,
+     "max": 0.24
+    },
+    "garageS": {
+     "median": 9.85,
+     "min": 9.66,
+     "max": 10.84
+    },
+    "everythingS": {
+     "median": 18.52,
+     "min": 17.83,
+     "max": 18.93
+    },
+    "blockedS": {
+     "median": 9.16,
+     "min": 8.89,
+     "max": 10.06
+    },
+    "beforeGarage": {
+     "requests": 15,
+     "KB": 0
+    },
+    "total": {
+     "requests": 15,
+     "KB": 0
+    },
+    "offlineCopy": {
+     "requests": 0,
+     "KB": 0
+    },
+    "memory": {
+     "heapMB": 14.2,
+     "buffersMB": 111.4,
+     "gpuMB": 150.9,
+     "gpuPeakMB": 150.9,
+     "nodes": 5140,
+     "listeners": 548
+    }
+   },
+   "downloads": [
+    [
+     "/",
+     775
+    ],
+    [
+     "/models/venue-kit.glb",
+     496
+    ],
+    [
+     "/models/welding-cart.glb",
+     361
+    ],
+    [
+     "/models/room-shop0.bin",
+     331
+    ],
+    [
+     "/models/extinguisher.glb",
+     180
+    ],
+    [
+     "/models/eng-parts.glb",
+     168
+    ],
+    [
+     "/ajax/libs/three.js/r128/three.min.js",
+     146
+    ],
+    [
+     "/tex/pic-parts.webp",
+     122
+    ],
+    [
+     "/tex/rm-block.jpg",
+     116
+    ],
+    [
+     "/app-late.js",
+     113
+    ],
+    [
+     "/tex/sf-castiron-n.jpg",
+     96
+    ],
+    [
+     "/models/room-cell.bin",
+     86
+    ],
+    [
+     "/models/cast-vee.glb",
+     75
+    ],
+    [
+     "/models/cast-inline.glb",
+     70
+    ],
+    [
+     "/tex/env-testcell.jpg",
+     55
+    ],
+    [
+     "/tex/sf-castalu-n.jpg",
+     45
+    ],
+    [
+     "/tex/env-workshop.jpg",
+     41
+    ],
+    [
+     "/tex/rl-shop0.jpg",
+     33
+    ],
+    [
+     "/models/cast-sohc.glb",
+     32
+    ],
+    [
+     "/tex/sf-paint-n.jpg",
+     32
+    ],
+    [
+     "/models/cast-exh.glb",
+     31
+    ],
+    [
+     "/tex/rl-cell.jpg",
+     31
+    ],
+    [
+     "/models/cast-pan.glb",
+     29
+    ],
+    [
+     "/tex/sf-castiron.jpg",
+     24
+    ],
+    [
+     "/s/barlow/v13/7cHpv4kjgoGqM7E_DMs5.woff2",
+     22
+    ]
+   ]
+  }
+ },
+ "scene": {
+  "lite": {
+   "garage": {
+    "calls": 34,
+    "callsMax": 63,
+    "triangles": 56703,
+    "trianglesMax": 82923,
+    "textures": 49,
+    "geometries": 58,
+    "programs": 15,
+    "heapMB": 9.3,
+    "buffersMB": 8.7,
+    "gpuMB": 36.9,
+    "gpuPeakMB": 36.9,
+    "nodes": 4973,
+    "listeners": 542
+   },
+   "dyno": {
+    "calls": 64,
+    "callsMax": 64,
+    "triangles": 82991,
+    "trianglesMax": 83077,
+    "textures": 49,
+    "geometries": 58,
+    "programs": 15,
+    "heapMB": 10.2,
+    "buffersMB": 9.7,
+    "gpuMB": 36.9,
+    "gpuPeakMB": 36.9,
+    "nodes": 5099,
+    "listeners": 549
+   },
+   "drag": {
+    "calls": 100,
+    "callsMax": 126,
+    "triangles": 58820,
+    "trianglesMax": 60848,
+    "setup": {
+     "calls": 63,
+     "callsMax": 63,
+     "triangles": 49102,
+     "trianglesMax": 49102
+    },
+    "textures": 76,
+    "geometries": 135,
+    "programs": 36,
+    "heapMB": 14.2,
+    "buffersMB": 13.8,
+    "gpuMB": 100.1,
+    "gpuPeakMB": 100.1,
+    "nodes": 5729,
+    "listeners": 549
+   },
+   "bracket": {
+    "calls": 125,
+    "callsMax": 132,
+    "triangles": 62536,
+    "trianglesMax": 62598,
+    "setup": {
+     "calls": 63,
+     "callsMax": 63,
+     "triangles": 49102,
+     "trianglesMax": 49102
+    },
+    "textures": 77,
+    "geometries": 137,
+    "programs": 48,
+    "heapMB": 14.6,
+    "buffersMB": 15.2,
+    "gpuMB": 107,
+    "gpuPeakMB": 107,
+    "nodes": 5188,
+    "listeners": 550
+   },
+   "pull_sled": {
+    "calls": 72,
+    "callsMax": 81,
+    "triangles": 32688,
+    "trianglesMax": 34674,
+    "setup": {
+     "calls": 62,
+     "callsMax": 62,
+     "triangles": 32334,
+     "trianglesMax": 32334
+    },
+    "textures": 66,
+    "geometries": 123,
+    "programs": 36,
+    "heapMB": 12.7,
+    "buffersMB": 12,
+    "gpuMB": 88.1,
+    "gpuPeakMB": 88.1,
+    "nodes": 6245,
+    "listeners": 549
+   },
+   "bog": {
+    "calls": 43,
+    "callsMax": 66,
+    "triangles": 22196,
+    "trianglesMax": 22658,
+    "setup": {
+     "calls": 36,
+     "callsMax": 36,
+     "triangles": 21868,
+     "trianglesMax": 21868
+    },
+    "textures": 65,
+    "geometries": 104,
+    "programs": 36,
+    "heapMB": 12.9,
+    "buffersMB": 11.1,
+    "gpuMB": 85.7,
+    "gpuPeakMB": 85.7,
+    "nodes": 5257,
+    "listeners": 549
+   },
+   "road": {
+    "calls": 43,
+    "callsMax": 48,
+    "triangles": 24056,
+    "trianglesMax": 27398,
+    "setup": {
+     "calls": 44,
+     "callsMax": 44,
+     "triangles": 30360,
+     "trianglesMax": 30360
+    },
+    "textures": 66,
+    "geometries": 113,
+    "programs": 34,
+    "heapMB": 13,
+    "buffersMB": 12.4,
+    "gpuMB": 89.9,
+    "gpuPeakMB": 89.9,
+    "nodes": 5477,
+    "listeners": 549
+   },
+   "race24": {
+    "calls": 46,
+    "callsMax": 55,
+    "triangles": 46498,
+    "trianglesMax": 74564,
+    "setup": {
+     "calls": 44,
+     "callsMax": 44,
+     "triangles": 43202,
+     "trianglesMax": 43202
+    },
+    "textures": 66,
+    "geometries": 114,
+    "programs": 36,
+    "heapMB": 13.9,
+    "buffersMB": 14.6,
+    "gpuMB": 92,
+    "gpuPeakMB": 92,
+    "nodes": 5265,
+    "listeners": 549
+   },
+   "salt": {
+    "calls": 36,
+    "callsMax": 38,
+    "triangles": 26784,
+    "trianglesMax": 28076,
+    "setup": {
+     "calls": 47,
+     "callsMax": 47,
+     "triangles": 26604,
+     "trianglesMax": 26604
+    },
+    "textures": 59,
+    "geometries": 105,
+    "programs": 33,
+    "heapMB": 12.7,
+    "buffersMB": 11.2,
+    "gpuMB": 73.9,
+    "gpuPeakMB": 73.9,
+    "nodes": 5347,
+    "listeners": 549
+   },
+   "boat": {
+    "calls": 28,
+    "callsMax": 37,
+    "triangles": 29798,
+    "trianglesMax": 30782,
+    "setup": {
+     "calls": 35,
+     "callsMax": 35,
+     "triangles": 30280,
+     "trianglesMax": 30280
+    },
+    "textures": 59,
+    "geometries": 106,
+    "programs": 30,
+    "heapMB": 12.5,
+    "buffersMB": 11.3,
+    "gpuMB": 82.2,
+    "gpuPeakMB": 82.2,
+    "nodes": 5245,
+    "listeners": 549
+   },
+   "hill": {
+    "calls": 54,
+    "callsMax": 61,
+    "triangles": 39077,
+    "trianglesMax": 42208,
+    "setup": {
+     "calls": 44,
+     "callsMax": 44,
+     "triangles": 24548,
+     "trianglesMax": 24548
+    },
+    "textures": 65,
+    "geometries": 124,
+    "programs": 32,
+    "heapMB": 13.9,
+    "buffersMB": 13.9,
+    "gpuMB": 86.6,
+    "gpuPeakMB": 86.6,
+    "nodes": 5591,
+    "listeners": 549
+   },
+   "oval": {
+    "calls": 213,
+    "callsMax": 265,
+    "triangles": 77846,
+    "trianglesMax": 89260,
+    "setup": {
+     "calls": 46,
+     "callsMax": 46,
+     "triangles": 36122,
+     "trianglesMax": 36122
+    },
+    "textures": 81,
+    "geometries": 124,
+    "programs": 35,
+    "heapMB": 13.4,
+    "buffersMB": 12.4,
+    "gpuMB": 94.1,
+    "gpuPeakMB": 94.1,
+    "nodes": 5402,
+    "listeners": 549
+   }
+  },
+  "full": {
+   "garage": {
+    "calls": 76,
+    "callsMax": 125,
+    "triangles": 155224,
+    "trianglesMax": 279436,
+    "textures": 115,
+    "geometries": 88,
+    "programs": 35,
+    "heapMB": 12.9,
+    "buffersMB": 14.4,
+    "gpuMB": 172.8,
+    "gpuPeakMB": 172.8,
+    "nodes": 5079,
+    "listeners": 542
+   },
+   "dyno": {
+    "calls": 150,
+    "callsMax": 150,
+    "triangles": 298536,
+    "trianglesMax": 298622,
+    "textures": 115,
+    "geometries": 88,
+    "programs": 35,
+    "heapMB": 13.3,
+    "buffersMB": 15.4,
+    "gpuMB": 170.1,
+    "gpuPeakMB": 172.8,
+    "nodes": 5205,
+    "listeners": 549
+   },
+   "drag": {
+    "calls": 183,
+    "callsMax": 216,
+    "triangles": 288712,
+    "trianglesMax": 330992,
+    "setup": {
+     "calls": 111,
+     "callsMax": 111,
+     "triangles": 201075,
+     "trianglesMax": 201075
+    },
+    "textures": 142,
+    "geometries": 217,
+    "programs": 63,
+    "heapMB": 18.1,
+    "buffersMB": 25.9,
+    "gpuMB": 267.2,
+    "gpuPeakMB": 277.4,
+    "nodes": 5839,
+    "listeners": 549
+   },
+   "bracket": {
+    "calls": 270,
+    "callsMax": 305,
+    "triangles": 478646,
+    "trianglesMax": 523879,
+    "setup": {
+     "calls": 111,
+     "callsMax": 111,
+     "triangles": 201075,
+     "trianglesMax": 201075
+    },
+    "textures": 147,
+    "geometries": 220,
+    "programs": 83,
+    "heapMB": 19.1,
+    "buffersMB": 30.1,
+    "gpuMB": 288.5,
+    "gpuPeakMB": 288.5,
+    "nodes": 5298,
+    "listeners": 550
+   },
+   "pull_sled": {
+    "calls": 190,
+    "callsMax": 198,
+    "triangles": 332888,
+    "trianglesMax": 351951,
+    "setup": {
+     "calls": 170,
+     "callsMax": 170,
+     "triangles": 305505,
+     "trianglesMax": 305505
+    },
+    "textures": 171,
+    "geometries": 197,
+    "programs": 65,
+    "heapMB": 16.9,
+    "buffersMB": 22.7,
+    "gpuMB": 271.5,
+    "gpuPeakMB": 279.1,
+    "nodes": 6353,
+    "listeners": 549
+   },
+   "bog": {
+    "calls": 110,
+    "callsMax": 126,
+    "triangles": 179512,
+    "trianglesMax": 200271,
+    "setup": {
+     "calls": 97,
+     "callsMax": 97,
+     "triangles": 175011,
+     "trianglesMax": 175011
+    },
+    "textures": 134,
+    "geometries": 157,
+    "programs": 63,
+    "heapMB": 17,
+    "buffersMB": 20.5,
+    "gpuMB": 258.2,
+    "gpuPeakMB": 273,
+    "nodes": 5367,
+    "listeners": 549
+   },
+   "road": {
+    "calls": 89,
+    "callsMax": 92,
+    "triangles": 136605,
+    "trianglesMax": 147245,
+    "setup": {
+     "calls": 109,
+     "callsMax": 109,
+     "triangles": 244563,
+     "trianglesMax": 244563
+    },
+    "textures": 133,
+    "geometries": 173,
+    "programs": 63,
+    "heapMB": 17.1,
+    "buffersMB": 21.1,
+    "gpuMB": 259.2,
+    "gpuPeakMB": 275,
+    "nodes": 5583,
+    "listeners": 549
+   },
+   "race24": {
+    "calls": 98,
+    "callsMax": 105,
+    "triangles": 175975,
+    "trianglesMax": 236693,
+    "setup": {
+     "calls": 105,
+     "callsMax": 105,
+     "triangles": 243835,
+     "trianglesMax": 243835
+    },
+    "textures": 133,
+    "geometries": 174,
+    "programs": 65,
+    "heapMB": 17.9,
+    "buffersMB": 23.4,
+    "gpuMB": 257.1,
+    "gpuPeakMB": 271.4,
+    "nodes": 5371,
+    "listeners": 549
+   },
+   "salt": {
+    "calls": 115,
+    "callsMax": 147,
+    "triangles": 343403,
+    "trianglesMax": 415393,
+    "setup": {
+     "calls": 162,
+     "callsMax": 162,
+     "triangles": 292000,
+     "trianglesMax": 292000
+    },
+    "textures": 130,
+    "geometries": 204,
+    "programs": 62,
+    "heapMB": 17.1,
+    "buffersMB": 23.7,
+    "gpuMB": 220.3,
+    "gpuPeakMB": 239.9,
+    "nodes": 5456,
+    "listeners": 549
+   },
+   "boat": {
+    "calls": 92,
+    "callsMax": 116,
+    "triangles": 163416,
+    "trianglesMax": 187892,
+    "setup": {
+     "calls": 119,
+     "callsMax": 119,
+     "triangles": 165249,
+     "trianglesMax": 165249
+    },
+    "textures": 126,
+    "geometries": 210,
+    "programs": 54,
+    "heapMB": 16.3,
+    "buffersMB": 19.6,
+    "gpuMB": 252.7,
+    "gpuPeakMB": 267.2,
+    "nodes": 5351,
+    "listeners": 549
+   },
+   "hill": {
+    "calls": 112,
+    "callsMax": 167,
+    "triangles": 319691,
+    "trianglesMax": 329595,
+    "setup": {
+     "calls": 109,
+     "callsMax": 109,
+     "triangles": 335685,
+     "trianglesMax": 335685
+    },
+    "textures": 119,
+    "geometries": 208,
+    "programs": 59,
+    "heapMB": 19.6,
+    "buffersMB": 26.7,
+    "gpuMB": 257.5,
+    "gpuPeakMB": 272.8,
+    "nodes": 5696,
+    "listeners": 549
+   },
+   "oval": {
+    "calls": 484,
+    "callsMax": 568,
+    "triangles": 762420,
+    "trianglesMax": 923222,
+    "setup": {
+     "calls": 123,
+     "callsMax": 123,
+     "triangles": 272900,
+     "trianglesMax": 272900
+    },
+    "textures": 149,
+    "geometries": 172,
+    "programs": 61,
+    "heapMB": 17.4,
+    "buffersMB": 23.6,
+    "gpuMB": 265.5,
+    "gpuPeakMB": 276.8,
+    "nodes": 5509,
+    "listeners": 549
+   }
+  },
+  "ultra": {
+   "garage": {
+    "calls": 81,
+    "callsMax": 146,
+    "triangles": 158749,
+    "trianglesMax": 317308,
+    "textures": 125,
+    "geometries": 91,
+    "programs": 38,
+    "heapMB": 13.2,
+    "buffersMB": 14.5,
+    "gpuMB": 245.4,
+    "gpuPeakMB": 245.4,
+    "nodes": 5088,
+    "listeners": 542
+   },
+   "dyno": {
+    "calls": 264,
+    "callsMax": 264,
+    "triangles": 554671,
+    "trianglesMax": 554843,
+    "textures": 127,
+    "geometries": 92,
+    "programs": 40,
+    "heapMB": 14.1,
+    "buffersMB": 15.5,
+    "gpuMB": 242.7,
+    "gpuPeakMB": 245.4,
+    "nodes": 5217,
+    "listeners": 549
+   },
+   "drag": {
+    "calls": 270,
+    "callsMax": 324,
+    "triangles": 451247,
+    "trianglesMax": 519144,
+    "setup": {
+     "calls": 164,
+     "callsMax": 164,
+     "triangles": 305627,
+     "trianglesMax": 305627
+    },
+    "textures": 154,
+    "geometries": 222,
+    "programs": 71,
+    "heapMB": 18.6,
+    "buffersMB": 26,
+    "gpuMB": 379.1,
+    "gpuPeakMB": 389.1,
+    "nodes": 5851,
+    "listeners": 549
+   },
+   "bracket": {
+    "calls": 355,
+    "callsMax": 415,
+    "triangles": 627202,
+    "trianglesMax": 721001,
+    "setup": {
+     "calls": 164,
+     "callsMax": 164,
+     "triangles": 305627,
+     "trianglesMax": 305627
+    },
+    "textures": 158,
+    "geometries": 225,
+    "programs": 92,
+    "heapMB": 19.7,
+    "buffersMB": 30.1,
+    "gpuMB": 393.8,
+    "gpuPeakMB": 393.8,
+    "nodes": 5310,
+    "listeners": 550
+   },
+   "pull_sled": {
+    "calls": 294,
+    "callsMax": 313,
+    "triangles": 536578,
+    "trianglesMax": 588936,
+    "setup": {
+     "calls": 242,
+     "callsMax": 242,
+     "triangles": 391388,
+     "trianglesMax": 391388
+    },
+    "textures": 188,
+    "geometries": 200,
+    "programs": 71,
+    "heapMB": 17.3,
+    "buffersMB": 22.8,
+    "gpuMB": 381.6,
+    "gpuPeakMB": 396.6,
+    "nodes": 6365,
+    "listeners": 549
+   },
+   "bog": {
+    "calls": 166,
+    "callsMax": 201,
+    "triangles": 320526,
+    "trianglesMax": 345356,
+    "setup": {
+     "calls": 147,
+     "callsMax": 147,
+     "triangles": 316722,
+     "trianglesMax": 316722
+    },
+    "textures": 146,
+    "geometries": 161,
+    "programs": 70,
+    "heapMB": 17.5,
+    "buffersMB": 21.4,
+    "gpuMB": 372.8,
+    "gpuPeakMB": 396.1,
+    "nodes": 5379,
+    "listeners": 549
+   },
+   "road": {
+    "calls": 133,
+    "callsMax": 138,
+    "triangles": 217800,
+    "trianglesMax": 236830,
+    "setup": {
+     "calls": 165,
+     "callsMax": 165,
+     "triangles": 356908,
+     "trianglesMax": 356908
+    },
+    "textures": 145,
+    "geometries": 177,
+    "programs": 71,
+    "heapMB": 17.9,
+    "buffersMB": 21.3,
+    "gpuMB": 374.3,
+    "gpuPeakMB": 393.7,
+    "nodes": 5595,
+    "listeners": 549
+   },
+   "race24": {
+    "calls": 147,
+    "callsMax": 151,
+    "triangles": 273178,
+    "trianglesMax": 352130,
+    "setup": {
+     "calls": 160,
+     "callsMax": 160,
+     "triangles": 366010,
+     "trianglesMax": 366010
+    },
+    "textures": 145,
+    "geometries": 178,
+    "programs": 73,
+    "heapMB": 18.8,
+    "buffersMB": 23.7,
+    "gpuMB": 368.7,
+    "gpuPeakMB": 388.1,
+    "nodes": 5383,
+    "listeners": 549
+   },
+   "salt": {
+    "calls": 115,
+    "callsMax": 156,
+    "triangles": 708662,
+    "trianglesMax": 932001,
+    "setup": {
+     "calls": 182,
+     "callsMax": 182,
+     "triangles": 526621,
+     "trianglesMax": 526621
+    },
+    "textures": 137,
+    "geometries": 225,
+    "programs": 67,
+    "heapMB": 17.9,
+    "buffersMB": 28.3,
+    "gpuMB": 318.6,
+    "gpuPeakMB": 341.3,
+    "nodes": 5470,
+    "listeners": 549
+   },
+   "boat": {
+    "calls": 147,
+    "callsMax": 195,
+    "triangles": 304654,
+    "trianglesMax": 375444,
+    "setup": {
+     "calls": 220,
+     "callsMax": 220,
+     "triangles": 338949,
+     "trianglesMax": 338949
+    },
+    "textures": 141,
+    "geometries": 227,
+    "programs": 65,
+    "heapMB": 17.1,
+    "buffersMB": 21.1,
+    "gpuMB": 362.9,
+    "gpuPeakMB": 384.6,
+    "nodes": 5363,
+    "listeners": 549
+   },
+   "hill": {
+    "calls": 135,
+    "callsMax": 256,
+    "triangles": 220985,
+    "trianglesMax": 312511,
+    "setup": {
+     "calls": 116,
+     "callsMax": 116,
+     "triangles": 193228,
+     "trianglesMax": 193228
+    },
+    "textures": 125,
+    "geometries": 383,
+    "programs": 64,
+    "heapMB": 22.6,
+    "buffersMB": 30.1,
+    "gpuMB": 355,
+    "gpuPeakMB": 382.7,
+    "nodes": 5708,
+    "listeners": 549
+   },
+   "oval": {
+    "calls": 726,
+    "callsMax": 848,
+    "triangles": 1227204,
+    "trianglesMax": 1419471,
+    "setup": {
+     "calls": 181,
+     "callsMax": 181,
+     "triangles": 387785,
+     "trianglesMax": 387785
+    },
+    "textures": 161,
+    "geometries": 176,
+    "programs": 68,
+    "heapMB": 17.9,
+    "buffersMB": 23.7,
+    "gpuMB": 377,
+    "gpuPeakMB": 399.1,
+    "nodes": 5521,
+    "listeners": 549
+   }
+  }
+ },
+ "soak": {
+  "lite": {
+   "laps": [
+    {
+     "min": 0,
+     "heapMB": 9,
+     "buffersMB": 8.7,
+     "gpuMB": 36.8,
+     "gpuPeakMB": 36.8,
+     "nodes": 4970,
+     "listeners": 542,
+     "textures": 48,
+     "geometries": 57,
+     "programs": 14
+    },
+    {
+     "min": 4.8,
+     "heapMB": 26.2,
+     "buffersMB": 29,
+     "gpuMB": 142.1,
+     "gpuPeakMB": 142.1,
+     "nodes": 7973,
+     "listeners": 549,
+     "textures": 138,
+     "geometries": 381,
+     "programs": 120
+    },
+    {
+     "min": 9.6,
+     "heapMB": 28,
+     "buffersMB": 30.2,
+     "gpuMB": 165.1,
+     "gpuPeakMB": 165.1,
+     "nodes": 8273,
+     "listeners": 549,
+     "textures": 171,
+     "geometries": 445,
+     "programs": 121
+    },
+    {
+     "min": 14.5,
+     "heapMB": 28.9,
+     "buffersMB": 31.7,
+     "gpuMB": 187.6,
+     "gpuPeakMB": 187.6,
+     "nodes": 8103,
+     "listeners": 549,
+     "textures": 207,
+     "geometries": 493,
+     "programs": 121
+    },
+    {
+     "min": 19.3,
+     "heapMB": 29.4,
+     "buffersMB": 32.9,
+     "gpuMB": 208,
+     "gpuPeakMB": 208,
+     "nodes": 8304,
+     "listeners": 549,
+     "textures": 233,
+     "geometries": 539,
+     "programs": 121
+    }
+   ],
+   "errors": []
+  },
+  "full": {
+   "laps": [
+    {
+     "min": 0,
+     "heapMB": 12.7,
+     "buffersMB": 14.4,
+     "gpuMB": 172.8,
+     "gpuPeakMB": 172.8,
+     "nodes": 5079,
+     "listeners": 542,
+     "textures": 115,
+     "geometries": 88,
+     "programs": 35
+    },
+    {
+     "min": 4.8,
+     "heapMB": 41.3,
+     "buffersMB": 73.4,
+     "gpuMB": 639.3,
+     "gpuPeakMB": 639.3,
+     "nodes": 8123,
+     "listeners": 549,
+     "textures": 312,
+     "geometries": 943,
+     "programs": 179
+    },
+    {
+     "min": 9.6,
+     "heapMB": 44.3,
+     "buffersMB": 78.5,
+     "gpuMB": 632.5,
+     "gpuPeakMB": 648.2,
+     "nodes": 8427,
+     "listeners": 549,
+     "textures": 312,
+     "geometries": 986,
+     "programs": 180
+    },
+    {
+     "min": 14.5,
+     "heapMB": 45.6,
+     "buffersMB": 80.1,
+     "gpuMB": 644.9,
+     "gpuPeakMB": 657.8,
+     "nodes": 8268,
+     "listeners": 549,
+     "textures": 314,
+     "geometries": 1044,
+     "programs": 180
+    },
+    {
+     "min": 19.3,
+     "heapMB": 46.5,
+     "buffersMB": 80.7,
+     "gpuMB": 663.1,
+     "gpuPeakMB": 663.1,
+     "nodes": 8475,
+     "listeners": 549,
+     "textures": 361,
+     "geometries": 1048,
+     "programs": 180
+    }
+   ],
+   "errors": []
+  },
+  "ultra": {
+   "laps": [
+    {
+     "min": 0,
+     "heapMB": 13,
+     "buffersMB": 14.5,
+     "gpuMB": 246.8,
+     "gpuPeakMB": 246.8,
+     "nodes": 5091,
+     "listeners": 542,
+     "textures": 127,
+     "geometries": 92,
+     "programs": 40
+    },
+    {
+     "min": 4.8,
+     "heapMB": 46.7,
+     "buffersMB": 84.6,
+     "gpuMB": 996.2,
+     "gpuPeakMB": 1016.2,
+     "nodes": 8137,
+     "listeners": 549,
+     "textures": 338,
+     "geometries": 1178,
+     "programs": 197
+    },
+    {
+     "min": 9.6,
+     "heapMB": 49.9,
+     "buffersMB": 92.1,
+     "gpuMB": 988.7,
+     "gpuPeakMB": 1045,
+     "nodes": 8441,
+     "listeners": 549,
+     "textures": 338,
+     "geometries": 1224,
+     "programs": 198
+    },
+    {
+     "min": 14.5,
+     "heapMB": 51.3,
+     "buffersMB": 94.2,
+     "gpuMB": 991.1,
+     "gpuPeakMB": 1045,
+     "nodes": 8282,
+     "listeners": 549,
+     "textures": 342,
+     "geometries": 1297,
+     "programs": 198
+    },
+    {
+     "min": 19.3,
+     "heapMB": 52.3,
+     "buffersMB": 94.8,
+     "gpuMB": 1062.7,
+     "gpuPeakMB": 1062.7,
+     "nodes": 8489,
+     "listeners": 549,
+     "textures": 407,
+     "geometries": 1301,
+     "programs": 198
+    }
+   ],
+   "errors": []
+  }
+ },
+ "noise": {
+  "full-boat-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 6
+  },
+  "full-boat-run2": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 6
+  },
+  "full-boat-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "full-drag-run1": {
+   "changedPct": 0.232,
+   "mean": 0.169,
+   "max": 28
+  },
+  "full-drag-run2": {
+   "changedPct": 0.002,
+   "mean": 0.007,
+   "max": 146
+  },
+  "full-drag-setup": {
+   "changedPct": 0.006,
+   "mean": 0.028,
+   "max": 52
+  },
+  "full-garage": {
+   "changedPct": 0.675,
+   "mean": 0.35,
+   "max": 177
+  },
+  "full-hill-run1": {
+   "changedPct": 0,
+   "mean": 0.003,
+   "max": 2
+  },
+  "full-hill-run2": {
+   "changedPct": 0.001,
+   "mean": 0.005,
+   "max": 14
+  },
+  "full-hill-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 2
+  },
+  "full-oval-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "full-oval-run2": {
+   "changedPct": 0,
+   "mean": 0.005,
+   "max": 2
+  },
+  "full-oval-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "full-road-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "full-road-run2": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "full-road-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-boat-run1": {
+   "changedPct": 0.021,
+   "mean": 0.009,
+   "max": 32
+  },
+  "lite-boat-run2": {
+   "changedPct": 0.03,
+   "mean": 0.014,
+   "max": 36
+  },
+  "lite-boat-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-bog-run1": {
+   "changedPct": 0.008,
+   "mean": 0.006,
+   "max": 46
+  },
+  "lite-bog-run2": {
+   "changedPct": 0.007,
+   "mean": 0.01,
+   "max": 44
+  },
+  "lite-bog-setup": {
+   "changedPct": 0.004,
+   "mean": 0.002,
+   "max": 85
+  },
+  "lite-bracket-run1": {
+   "changedPct": 0.015,
+   "mean": 0.014,
+   "max": 72
+  },
+  "lite-bracket-run2": {
+   "changedPct": 0.008,
+   "mean": 0.006,
+   "max": 146
+  },
+  "lite-bracket-setup": {
+   "changedPct": 0.005,
+   "mean": 0.02,
+   "max": 79
+  },
+  "lite-drag-run1": {
+   "changedPct": 0.006,
+   "mean": 0.014,
+   "max": 22
+  },
+  "lite-drag-run2": {
+   "changedPct": 0,
+   "mean": 0.005,
+   "max": 2
+  },
+  "lite-drag-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-dyno": {
+   "changedPct": 0.093,
+   "mean": 0.069,
+   "max": 146
+  },
+  "lite-garage": {
+   "changedPct": 0.213,
+   "mean": 0.174,
+   "max": 149
+  },
+  "lite-hill-run1": {
+   "changedPct": 0,
+   "mean": 0.001,
+   "max": 7
+  },
+  "lite-hill-run2": {
+   "changedPct": 0,
+   "mean": 0.001,
+   "max": 7
+  },
+  "lite-hill-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-oval-run1": {
+   "changedPct": 0.054,
+   "mean": 0.206,
+   "max": 13
+  },
+  "lite-oval-run2": {
+   "changedPct": 0.014,
+   "mean": 0.033,
+   "max": 13
+  },
+  "lite-oval-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-pull_sled-run1": {
+   "changedPct": 0,
+   "mean": 0.001,
+   "max": 6
+  },
+  "lite-pull_sled-run2": {
+   "changedPct": 0,
+   "mean": 0.007,
+   "max": 4
+  },
+  "lite-pull_sled-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-race24-run1": {
+   "changedPct": 0,
+   "mean": 0.001,
+   "max": 7
+  },
+  "lite-race24-run2": {
+   "changedPct": 0.006,
+   "mean": 0.003,
+   "max": 22
+  },
+  "lite-race24-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-road-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-road-run2": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-road-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "lite-salt-run1": {
+   "changedPct": 0.006,
+   "mean": 0.003,
+   "max": 22
+  },
+  "lite-salt-run2": {
+   "changedPct": 0.001,
+   "mean": 0.001,
+   "max": 17
+  },
+  "lite-salt-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "ultra-boat-run1": {
+   "changedPct": 0.168,
+   "mean": 0.223,
+   "max": 73
+  },
+  "ultra-boat-run2": {
+   "changedPct": 0.005,
+   "mean": 0.189,
+   "max": 25
+  },
+  "ultra-boat-setup": {
+   "changedPct": 1.16,
+   "mean": 0.724,
+   "max": 39
+  },
+  "ultra-drag-run1": {
+   "changedPct": 0.849,
+   "mean": 0.348,
+   "max": 36
+  },
+  "ultra-drag-run2": {
+   "changedPct": 0.002,
+   "mean": 0.007,
+   "max": 146
+  },
+  "ultra-drag-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "ultra-garage": {
+   "changedPct": 0.192,
+   "mean": 0.102,
+   "max": 167
+  },
+  "ultra-hill-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "ultra-hill-run2": {
+   "changedPct": 0.007,
+   "mean": 0.002,
+   "max": 22
+  },
+  "ultra-hill-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 2
+  },
+  "ultra-oval-run1": {
+   "changedPct": 0.064,
+   "mean": 0.224,
+   "max": 41
+  },
+  "ultra-oval-run2": {
+   "changedPct": 0,
+   "mean": 0.207,
+   "max": 7
+  },
+  "ultra-oval-setup": {
+   "changedPct": 0.445,
+   "mean": 0.384,
+   "max": 49
+  },
+  "ultra-road-run1": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "ultra-road-run2": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  },
+  "ultra-road-setup": {
+   "changedPct": 0,
+   "mean": 0,
+   "max": 0
+  }
+ }
+}
