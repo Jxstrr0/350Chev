@@ -388,13 +388,13 @@ check("a save from the rally raid versions loads with the raid's leftovers clear
 
 /* ---- cloud backup (src/app/cloud.js): the code, this phone's key, and what a backup holds ---- */
 function loadCloud(store, itch) {
-  const el = () => ({ addEventListener() {}, querySelectorAll: () => [], classList: { toggle() {} }, hidden: false, textContent: "" });
+  const els = {}, el = id => els[id] || (els[id] = { addEventListener(t, f) { this[t] = f; }, querySelectorAll: () => [], classList: { toggle() {} }, hidden: false, textContent: "" });
   const ctx = { localStorage: store || fakeStorage(), crypto: require("crypto").webcrypto, S: null, navigator: {}, $: el,
     on: {}, setTimeout, clearTimeout, toast() {} };
   ctx.document = { addEventListener: (t, f) => { ctx.on[t] = f; }, hidden: false }; ctx.addEventListener = ctx.document.addEventListener;
   if (itch) ctx.ON_ITCH = true;   // the itch.io copy (app/state.js sets it from the address)
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;}};", ctx, { filename: "cloud.js" });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;},v:()=>({clErr,clThere,clBusy})};", ctx, { filename: "cloud.js" });
   ctx.api.ctx = ctx;
   return ctx.api;
 }
@@ -475,7 +475,7 @@ checks.push(["cloud backup sends over its own copy, and stops when another phone
   const st = fakeStorage(); st.setItem("pew2-cloud", '{"code":"K7QF-2MXP-9WCD-HT4R","on":true,"last":0,"fp":""}');
   const c = loadCloud(st), ctx = c.ctx; let up = null, puts = 0, dead = false;
   Object.assign(ctx, { S: { mode: "career" }, buMake: () => mk(10), buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: () => "", snapshot: () => ({}), fmt$: String,
-    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; if (dead) throw new Error("answer lost"); return { ok: true, status: 200 }; }
+    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; if (dead) throw new Error("answer lost"); return { ok: true, status: 200, json: async () => ({}) }; }
       return up ? { ok: true, status: 200, json: async () => ({ savedAt: 1, code: up }) } : { ok: false, status: 404 }; } });
   const go = async () => { c.setDirty(); await c.clSend(false); };
   await go(); assert.strictEqual(puts, 1, "the first copy goes up");
@@ -499,7 +499,7 @@ checks.push(["a closing send goes on a fresh look only: not after the page was a
   const c = loadCloud(st), ctx = c.ctx, settle = () => new Promise(r => setImmediate(r)); let up = null, puts = 0, deaf = false, timer = null;
   Object.assign(ctx, { S: { mode: "career" }, buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: () => "", snapshot: () => ({}), fmt$: String,
     setTimeout: f => { timer = f; return 1; }, clearTimeout: () => { timer = null; },
-    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; return { ok: true, status: 200 }; }
+    fetch: async (u, o) => { if (o.method === "PUT") { puts++; up = JSON.parse(o.body).code; return { ok: true, status: 200, json: async () => ({}) }; }
       if (deaf) throw new Error("no answer");
       return up ? { ok: true, status: 200, json: async () => ({ savedAt: 1, code: up }) } : { ok: false, status: 404 }; } });
   const play = week => { ctx.buMake = () => mk(week); c.clSoon(); };
@@ -514,6 +514,118 @@ checks.push(["a closing send goes on a fresh look only: not after the page was a
   await view(false); await wait(); assert.strictEqual(week(), 13);
   up = bu.buCode(mk(30)); await view(true); await view(false); play(14); await close();   // another phone played while this one was away
   assert.strictEqual(week(), 30, "wrote over the other phone's game as the page closed");
+}]);
+
+/* ---- two phones in the same second (1.76.230.1): a send names the copy it means to replace, and the service refuses the rest ----
+   savesService stands in for Longlight's cloud saves Worker, keeping its rules for `over`. CLOUD_SERVICE can hand in the real one. */
+function savesService() {
+  let copy = null, clock = 1000; const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
+  return async (url, o) => {
+    if (o.method !== "PUT") return copy ? reply(200, Object.assign({}, copy)) : reply(404, {});
+    const b = JSON.parse(o.body);
+    if (copy && copy.code === b.code) return reply(200, { ok: true, receivedAt: copy.receivedAt, unchanged: true });
+    if ("over" in b && b.over !== (copy ? copy.receivedAt : 0)) return reply(409, { error: "another copy is there", receivedAt: copy ? copy.receivedAt : 0 });
+    copy = { savedAt: b.savedAt, receivedAt: ++clock, code: b.code };
+    return reply(200, { ok: true, savedAt: b.savedAt, receivedAt: clock });
+  };
+}
+function cloudWorld() {
+  const bu = load(), URL_ = "https://saves.longlight.games/v1/pew/K7QF2MXP9WCDHT4R", W = { bu, service: (global.CLOUD_SERVICE || savesService)(), log: [], bodies: [], strip: false };
+  const make = week => { bu.live = game(); bu.live.career.week = week; return bu.buMake(); };
+  W.settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 2)); };
+  W.week = async () => { const r = await W.service(URL_, {}); return r.status === 404 ? null : bu.buRead((await r.json()).code).data.save.career.week; };
+  W.disk = (o) => { const st = fakeStorage(); st.setItem("pew2-cloud", JSON.stringify(Object.assign({ code: "K7QF2MXP9WCDHT4R", on: true, last: 0, fp: "" }, o))); return st; };
+  /* one page. before(what, n) runs as its nth request of that kind is about to arrive; answer(what, n) as its answer is on the way back: throw to lose it */
+  W.phone = (name, disk = W.disk()) => {
+    const c = loadCloud(disk), ctx = c.ctx, P = { name, disk, c, ctx, toasts: [], timer: null, n: { GET: 0, PUT: 0 }, before() {}, answer() {} };
+    Object.assign(ctx, { S: { mode: "career" }, savStale: false, buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: s => "week " + s.career.week, snapshot: () => make(P.at).save, fmt$: String,
+      confirm: () => true, toast: t => P.toasts.push(t), clearTimeout: () => { P.timer = null; }, setTimeout: (f, ms) => { P.timer = { f, ms }; return 1; },
+      fetch: async (u, o) => { const what = o.method || "GET", n = ++P.n[what]; W.log.push(name + " " + what);
+        await P.before(what, n); if (what === "PUT") W.bodies.push(JSON.parse(o.body));
+        const r = await W.service(u, o), b = await r.json(); await P.answer(what, n);
+        if (W.strip) delete b.receivedAt;
+        return { ok: r.ok, status: r.status, json: async () => b }; } });
+    P.play = week => { P.at = week; ctx.buMake = () => make(week); c.clSoon(); };
+    P.wait = async () => { const t = P.timer; P.timer = null; if (t) await t.f(); };
+    P.send = async week => { P.play(week); await P.wait(); };
+    P.view = async hidden => { ctx.document.hidden = hidden; ctx.on.visibilitychange(); await W.settle(); };
+    P.close = async () => { await P.view(true); ctx.on.pagehide(); await W.settle(); };
+    P.tap = async (id, e) => { ctx.$(id).click(e); do await W.settle(); while (c.v().clBusy); };
+    P.fine = why => { assert.strictEqual(c.v().clErr, "", name + ": " + why); assert.deepStrictEqual(P.toasts, [], name + ": " + why); };
+    P.paused = (week, why) => { const v = c.v(); assert.strictEqual(v.clErr, "newer", name + ": " + why); assert.strictEqual(v.clThere.save.career.week, week, name + ": " + why); };
+    return P;
+  };
+  return W;
+}
+const lost = () => { throw new Error("answer lost"); };
+checks.push(["two phones sending in the same second: one goes up, the other is told, and neither copy is written over", async () => {
+  for (const first of [false, true]) {   // over a copy they both know, and over none at all
+    const W = cloudWorld(), a = W.phone("a"); if (!first) await a.send(10);
+    const b = W.phone("b", W.disk({ fp: a.c.clState().fp }));
+    a.n.PUT = b.n.PUT = 0; let here = 0, go; const both = new Promise(r => { go = r; });   // both have looked before either send arrives
+    a.before = b.before = async what => { if (what === "PUT") { if (++here === 2) go(); await both; } };
+    a.play(20); b.play(30); const t = [a.timer.f(), b.timer.f()]; await Promise.all(t); await W.settle();
+    const up = await W.week(), [won, out] = up === 20 ? [a, b] : [b, a];
+    if (first && out.c.v().clErr === "failed") await out.wait();   // the real service can answer "try again later" to the second of two first copies: the usual retry finds the other one
+    won.fine("its copy went up"); out.paused(up, "the other phone's game is up there");
+    assert.strictEqual(out.toasts.length, 1); assert.strictEqual(out.n.PUT, 1, "sent again over the other phone's game");
+    await out.send(31); assert.strictEqual(await W.week(), up, "paused until the player picks");
+  }
+}]);
+checks.push(["Keep this one replaces the copy the player was shown, never one that came after it", async () => {
+  const W = cloudWorld(), a = W.phone("a"); await a.send(10);
+  const b = W.phone("b", W.disk({ fp: a.c.clState().fp })); await b.send(30); await a.send(11); a.paused(30, "b went on");
+  a.before = async what => { if (what === "PUT") { a.before = () => {}; await b.send(31); } };   // yet another arrives between the look and the send
+  await a.tap("clKeep"); assert.strictEqual(await W.week(), 31); a.paused(31, "the one that arrived is shown");
+  a.toasts.length = 0; await a.tap("clKeep"); assert.strictEqual(await W.week(), 11); a.fine("kept");
+  await a.send(12); assert.strictEqual(await W.week(), 12); a.fine("plays on");
+}]);
+checks.push(["one phone never hears of another: answers lost, sends that land late, a closed page, a double tap", async () => {
+  const W = cloudWorld(), disk = W.disk(); let a = W.phone("a", disk);
+  await a.send(10); await a.send(11); assert.deepStrictEqual(W.log, ["a GET", "a PUT", "a GET", "a PUT"], "extra requests in normal play");
+  a.answer = what => { if (what === "PUT") lost(); }; await a.send(12); a.answer = () => {};
+  await a.send(13); assert.strictEqual(await W.week(), 13); a.fine("the answer was lost");
+  /* a send given up on lands after all, just before the next one */
+  let late; const real = W.service; W.service = async (u, o) => { if (o.method === "PUT") { late = () => real(u, o); lost(); } return real(u, o); };
+  await a.send(14); W.service = real; a.before = async what => { if (what === "PUT" && late) { const f = late; late = null; await f(); } };
+  await a.send(15); assert.strictEqual(await W.week(), 15); a.fine("its own late send"); assert.strictEqual(a.timer, null, "still trying");
+  /* the same as the page closes, and the next page finds it */
+  await a.view(false); await a.send(16); a.answer = lost; a.play(17); await a.close(); assert.strictEqual(await W.week(), 17);
+  a = W.phone("a2", disk); await a.send(18); assert.strictEqual(await W.week(), 18); a.fine("the closed page's send");
+  W.service = async (u, o) => { if (o.method === "PUT") { late = () => real(u, o); lost(); } return real(u, o); };
+  a.play(19); await a.close(); W.service = real; a = W.phone("a3", disk);
+  a.before = async what => { if (what === "PUT" && late) { const f = late; late = null; await f(); } };
+  await a.send(20); assert.strictEqual(await W.week(), 20); a.fine("the closed page's send, landing late");
+  a.play(21); a.ctx.$("clNow").click(); await a.tap("clNow"); await a.wait(); assert.strictEqual(await W.week(), 21); a.fine("a double tap");
+}]);
+checks.push(["a second tab is not another phone, and a tab that has fallen behind sends nothing", async () => {
+  const W = cloudWorld(), disk = W.disk(), one = W.phone("one", disk); await one.send(10);
+  const two = W.phone("two", disk); two.c.clState(); await one.send(11); await two.send(12); two.fine("the other tab sent"); assert.strictEqual(await W.week(), 12);
+  two.before = async what => { if (what === "PUT") { two.before = () => {}; await one.send(13); } };   // both at once
+  await two.send(14); two.fine("both at once"); one.fine("both at once"); assert.strictEqual(await W.week(), 14);
+  const n = W.log.length; one.play(15); one.ctx.savStale = true; await one.wait(); one.fine("behind"); assert.strictEqual(W.log.length, n, "the tab that is behind sent its older game");
+}]);
+checks.push(["a closing send can't replace a copy that arrived since its look, and the game says so when it comes back", async () => {
+  for (const slow of [false, true]) {   // slow: the refusal comes only once the page is back
+    const W = cloudWorld(), a = W.phone("a"); await a.send(10);
+    const b = W.phone("b", W.disk({ fp: a.c.clState().fp })); await b.send(30);
+    let go = null; if (slow) a.answer = what => what === "PUT" ? new Promise(r => { go = r; }) : null;
+    a.play(11); await a.close(); assert.strictEqual(a.n.PUT, 2, "it did try"); assert.strictEqual(await W.week(), 30); assert.deepStrictEqual(a.toasts, []);
+    await a.view(false); if (slow) { go(); await W.settle(); }
+    await a.wait(); a.paused(30, "back again"); assert.strictEqual(await W.week(), 30);
+  }
+}]);
+checks.push(["cloud backup: a refusal never loops, an old answer without receivedAt still works, off and offline send nothing", async () => {
+  const W = cloudWorld(), a = W.phone("a"); W.strip = true; await a.send(10); await a.send(11); a.fine("old answers"); assert.strictEqual(await W.week(), 11);
+  assert.deepStrictEqual(W.bodies.map(b => b.over), [0, undefined], "over made up, or left out when there was no copy");
+  W.strip = false; await a.send(12); assert(W.bodies[2].over > 0, "over left out"); a.fine("a new answer");
+  const real = W.service, n = a.n.PUT; W.service = async (u, o) => o.method === "PUT" ? { ok: false, status: 409, json: async () => ({ receivedAt: 5 }) } : real(u, o);
+  await a.send(13); assert.strictEqual(a.n.PUT - n, 2, "one more look and send, no more"); assert.strictEqual(a.timer.ms, 60000); assert.strictEqual(a.c.v().clErr, "failed");
+  W.service = real; await a.wait(); a.fine("the usual retry"); assert.strictEqual(await W.week(), 13);
+  const m = a.n.PUT; W.service = async () => { throw new Error("offline"); }; a.ctx.navigator.onLine = false; await a.send(14); assert.strictEqual(a.c.v().clErr, "offline");
+  W.service = real; a.ctx.navigator.onLine = true; a.ctx.on.online(); await W.settle(); a.fine("online again"); assert.strictEqual(await W.week(), 14); assert.strictEqual(a.n.PUT - m, 1);
+  const k = W.log.length; await a.tap("clSeg", { target: { closest: () => ({ dataset: { cl: "0" } }) } }); await a.send(15); await a.close(); assert.strictEqual(W.log.length, k, "sent while off");
+  await a.view(false); await a.tap("clSeg", { target: { closest: () => ({ dataset: { cl: "1" } }) } }); a.fine("on again"); assert.strictEqual(await W.week(), 15);
 }]);
 
 (async () => {
