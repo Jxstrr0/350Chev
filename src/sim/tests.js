@@ -148,7 +148,7 @@
         ? maxPmax.toFixed(0) + " / " + gasketPmaxBar.toFixed(0) + " bar"
         : scrubUm.toFixed(0) + " / " + O.gsk.shearUm + " µm",
       Math.max(gasketShearUtil, gasketPmaxUtil),
-      "Head and block expand at " + (O.headMat.alpha * 1e6).toFixed(0) + " and " + (O.block.alpha * 1e6).toFixed(0) + "e-6/K, so across a bore pitch the deck faces scrub " + scrubUm.toFixed(0) + " µm; the gasket tolerates " + O.gsk.shearUm + " µm and " + gasketPmaxBar.toFixed(0) + " bar (seeing " + maxPmax.toFixed(0) + ").",
+      "Head and block expand at " + (O.headMat.alpha * 1e6).toFixed(0) + " and " + (O.block.alpha * 1e6).toFixed(0) + "e-6/K, so across a bore pitch the deck faces scrub " + scrubUm.toFixed(0) + " µm; the gasket tolerates " + O.gsk.shearUm + " µm and " + gasketPmaxBar.toFixed(0) + " bar (seeing " + maxPmax.toFixed(0) + " bar).",
       "Match head and block expansion, or fit an MLS gasket whose coated layers slip instead of fretting.");
 
     T("valve_float", "Valve float", redline + " / " + floatRpm.toFixed(0) + " rpm",

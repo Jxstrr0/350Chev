@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.230.1*/
+/*pew-scenes 1.76.233.0*/
 
 
 
@@ -10386,25 +10386,26 @@ function ovalCarMesh(color, big){
   var car=sc_roadCar("oval", color, 27); if(car) return ovalDress(car);
   car=stripCar("street", color, 27); var U=car.userData, B=U.bodyGroup;
   B.scale.set(1.0, 0.94, 1.06);
-  var wm=new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2}), g=new THREE.Group();
-  var sp=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.05,1.65), wm); sp.position.set(-2.2,1.08,0); sp.rotation.z=0.22; g.add(sp);
-  for(var s=-1;s<=1;s+=2){ var pl=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.28,0.025), wm); pl.position.set(-2.2,1.0,s*0.83); g.add(pl); }
-  g.children.forEach(function(m){ m.castShadow=true; }); B.children[0].add(g);
+  var me=U.meta;   
+  if(!me.wing){ var L=[{g:new THREE.BoxGeometry(0.5,0.05,1.65), m:sc_M(-2.2,1.08,0, 0,0,0.22)}]; for(var s=-1;s<=1;s+=2) L.push({g:new THREE.BoxGeometry(0.5,0.28,0.025), m:sc_M(-2.2,1.0,s*0.83)});
+    me.wing=new THREE.Mesh(sc_merge(L), new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2})); me.wing.geometry.__cached=true; }
+  B.children[0].add(me.wing.clone());
   car.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
   return car;
 }
 
 function ovalDress(car){
-  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half, P=car.userData.bodyGroup.children[0], n=P.children.length;
+  if(me.dress){ me.dress.forEach(function(q){ P.add(q.clone()); }); return car; }   
   B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
   for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
     for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
   B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
-  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
+  slBuild(B, P, function(k){ return M[k]; }); me.dress=P.children.slice(n); me.dress.forEach(function(q){ q.geometry.__cached=true; }); return car;
 }
 function ovalGetCar(color){
-  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   
-  var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); OVAL.scene.add(c); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
+  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ OVAL.cars={}; OVAL.bSh=SCB.n; }   
+  var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
   return c;
 }
 
@@ -10465,6 +10466,7 @@ function ovalRender(){
   var S3=OVAL.scene, cam=OVAL.cam; if(!S3||!cam) return;
   var C=(GFX!=="lite" && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass) ? ovalComposer() : null;
   if(C) S3.fog.color.copy(OVAL.horLin); else S3.fog.color.copy(OVAL.horLin).convertLinearToSRGB();
+  ovalFieldPlace(cam);
   OVAL.sky.position.copy(cam.position); if(OVAL.fx) OVAL.fx.mat.uniforms.uFog.value.copy(OVAL.horLin);
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=OVAL.exposure;
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
@@ -10484,7 +10486,7 @@ function ovalUpdate(o, dt){
   if(OVAL.board && OVAL.board.v!==OVAL.venue){ OVAL.board.v=OVAL.venue; if(!OVAL.board.key) ovalBoardDraw(OVAL.board.tex,[],""); }
   var T=o.track||{}, G={R:+T.R||52, ls:+T.ls||136.6, w:+T.w||18, bank:+T.bank||0.384, surf:T.surf==="asphalt"?"asphalt":"clay"}; G.L=2*G.ls+2*Math.PI*G.R;
   var gk=[G.R,G.ls,G.w,G.bank,G.surf,GFX].join("|");
-  if(!OVAL.built||OVAL.gkey!==gk){ if(OVAL.scene){ OVAL.list.forEach(function(c){ if(c.parent) c.parent.remove(c); }); disposeTree(OVAL.scene); OVAL.composer=null; } OVAL.gkey=gk; buildOvalScene(G); }
+  if(!OVAL.built||OVAL.gkey!==gk){ if(OVAL.scene){ ovalFieldDrop(); disposeTree(OVAL.scene); OVAL.composer=null; } OVAL.gkey=gk; buildOvalScene(G); }
   var S3=OVAL.scene; OVAL.t+=dt;
   if(OVAL.night!==!!o.night) ovalSetNight(!!o.night);
   var cars=o.cars||[], ph=o.pre?"pre":o.done?"done":"race";
@@ -10510,6 +10512,7 @@ function ovalUpdate(o, dt){
         OVAL.fx.emit(car.position.x+ox, car.position.y+0.3, car.position.z+oz, (Math.random()-0.5)*1.4-fx*v*0.05, 0.5+Math.random()*0.7, (Math.random()-0.5)*1.4-fz*v*0.05, 1.7+Math.random()*0.9, 0.7, 3.6+slide*2.4, asph?0.8:0.56, asph?0.8:0.46, asph?0.82:0.35, asph?0.2+0.1*slide:0.26+0.12*slide, {drag:0.55, buoy:0.12}); } }
     if(c.me) V=car;
   }
+  ovalFieldSet();
   if(!V) V=OVAL.list[0];
   if(OVAL.fx) OVAL.fx.step(dt, OVAL_WIND);
   if(+o.cheer>0) OVAL.cheer=Math.max(OVAL.cheer,+o.cheer);
@@ -10526,6 +10529,100 @@ function ovalUpdate(o, dt){
   if(OVAL.spots.length){ var poles=OVAL.poles.slice().sort(function(a,b){ return a.distanceToSquared(cc)-b.distanceToSquared(cc); });
     OVAL.spots.forEach(function(sp,j){ var pp=poles[j]; if(!pp) return; sp.position.copy(pp); sp.target.position.set(cc.x,0,cc.z); sp.target.updateMatrixWorld(); }); }
   OVAL.prev={ph:ph};
+}
+
+
+
+
+
+
+
+
+
+
+var _ofS=new THREE.Sphere(), _ofB=new THREE.Box3(), _ofT=new THREE.Box3(), _ofF=new THREE.Frustum(), _ofM=new THREE.Matrix4(), OVAL_BRAKE=1.5;   
+function ovalFieldDrop(){
+  var F=OVAL.field; if(!F) return; OVAL.field=null;
+  F.sets.forEach(function(s){ F.root.remove(s.im); s.im.dispose(); }); if(F.root.parent) F.root.parent.remove(F.root);
+  F.own.forEach(function(m){ m.dispose(); });
+}
+
+function ovalFieldPaint(F, p){
+  var k="paint"+[p.metalness, p.envMapIntensity, p.envMap?p.envMap.uuid:""].join("|"), m=F.mats[k];
+  if(!m){ m=F.mats[k]=sc_paintNew(0xffffff); m.color.setRGB(1,1,1); m.metalness=p.metalness; m.envMapIntensity=p.envMapIntensity; m.envMap=p.envMap; F.own.push(m); }
+  return m;
+}
+
+function ovalFieldDoors(list){
+  var k="ovalDoor"+list.map(function(q){ return q.geometry.uuid; }).join("|"), g=SC.geo[k];
+  if(!g){ g=SC.geo[k]=sc_merge(list.map(function(q){ return {g:q.geometry, m:new THREE.Matrix4()}; })); g.__cached=true; }
+  return g;
+}
+function ovalFieldBuild(cars, key){
+  ovalFieldDrop();
+  var F=OVAL.field={key:key, root:new THREE.Group(), sets:[], mats:{}, own:[], cars:cars}, by={};
+  function put(car, src, geo, mat, tint, lamp){
+    var k=[geo.uuid, mat.uuid, src.castShadow, src.receiveShadow, src.renderOrder, lamp||""].join("|"), s=by[k];
+    if(!s){ s=by[k]={geo:geo, mat:mat, src:src, lamp:lamp, tint:!!tint, of:new Map(), n:0}; F.sets.push(s); }
+    if(!s.of.has(car)) s.of.set(car, []); s.of.get(car).push({o:src, tint:tint}); s.n++;
+  }
+  cars.forEach(function(car){
+    var U=car.userData, T=U.lampMats, liv=U.liv, doors=[], inv=new THREE.Matrix4().copy(car.matrixWorld).invert(); _ofB.makeEmpty();
+    (function walk(o){ if(!o.visible && o!==car) return;
+      var m=o.material;
+      if(o.isMesh){
+        if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _ofB.union(_ofT.copy(o.geometry.boundingBox).applyMatrix4(_ofM.multiplyMatrices(inv, o.matrixWorld)));
+        if(m===liv.dm) doors.push(o);
+        else if(m===liv.bm) put(car, o, o.geometry, F.mats.banner||(F.mats.banner=m));   
+        else if(m===T.head) put(car, o, o.geometry, F.mats.head||(F.mats.head=m));   
+        else if(m===T.tail) ["dim","lit"].forEach(function(q){ if(!F.mats[q]){ F.mats[q]=m.clone(); F.own.push(F.mats[q]); } put(car, o, o.geometry, F.mats[q], null, q); });
+        else if(m===U.paint) put(car, o, o.geometry, ovalFieldPaint(F, m), m.color);   
+        else put(car, o, o.geometry, m); }
+      o.children.forEach(walk); })(car);
+    U.ball=_ofB.getBoundingSphere(new THREE.Sphere()); U.ball.radius+=0.15;   
+    if(doors.length) put(car, doors[0], ovalFieldDoors(doors), liv.dm);
+  });
+  F.sets.forEach(function(s){
+    var im=s.im=new THREE.InstancedMesh(s.geo, s.mat, s.n); im.name="of_"+(s.src.name||"part"); im.frustumCulled=false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.castShadow=s.src.castShadow; im.receiveShadow=s.src.receiveShadow; im.renderOrder=s.src.renderOrder; s.back=s.mat.transparent;
+    if(s.tint) im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(s.n*3), 3).setUsage(THREE.DynamicDrawUsage);
+    s.see=s.near=0; s.cut=[];
+    
+    im.onBeforeRender=function(r, sc){ im.count=sc.overrideMaterial?s.near:s.see; };
+    F.root.add(im); });
+  OVAL.scene.add(F.root);
+}
+
+function ovalFieldSet(){
+  var cars=[]; OVAL.list.forEach(function(c){ if(cars.indexOf(c)<0) cars.push(c); });
+  var key=cars.map(function(c){ return c.uuid; }).join("|"); if(!OVAL.field || OVAL.field.key!==key) ovalFieldBuild(cars, key);
+}
+
+function ovalFieldLight(l, i){
+  var sh=l.shadow; sh.ofI=i; if(sh.ofUp) return; sh.ofUp=sh.updateMatrices;
+  sh.updateMatrices=function(){ this.ofUp.apply(this, arguments); var j=this.ofI; if(OVAL.field) OVAL.field.sets.forEach(function(s){ if(s.im.castShadow) s.im.count=s.cut[j]||0; }); };
+}
+
+function ovalFieldPlace(cam){
+  var F=OVAL.field; if(!F) return;
+  var lights=[OVAL.sun].concat(OVAL.spots).filter(function(l){ return l.castShadow; }), C=OVAL.composer, far=C&&C.passes[0].fadeFar||1e9, seen=[], shade=[], A=F.root.position, any=null;
+  cam.updateMatrixWorld(); _ofF.setFromProjectionMatrix(_ofM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  lights.forEach(function(l, i){ ovalFieldLight(l, i); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.updateMatrices(l); });
+  F.cars.forEach(function(c){ if(!c.visible) return; any=any||c; _ofS.copy(c.userData.ball).applyMatrix4(c.matrixWorld);
+    var e={c:c, d:_ofS.center.distanceTo(cam.position), l:[]}; lights.forEach(function(l, i){ if(l.shadow.getFrustum().intersectsSphere(_ofS)) e.l.push(i); });
+    if(_ofF.intersectsSphere(_ofS)) seen.push(e); else if(e.l.length) shade.push(e); });
+  seen.sort(function(a,b){ return a.d-b.d; }); shade.sort(function(a,b){ return b.l.length-a.l.length; }); if(any) A.copy(any.position);   
+  F.sets.forEach(function(s){
+    var im=s.im, M=im.instanceMatrix.array, n=0;
+    function add(e){ var L=s.of.get(e.c); if(!L) return; var ti=e.c.userData.lampMats.tail.emissiveIntensity;
+      if(s.lamp){ if((ti>OVAL_BRAKE)!==(s.lamp==="lit")) return; s.mat.emissiveIntensity=ti; }
+      for(var i=0;i<L.length;i++){ var p=n*16; M.set(L[i].o.matrixWorld.elements, p); M[p+12]-=A.x; M[p+13]-=A.y; M[p+14]-=A.z; if(s.tint) L[i].tint.toArray(im.instanceColor.array, n*3); n++; }
+      e.l.forEach(function(q){ s.cut[q]=n; }); }
+    s.near=0; s.cut=[];
+    if(s.back) for(var i=seen.length-1;i>=0;i--) add(seen[i]);   
+    else seen.forEach(function(e){ add(e); if(e.d-e.c.userData.ball.radius<far) s.near=n; });
+    s.see=n; if(im.castShadow) shade.forEach(add);
+    im.count=n; im.instanceMatrix.needsUpdate=true; if(s.tint) im.instanceColor.needsUpdate=true; });
 }
 ;({roadRender:roadRender,hillRender:hillRender,ovalRender:ovalRender,saltRender:saltRender,bogRender:bogRender,boatRender:boatRender,pullRender:pullRender,stripPostStep:stripPostStep,stripRender:stripRender,pitsRender:pitsRender,_sbP:_sbP,_sbS:_sbS,stripBandRead:stripBandRead,saltBandRead:saltBandRead,stripPostEnd:stripPostEnd,stripReset:stripReset,buildStripScene:buildStripScene,stripUpdate:stripUpdate,stripPostStart:stripPostStart,stripPostLeft:stripPostLeft,stripPostLeave:stripPostLeave,stripPostEnter:stripPostEnter,pitsUpdate:pitsUpdate,pitsAnchors:pitsAnchors,pullReset:pullReset,buildPullScene:buildPullScene,pullUpdate:pullUpdate,bogReset:bogReset,buildBogScene:buildBogScene,bogUpdate:bogUpdate,boatReset:boatReset,buildBoatScene:buildBoatScene,boatUpdate:boatUpdate,roadOff:roadOff,roadUpdate:roadUpdate,hillUpdate:hillUpdate,ovalUpdate:ovalUpdate,saltReset:saltReset,buildSaltScene:buildSaltScene,saltRebuild:saltRebuild,saltUpdate:saltUpdate,saltRivalLook:saltRivalLook,saltSetLook:saltSetLook,stripLens:stripLens})
 //# sourceURL=scenes.js

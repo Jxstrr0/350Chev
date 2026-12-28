@@ -94,7 +94,7 @@ function hillSheet(res){const r=res.hill,b=recBucket("hill")[r.cls],L=r.lead;let
 /* the chart: power against altitude — this engine, what an atmospheric engine of the same shop power would make, the shop line */
 function drawHillChart(r){const css=getComputedStyle(document.documentElement),INK=css.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const dpr=Math.min(devicePixelRatio,2),W=chart.clientWidth,H=chart.clientHeight;if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
-  const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const hp=r.hp;if(!hp||!hp.length)return;
+  const x=uCtx(chart.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const hp=r.hp;if(!hp||!hp.length)return;
   const F=getComputedStyle(document.body).fontFamily,padL=40,padR=14,padT=24,padB=26,cw=W-padL-padR,ch=H-padT-padB,a0=2800,a1=4360,X=a=>padL+cw*(a-a0)/(a1-a0),mx=Math.ceil(r.refHp*1.08/50)*50,Y=v=>padT+ch*(1-v/mx);
   x.strokeStyle=css.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.lineWidth=1;x.font="10px "+F;
   const stp=mx>600?200:mx>300?100:50;for(let v=0;v<=mx;v+=stp){const py=Y(v);x.beginPath();x.moveTo(padL,py);x.lineTo(W-padR,py);x.stroke();x.fillStyle=soft;x.textAlign="right";x.fillText(v,padL-4,py+3);}

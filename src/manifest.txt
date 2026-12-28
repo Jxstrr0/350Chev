@@ -126,6 +126,7 @@ scenes.js: vis/hill-land.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
+scenes.js: vis/oval-field.js
 vis/band.js
 vis/post.js
 vis/ultra.js
@@ -140,6 +141,7 @@ vis/photo.js
 vis/teardown.js
 html/ld-vis.html
 app/state.js
+app/units.js
 app/tach.js
 app/analytics.js
 app/pics.js

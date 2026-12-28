@@ -109,10 +109,12 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/hill-land.js` | the land round every hill climb: the sky with the mountain range in it (`hz-range.jpg`), the ground's materials (meadow, forest floor, tundra, granite, outcrops, gravel), the forest, race-day people and trucks |
 | `vis/hill.js` | Cloudsplitter Peak scene: heightfield mountain round the road, verges, guardrails, boulders, summit house, chase/heli/trackside cameras |
 | `vis/oval.js` | dirt oval scene: banked clay ribbon and one ground shader, wall and fence, grandstand and crowd, light towers, infield pits, scoreboard, stock cars with lane finding, dust, the director (`ENGINE_VIS.setOval`) |
+| `vis/oval-field.js` | the oval's stock cars drawn together, one InstancedMesh per piece for the whole field: `ovalFieldBuild` sorts the pieces, `ovalFieldPlace` puts them where the cars are and leaves out the ones not in view |
 | `vis/api.js` | **the `ENGINE_VIS` public object** (`setStrip`, `setPull`, `setSalt` …, and `_state`/`_root` debug hooks) |
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |
-| `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, psi display, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
+| `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
+| `app/units.js` | the Units and Pressure units switches: what a player reads in US or metric (`uV`, `uL`, `uCtx`, `uText`), over a game that keeps its own units |
 | `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
 | `app/pics.js` | the pictures of the 96 base engines and of the parts you can see: which is where on the two sheets (`picOf`); written by `tools/engine-pics.js` |
 | `app/slider.js` | a finger on a slider: up and down scrolls the page, sideways or a tap sets it (every `input type=range` but the throttle) |
