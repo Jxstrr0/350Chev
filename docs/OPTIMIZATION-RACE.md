@@ -144,7 +144,7 @@ machine: Ultra 1,040 MB to about 260 MB (it starts at 245). The most it held at 
 back into an event took about 0.2 to 0.6 s longer in the cloud browser's software 3D (3.5 to 4.9 s before), and the picture there was the
 same, pixel for pixel. This is a shorter lap than `soak`, which was not run again.
 
-### The oval is done (1.76.231.0, 28 December 2026)
+### The oval is done (1.76.232.0, 28 December 2026)
 
 About 95% of its draw calls were the stock cars. Each piece of a car is now drawn once for the whole field (`src/vis/oval-field.js`).
 Same scoreboard run, main then the change, busiest frame, draw calls / thousand triangles:

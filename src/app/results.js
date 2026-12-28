@@ -27,7 +27,7 @@ function dlCard(id,res){return `<div class="sec"><h2>Datalog</h2>${dlHtml(id,res
 function dlDraw(id){const M=DLM[id],cv=$(id+"Cv");if(!M||!cv||!cv.isConnected)return;const D=dlPrep(M.r,M.res);if(!D)return;
   const cs=getComputedStyle(cv),INK=cs.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(19,21,25,.5)":"rgba(237,234,225,.5)",crit=cs.getPropertyValue("--crit").trim()||"#ee5a5e",grid=cs.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)",ff=getComputedStyle(document.body).fontFamily;
   const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  const x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const x=uCtx(cv.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const padL=8,padR=8,padT=38,padB=32,cw=W-padL-padR,ch=H-padT-padB,byT=DL.mode==="t",xs=byT?D.t:D.x,xEnd=byT?D.tEnd:402.336,X=v=>padL+cw*Math.min(1,v/xEnd),Y=(v,m)=>padT+ch*(1-Math.max(0,Math.min(1,v/m)));
   const col=k=>DLC[k][1]==="INK"?INK:DLC[k][1];
   x.lineWidth=1;x.strokeStyle=grid;for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();}
@@ -104,7 +104,7 @@ function showResult(res,env){
   {const h=cfgHash(S.cfg);S.ranH=(S.ranH||[]).filter(x=>x!==h).concat(h).slice(-30);}   // this build has been run: its card may now say BREAKS
   const b=S.base&&S.base.res;
   const life=res.lifeHours>=5000?"5,000+":res.lifeHours.toLocaleString();
-  $("peaks").innerHTML=`<div class="peak"><b>${Math.round(res.peakHp)}<i>hp</i></b>${delta(res.peakHp,b&&b.peakHp)}<span>@ ${res.peakHpRpm.toLocaleString()} rpm · SAE ${Math.round(res.correctedHp)}</span></div><div class="peak"><b>${Math.round(res.peakTq)}<i>Nm</i></b>${delta(res.peakTq,b&&b.peakTq)}<span>@ ${res.peakTqRpm.toLocaleString()} rpm</span></div><div class="peak"><b>${res.rel}<i>rel</i></b>${delta(res.rel,b&&b.rel)}<span>${env.testType==="endurance"?(res.endurance&&res.endurance.failedAtHour!=null?`failed at ${res.endurance.failedAtHour} h`:`survived ${env.hours} h`):`life ≈ ${life} h`}</span></div>`;
+  $("peaks").innerHTML=`<div class="peak"><b>${Math.round(res.peakHp)}<i>hp</i></b>${delta(res.peakHp,b&&b.peakHp)}<span>@ ${res.peakHpRpm.toLocaleString()} rpm · SAE ${Math.round(res.correctedHp)}</span></div><div class="peak"><b>${Math.round(res.peakTq)}<i>Nm</i></b>${delta(uV(res.peakTq,"Nm"),b&&uV(b.peakTq,"Nm"))}<span>@ ${res.peakTqRpm.toLocaleString()} rpm</span></div><div class="peak"><b>${res.rel}<i>rel</i></b>${delta(res.rel,b&&b.rel)}<span>${env.testType==="endurance"?(res.endurance&&res.endurance.failedAtHour!=null?`failed at ${res.endurance.failedAtHour} h`:`survived ${env.hours} h`):`life ≈ ${life} h`}</span></div>`;
   const over=career()&&(res.peakHp>dynoCap().hp||S.cfg.redline>dynoCap().rpm);
   let v;
   if(env.testType==="race24"&&res.e24)v=e24Verdict(res);

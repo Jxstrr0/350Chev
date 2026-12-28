@@ -155,7 +155,7 @@ function phoParts(cfg){
   return rows;
 }
 async function phoSheetCanvas(){
-  const W=1200,H=1600,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const W=1200,H=1600,c=document.createElement("canvas");c.width=W;c.height=H;const x=uCtx(c.getContext("2d"));
   try{await Promise.race([Promise.all(['700 40px "Chakra Petch"','600 30px "Chakra Petch"',"500 24px Barlow","600 24px Barlow"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
   const F=(sz,w)=>`${w||600} ${sz}px "Chakra Petch","Barlow Condensed","Arial Narrow",sans-serif`,M=(sz,w)=>`${w||500} ${sz+3}px Barlow,"Helvetica Neue",Arial,sans-serif`;
   const INK="#f0ece2",MUTE="#a8a295",ORG="#f26a1b",ORG2="#ff8f4d",LINE="#2f343a",PNL="#1b1e22",L=60,R=W-60;
@@ -182,17 +182,17 @@ async function phoSheetCanvas(){
   /* the curve */
   const CY=946,CH=270,padL=70,padR=70,padT=34,padB=34,cx0=L+padL,cx1=R-padR,cy0=CY+padT,cy1=CY+CH-padB;
   x.fillStyle=PNL;x.fillRect(L,CY,R-L,CH);
-  {const rp=q.rpms,n=rp.length,r0=Math.floor(rp[0]/1000)*1000,r1=Math.ceil(rp[n-1]/1000)*1000,tmax=Math.max(50,Math.ceil(Math.max(...q.torque)*1.1/50)*50),pmax=Math.max(50,Math.ceil(Math.max(...q.power)*1.1/50)*50);
+  {const rp=q.rpms,n=rp.length,r0=Math.floor(rp[0]/1000)*1000,r1=Math.ceil(rp[n-1]/1000)*1000,nk=uV(1,"Nm"),tmax=Math.max(50,Math.ceil(Math.max(...q.torque)*nk*1.1/50)*50)/nk,pmax=Math.max(50,Math.ceil(Math.max(...q.power)*1.1/50)*50);
     const X=r=>cx0+(r-r0)/Math.max(1,r1-r0)*(cx1-cx0),YT=v=>cy1-v/tmax*(cy1-cy0),YP=v=>cy1-v/pmax*(cy1-cy0);
     x.lineWidth=1;x.font=M(16);for(let i=0;i<=4;i++){const y=cy1-i*(cy1-cy0)/4;x.strokeStyle="rgba(255,255,255,.08)";x.beginPath();x.moveTo(cx0,y);x.lineTo(cx1,y);x.stroke();
-      x.textAlign="right";x.fillStyle=ORG;x.fillText(phoN(tmax*i/4),cx0-8,y+5);x.textAlign="left";x.fillStyle=INK;x.fillText(phoN(pmax*i/4),cx1+8,y+5);}
+      x.textAlign="right";x.fillStyle=ORG;x.fillText(phoN(tmax*nk*i/4),cx0-8,y+5);x.textAlign="left";x.fillStyle=INK;x.fillText(phoN(pmax*i/4),cx1+8,y+5);}
     const st2=Math.max(1000,Math.ceil((r1-r0)/6/1000)*1000);x.textAlign="center";x.fillStyle=MUTE;for(let r=r0;r<=r1;r+=st2){x.strokeStyle="rgba(255,255,255,.05)";x.beginPath();x.moveTo(X(r),cy0);x.lineTo(X(r),cy1);x.stroke();x.fillText((r/1000)+"k",X(r),cy1+22);}
     const line=(arr,Y,col)=>{x.strokeStyle=col;x.lineWidth=4;x.lineJoin="round";x.beginPath();for(let i=0;i<n;i++){const px=X(rp[i]),py=Y(arr[i]);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();};
     x.fillStyle="rgba(242,106,27,.12)";x.beginPath();x.moveTo(X(rp[0]),cy1);for(let i=0;i<n;i++)x.lineTo(X(rp[i]),YT(q.torque[i]));x.lineTo(X(rp[n-1]),cy1);x.closePath();x.fill();
     line(q.torque,YT,ORG);line(q.power,YP,INK);
     const dot=(r,v,Y,col)=>{x.fillStyle="#131519";x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.arc(X(r),Y(v),9,0,Math.PI*2);x.fill();x.stroke();};
     dot(q.peakHpRpm,q.peakHp,YP,INK);dot(q.peakTqRpm,q.peakTq,YT,ORG);
-    x.textAlign="left";x.font=M(18,600);x.fillStyle=ORG;x.fillText("Torque, Nm",cx0+8,CY+24);x.fillStyle=INK;x.fillText("Power, hp",cx0+190,CY+24);x.textAlign="right";x.fillStyle=MUTE;x.fillText("rpm",cx1,CY+24);}
+    x.textAlign="left";x.font=M(18,600);x.fillStyle=ORG;x.fillText("Torque, "+uL("Nm"),cx0+8,CY+24);x.fillStyle=INK;x.fillText("Power, hp",cx0+190,CY+24);x.textAlign="right";x.fillStyle=MUTE;x.fillText("rpm",cx1,CY+24);}
   /* key parts and results */
   const BY=1262,half=(R-L-40)/2,rx=L+half+40;
   x.textAlign="left";x.fillStyle=ORG2;x.font=M(20,600);x.fillText("Key parts",L,BY);x.fillText("Results",rx,BY);x.fillStyle=LINE;x.fillRect(L,BY+10,half,2);x.fillRect(rx,BY+10,half,2);

@@ -140,6 +140,7 @@ vis/photo.js
 vis/teardown.js
 html/ld-vis.html
 app/state.js
+app/units.js
 app/tach.js
 app/analytics.js
 app/pics.js
