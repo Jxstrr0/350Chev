@@ -192,7 +192,7 @@ function pmTarget(pm){
 function pmTex(pm, kind, srgb){
   var t=tex(undefined, srgb);
   Object.defineProperty(t, "image", { configurable:true, enumerable:true, get:function(){ if(!pm.cur) pmBase(pm); return pm.cur[kind]; }, set:function(){} });
-  pm.texs.push(t); return t;
+  t.pm=pm; pm.texs.push(t); return t;
 }
 function pmBase(pm){
   pm.base=buildMaps(pm.size, pm.fn, pm.nstr, 1); pm.cur=pm.base; pm.sets[pm.size]=pm.base;
@@ -217,7 +217,7 @@ function pmWant(pm, delay){
 }
 function pmTick(){
   PM_T=0; var job=PM_Q[0]; if(!job) return;
-  if(typeof document!=="undefined" && document.hidden){ PM_T=setTimeout(pmTick, 500); return; }
+  if(OPENING.hold || typeof document!=="undefined" && document.hidden){ PM_T=setTimeout(pmTick, 500); return; }
   var done=false;
   try{ done=job.step(7); }catch(e){ PM_Q.shift(); job.pm.job=null; if(PM_Q.length) PM_T=setTimeout(pmTick,60); return; }
   if(done){
@@ -287,11 +287,12 @@ function pmat(size, fn, o){
   o=o||{};
   var pm={ size:size, fn:fn, nstr:o.nstr, hero:!!o.hero, base:null, sets:{}, cur:null, job:null, texs:[] };
   PM_ALL.push(pm);
+  var orm=pmTex(pm,"orm",false);        /* one picture holds both: sent to the graphics chip once */
   var mat=new THREE.MeshStandardMaterial({
     map: pmTex(pm,"color",true),
     normalMap: pmTex(pm,"normal",false),
-    roughnessMap: pmTex(pm,"orm",false),
-    metalnessMap: pmTex(pm,"orm",false),
+    roughnessMap: orm,
+    metalnessMap: orm,
     roughness: 1, metalness: 1,
     color: o.tint===undefined?0xffffff:sc(o.tint).getHex(),
     envMapIntensity: o.env===undefined?1.0:o.env,
@@ -1727,7 +1728,7 @@ function buildEnvMap(renderer){
 
 /* v1.76.109: the garage's reflections come from a picture of the room, rendered in Blender (tools/blender/rooms.py --mirror)
    and seen from where the engine sits: tex/env-workshop.jpg for the career workshop, tex/env-testcell.jpg for the test cell.
-   The room drawn by buildEnvMap above stays as the first frame's reflection, the trophy room's, and the fallback when the
+   The room drawn by buildEnvMap above stays as the trophy room's reflection and the fallback (opening.js) when the
    picture cannot be fetched (offline on a first visit). Every tier gets it: one small image and one blur pass, the same
    work the drawn room costs. The picture stores bright lights on a log curve; ENV_LOG is LOG_RANGE in the Blender script. */
 /* Baked ground pictures (tex/gr-*.jpg, made by tools/blender/ground-bake.py). bakeUni("asphalt") hands a ground shader a uniform that
@@ -1800,11 +1801,13 @@ function envPanoUse(key){
    ==========================================================================*/
 var renderer=null, scene=null, camera=null, canvasEl=null, clock=null;
 var envMap=null;
+function roomEnv(){ return envMap||(envMap=buildEnvMap(renderer)); }   /* the drawn room's reflection, made the first time something asks: the trophy room, or a garage whose picture is late */
 var garageRoot=null, engineRoot=null, engineShake=null, fxRoot=null, standRoot=null;
 var keyLight=null, fillLight=null, rimLight=null, hemi=null;
 var running=true, rafId=0;
 var lastOwned={}, lastCfg=null, lastLayout=null;
 var anim = { spin:[], turbos:[], belts:[], hot:[], fans:[], glowMats:[], internals:null };
+var OPENING={hold:true, held:[], late:false, ahead:false};   /* behind the loading screen (opening.js): nothing is drawn while hold is true */
 var composer=null, bloomPass=null, GFX="lite", XRAY=false, postLoading=false;   /* postLoading: the bloom/SSAO addons are being fetched (body.html __pewPost) */
 var RSZ={k:""};   /* ENGINE_VIS.resize: the size it last applied to the renderer and composer */
 var GRIME_UNIFORM={ value:0 };

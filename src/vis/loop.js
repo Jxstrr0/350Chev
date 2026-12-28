@@ -394,7 +394,7 @@ function eventDraw(now){
 }
 function loop(now){
   rafId=requestAnimationFrame(loop);
-  if(!renderer) return;
+  if(!renderer || OPENING.hold) return;   /* nothing to see yet (opening.js) */
   now = now>0 ? now : performance.now();
   if(!frameDue(now)) return;
   evRest(now);   /* the events left behind let go of their graphics memory (evrest.js) */

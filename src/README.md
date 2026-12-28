@@ -84,6 +84,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/fx.js` | 9. the particle system every scene shares (`StripFx`: smoke, dust, flame, sparks, one draw a system), the smoke flipbook (`stripFlipUse`) and the drawn puff and flame |
 | `vis/particles.js` | 9. the garage's particles (`emit` / `PKIND`), the flash of a bang (`flashAt`), 9b failure FX and the damage camera (`failCam`) |
 | `vis/loop.js` | 10. orbit controls, 11. frame loop (`VIS_SPIN`: how fast the crank, pulleys and belts are drawn turning), 12. framing, `fitStand` |
+| `vis/opening.js` | 8c. what happens behind the loading screen: shaders sent off together, surfaces painted, the first frame held back until the room is in |
 | `vis/scn.js` | event scenes, core half: each scene's state object (STRIP, PULL ...), the sponsor logo painter, `slEngOf`, `SCN_NAMES` and the loader that fetches and runs `scenes.js` |
 | `vis/strip.js` | (`scenes.js` from here to `vis/oval.js`) drag strip scene: track/ground shaders, sky, prairie and the plant, per-frame scenery |
 | `vis/strip-venue.js` | drag strip venue: billboard crowd (GPU poses/bounce/wave), instanced pit spaces, staging-lane cars, markings atlas, per-tier thinning |

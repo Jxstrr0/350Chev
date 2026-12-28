@@ -139,7 +139,7 @@ function sceneRetier(){
 (function(){
   var sq=ENGINE_VIS.setQuality;
   ENGINE_VIS.setQuality=function(q){ var r=sq.apply(this, arguments);
-    var go=function(){ try{ sceneRetier(); }catch(e){ if(typeof console!=="undefined") console.warn("scene polish", e); } };
+    var go=function(){ if(OPENING.hold){ setTimeout(go, 500); return; } try{ sceneRetier(); }catch(e){ if(typeof console!=="undefined") console.warn("scene polish", e); } };
     /* at boot the tier lands before the first frame: keep the polish off the boot-to-first-tap path */
     if(renderer && renderer.info.render.frame<3) setTimeout(go, 1500); else go();
     return r; };

@@ -158,6 +158,22 @@ In other views a few more triangles are drawn than before (3% to 9% on Full and 
 drawn whole. The time the page itself spends on a frame fell by 25% to 45% in the cloud browser. A real phone has not been timed. The pictures
 differ by no more than two runs of the old build do. The baseline file still holds the 1.76.229.0 numbers.
 
+### The opening is done (1.76.233.0, 28 December 2026)
+
+The garage is no longer drawn before it is ready, and the wait for its files goes to linking shaders and painting textures
+(`src/vis/opening.js`). Same machine, processor slowed four times, middle run, old build (1.76.230.1) then the change:
+
+| | Lite | Full | Ultra |
+| --- | ---: | ---: | ---: |
+| Next visit, garage up (s) | 6.33 to 4.65 | 9.65 to 8.91 | 10.12 to 8.75 |
+| Next visit, page busy (s) | 5.4 to 2.5 | 8.7 to 4.0 | 9.3 to 4.0 |
+| First visit, garage up (s) | 10.56 to 10.66 | 15.79 to 15.75 | not timed |
+| Graphics memory in the garage (MB) | 37 to 27 | 171 to 144 | 245 to 209 |
+
+Checked again on top of 1.76.232.0 on Lite: 5.66 to 4.60 s, busy 5.1 to 2.5 s. A first visit is held up by the download, so it did not move. The garage looks the same: the pictures differ by no more than two
+runs of the old build do. Much of what is left is this browser drawing in software, which a phone does not do. A real phone has not
+been timed. Faster noise tables for the painted textures were tried and came out slower, so they are not in.
+
 ### Changes to the plan below
 
 - **Drop lanes 3 and 4** (physics tables and speed). There is almost nothing to win at startup.
