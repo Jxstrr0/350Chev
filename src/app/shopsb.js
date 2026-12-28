@@ -12,11 +12,11 @@ function sbBench(){
   const rows=[{cur:true,name:"Current build",cfg:S.cfg}].concat(S.blueprints.map((b,i)=>({i,name:b.title||b.name||"Blueprint",cfg:Object.assign({},SIM.DEFAULT_CFG,b.cfg)})));
   for(const r of rows)r.s=sbSim(r.cfg);
   const ok=rows.filter(r=>!r.s.nr),best=(f,hi)=>ok.length>1?ok.reduce((a,r)=>hi?Math.max(a,f(r)):Math.min(a,f(r)),hi?-1e9:1e9):null;
-  const bHp=best(r=>Math.round(r.s.hp),1),bTq=best(r=>Math.round(r.s.tq),1),bRel=best(r=>Math.round(r.s.rel),1),bKg=best(r=>Math.round(r.s.kg),0);
+  const bHp=best(r=>Math.round(r.s.hp),1),bTq=best(r=>Math.round(uV(r.s.tq,"Nm")),1),bRel=best(r=>Math.round(r.s.rel),1),bKg=best(r=>Math.round(uV(r.s.kg,"kg")),0);
   const cell=(l,v,b)=>`<span class="${v!=null&&b!=null&&v===b?"best":""}"><b>${v==null?"—":v.toLocaleString()}</b>${l}</span>`;
   $("sbBench").innerHTML=rows.map(r=>{const s=r.s,ok=!s.nr;
     return `<div class="sbrow${r.cur?" cur":""}"><div class="sbn"><b title="${String(r.name).replace(/"/g,"&quot;")}">${r.name}</b>${r.cur?`<small>${cfgLbl(r.cfg)}</small>`:`<button class="btn sm" data-sbload="${r.i}">Load</button><button class="btn sm ghost" data-sbdel="${r.i}" aria-label="Remove ${String(r.name).replace(/"/g,"&quot;")}">✕</button>`}</div>`
-      +`<div class="sbs">${cell("hp",ok?Math.round(s.hp):null,bHp)}${cell("Nm",ok?Math.round(s.tq):null,bTq)}${cell("rel",ok?Math.round(s.rel):null,bRel)}${cell("kg",Math.round(s.kg),bKg)}</div></div>`;}).join("");
+      +`<div class="sbs">${cell("hp",ok?Math.round(s.hp):null,bHp)}${cell(uL("Nm"),ok?Math.round(uV(s.tq,"Nm")):null,bTq)}${cell("rel",ok?Math.round(s.rel):null,bRel)}${cell(uL("kg"),Math.round(uV(s.kg,"kg")),bKg)}</div></div>`;}).join("");
   $("sbBenchCnt").textContent=`${S.blueprints.length} / 12`;$("sbSave").disabled=S.blueprints.length>=12;}
 /* every seg field the current build shows, grouped by its Build section */
 function sbSections(){const out=[];for(const sec of FORM){const fs=sec.fields.filter(f=>f.type==="seg"&&(!f.showIf||f.showIf(S.cfg)));if(fs.length)out.push({t:(sec.titleIf&&sec.titleIf(S.cfg))||sec.title,fs});}return out;}

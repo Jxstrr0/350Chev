@@ -43,8 +43,8 @@ $("envBox").addEventListener("change",e=>{if(e.target.type==="range")commitEnv()
   window.addEventListener("pointerup",()=>{if(hold){stop();commitEnv();}});window.addEventListener("blur",()=>{if(hold){stop();commitEnv();}});})();
 let lastENudge=0;$("envBox").addEventListener("pointerdown",e=>{if(e.target.closest("[data-enud]"))lastENudge=performance.now();},true);
 $("envBox").addEventListener("click",e=>{const b=e.target.closest("b[data-enum]");if(!b||b.querySelector("input")||performance.now()-lastENudge<600)return;const k=b.dataset.enum,r=$("er-"+k);if(!r)return;
-  const K=k==="rearBias"?100:1,inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";inp.min=r.min*K;inp.max=r.max*K;inp.step=r.step*K;inp.value=+(envStore(k)[k]*K).toFixed(4);inp.setAttribute("enterkeyhint","done");
-  const init=inp.value;let done=false;const finish=ok=>{if(done)return;done=true;if(ok&&inp.value!==init){const v=parseFloat(inp.value.replace(",","."))/K;if(isFinite(v)&&v!==envStore(k)[k]){b.textContent="";applyEnv(k,v);commitEnv();}}b.textContent=envTxt(k,envStore(k)[k],b.dataset.unit);};
+  const un=(b.dataset.unit||"").trim(),conv=uTo(un),K=k==="rearBias"?100:1,inp=document.createElement("input");inp.type="number";inp.className="num";inp.inputMode="decimal";inp.min=conv?+uV(+r.min,un).toFixed(1):r.min*K;inp.max=conv?+uV(+r.max,un).toFixed(1):r.max*K;inp.step=conv?"any":r.step*K;inp.value=conv?+uV(envStore(k)[k],un).toFixed(un==="psi"?2:0):+(envStore(k)[k]*K).toFixed(4);inp.setAttribute("enterkeyhint","done");
+  const init=inp.value;let done=false;const finish=ok=>{if(done)return;done=true;if(ok&&inp.value!==init){const v=uBack(parseFloat(inp.value.replace(",","."))/K,un);if(isFinite(v)&&v!==envStore(k)[k]){b.textContent="";applyEnv(k,v);commitEnv();}}b.textContent=envTxt(k,envStore(k)[k],b.dataset.unit);};
   inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();finish(true);inp.blur();}else if(ev.key==="Escape"){finish(false);inp.blur();}});
   inp.addEventListener("blur",()=>finish(true));b.textContent="";b.appendChild(inp);inp.focus();inp.select();});
 /* the drivetrain tier (clutch, box, axle): shift time and driveline loss, beside the tyres on the strip, the sled and the road. Every tier is sized
@@ -224,7 +224,7 @@ function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envB
   if(A.hint)box.querySelectorAll(":scope > p.hint").forEach(p=>{if(p.textContent.trim().startsWith(A.hint))add(p,"hint");});
   if(!nodes.length)return;nodes.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
   const open=evT||!!(S.advOpen&&S.advOpen[key]),es=k=>envStore(k)[k];   // Events: the fold is the Car setup tab, always open
-  const sum=key==="cell"?`${es("ambientC")} °C · ${es("altitudeM")} m · coolant ${es("coolantC")} · oil ${es("oilC")}`:A.sum;
+  const sum=key==="cell"?`${es("ambientC")} °C · ${es("altitudeM")} m · coolant ${Math.round(uV(es("coolantC"),"°C"))} · oil ${Math.round(uV(es("oilC"),"°C"))}`:A.sum;
   const f=document.createElement("div");f.className="acc advf"+(open?" open":"");f.dataset.adv=key;
   f.innerHTML=`<button class="acch" aria-expanded="${open}"><span class="t">${key==="cell"?"Cell":"Advanced"}</span><span class="sum">${sum}</span><span class="chev"></span></button><div class="accb"></div>`;
   const body=f.lastElementChild;
@@ -266,7 +266,7 @@ $("curveChips").addEventListener("click",e=>{const b=e.target.closest("[data-c]"
 function quickForChart(){return quick;}
 function drawDragTrace(r){const INK=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const dpr=Math.min(devicePixelRatio,2),W=chart.clientWidth,H=chart.clientHeight;if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
-  const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const x=uCtx(chart.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const padL=34,padR=34,padT=12,padB=22,cw=W-padL-padR,ch=H-padT-padB;const tr=r.trace.filter(t=>t[1]<=1320*0.3048+1);if(!tr.length)return;
   const X=d=>padL+cw*Math.min(1,d/402.336);const mphMax=Math.max(60,Math.ceil((r.mph||100)/20)*20),rpmMax=Math.max(4000,Math.ceil(S.cfg.redline/1000)*1000);
   x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.lineWidth=1;
@@ -320,16 +320,16 @@ function peakTags(x,g){const T=[];const add=(on,v,rpm,u,y,c)=>{if(on&&v>0&&rpm)T
 function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;if(typeof cylMini==="function")cylMini(res,upto);}const chart=cv||$("chart");const OR2=getComputedStyle(document.documentElement).getPropertyValue("--orange2").trim()||"#ff8f4d";if(res&&res.e24&&upto==null&&!cv&&S.env.testType==="race24"){drawE24Trace(res.e24);return;}const INK=o.ink||getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#edeae1";const INK_SOFT=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const W=o.w||chart.clientWidth,H=o.h||chart.clientHeight,dpr=o.w?chart.width/o.w:Math.min(devicePixelRatio,2);   // o.w/o.h: an offscreen canvas (the garage monitor) laid out at that size, whatever its pixel count
   if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
-  const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const x=uCtx(chart.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   const padL=34,padR=34,padT=12+(o.padT||0),padB=22,cw=W-padL-padR,ch=H-padT-padB;
   const base=curves.base&&S.base?S.base.res:null;
   const src=res||quick;const rmin=1000;const rmax=Math.max(4000,Math.ceil(Math.max(src.rpms[src.rpms.length-1],base?base.rpms[base.rpms.length-1]:0)/1000)*1000);
-  const tmax=axisTop(Math.max(...src.torque,base?Math.max(...base.torque):0)),pmax=axisTop(Math.max(...src.power,base?Math.max(...base.power):0));
+  const nk=uV(1,"Nm"),tmax=axisTop(nk*Math.max(...src.torque,base?Math.max(...base.torque):0))/nk,pmax=axisTop(Math.max(...src.power,base?Math.max(...base.power):0));
   const X=r=>padL+(r-rmin)/(rmax-rmin)*cw,YT=v=>padT+ch-v/tmax*ch,YP=v=>padT+ch-v/pmax*ch,YN=f=>padT+ch-clamp(f,0,1)*ch;
   x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";
   x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.fillStyle="#9a9484";
   for(let r=rmin;r<=rmax;r+=1000){x.beginPath();x.moveTo(X(r),padT);x.lineTo(X(r),padT+ch);x.stroke();x.textAlign="center";x.fillText((r/1000)+"k",X(r),H-9);}
-  for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();x.textAlign="right";x.fillStyle=OR2;x.fillText(Math.round(tmax*(1-i/4)),padL-4,y);x.textAlign="left";x.fillStyle=INK;x.fillText(Math.round(pmax*(1-i/4)),padL+cw+4,y);}
+  for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();x.textAlign="right";x.fillStyle=OR2;x.fillText(Math.round(tmax*nk*(1-i/4)),padL-4,y);x.textAlign="left";x.fillStyle=INK;x.fillText(Math.round(pmax*(1-i/4)),padL+cw+4,y);}
   {const red=S.cfg.redline;if(red<rmax-50){x.fillStyle="rgba(238,90,94,.13)";x.fillRect(X(red),padT,X(rmax)-X(red),ch);x.fillStyle="#ee5a5e";x.fillRect(X(red),padT,1.5,ch);}}   // past the redline
   const dc=dynoCap();if(dc.hp<pmax){x.strokeStyle="rgba(238,90,94,.5)";x.setLineDash([4,4]);x.beginPath();x.moveTo(padL,YP(dc.hp));x.lineTo(padL+cw,YP(dc.hp));x.stroke();x.setLineDash([]);x.fillStyle="#ee5a5e";x.textAlign="right";x.fillText("dyno limit",padL+cw,YP(dc.hp)-7);}
   const line=(R,arr,Y,col,w,N,dash)=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin="round";x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<N;i++){const px=X(R.rpms[i]),py=Y(arr[i]);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();x.setLineDash([]);};
@@ -366,7 +366,7 @@ function monSaver(x,k){const L=MON_LAY;x.setTransform(k,0,0,k,0,0);x.textAlign="
   x.fillStyle=L.ink;x.font="700 21px 'Chakra Petch','Arial Narrow',sans-serif";x.fillText("PRAIRIE ENGINE WORKS",L.w/2,L.h/2-12);
   x.fillStyle=L.hot;x.fillRect(L.w/2-60,L.h/2+2,120,2);x.fillStyle="#9a9484";x.font="500 12px 'Barlow',sans-serif";x.fillText("Dyno ready",L.w/2,L.h/2+18);}
 /* idle picture: called from renderTest and applyGfx; returns at once unless what it would show changed */
-function monIdle(){if(testing)return;const res=lastForChart(),tr=monTier();const key=[tr,res?S.last.hash+"|"+res.peakHp:"-",curves.torque,curves.power,curves.boost,curves.ve,curves.egt,curves.base&&S.base?1:0,S.psi?1:0].join("|");
+function monIdle(){if(testing)return;const res=lastForChart(),tr=monTier();const key=[tr,res?S.last.hash+"|"+res.peakHp:"-",curves.torque,curves.power,curves.boost,curves.ve,curves.egt,curves.base&&S.base?1:0,S.psi?1:0,S.units||""].join("|");
   if(key===MON.key)return;MON.key=key;
   monPaint((cv,x,k)=>{if(res&&res.rpms&&res.rpms.length){monChart(cv,res,null);monHead(x,k,`${Math.round(res.peakHp)} hp`,`@ ${Math.round(res.peakHpRpm||0).toLocaleString()} rpm`,false);}else monSaver(x,k);});}
 /* live picture, from the dyno run's frame loop: {res, upto (null = the whole curve), rpm, right (hp or hours), fail} */

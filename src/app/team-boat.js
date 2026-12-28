@@ -87,7 +87,7 @@ PC_KIND.boat={needHp:E=>pcBoatCls(E).field.hp*0.85,
   cond(T,W,r,day){const w=SIM.boatWater(Math.floor(r()*4294967296)>>>0);
     if(day){const d=rnRng((pcRoundSeed(T)^0x0DA7E)>>>0);w.wind=+(w.wind+rnGauss(d)*0.7).toFixed(1);w.chop=+Math.min(0.85,Math.max(0,w.chop+rnGauss(d)*0.06)).toFixed(2);w.name=pcBoatWaterName(w.chop);}
     W.water=w;},
-  condTxt:(W,fc)=>`Water ${W.water.name}, a ${Math.abs(W.water.wind).toFixed(1)} m/s ${W.water.wind>=0?"head":"tail"}wind${W.water.chop>=0.55?(fc?": the prop will unload over the hops":": the hops unloaded the prop"):""}`,
+  condTxt:(W,fc)=>`Water ${W.water.name}, a ${uWind(+Math.abs(W.water.wind).toFixed(1))} ${W.water.wind>=0?"head":"tail"}wind${W.water.chop>=0.55?(fc?": the prop will unload over the hops":": the hops unloaded the prop"):""}`,
   range(T,E){const sd=pcBoatCls(E).field.sd;return{lo:T.fieldHp-sd,hi:T.fieldHp+sd};},
   but(T,E,res){const C0=pcBoatCls(E),L=pcBoatLitres(res);return C0.maxL&&L>C0.maxL+0.005?`, but at ${L.toFixed(1)} L it's over the class's ${C0.maxL} L`:"";},
   rules(T,E,res){const C0=pcBoatCls(E),L=pcBoatLitres(res);return C0.maxL?[{ok:L<=C0.maxL+0.005,lim:true,t:`Displacement ${L.toFixed(1)} L (the class takes ${C0.maxL} L and under)`}]:[];},

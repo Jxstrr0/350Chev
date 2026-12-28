@@ -103,7 +103,7 @@ function pcwDragHud(P,ph,a,o,left,past,opast,failed,rpm,rl,g){if(!SH)return;cons
   if(op&&left){const mg=past&&opast?(w.oet+Math.max(0,op.rt))-(w.et+Math.max(0,me.rt)):null,gap=(a.x-o.x)*3.281;
     c.push(mg!=null?["gap","Margin",(mg>=0?"+":"−")+pcwT3(Math.abs(mg)).replace("−","")+"<i>s</i>",mg>=0?"good":"bad"]:["gap","vs "+esc(shOpp(w.on)),foul?"RED":(gap>=0?"+":"")+Math.round(gap)+"<i>ft</i>",foul||gap<0?"bad":"good"]);}
   c.push(["et",past?"ET":"Clock",past?w.et.toFixed(3):Math.max(0,t-PCW_GREEN-Math.max(0,me.rt)).toFixed(2)+"<i>s</i>",""]);
-  c.push(["mph",past?"Trap mph":"mph",String(Math.round(past?w.mph:a.v*2.23694)),""]);
+  c.push(["mph",(past?"Trap ":"")+uL("mph"),String(Math.round(uV(past?w.mph:a.v*2.23694,"mph"))),""]);
   shudRow(c);
   let h=failed?`<em class="l">BROKE</em>`:ph==="staged"?(green?`<em class="o">GO</em>`:"staged"):ph==="run"?`gear ${g}`:"";
   if((ph==="shutdown"||ph==="done")&&op&&w.won!=null)h=`<em class="${w.won?"w":"l"}">${w.won?"WIN":"LOSS"}</em>`+(h?" · "+h:"");

@@ -57,9 +57,9 @@ function pullHud(st,force){if(!PR||!hudDue(PR,st,force))return;const ft=st.x*3.2
     <div class="ph-row"><div class="peak"><b>${Math.round(st.rpm/10)*10}</b><span>rpm</span></div><div class="peak"><b>${bT>0?bv(st.boost):"—"}<i>${bT>0?pU():""}</i></b><span>boost</span></div><div class="peak"><b style="color:${st.egt>900?"var(--crit)":st.egt>780?"var(--warn)":""}">${Math.round(st.egt)}<i>°C</i></b><span>EGT</span></div></div>`;
   const kb=$("killBtn");if(kb.style.display!==(raOn?"":"none"))kb.style.display=raOn?"":"none";
   if(PR.failed)pullBtnText(PR.failKind==="runaway"?"GRENADED · DQ":PR.failKind==="turbo"?"TURBO GONE":PR.failKind==="piston"?"MELTED A PISTON":"BROKE","tap to skip");
-  else if(st.killed)pullBtnText(st.done?`KILLED · ${ft.toFixed(1)} FT`:"KILLED","good kill: tap to skip");
+  else if(st.killed)pullBtnText(st.done?`KILLED · ${uV(ft,"ft").toFixed(1)} ${uL("ft").toUpperCase()}`:"KILLED","good kill: tap to skip");
   else if(raOn)pullBtnText("RUNAWAY","the pedal does nothing: hit the kill switch");
-  else if(st.done)pullBtnText(st.full?"FULL PULL!":`${ft.toFixed(1)} FT`,"tap to skip");
+  else if(st.done)pullBtnText(st.full?"FULL PULL!":`${uV(ft,"ft").toFixed(1)} ${uL("ft").toUpperCase()}`,"tap to skip");
   else if(PR.auto)pullBtnText("AUTO",st.phase==="stage"?"hooked up: tap to drive it yourself":"auto driver on it: tap to take over");
   else if(st.phase==="stage")pullBtnText("HOLD TO PULL","let go to ease off: keep the slip in the green");
   else if(PR.down)pullBtnText(st.slip>sw[1]+0.1?"SPINNING: EASE OFF":"ON IT",st.slip>sw[1]+0.1?"let go a moment, then back on":"hold the slip in the green");
