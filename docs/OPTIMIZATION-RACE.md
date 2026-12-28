@@ -170,7 +170,7 @@ The garage is no longer drawn before it is ready, and the wait for its files goe
 | First visit, garage up (s) | 10.56 to 10.66 | 15.79 to 15.75 | not timed |
 | Graphics memory in the garage (MB) | 37 to 27 | 171 to 144 | 245 to 209 |
 
-A first visit is held up by the download, so it did not move. The garage looks the same: the pictures differ by no more than two
+Checked again on top of 1.76.232.0 on Lite: 5.66 to 4.60 s, busy 5.1 to 2.5 s. A first visit is held up by the download, so it did not move. The garage looks the same: the pictures differ by no more than two
 runs of the old build do. Much of what is left is this browser drawing in software, which a phone does not do. A real phone has not
 been timed. Faster noise tables for the painted textures were tried and came out slower, so they are not in.
 
