@@ -22,7 +22,9 @@ html.tray #clsBuild{margin:0 16px 8px;white-space:nowrap;overflow:hidden;text-ov
 .trall{flex:0 0 auto;height:44px;padding:0 16px 0 12px;border:0;background:none;color:var(--orange2);font:500 14px/1 var(--body);letter-spacing:0;text-transform:none}
 /* one setting: cards in a row, or its slider. The same height either way, so the engine never moves */
 html.tray #buildForm .acc.open{margin:0;background:none;border:0;box-shadow:none;border-radius:0}
-html.tray #buildForm .accb{display:block;height:98px;padding:0;overflow:visible}
+html.tray #buildForm .accb{display:flex;flex-direction:column;height:auto;min-height:98px;padding:0;overflow:visible}
+/* the tip about holding a part has a line of its own under the cards; under a slider the line stays, empty */
+html.tray #buildForm .cmptip{order:1;height:26px;margin:0 6px 0 16px!important}html.tray #buildForm .accb:has(.fld.on .srow) .cmptip{visibility:hidden}
 html.tray #buildForm .fld.on{height:98px;display:flex;flex-direction:column;justify-content:flex-start}
 html.tray #buildForm .lbl{align-items:center;margin:0;padding:0 16px;min-height:24px;flex:0 0 auto}
 html.tray #buildForm .fld .lbl>span{font-size:0}html.tray #buildForm .fld .lbl>span>*{font-size:12px}html.tray #buildForm .fld .lbl>.q{margin:0 auto 0 0;padding:0;min-height:24px;max-width:100%;text-align:left}

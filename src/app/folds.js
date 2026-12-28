@@ -23,7 +23,7 @@ let mSavesView=()=>{};
     const g=document.querySelector("#gfxSeg button.on");
     set("setSumDisplay",`${cap(S.theme||"dark")}${g&&g.firstChild?" · "+g.firstChild.textContent.trim():""}`);
     set("setSumControls",`haptics ${S.haptics===false?"off":"on"} · camera ${S.followCam===false?"stays":"follows"}`);
-    set("setSumGame",`${S.mode==="career"?"Career":"Test cell"} · ${S.psi?"PSI":"bar"}${S.dev?" · dev":""}`);
+    set("setSumGame",`${S.mode==="career"?"Career":"Test cell"} · ${uTab()?(S.units==="us"?"US units":"metric"):"mixed units"}${uTab()&&(S.units==="us")===!!S.psi?"":S.psi?", PSI":", bar"}${S.dev?" · dev":""}`);
     set("mVer",`Prairie Engine Works ${VERSION} · © ${new Date().getFullYear()} Kelbo / Longlight Interactive`);
     savesFill();}
   function foldApply(){if(!S)return;const f=S.folds||{};busy=true;let one=false;

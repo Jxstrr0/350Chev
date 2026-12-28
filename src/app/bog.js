@@ -57,7 +57,7 @@ $("envBox").addEventListener("click",e=>{const b=e.target.closest("[data-bk]");i
 /* the run sheet's trace: speed and wheelspin against distance, the mud's depth shaded under them */
 function drawBogTrace(r){const css=getComputedStyle(document.documentElement),INK=css.getPropertyValue("--ink").trim()||"#edeae1";const soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";
   const dpr=Math.min(devicePixelRatio,2),W=chart.clientWidth,H=chart.clientHeight;if(chart.width!==W*dpr){chart.width=W*dpr;chart.height=H*dpr;}
-  const x=chart.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const tr=(r.trace||[]).filter(p=>p.x>-15);if(!tr.length)return;
+  const x=uCtx(chart.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const tr=(r.trace||[]).filter(p=>p.x>-15);if(!tr.length)return;
   const L=r.len||70,padL=34,padR=34,padT=12,padB=22,cw=W-padL-padR,ch=H-padT-padB,X0=-15,X=d=>padL+cw*Math.max(0,Math.min(1,(d-X0)/(L+5-X0))),mx=Math.max(10,Math.ceil((r.maxMph||10)/5)*5);
   x.strokeStyle=css.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.lineWidth=1;x.font="10px "+getComputedStyle(document.body).fontFamily;x.textAlign="center";
   for(let f=0;f<=L;f+=10){const px=X(f);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();x.fillStyle=soft;x.fillText(f+" m",px,H-6);}

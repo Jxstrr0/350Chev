@@ -141,8 +141,9 @@ function renderBuild(){
   let h="";
   for(const sec of FORM){if(!sec.fields.some(f=>!f.showIf||f.showIf(S.cfg)))continue;   // a rotary has no pistons, rods or head gasket to show
     const open=!!openSec[sec.title];h+=`<div class="sec acc ${open?"open":""}"><button class="acch" data-sec="${sec.title}" aria-expanded="${open}">${secIco(sec.title)}<span class="t">${(sec.titleIf&&sec.titleIf(S.cfg))||sec.title}</span><span class="sum">${secSummary(sec)}</span><span class="chev"></span></button><div class="accb">`;
+    if(sec.fields.some(f=>f.type==="seg"))h+=CMP_TIP;
     for(const f of sec.fields){if(f.showIf&&!f.showIf(S.cfg))continue;h+=`<div class="fld" data-f="${f.key}">${f.type==="seg"?segRow(f):f.type==="slider"?sliderRow(f):swatchRow(f)}</div>`;}h+=`</div></div>`;}
-  $("buildForm").innerHTML=h;renderBlueprints();
+  cmpTip();$("buildForm").innerHTML=h;renderBlueprints();
   document.querySelectorAll("#buildForm .acc.open").forEach(fillDeltas);   // perf: closed sections fill when opened (toggleSec)
   fuelHdr();swapRender();trayPaint();if(typeof rnBuildWarn==="function")rnBuildWarn();
 }
@@ -157,6 +158,7 @@ $("presetAcc").querySelector(".acch").addEventListener("click",e=>toggleSec(e.cu
 $("bpAcc").querySelector(".acch").addEventListener("click",e=>toggleSec(e.currentTarget));
 $("buildForm").addEventListener("click",e=>{
   const a=e.target.closest("[data-sec]");if(a){toggleSec(a);return;}
+  if(e.target.closest("[data-cmpx]")){cmpKnown();return;}
   const q=e.target.closest("[data-info]");if(q){openSheet(q.dataset.lbl,q.dataset.info,q.dataset.ckey);return;}
   const b=e.target.closest("button[data-k]");if(!b)return;autoFocus(b.dataset.k);
   if(b.classList.contains("lock")){lockPart(b.dataset.k,b.dataset.v);return;}
@@ -166,6 +168,11 @@ $("buildForm").addEventListener("click",e=>{
    Let go to close it. Touch and pen only (a mouse has the tooltips); moving more than 8 px or scrolling cancels; the click that
    follows is swallowed so the part is not fitted. */
 const CMP_MS=450,CMP_SLOP=8;
+/* the line with the parts that says so, on a touch screen, until the player has held a part once or closed it (S.cmpOk). Not while
+   First Fire, the tour or a lesson is up: they have the player's attention (css/ui-build.css) */
+const CMP_TIP='<p class="cmptip"><span>Hold a part to compare it with yours</span><button type="button" data-cmpx aria-label="Hide this tip">✕</button></p>';
+function cmpTip(){document.documentElement.classList.toggle("cmptips",!S.cmpOk);}
+function cmpKnown(){if(S.cmpOk)return;S.cmpOk=1;cmpTip();save();}
 let cmpEl=null,cmpTimer=0,cmpDown=null,cmpEat=0;
 function cmpHide(){clearTimeout(cmpTimer);cmpTimer=0;cmpDown=null;if(cmpEl){cmpEl.remove();cmpEl=null;}}
 function cmpRows(key,v){const f=sliderField(key);if(!f||!quick)return null;const tbl=f.optTable||f.key,opts=OPT[tbl],o=opts&&opts[v],cur=opts&&opts[S.cfg[key]];if(!o)return null;
@@ -178,7 +185,7 @@ function cmpRows(key,v){const f=sliderField(key);if(!f||!quick)return null;const
     h+=row("Peak power",b.peakHp,r.hp,"hp",x=>Math.round(x)+" hp",true)
       +(b.rel>0||r.rel>0?row("Reliability",b.rel,r.rel,"",x=>Math.round(x),true):"")
       +`<div class="cr"><span>Build cost</span><b>${fmt$(Math.round(b.cost))} → ${fmt$(Math.round(r.cost))}</b><i class="${Math.abs(cost)<5?"":cost<0?"up":"dn"}">${cs}</i></div>`
-      +(b.kg!=null&&r.kg!=null?row("Weight",b.kg,r.kg,"kg",x=>x.toFixed(1)+" kg",false):"");
+      +(b.kg!=null&&r.kg!=null?row("Weight",uV(b.kg,"kg"),uV(r.kg,"kg"),"kg",x=>x.toFixed(1)+" "+uL("kg"),false):"");
     if(r.fails&&!b.fails.length)h+=`<div class="cw">This would break something at this load.</div>`;}
   else h+=`<div class="cr"><span>Peak power</span><b>${Math.round(b.peakHp)} hp</b></div><div class="cr"><span>Reliability</span><b>${Math.round(b.rel)}</b></div><div class="cr"><span>Weight</span><b>${b.kg!=null?b.kg.toFixed(1)+" kg":"-"}</b></div>`;
   const price=priceOf(tbl,o);if(price)h+=`<div class="cr cp"><span>Part price</span><b>${price}</b></div>`;
@@ -194,7 +201,7 @@ function cmpShow(anchor,key,v){const h=cmpRows(key,v);if(!h)return false;if(cmpE
     cmpHide();const key=a.dataset.k||a.dataset.ck,v=a.dataset.v||a.dataset.ov;cmpDown={x:e.clientX,y:e.clientY,id:e.pointerId};
     cmpTimer=setTimeout(()=>{cmpTimer=0;if(cmpDown&&cmpShow(a,key,v))cmpEat=Date.now()+1500;},CMP_MS);},true);
   document.addEventListener("pointermove",e=>{if(!cmpDown||e.pointerId!==cmpDown.id)return;if(Math.hypot(e.clientX-cmpDown.x,e.clientY-cmpDown.y)>CMP_SLOP&&!cmpEl)cmpHide();},true);
-  const up=e=>{if(!cmpDown||e.pointerId!==cmpDown.id)return;const shown=!!cmpEl;cmpHide();if(shown)cmpEat=Date.now()+400;};
+  const up=e=>{if(!cmpDown||e.pointerId!==cmpDown.id)return;const shown=!!cmpEl;cmpHide();if(shown){cmpEat=Date.now()+400;cmpKnown();}};
   document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",e=>{if(cmpDown&&e.pointerId===cmpDown.id){const shown=!!cmpEl;cmpHide();cmpEat=shown?Date.now()+400:0;}},true);
   document.addEventListener("scroll",()=>{if(cmpTimer||cmpEl)cmpHide();},true);
   document.addEventListener("contextmenu",e=>{if(cmpTimer||cmpEl||Date.now()<cmpEat)e.preventDefault();},true);
@@ -296,7 +303,7 @@ const SPECS={
     ["Cam timing",o=>o.vvl?"two-stage lift":o.vvt?"variable phasing":"fixed"]]},
   valveMat:{specs:[
     ["Temperature limit",o=>o.maxTempC+" °C"],["Valve weight",o=>fac(o.massFac)],
-    ["Extra cooling",o=>o.coolC?"−"+o.coolC+" °C":null]]},
+    ["Extra cooling",o=>o.coolC?uMinus+o.coolC+" °C":null]]},
   springs:{specs:[
     ["Spring rate",o=>fac(o.rate)],["Moving weight",o=>fac(o.massFac)]]},
   piston:{specs:[
@@ -339,7 +346,7 @@ const SPECS={
     ["Removes",o=>o.eff?Math.round(o.eff*100)+"% of charge heat":"nothing"],
     ["Pressure drop",o=>o.dp?Math.round(o.dp*100)+"%":"none"],
     ["Heat soak",o=>o.soak>=1?"soaks quickly":o.soak>0?"soaks slowly":"none"],
-    ["Exhaust",o=>o.egtC?"−"+o.egtC+" °C under boost":null],
+    ["Exhaust",o=>o.egtC?uMinus+o.egtC+" °C under boost":null],
     ["Weight",o=>o.massKg?"+"+o.massKg+" kg":null]]},
   fuel:{line:o=>{if(!o.flex||S.cfg.fuel!=="flex")return null;const b=SIM.fuelOf(S.cfg);return "E"+b.ePct+" · "+Math.round(b.ron)+" RON / "+Math.round(b.mon)+" MON";},price:o=>o.flex?OPT.fuel.e85.costL+"–"+OPT.fuel.r91.costL+"/L":o.costL+"/"+(o.unit||"L"),specs:[
     ["Cetane",o=>o.ci?"CN "+o.cetane:null],
@@ -381,7 +388,7 @@ const SPECS={
     ["Drag",o=>fac(o.fricFac)],["Cold flow",o=>o.vi>=160?"excellent":o.vi>=145?"good":o.vi>=130?"fair":"poor"]]},
   oilSystem:{specs:[
     ["Holds prime to",o=>x1(o.gLimit)+" g"],["Windage loss",o=>fac(o.windage)],["Weight",o=>o.massKg?"+"+o.massKg+" kg":null]]},
-  oilSquirters:{specs:[["Crown cooling",o=>o.crownC?"−"+o.crownC+" °C":"none"],["Crown heat rise",o=>o.crownK?"−"+Math.round((1-o.crownK)*100)+"%":null]]},
+  oilSquirters:{specs:[["Crown cooling",o=>o.crownC?uMinus+o.crownC+" °C":"none"],["Crown heat rise",o=>o.crownK?"−"+Math.round((1-o.crownK)*100)+"%":null]]},
   cooling:{specs:[["Heat rejection",o=>fac(o.cap)],["Weight",o=>o.massKg?"+"+o.massKg+" kg":null]]},
   exhaust:{specs:[
     ["Airflow",o=>o.veBonus?(o.veBonus>0?"+":"")+Math.round(o.veBonus*100)+"%":"standard"],["Backpressure",o=>fac(o.backP)],

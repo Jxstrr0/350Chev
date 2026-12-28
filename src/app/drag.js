@@ -99,15 +99,15 @@ document.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.cla
    DPREV is the last clean pass this session, picked up from the saved slip after a reload; a broken pass never becomes the baseline. */
 function dragMarks(r){const t=x=>x&&x.t!=null?+x.t:null;return{sixty:t(r.sixty),ft330:t(r.ft330),eighth:t(r.eighth),em:r.eighth&&r.eighth.mph!=null?+r.eighth.mph:null,ft1000:t(r.ft1000),et:r.et!=null?+r.et:null,mph:r.et!=null&&r.mph!=null?+r.mph:null};}
 /* what goes on the slip, shared by the card and the image */
-function slipData(r,res){const R=r.race,n=r.night,o=R&&R.om,br=!!(n&&n.dialP!=null),f3=v=>v==null?"—":(+v).toFixed(3),mp=v=>v==null?"—":(+v).toFixed(2);
+function slipData(r,res){const R=r.race,n=r.night,o=R&&R.om,br=!!(n&&n.dialP!=null),f3=v=>v==null?"—":(+v).toFixed(3),mp=v=>v==null?"—":(+uV(v,"mph")).toFixed(2),SP=uL("mph").toUpperCase();
   const rt=v=>v==null?"—":v<0?"RED":(+v).toFixed(3),failed=!!res.dragFailed,et=failed?null:r.et,m=dragMarks(r),p=!failed&&r.prev;
-  const dl=k=>{if(!p||m[k]==null||p[k]==null)return"";const mph=k==="em"||k==="mph",d=m[k]-p[k],f=mph?1:3;if(Math.abs(d)<(mph?0.05:0.0005))return`<i class="dl">±0</i>`;
+  const dl=k=>{if(!p||m[k]==null||p[k]==null)return"";const mph=k==="em"||k==="mph",d=mph?uV(m[k]-p[k],"mph"):m[k]-p[k],f=mph?1:3;if(Math.abs(d)<(mph?0.05:0.0005))return`<i class="dl">±0</i>`;
     const t=(d<0?"−":"+")+Math.abs(d).toFixed(f).replace(/^0(?=\.)/,"");return`<i class="dl ${(mph?d>0:d<0)?"b":"w"}">${t}</i>`;};   // the change from the last pass: green quicker, red slower
   const rows=[["R/T",R?(R.foul?"RED":rt(R.rt)):"—",R?rt(R.oppRt):null],
     ["60'",f3(r.sixty&&r.sixty.t),o?f3(o.sixty&&o.sixty.t):null,"",dl("sixty")],["330'",f3(r.ft330&&r.ft330.t),o?f3(o.ft330&&o.ft330.t):null,"",dl("ft330")],
-    ["1/8",f3(r.eighth&&r.eighth.t),o?f3(o.eighth&&o.eighth.t):null,"",dl("eighth")],["MPH",mp(r.eighth&&r.eighth.mph),o?mp(o.eighth&&o.eighth.mph):null,"mph",dl("em")],
+    ["1/8",f3(r.eighth&&r.eighth.t),o?f3(o.eighth&&o.eighth.t):null,"",dl("eighth")],[SP,mp(r.eighth&&r.eighth.mph),o?mp(o.eighth&&o.eighth.mph):null,"mph",dl("em")],
     ["1000'",f3(r.ft1000&&r.ft1000.t),o?f3(o.ft1000&&o.ft1000.t):null,"",dl("ft1000")],
-    ["1/4",et!=null?f3(et):failed?"BROKE":"—",R?(n&&n.oppBroke?"BROKE":f3(R.oppEt)):null,"et",et!=null?dl("et"):""],["MPH",et!=null?mp(r.mph):"—",R?(R.oppEt!=null?mp(R.oppMph):"—"):null,"mph",et!=null?dl("mph"):""]];
+    ["1/4",et!=null?f3(et):failed?"BROKE":"—",R?(n&&n.oppBroke?"BROKE":f3(R.oppEt)):null,"et",et!=null?dl("et"):""],[SP,et!=null?mp(r.mph):"—",R?(R.oppEt!=null?mp(R.oppMph):"—"):null,"mph",et!=null?dl("mph"):""]];
   if(br)rows.push(["DIAL",n.dialP.toFixed(2),n.dialO.toFixed(2)]);
   if(!R)rows.shift();   // no tree on a time trial
   const win=R&&(!n||n.stage>=2)?!!R.won:null;
@@ -441,7 +441,7 @@ function dragEnds(k){const d=DRAG_ENDS[k];return d?`<div class="ends"><span>${d[
 function dragSeg(lbl,key,cur,opts,cls){return`<div class="lbl"><span>${lbl}</span></div><div class="seg n${opts.length}${cls?" "+cls:""}">${opts.map(([k,n,d])=>`<button data-lp="${k}" data-ek="${key}" class="${cur===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
 /* the box at a glance: each gear's ratio and the road speed where it runs out (the shift; redline in top) */
 function dragGearRow(){const v=dragVeh(),r=SIM.gearRatios(v),sh=v.shiftRpm||(v.auto?v.redline-200:v.redline);
-  return r.map((x,i)=>{const mph=(i===r.length-1?v.redline:sh)/60*Math.PI*v.tyreDia*0.0254/(x*v.final)*2.23694;return`<div><span>${i+1}</span><b>${Math.round(mph)}</b><small>${x.toFixed(2)}</small></div>`;}).join("");}
+  return r.map((x,i)=>{const mph=(i===r.length-1?v.redline:sh)/60*Math.PI*v.tyreDia*0.0254/(x*v.final)*2.23694;return`<div><span>${i+1}</span><b>${Math.round(uV(mph,"mph"))}</b><small>${x.toFixed(2)}</small></div>`;}).join("");}
 /* ---- the strip's two panes. Race: what you run and who drives. Car setup: the car, a section at a time (Launch, Tyres, Gears, Body, N2O with
    a kit fitted, Tunes), in the markup envFold gives the other events, so tabs, chips, lessons and accReveal treat them all the same.
    A new setting goes in the section a racer would look in, with its two ends in DRAG_ENDS. ---- */
@@ -478,7 +478,7 @@ function dragSetupHtml(sl){const e=S.env,c=S.cfg,dyb=dyOn(),stOnly=dragStreetOnl
   return`<div class="acc advf open" data-adv="drag"><div class="accb"><div class="advchips seg" role="tablist" aria-label="Car setup">${nm.map(x=>`<button role="tab" data-as="${x}" class="${x===cur?"on":""}" aria-selected="${x===cur}">${x}</button>`).join("")}</div>${secs.map(([x,h])=>`<div class="advsec${x===cur?" on":""}" data-sec="${x}">${h}</div>`).join("")}</div></div>`;}
 /* the Gears section: the box at a glance, the ratios, then how it shifts */
 function dragGearHtml(sl){const e=S.env,n=e.gears|0,cus=e.gearSet==="custom",red=S.cfg.redline,def=red-200,lo=Math.min(def,Math.max(2000,Math.round(red*0.5/50)*50));
-  let h=`<div class="lbl"><span>Top speed in each gear, mph</span></div><div class="dggears" id="dgGears">${dragGearRow()}</div>`
+  let h=`<div class="lbl"><span>Top speed in each gear, ${uL("mph")}</span></div><div class="dggears" id="dgGears">${dragGearRow()}</div>`
     +sl("final","Final drive",1,7,0.05,":1",e.final)+sl("gears","Gears",1,7,1,"",e.gears)+sl("first","1st gear",0.75,6,0.05,":1",e.first);
   if(n>=3&&cus){const r=dragRatios();for(let i=1;i<n-1;i++)h+=sl("g"+(i+1),["2nd","3rd","4th","5th","6th"][i-1]+" gear",0.3,6,0.01,":1",+r[i].toFixed(2));}
   h+=sl("top","Top gear",0.3,1.5,0.05,":1",e.top);

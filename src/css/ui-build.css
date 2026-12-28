@@ -49,3 +49,9 @@ html.desk .prow:hover{border-color:var(--steel);background:var(--panel2)}
 .lks{margin:0 0 12px;color:var(--warn)}
 .lkgo{display:flex;width:100%;min-height:52px;margin:0 0 10px}
 .btn.lkb{flex:none;color:var(--muted)}
+/* the tip about holding a part (app/build.js, cmpTip), at the top of the open section (under the cards in the tray, ui-tray.css). A mouse has tooltips instead */
+.cmptip{display:none}
+@media (hover:none){html.cmptips .acc.open .cmptip{display:flex;align-items:center;gap:8px;margin:-4px 0 6px;font-size:13px;color:var(--muted)}}
+.cmptip span{flex:1 1 auto}
+.cmptip button{flex:0 0 44px;height:32px;margin-right:-10px;border:0;background:none;color:var(--muted);font-size:13px}
+#app:has(#tour:not([hidden])) .cmptip,#app:has(#ff:not([hidden])) .cmptip,#app:has(#les:not([hidden])) .cmptip{display:none!important}
