@@ -487,7 +487,7 @@ function boot(){
       if(window.__ldFail)__ldFail("This browser couldn't start 3D graphics. Turn on hardware acceleration in its settings, or try Chrome or Safari, then reload.");
       throw NO_GL;}
     visReady=true;requestAnimationFrame(tick);}
-  ENGINE_VIS.buildGarage(garageOwned());ENGINE_VIS.buildEngine(S.cfg,LAYOUTS[S.cfg.layout]);
+  ENGINE_VIS.buildGarage(garageOwned());applyGfx();ENGINE_VIS.buildEngine(S.cfg,LAYOUTS[S.cfg.layout]);   // the graphics tier first: Full and Ultra used to build the engine twice
   applyFps();
   /* Test / Events picks: an older save only has S.env.testType, so it seeds whichever tab owns it */
   if(!EV_T.includes(S.evPick))S.evPick=EV_T.includes(S.env.testType)?S.env.testType:"drag";
@@ -496,7 +496,7 @@ function boot(){
   advSet($("abSec"),!!(S.advOpen&&S.advOpen.ab));
   document.querySelectorAll("#testType button").forEach(x=>x.classList.toggle("on",x.dataset.t===S.env.testType));
   $("sndBtn").classList.toggle("on",!!S.sound);
-  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyGfx();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
+  if(S.psi)psiWalk(document.body,true);applyTheme();applySoundQuality();applySoundSrc();applyAnn();applyXray();applyCam();applyNight();setMini(!!S.viewMini);if(!S.viewMini&&S.viewF)viewFree(S.viewF);else if(!S.viewMini&&S.viewPeek)$("app").classList.add("peek");syncShop();recompute();applyHeat();hud();renderPresets();renderBuild();spLivery();evhubSet("");tabsForMode();showTab(curTab);glApply();
   if(!S.seen)$("intro").style.display="flex";introPaint();   // the start screen: shown at every launch by start(), and always until a mode is picked
   if(S.seen)achCheck({type:"retro"});achRefresh();
   if(typeof lgBoot==="function")lgBoot();
@@ -512,7 +512,7 @@ function start(hot){
   window.addEventListener("resize",()=>{ENGINE_VIS.resize();if(curTab==="test")drawChart(lastForChart(),null);else if(curTab==="events")chartRedraw();});
   if(perfTier()!=="lite")setTimeout(()=>lsrWarm(),2500);   // perf: the salt class records for this build, while idle. Not on Lite: each blocks a phone for a few hundred ms just as the garage opens, and Analysis and the salt look them up when they need them
   ENGINE_VIS.resize();   // the observer on #view fired before boot, while there was no renderer to size
-  ENGINE_VIS.roomReady(()=>{   // the loading screen lifts on the finished garage, or after 2.5 s on a slow connection
+  ENGINE_VIS.opening(()=>{   // the loading screen lifts on the finished garage, once it is drawn, or on a bare one if the room takes over 2.5 s to arrive
     if(window.__ldDone)__ldDone();
     anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});},2500);   // app/analytics.js: the garage is up, and how long the load took
   simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first

@@ -132,6 +132,8 @@ function roomInto(G, name, owned, floor, base){
   var a=G.userData.sceneArgs;
   ROOM.U.gain.value.setScalar(ROOM_LIGHT[owned.sandbox?"cell":"shop"]);
   if(!ROOM.U.tile.value) ROOM.U.tile.value=roomTex("tex/rm-block.jpg", true);
+  if(!ROOM.light[name]) ROOM.light[name]=roomTex("tex/rl-"+name+".jpg", false);        /* asked for with the room, so the floor is lit when it shows */
+  G.userData.floorSoon=roomFloor(base, name, a.W, a.D);
   roomLoad(name, function(r){
     if(!r || !garageRoot || (G.parent!==garageRoot && G.parent)) return;                   /* replaced while it loaded */
     var M=roomMats();
@@ -140,8 +142,7 @@ function roomInto(G, name, owned, floor, base){
       var o=new THREE.Mesh(p.geo, p.g==="wall"?M.wall:M.base); o.name="room:"+p.g; o.renderOrder=1; G.add(o);
     });
     var s=G.userData.standIn; if(s){ G.remove(s); disposeTree(s); G.userData.standIn=null; }
-    if(!ROOM.light[name]) ROOM.light[name]=roomTex("tex/rl-"+name+".jpg", false);
-    floor.material=roomFloor(base, name, a.W, a.D);
+    floor.material=G.userData.floorSoon;
   });
 }
 function roomTex(url, repeat){

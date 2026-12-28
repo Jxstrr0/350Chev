@@ -76,8 +76,6 @@ const ENGINE_VIS = {
     camera=new THREE.PerspectiveCamera(40, 1, 0.2, 260);
 
     buildMaterials();
-    envMap=buildEnvMap(renderer);
-    scene.environment=envMap;
 
     hemi=new THREE.HemisphereLight(0xa8b6c8, 0x1c1712, 0.34); scene.add(hemi);
     keyLight=new THREE.DirectionalLight(0xfff0d8, 1.05);
@@ -104,8 +102,7 @@ const ENGINE_VIS = {
 
     clock=new THREE.Clock();
     setupOrbit(canvasEl);
-    ENGINE_VIS.buildGarage(lastOwned);
-    ENGINE_VIS.resize();
+    ENGINE_VIS.resize();   /* the garage and the engine come next, from the app (boot.js) */
     if(typeof window!=="undefined") window.addEventListener("resize", ENGINE_VIS.resize);
     running=true;
     requestAnimationFrame(function(){ setTimeout(loop, 0); });   /* perf: the first frame (texture painting, shader compiles) waits until the menus have painted */
@@ -185,7 +182,7 @@ const ENGINE_VIS = {
     stageResized();   /* sizing the canvas empties it, and a still picture would stay black until its next draw */
     frameEngine();
   },
-  roomReady: roomReady,   /* (cb, ms): when the room is in, or ms later (vis/room.js) */
+  opening: opening,   /* (cb, ms): gets the first frame ready behind the loading screen; cb once it is drawn (vis/opening.js) */
   setQuality: function(q){
     var want = (q==="ultra") ? "ultra" : (q==="full") ? "full" : "lite";
     if(!renderer){ GFX=want; return; }

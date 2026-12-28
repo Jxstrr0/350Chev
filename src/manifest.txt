@@ -91,6 +91,7 @@ vis/garage.js
 vis/fx.js
 vis/particles.js
 vis/loop.js
+vis/opening.js
 vis/scn.js
 scenes.js: vis/strip.js
 scenes.js: vis/strip-venue.js

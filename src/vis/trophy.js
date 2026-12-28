@@ -108,7 +108,7 @@ function trTexMat(t){ var m=new THREE.MeshStandardMaterial({map:t, roughness:0.8
    load, plain walls and shelves stand in. The live lights only light the trophies and the engines. */
 var TR_UNIT=8.4;
 function trBuildScene(){
-  var S5=new THREE.Scene(); S5.background=sc(0x14110e); S5.fog=new THREE.Fog(0x14110e, 14, 30); if(envMap) S5.environment=envMap;
+  var S5=new THREE.Scene(); S5.background=sc(0x14110e); S5.fog=new THREE.Fog(0x14110e, 14, 30); S5.environment=roomEnv();
   var cam=new THREE.PerspectiveCamera(46, 1, 0.05, 60);
   S5.add(new THREE.HemisphereLight(0xfff1dc, 0x2a2018, 0.62));
   var key=new THREE.DirectionalLight(0xffe2bc, 0.85); key.position.set(-3,6,8); S5.add(key); S5.add(key.target);

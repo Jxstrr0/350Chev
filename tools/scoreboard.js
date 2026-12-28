@@ -176,7 +176,7 @@ async function visit(ctx, slow) {
   if (slow) { await cdp.send("Network.emulateNetworkConditions", NET); await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU }); }
   await p.goto(SITE, { waitUntil: "commit" });
   await p.waitForFunction(() => window.__sb.garage, null, { timeout: 180000 });
-  if (from === reqs.length) throw new Error("the page did not come from this script's server");
+  if (from === reqs.length && !await p.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.controller)) throw new Error("the page did not come from this script's server");   /* a next visit can open wholly from the offline copy */
   const upTo = reqs.length;
   await p.waitForFunction(allIn, null, { timeout: 180000 });
   const t = await p.evaluate(() => { const f = performance.getEntriesByName("first-contentful-paint")[0]; return { paint: f ? f.startTime : 0, garage: __sb.garage, all: performance.now(), blocked: __sb.long }; });
