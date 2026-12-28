@@ -144,6 +144,20 @@ machine: Ultra 1,040 MB to about 260 MB (it starts at 245). The most it held at 
 back into an event took about 0.2 to 0.6 s longer in the cloud browser's software 3D (3.5 to 4.9 s before), and the picture there was the
 same, pixel for pixel. This is a shorter lap than `soak`, which was not run again.
 
+### The oval is done (1.76.231.0, 28 December 2026)
+
+About 95% of its draw calls were the stock cars. Each piece of a car is now drawn once for the whole field (`src/vis/oval-field.js`).
+Same scoreboard run, main then the change, busiest frame, draw calls / thousand triangles:
+
+| | Lite | Full | Ultra |
+| --- | ---: | ---: | ---: |
+| Before | 265 / 89 | 568 / 923 | 848 / 1,419 |
+| After | 46 / 89 | 121 / 923 | 180 / 1,419 |
+
+In other views a few more triangles are drawn than before (3% to 9% on Full and Ultra at night, up to 12% on Lite with twelve cars), because a car half in view is
+drawn whole. The time the page itself spends on a frame fell by 25% to 45% in the cloud browser. A real phone has not been timed. The pictures
+differ by no more than two runs of the old build do. The baseline file still holds the 1.76.229.0 numbers.
+
 ### Changes to the plan below
 
 - **Drop lanes 3 and 4** (physics tables and speed). There is almost nothing to win at startup.
