@@ -1497,7 +1497,7 @@ function skinPatch(mat, name, tile, colK, slopeK, mode){
     shader.uniforms.uSkC=bakeUni("sf-"+name); shader.uniforms.uSkN=bakeUni("sf-"+name+"-n");
     shader.uniforms.uSkK={value:new THREE.Vector4(1/tile, colK, slopeK, mode||0)};
     shader.vertexShader="varying vec3 vSkP;\nvarying vec3 vSkN;\nvarying mat3 vSkM;\n"+shader.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\nvSkP = position; vSkN = normal; vSkM = normalMatrix;");
+      "#include <begin_vertex>\nvSkP = position; vSkN = normal; vSkM = normalMatrix;\n#ifdef USE_INSTANCING\nvSkM = normalMatrix*mat3(instanceMatrix);\n#endif");
     shader.fragmentShader="uniform sampler2D uSkC;\nuniform sampler2D uSkN;\nuniform vec4 uSkK;\nvarying vec3 vSkP;\nvarying vec3 vSkN;\nvarying mat3 vSkM;\n"+
       shader.fragmentShader.replace("#include <clearcoat_normal_fragment_maps>",
         "#include <clearcoat_normal_fragment_maps>\n#ifdef CLEARCOAT\n clearcoatNormal = normalize(mix(clearcoatNormal, normal, 0.8));\n#endif").replace("#include <normal_fragment_maps>",

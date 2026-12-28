@@ -125,6 +125,7 @@ scenes.js: vis/hill-land.js
 scenes.js: vis/hill.js
 scenes.js: vis/hill-lod.js
 scenes.js: vis/oval.js
+scenes.js: vis/oval-field.js
 vis/band.js
 vis/post.js
 vis/ultra.js

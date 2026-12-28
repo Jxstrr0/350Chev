@@ -202,25 +202,26 @@ function ovalCarMesh(color, big){
   var car=sc_roadCar("oval", color, 27); if(car) return ovalDress(car);
   car=stripCar("street", color, 27); var U=car.userData, B=U.bodyGroup;
   B.scale.set(1.0, 0.94, 1.06);
-  var wm=new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2}), g=new THREE.Group();
-  var sp=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.05,1.65), wm); sp.position.set(-2.2,1.08,0); sp.rotation.z=0.22; g.add(sp);
-  for(var s=-1;s<=1;s+=2){ var pl=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.28,0.025), wm); pl.position.set(-2.2,1.0,s*0.83); g.add(pl); }
-  g.children.forEach(function(m){ m.castShadow=true; }); B.children[0].add(g);
+  var me=U.meta;   /* the spoiler, one shape for every car (oval-field.js draws the field together) */
+  if(!me.wing){ var L=[{g:new THREE.BoxGeometry(0.5,0.05,1.65), m:sc_M(-2.2,1.08,0, 0,0,0.22)}]; for(var s=-1;s<=1;s+=2) L.push({g:new THREE.BoxGeometry(0.5,0.28,0.025), m:sc_M(-2.2,1.0,s*0.83)});
+    me.wing=new THREE.Mesh(sc_merge(L), new THREE.MeshStandardMaterial({color:sc(0x15171b), roughness:0.5, metalness:0.2})); me.wing.geometry.__cached=true; }
+  B.children[0].add(me.wing.clone());
   car.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
   return car;
 }
 /* a real stock car: a tall blade across the deck, a carbon chin, and the window net side pipe */
 function ovalDress(car){
-  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half;
+  var me=car.userData.meta, M=sc_mats(), B=sc_bin(), h=me.half, P=car.userData.bodyGroup.children[0], n=P.children.length;
+  if(me.dress){ me.dress.forEach(function(q){ P.add(q.clone()); }); return car; }   /* made once: the field shares its shapes (oval-field.js) */
   B.add("black", sc_rbox(0.016, 0.2, h*1.78, 0.004), sc_M(me.xR+0.10, me.deckY+0.12, 0, 0,0,0.5));
   for(var s=-1;s<=1;s+=2){ B.add("black", sc_prof([[0.42,0],[-0.02,0.2],[-0.08,0.2],[-0.03,0]], 0.014, 0.003), sc_M(me.xR+0.08, me.deckY+0.02, s*h*0.89));
     for(var k=-0.5;k<=0.5;k+=0.5) B.add("satin", sc_rbox(0.18, 0.012, 0.012, 0.003), sc_M(me.xR+0.2, me.deckY+0.1, s*0.5+k*0.3, 0,0,0.6)); }
   B.add("black", sc_rbox(0.12, 0.13, h*1.8, 0.02), sc_M(me.xF-0.2, me.chin+0.02, 0));
-  slBuild(B, car.userData.bodyGroup.children[0], function(k){ return M[k]; }); return car;
+  slBuild(B, P, function(k){ return M[k]; }); me.dress=P.children.slice(n); me.dress.forEach(function(q){ q.geometry.__cached=true; }); return car;
 }
 function ovalGetCar(color){
-  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ for(var q in OVAL.cars) OVAL.scene.remove(OVAL.cars[q]); OVAL.cars={}; OVAL.bSh=SCB.n; }   /* a real body has landed: build them again */
-  var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); OVAL.scene.add(c); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
+  if(GFX!=="lite" && OVAL.bSh!==SCB.n){ OVAL.cars={}; OVAL.bSh=SCB.n; }   /* a real body has landed: build them again */
+  var k=color+(GFX==="lite"?"l":""), c=OVAL.cars[k]; if(!c){ c=OVAL.cars[k]=ovalCarMesh(color); c.userData.lane={d:0,set:false}; c.userData.steer=0; c.userData.roll=0; }
   return c;
 }
 /* ---- lanes: front to back, each car takes its preferred groove unless a car ahead is in it ---- */
@@ -281,6 +282,7 @@ function ovalRender(){
   var S3=OVAL.scene, cam=OVAL.cam; if(!S3||!cam) return;
   var C=(GFX!=="lite" && THREE.EffectComposer && THREE.UnrealBloomPass && THREE.RenderPass && THREE.ShaderPass) ? ovalComposer() : null;
   if(C) S3.fog.color.copy(OVAL.horLin); else S3.fog.color.copy(OVAL.horLin).convertLinearToSRGB();
+  ovalFieldPlace(cam);
   OVAL.sky.position.copy(cam.position); if(OVAL.fx) OVAL.fx.mat.uniforms.uFog.value.copy(OVAL.horLin);
   var ex=renderer.toneMappingExposure; renderer.toneMappingExposure=OVAL.exposure;
   var inf=renderer.info, ar=inf.autoReset; inf.autoReset=false; inf.reset();
@@ -300,7 +302,7 @@ function ovalUpdate(o, dt){
   if(OVAL.board && OVAL.board.v!==OVAL.venue){ OVAL.board.v=OVAL.venue; if(!OVAL.board.key) ovalBoardDraw(OVAL.board.tex,[],""); }
   var T=o.track||{}, G={R:+T.R||52, ls:+T.ls||136.6, w:+T.w||18, bank:+T.bank||0.384, surf:T.surf==="asphalt"?"asphalt":"clay"}; G.L=2*G.ls+2*Math.PI*G.R;
   var gk=[G.R,G.ls,G.w,G.bank,G.surf,GFX].join("|");
-  if(!OVAL.built||OVAL.gkey!==gk){ if(OVAL.scene){ OVAL.list.forEach(function(c){ if(c.parent) c.parent.remove(c); }); disposeTree(OVAL.scene); OVAL.composer=null; } OVAL.gkey=gk; buildOvalScene(G); }
+  if(!OVAL.built||OVAL.gkey!==gk){ if(OVAL.scene){ ovalFieldDrop(); disposeTree(OVAL.scene); OVAL.composer=null; } OVAL.gkey=gk; buildOvalScene(G); }
   var S3=OVAL.scene; OVAL.t+=dt;
   if(OVAL.night!==!!o.night) ovalSetNight(!!o.night);
   var cars=o.cars||[], ph=o.pre?"pre":o.done?"done":"race";
@@ -326,6 +328,7 @@ function ovalUpdate(o, dt){
         OVAL.fx.emit(car.position.x+ox, car.position.y+0.3, car.position.z+oz, (Math.random()-0.5)*1.4-fx*v*0.05, 0.5+Math.random()*0.7, (Math.random()-0.5)*1.4-fz*v*0.05, 1.7+Math.random()*0.9, 0.7, 3.6+slide*2.4, asph?0.8:0.56, asph?0.8:0.46, asph?0.82:0.35, asph?0.2+0.1*slide:0.26+0.12*slide, {drag:0.55, buoy:0.12}); } }
     if(c.me) V=car;
   }
+  ovalFieldSet();
   if(!V) V=OVAL.list[0];
   if(OVAL.fx) OVAL.fx.step(dt, OVAL_WIND);
   if(+o.cheer>0) OVAL.cheer=Math.max(OVAL.cheer,+o.cheer);
