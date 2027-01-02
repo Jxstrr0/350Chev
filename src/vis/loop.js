@@ -368,6 +368,16 @@ function fpsCount(now){
   if(now-w.t0>=500){ fpsStat={fps:w.n*1000/(now-w.t0), ms:(now-w.t0)/w.n}; w.t0=now; w.n=0; }
 }
 
+/* how smoothly it ran, for the anonymous play counts (app/analytics.js, 1.76.241.0). Frames this loop draws anyway are counted in
+   one-second samples, and each sample is judged against what the loop was trying to draw in that second (tgt: the 60 cap or a
+   plain 60, the still garage's 30), so a deliberate cap never reads as slow. Only how many samples were slow (under 55% of tgt),
+   okay or smooth (85% and up) is kept: all for the visit, run since the run under way began. tgt 0 is a view that rests on
+   purpose (an event's setup screen, the trophy room, the 24 Hours' time-lapse, the view switched off): no sample. A gap of over
+   1.5 s (the tab was hidden) or a change of tgt throws the second away. No timer and no draw of its own: it never wakes anything. */
+var SMO={t0:0, last:0, n:0, tgt:0, all:[0,0,0], run:[0,0,0]};
+function smoTick(now, tgt){ var w=SMO; if(!tgt || tgt!==w.tgt || now<w.last || now-w.last>1500){ w.t0=w.last=now; w.n=0; w.tgt=tgt; return; } w.n++; w.last=now; if(now-w.t0>=1000){ var r=w.n*1000/(now-w.t0)/tgt, b=r>=0.85?2:r>=0.55?1:0; w.all[b]++; w.run[b]++; w.t0=now; w.n=0; } }
+function smoTgt(){ if(STAGE.on || (ROAD.on && ROAD.minMs)) return 0; var cm=Math.max(capMs, idleMs); return cm ? Math.min(60, Math.round(1000/cm)) : 60; }
+
 /* entering an event: a clean cut instead of a stutter. The frame an event scene first owns the canvas draws nothing and the view goes
    black (#gl.evcut); the event's first frame (any texture upload or shader compile left after the warm-up) draws behind the black, and
    the frame after that the view fades back in (style.css). Leaving an event, the pits and the trophy room keep the plain cut. */
@@ -399,22 +409,23 @@ function loop(now){
   now = now>0 ? now : performance.now();
   if(!frameDue(now)) return;
   evRest(now);   /* the events left behind let go of their graphics memory (evrest.js) */
-  if(viewOff){ clock.getDelta(); return; }
+  if(viewOff){ smoTick(now, 0); clock.getDelta(); return; }
   fpsCount(now);
   idleMs=0;   /* every drawn frame decides again; only the still garage below slows the next one */
   renderer.shadowMap.autoUpdate=true;   /* only the garage shadow gate below turns it off, and only around its own draw */
-  if(STAGE.on && !(TROPHY.on && TROPHY.built) && !TD.on){ if(!stageDue(now)) return; }   /* an event's setup screen: a still on Lite, 30 a second above (stage.js) */
+  if(STAGE.on && !(TROPHY.on && TROPHY.built) && !TD.on){ if(!stageDue(now)){ smoTick(now, 0); return; } }   /* an event's setup screen: a still on Lite, 30 a second above (stage.js) */
   var dt=Math.min(clock.getDelta(), 0.05);
   if(!STAGE.on) evGov(now);   /* the strip's frame saver: watches the rate on the strip, puts everything back when it is left. Before tick, so a step's resize
                    (which resets the strip camera's lens shift) is followed by the camera update; a remembered level lands behind the entry's black frame */
-  if(TROPHY.on && TROPHY.built){ trophyFrame(now); return; }   /* trophy room: its own scene, drawn only when something moved */
+  if(TROPHY.on && TROPHY.built){ smoTick(now, 0); trophyFrame(now); return; }   /* trophy room: its own scene, drawn only when something moved */
   tick(dt, clock.elapsedTime);
   if(STAGE.on && !TD.on) stageStep(now);
   if(TD.on) tdStep(dt, clock.elapsedTime);   /* teardown view: pulse the failed part */
   if(evCut()) return;   /* entering an event: this frame only blacks the view out, the event draws from the next one */
-  if(eventDraw(now)){ if(DRAWN) DRAWN(canvasEl); return; }   /* a clip being filmed takes its copy here, while the picture is still there (app/clip.js) */
-  if(PITS.on && PITS.built && !TD.on){ pitsRender(dt); return; }   /* race night: the pits between rounds */
+  if(eventDraw(now)){ smoTick(now, smoTgt()); if(DRAWN) DRAWN(canvasEl); return; }   /* a clip being filmed takes its copy here, while the picture is still there (app/clip.js) */
+  if(PITS.on && PITS.built && !TD.on){ smoTick(now, smoTgt()); pitsRender(dt); return; }   /* race night: the pits between rounds */
   idleMs = (capMs && !garageLive() && !camState.dragging) ? 1000/30 : 0;   /* phones: engine off, nothing but the slow orbit moving and a cap set: the garage draws at ~30 fps */
+  smoTick(now, smoTgt());   /* after idleMs: a still garage is judged against its own 30 */
   garageShadowGate(now);   /* every tier: the key light's shadow map is redrawn only when a caster, the light or the tier changed (or once a second) */
   var sv=ultraSaver(now), ao=composer&&composer.aoPass;   /* Ultra: which of the two extra passes can keep last draw's result */
   ultraFloor(!!(sv&1));   /* Ultra: the sealed floor's mirror pass (and the stock floor back when the tier drops) */

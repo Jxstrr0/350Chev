@@ -652,6 +652,30 @@ check("the units patterns read a very long name quickly", () => {
   const t = Date.now(); "1 to ".repeat(20000).concat("bar").replace(ctx.P_RE, ""); assert(Date.now() - t < 1500, (Date.now() - t) + " ms");
   assert.strictEqual("1 of 2 bar".replace(ctx.P_RE, "x"), "x");
 });
+check("the play counts say smooth, okay or slow against what the game was trying to draw, and nothing under five seconds", () => {
+  const one = (f, k) => fs.readFileSync(path.join(ROOT, "src", f), "utf8").split("\n").find(l => l.startsWith(k));
+  const ctx = {}; vm.createContext(ctx);
+  runSrc(one("vis/loop.js", "var SMO=") + "\n" + one("vis/loop.js", "function smoTick(") + "\n" + one("app/analytics.js", "function anFps(") + "\nthis.SMO = SMO; this.smoTick = smoTick; this.anFps = anFps;", ctx);
+  /* draw at fps for s seconds against a target, starting from nothing; the word for what was counted */
+  const fresh = () => { Object.assign(ctx.SMO, { t0: 0, last: 0, n: 0, tgt: 0 }); ctx.SMO.all = [0, 0, 0]; ctx.SMO.run = [0, 0, 0]; };
+  let now = 1000; const draw = (fps, s, tgt) => { for (let i = 0, n = Math.round(fps * s); i <= n; i++) ctx.smoTick(now + i * 1000 / fps, tgt); now += s * 1000; };
+  const word = (fps, s, tgt) => { fresh(); draw(fps, s, tgt); return ctx.anFps(ctx.SMO.all); };
+  assert.strictEqual(word(60, 10, 60), "smooth"); assert.strictEqual(word(52, 10, 60), "smooth"); assert.strictEqual(word(120, 10, 60), "smooth");
+  assert.strictEqual(word(45, 10, 60), "okay"); assert.strictEqual(word(34, 10, 60), "okay"); assert.strictEqual(word(30, 10, 60), "slow");
+  assert.strictEqual(word(30, 10, 30), "smooth", "a 30 cap called slow"); assert.strictEqual(word(20, 10, 30), "okay"); assert.strictEqual(word(12, 10, 30), "slow");
+  assert.strictEqual(word(60, 4.5, 60), "", "fewer than five seconds still said something");
+  assert.strictEqual(word(60, 30, 0), "", "a resting view was sampled");
+  /* the middle second decides: a few bad seconds don't, most of them do */
+  fresh(); draw(60, 8, 60); draw(20, 3, 60); assert.strictEqual(ctx.anFps(ctx.SMO.all), "smooth");
+  fresh(); draw(60, 3, 60); draw(20, 8, 60); assert.strictEqual(ctx.anFps(ctx.SMO.all), "slow");
+  /* a gap (the tab was hidden) is not a slow second, and a change of target starts the second again */
+  fresh(); draw(60, 3, 60); now += 60000; draw(60, 3, 60); assert.deepStrictEqual([...ctx.SMO.all], [0, 0, 6]);
+  fresh(); draw(60, 2.5, 60); draw(30, 2.5, 30); assert.deepStrictEqual([...ctx.SMO.all], [0, 0, 4]);
+  assert.strictEqual(ctx.anFps([5, 0, 0]), "slow"); assert.strictEqual(ctx.anFps([2, 1, 2]), "okay"); assert.strictEqual(ctx.anFps([1, 2, 2]), "okay"); assert.strictEqual(ctx.anFps([0, 0, 4]), ""); assert.strictEqual(ctx.anFps(null), "");
+  /* the word is all that may leave: it passes the notes' own filter, a count would too but is never put on a note */
+  const an = fs.readFileSync(path.join(ROOT, "src", "app", "analytics.js"), "utf8");
+  assert(/const w=anSmooth\(true\);if\(w\)p\.fps=w;/.test(an) && /anTrack\("\$pageleave",w\?\{fps:w\}:\{\}\)/.test(an), "fps is not the word alone");
+});
 
 (async () => {
   let bad = 0;

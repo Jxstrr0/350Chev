@@ -1,4 +1,4 @@
-/*pew-simlate 1.76.240.0*/
+/*pew-simlate 1.76.241.0*/
 const dtShiftK=t=>drivetrain(t).shift/DRIVETRAIN.stock.shift,dtEtaK=t=>drivetrain(t).eta/DRIVETRAIN.stock.eta
 const dtStress=(t,e,a)=>{if(e<=1.3)return false
 t.dtO=Math.max(t.dtO||0,e)

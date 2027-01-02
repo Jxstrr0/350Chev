@@ -5,7 +5,8 @@
    tells visits apart with a code that changes every day. There is no SDK: each batch of notes is one small POST this file
    builds itself, so what leaves the phone is exactly what is written here. No screen recordings in the game.
      What a note may carry: its name, the game version, career or test cell, the open tab, the graphics tier, the kind of
-   device, and a few plain facts about what just happened (which event, did it break, the career week). anClean lets
+   device, how smoothly it ran as one word (fps: smooth, okay or slow, on a finished event and on leaving; 1.76.241.0),
+   and a few plain facts about what just happened (which event, did it break, the career week). anClean lets
    through numbers, true or false and short plain words only. Never a save, a backup, cloud or engine code, an engine or
    team name, or anything typed.
      Off on itch.io (ON_ITCH), off on any address but pew.longlight.games (a local copy, a preview), and off when the
@@ -14,6 +15,7 @@
      anTrack(name, props)  queue a note (sent a moment later, several at once)
      anAch(x)              called by achCheck: a finished run, a dyno pull, a closed week, a shop step
      anTab(t)              called by showTab: the open tab, so the last note of a visit says where the player stopped
+     anFps(c) / anRun()    the smooth, okay or slow word from the frame loop's counts; a run starts (app/feel.js)
      anOn / anSet          is it on; the Settings switch
    The privacy page (https://longlight.games/privacy.html) says all of this in plain words: keep the two in step. ===================== */
 const AN_TOKEN="phc_pu8YscfDveLzvjrL9YFFZUVsnMKpKj5unJZwBQKvpbAP",   // PostHog's public project token: it can only send notes, never read them
@@ -56,10 +58,17 @@ function anTrack(name,props){try{if(!anOn()||AN_N>=AN_MAX||!/^\$?[a-z_]{1,32}$/.
     p.played_s=Math.round((Date.now()-AN_T0)/1000);
     AN_Q.push({event:name,properties:p,timestamp:new Date().toISOString()});
     if(!AN_TIMER)AN_TIMER=setTimeout(anSend,AN_WAIT);}catch(e){}}
+/* how smoothly it ran, as one word. c is [slow, okay, smooth]: how many one-second samples of frames the game was drawing anyway
+   fell in each band, judged against what it was trying to draw (vis/loop.js smoTick: smooth is 85% of that and up, slow under
+   55%). The word is the band the middle sample is in; under five samples says nothing. No frame count ever leaves. */
+function anFps(c){if(!Array.isArray(c))return"";const a=+c[0]||0,b=+c[1]||0,n=a+b+(+c[2]||0);if(n<5)return"";const m=(n-1)>>1;return m<a?"slow":m<a+b?"okay":"smooth";}
+function anSmooth(run){try{return anFps(ENGINE_VIS.smooth(run));}catch(e){return"";}}
+function anRun(){anSmooth(true);}   // a run (or a replay) starts: its seconds are counted from here
 /* achCheck hears about everything that finishes (app/results.js): turn the ones worth counting into notes */
 function anAch(x){if(!x||typeof x.type!=="string")return;const t=x.type,first=typeof ff!=="undefined"&&!!ff;
   if(AN_RUNS[t]===1){const p={event:t,failed:!!x.failed,first_fire:first};
     if(typeof x.place==="number")p.place=x.place;else if(x.r&&x.r.night&&typeof x.r.night.place==="number")p.place=x.r.night.place;
+    const w=anSmooth(true);if(w)p.fps=w;
     anTrack("event_finished",p);}
   else if(t==="dyno")anTrack("dyno_pull",{test:x.env&&x.env.testType,failed:!!(x.failing||(x.res&&x.res.fails&&x.res.fails.length)),first_fire:first});
   else if(t==="week")anTrack("week_closed");
@@ -73,5 +82,5 @@ function anPaint(){const b=$("anBlock");if(!b)return;b.hidden=ON_ITCH;const on=a
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="https://longlight.games/support"]');   // the Support Longlight and why-support links
     if(a)anTrack("support_tapped",{from:a.dataset.why||"rail"});},true);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")anSend(true);});   // a phone often never says goodbye: send what is waiting whenever the game is put away
-  window.addEventListener("pagehide",()=>{anTrack("$pageleave");anSend(true);});
+  window.addEventListener("pagehide",()=>{const w=anSmooth(false);anTrack("$pageleave",w?{fps:w}:{});anSend(true);});
   anTrack("$pageview",{});})();
