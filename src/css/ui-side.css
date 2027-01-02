@@ -6,6 +6,7 @@
    here applies to an upright phone or to the desktop layout. */
 html.side{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sidew:calc(68px + var(--sl));--panw:calc(min(430px,48vw) + var(--sr))}
 html.side:not(.desk){--tabh:0px;--lap:0px}
+html.side :is(.btn.sm,.slot .acts button){min-height:44px}
 html.side #app{max-width:none;flex-direction:row;padding-left:var(--sidew);--rkh:58px}
 
 /* the 3D view: the middle, down to the results bar */
@@ -42,7 +43,7 @@ html.side.revs:not(.onevent) #app #tag{max-width:calc(100% - 140px)}
 html.side .hudbtns{flex-wrap:wrap}html.side .hudbtns>.thr{flex:1 1 0;min-width:110px;max-width:220px}html.side .thr>span{display:none}
 /* a view too narrow for the pill beside the four buttons: it waits for a running engine and takes a row of its own, or the Settings gear ends up under the panel */
 html.side #hud{container-type:inline-size}
-@container (max-width:309px){html.side .hudbtns>.thr{order:1}html.side .hudbtns>.thr.off{display:none}}
+@container (max-width:309px){html.side .hudbtns>.thr{order:1}html.side .hudbtns>.thr.off{display:none}html.side #hud .brand{font-size:0}}   /* and the game's name steps aside there: it ran into the mode or the cash beside it */
 html.side #evHub{left:var(--sidew);padding:16px calc(16px + var(--sr)) calc(20px + var(--sb)) 16px}
 
 /* sheets come in from the right */

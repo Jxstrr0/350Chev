@@ -2,5 +2,5 @@
    under the title (two lines in all): the status drops under the icon and takes the full tile width instead of the narrow text column */
 .evpick button.live svg{grid-row:1}
 .evpick button.live small{grid-column:1/-1;grid-row:2;white-space:nowrap;letter-spacing:-.01em;margin-top:1px}
-html:not(.desk) .evpick button.live small{font-size:clamp(10.5px,2.95vw,12px)}
+html:not(.desk) .evpick button.live small{font-size:12px}
 @media (max-width:359px){.evpick button.live small{white-space:normal}}

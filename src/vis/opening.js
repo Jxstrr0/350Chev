@@ -57,7 +57,26 @@ function openingPaints(){
   })(scene);
   return L;
 }
+/* 1.76.239.0: on a first visit this script is running seconds before the rest of the page has come down a slow connection. That wait goes
+   to painting, in short turns, what a new player's first view is made of: [painter, size, bump], as the pmat lines in core.js have them.
+   A line that no longer matches its pmat is only wasted work, never a wrong picture. opening() ends it; pmBase picks up what is done. */
+var AHEAD=[[fnTileFloor,512], [fnPaintChipped,256], [fnSteel,256,0.2], [fnDarkComposite,256,0.7], [fnCastIron,256], [fnCastAlu,256],
+  [fnWrinkle,256], [fnMachinedAlu,256,0.5], [fnCastExh,256,1], [fnAnodised,256], [fnRubberBelt,128]].map(function(a){ return {fn:a[0], size:a[1], nstr:a[2], job:null}; });
+(function turn(){
+  setTimeout(function(){
+    var a=!OPENING.begun && AHEAD.filter(function(p){ return !p.job || !p.job.res; })[0]; if(!a) return;
+    if(!a.job) a.job=new MapJob(a.size, a.fn, a.nstr, 1);
+    a.job.step(12); turn();
+  }, 0);
+})();
+/* the maps of a surface painted, or begun, ahead: finished and handed over once; nothing if it was not */
+function paintedAhead(pm){
+  var a=AHEAD.filter(function(p){ return p.job && p.fn===pm.fn && p.size===pm.size && p.nstr===pm.nstr; })[0]; if(!a) return null;
+  var job=a.job; AHEAD.splice(AHEAD.indexOf(a),1); if(!job.res) job.step(1e12);
+  return job.res;
+}
 function opening(cb, ms){
+  OPENING.begun=true;
   var room=false, eng=null, t0=performance.now();
   roomReady(function(){ room=true; }, ms);
   function ready(){                                  /* one bit of work a call; true when the first frame can be drawn */

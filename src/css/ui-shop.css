@@ -37,7 +37,7 @@
 #upChips{flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}   /* one line that scrolls, edge to edge, so the last chip shows cut off and says there are more */
 #upChips[hidden]{display:none}
 #upChips::-webkit-scrollbar{display:none}
-#upChips button{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap}#upChips button small{margin:0}
+#upChips button{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap}#upChips button small{margin:0}
 #upChips button b{margin-left:3px;font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted)}
 #upChips button.on b{color:var(--orange2)}
 #upgrades .up.ur{padding:6px 8px 6px 12px;gap:8px;margin-bottom:6px}

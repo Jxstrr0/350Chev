@@ -1,3 +1,8 @@
+<!-- The first room's files. A browser reads ahead to here while the scripts above still run, so these download during that wait. Kept out of
+     the head, where they would slow the page itself down. The attributes match how src/vis/room.js and three.js ask, or each would be fetched twice. -->
+<link rel="preload" as="fetch" crossorigin href="models/room-cell.bin">
+<link rel="preload" as="image" crossorigin href="tex/rm-block.jpg"><link rel="preload" as="image" crossorigin href="tex/rl-cell.jpg">
+<link rel="preload" as="image" crossorigin href="tex/sh-contact.jpg"><link rel="preload" as="image" crossorigin href="tex/env-testcell.jpg">
 
 <!-- Cloudflare Web Analytics: cookieless visit counts for Longlight (no personal data). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d8e62e26a84445b7a5108bec0023af9a"}'></script>

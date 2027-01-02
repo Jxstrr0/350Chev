@@ -25,13 +25,13 @@ function dlHtml(id,r,res){const D=dlPrep(r,res);if(!D)return `<p class="hint">Th
   return `<div class="dlbox"><div class="chips dlchips">${chips}</div><canvas class="dlcv" id="${id}Cv"></canvas><div class="dlread" id="${id}Rd"></div><div class="dldiag${D.spinR.length||D.bogR.length?" bad":""}">${dlDiag(r,res)}</div></div>`;}
 function dlCard(id,res){return `<div class="sec"><h2>Datalog</h2>${dlHtml(id,res.drag,res)}</div>`;}
 function dlDraw(id){const M=DLM[id],cv=$(id+"Cv");if(!M||!cv||!cv.isConnected)return;const D=dlPrep(M.r,M.res);if(!D)return;
-  const cs=getComputedStyle(cv),INK=cs.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(19,21,25,.5)":"rgba(237,234,225,.5)",crit=cs.getPropertyValue("--crit").trim()||"#ee5a5e",grid=cs.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)",ff=getComputedStyle(document.body).fontFamily;
+  const cs=getComputedStyle(cv),INK=cs.getPropertyValue("--ink").trim()||"#edeae1",soft=INK.startsWith("#1")?"rgba(19,21,25,.66)":"rgba(237,234,225,.62)",crit=cs.getPropertyValue("--crit").trim()||"#ee5a5e",grid=cs.getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)",ff=getComputedStyle(document.body).fontFamily;
   const dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const x=uCtx(cv.getContext("2d"));x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  const padL=8,padR=8,padT=38,padB=32,cw=W-padL-padR,ch=H-padT-padB,byT=DL.mode==="t",xs=byT?D.t:D.x,xEnd=byT?D.tEnd:402.336,X=v=>padL+cw*Math.min(1,v/xEnd),Y=(v,m)=>padT+ch*(1-Math.max(0,Math.min(1,v/m)));
+  const padL=8,padR=8,padT=38,padB=40,cw=W-padL-padR,ch=H-padT-padB,byT=DL.mode==="t",xs=byT?D.t:D.x,xEnd=byT?D.tEnd:402.336,X=v=>padL+cw*Math.min(1,v/xEnd),Y=(v,m)=>padT+ch*(1-Math.max(0,Math.min(1,v/m)));
   const col=k=>DLC[k][1]==="INK"?INK:DLC[k][1];
   x.lineWidth=1;x.strokeStyle=grid;for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();}
-  x.font="10px "+ff;x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle=soft;
+  x.font="12px "+ff;x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle=soft;
   if(byT){const st=xEnd>14?2:1;for(let t=0;t<=xEnd;t+=st){x.beginPath();x.moveTo(X(t),padT);x.lineTo(X(t),padT+ch);x.stroke();x.fillText(t+"s",X(t),H-3);}}else{for(let f=0;f<=1320;f+=330){x.beginPath();x.moveTo(X(f*0.3048),padT);x.lineTo(X(f*0.3048),padT+ch);x.stroke();x.fillText(f+"'",X(f*0.3048),H-3);}}
   // spin and bog zones, then the gap between wheel and ground speed
   const zone=(g,c)=>{x.fillStyle=c;const a=X(xs[g.a]),b=X(xs[g.e]);x.fillRect(a,padT,Math.max(2,b-a),ch);};
@@ -43,12 +43,12 @@ function dlDraw(id){const M=DLM[id],cv=$(id+"Cv");if(!M||!cv||!cv.isConnected)re
   if(DL.on.egt)line(D.egt,D.eMax,col("egt"),1.3);if(DL.on.boost&&D.hasB)line(D.boost,D.bMax,col("boost"),1.5);if(DL.on.rpm)line(D.rpm,D.rpmMax,col("rpm"),1.4);
   if(DL.on.spd)line(D.mph,D.mphMax,col("spd"),2.2);if(DL.on.whl)line(D.whl,D.mphMax,INK,1.3,[4,3]);
   // markers: shifts on top, distance marks along the bottom (staggered so phones don't pile up)
-  x.textAlign="center";x.font="9px "+ff;x.strokeStyle=soft;x.lineWidth=1;x.setLineDash([2,3]);x.fillStyle=soft;
-  const mark=(v,lab,row)=>{const px=X(v);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();x.textAlign=px<padL+26?"left":px>W-padR-26?"right":"center";x.fillText(lab,px,padT+ch+9+row*10);};
+  x.textAlign="center";x.font="12px "+ff;x.strokeStyle=soft;x.lineWidth=1;x.setLineDash([2,3]);x.fillStyle=soft;
+  const mark=(v,lab,row)=>{const px=X(v);x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();x.textAlign=px<padL+26?"left":px>W-padR-26?"right":"center";x.fillText(lab,px,padT+ch+11+row*12);};
   mark(0,"launch",0);D.mk.forEach((m,i)=>mark(byT?m.t:m.x,{"60 ft":"60'","330 ft":"330'","1/8 mi":"1/8","1000 ft":"1000'","1/4 mi":"finish"}[m.n]||m.n,(i+1)%2));
   x.setLineDash([]);D.sh.forEach(h=>{const px=X(byT?h.t:h.x);x.fillStyle=INK;x.beginPath();x.moveTo(px,padT-1);x.lineTo(px-4,padT-8);x.lineTo(px+4,padT-8);x.closePath();x.fill();x.fillStyle=soft;x.textAlign="center";x.fillText(h.g+"–"+(h.g+1),px,padT-11);});
   // scales
-  x.textAlign="left";x.font="10px "+ff;let sx=padL+2;
+  x.textAlign="left";x.font="12px "+ff;let sx=padL+2;
   [["rpm",DL.on.rpm,D.rpmMax/1000+"k rpm"],["spd",DL.on.spd||DL.on.whl,D.mphMax+" mph"],["boost",DL.on.boost&&D.hasB,(S.psi?bv(D.bMax):D.bMax)+" "+pU()],["egt",DL.on.egt,D.eMax+"°C"]].forEach(([k,on,t])=>{if(!on)return;x.fillStyle=col(k);x.fillText(t,sx,10);sx+=x.measureText(t).width+9;});
   // cursor
   const i=M.cur;if(i!=null&&i>=0&&i<D.n){const px=X(xs[i]);x.strokeStyle=INK;x.lineWidth=1;x.beginPath();x.moveTo(px,padT-12);x.lineTo(px,padT+ch);x.stroke();
@@ -77,8 +77,8 @@ function pullLog(r){PL.cur=null;const tr=r.trace||[];if(!tr.length||tr[0].egt==n
   return `<div class="dlbox" style="margin-top:10px"><div class="chips dlchips"><button class="chip dlch${PL.rpm?" on":""}" data-plch="rpm"><i style="background:#e8c14a"></i>rpm</button><button class="chip dlch${PL.egt?" on":""}" data-plch="egt"><i style="background:#c58be0"></i>EGT</button></div><div class="dlread" id="plRd"><span class="hint">Touch or hover the chart above to read the pull at that instant.</span></div><div class="dldiag${/above|Bogged|lugging/.test(pullDiag(r))?" bad":""}">${pullDiag(r)}</div></div>`;}
 function pullCursor(x,r,tr,X,padT,ch,mx,rm,em,INK){const i=PL.cur,p=tr[i];if(i==null||!p)return;const px=X(p.x);x.strokeStyle=INK;x.lineWidth=1;x.beginPath();x.moveTo(px,padT);x.lineTo(px,padT+ch);x.stroke();
   const dot=(f,c)=>{x.fillStyle=c;x.beginPath();x.arc(px,padT+ch*(1-Math.max(0,Math.min(1,f))),3.2,0,7);x.fill();};dot(p.v*2.23694/mx,"#f26a1b");dot(p.slip,"rgba(120,169,221,.95)");if(PL.rpm)dot(p.rpm/rm,"#e8c14a");if(PL.egt&&p.egt!=null)dot(p.egt/em,"#c58be0");
-  const sw=r.sweet||[0.15,0.3],st=p.slip>sw[1]+0.02?"over the band":p.slip<sw[0]?"under the band":"in the band",W=chart.clientWidth,rt=px<W/2,l1=`${p.t.toFixed(1)} s · ${Math.round(p.x*3.28084)} ft · ${(p.v*2.23694).toFixed(1)} mph`,l2=`slip ${Math.round(p.slip*100)}% ${st} · ${p.rpm.toLocaleString()} rpm${p.egt!=null?" · "+p.egt+"°C":""}`;
-  x.font="10px "+getComputedStyle(document.body).fontFamily;x.textAlign=rt?"left":"right";x.fillStyle=INK;x.fillText(l1,px+(rt?6:-6),padT+28);x.fillText(l2,px+(rt?6:-6),padT+40);
+  const sw=r.sweet||[0.15,0.3],st=p.slip>sw[1]+0.02?"over the band":p.slip<sw[0]?"under the band":"in the band",W=chart.clientWidth,l1=`${p.t.toFixed(1)} s · ${Math.round(p.x*3.28084)} ft · ${(p.v*2.23694).toFixed(1)} mph`,l2=`slip ${Math.round(p.slip*100)}% ${st} · ${p.rpm.toLocaleString()} rpm${p.egt!=null?" · "+p.egt+"°C":""}`;
+  x.font="12px "+getComputedStyle(document.body).fontFamily;x.textAlign="left";x.fillStyle=INK;const w=Math.max(x.measureText(l1).width,x.measureText(l2).width),lx=Math.max(4,Math.min(px<W/2?px+6:px-6-w,W-w-4));x.fillText(l1,lx,padT+30);x.fillText(l2,lx,padT+45);
   const rd=$("plRd");if(rd){rd.innerHTML=`<b>${p.t.toFixed(1)} s</b><b>${Math.round(p.x*3.28084)} ft</b><span style="color:#f26a1b">${(p.v*2.23694).toFixed(1)} mph</span><span style="color:rgba(120,169,221,.95)">slip ${Math.round(p.slip*100)}% · ${st}</span><span style="color:#e8c14a">${p.rpm.toLocaleString()} rpm</span>${p.egt!=null?`<span style="color:#c58be0">${p.egt} °C</span>`:""}<span>throttle ${Math.round(p.throttle*100)}%</span>`;}}
 function pullScrub(e){if(S.env.testType!=="pull_sled"||testing||(e.type==="pointermove"&&e.pointerType!=="mouse"&&!(e.buttons&1)))return;const l=lastForChart(),r=l&&l.pull,tr=r&&r.trace;if(!tr||!tr.length)return;
   const rc=chart.getBoundingClientRect(),d=Math.max(0,Math.min(1,(e.clientX-rc.left-34)/(rc.width-68)))*SIM.PULL_FULL;let b=0;for(let i=1;i<tr.length;i++)if(Math.abs(tr[i].x-d)<Math.abs(tr[b].x-d))b=i;PL.cur=b;pullRedraw();}
