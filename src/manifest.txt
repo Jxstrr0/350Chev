@@ -156,6 +156,8 @@ app/weather.js
 app/drag.js
 app/engcode.js
 app-late.js: app/feel.js
+app-late.js: app/replay.js
+app-late.js: app/clip.js
 app-late.js: app/drag-run.js
 app/announcer.js
 app/ambience.js

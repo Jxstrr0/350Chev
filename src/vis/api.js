@@ -232,6 +232,7 @@ const ENGINE_VIS = {
   als: function(a){ if(a!==undefined) ALS_FX.amt=Math.max(0,Math.min(1,+a||0)); return {amt:ALS_FX.amt, bursts:ALS_FX.n}; },   /* engine view anti-lag: 0..1 while it fires; no argument just reports */
   stripN2O: function(s){ STRIP.n2oSt=s||null; },   /* strip car nitrous: {purge 0..1, n2o 0..1, cut, phase} */   /* engine view: puff the nitrous purge for sec seconds */
   hasPurge: function(){ return !!(N2O_PURGE && N2O_PURGE.parent); },
+  onDraw: function(fn){ DRAWN=fn||null; },   /* called with the canvas straight after each event frame is drawn; null stops */
   kick: function(a, punch){ camKick(a, punch); },   /* a nudge of the race camera: vis/band.js */
   skipCut: function(){ if(STRIP.shot==="crowd") STRIP.pbCut=2; },   /* a tap during the crowd cut goes back to the car */
   /* race night: extra fields merged into every setStrip frame {round, nightK (v2: 0 dusk at Q1 .. 1 dark at the final), pdial, odial, otree:{a1,a2,a3,green}, ort, oet, omph, ofoul, win}; null clears */

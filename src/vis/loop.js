@@ -392,6 +392,7 @@ function eventDraw(now){
   if(STRIP.on && STRIP.built){ if(STRIP.post) stripPostStep(); stripRender(); return true; }
   return false;
 }
+var DRAWN=null;   /* ENGINE_VIS.onDraw */
 function loop(now){
   rafId=requestAnimationFrame(loop);
   if(!renderer || OPENING.hold) return;   /* nothing to see yet (opening.js) */
@@ -411,7 +412,7 @@ function loop(now){
   if(STAGE.on && !TD.on) stageStep(now);
   if(TD.on) tdStep(dt, clock.elapsedTime);   /* teardown view: pulse the failed part */
   if(evCut()) return;   /* entering an event: this frame only blacks the view out, the event draws from the next one */
-  if(eventDraw(now)) return;
+  if(eventDraw(now)){ if(DRAWN) DRAWN(canvasEl); return; }   /* a clip being filmed takes its copy here, while the picture is still there (app/clip.js) */
   if(PITS.on && PITS.built && !TD.on){ pitsRender(dt); return; }   /* race night: the pits between rounds */
   idleMs = (capMs && !garageLive() && !camState.dragging) ? 1000/30 : 0;   /* phones: engine off, nothing but the slow orbit moving and a cap set: the garage draws at ~30 fps */
   garageShadowGate(now);   /* every tier: the key light's shadow map is redrawn only when a caster, the light or the tier changed (or once a second) */

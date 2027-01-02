@@ -648,8 +648,10 @@ function pullChain(a, b, sag){
 }
 
 /* --- camera direction: stage, launch, side tracking, low front for the hop, sled, the line, the stop --- */
+var PULL_POSTS=[[14,1.5,6.4],[38,1.2,6.4],[62,1.6,6.4],[86,1.3,6.4],[PULL_LINE+14,1.7,5.6]];
 function pullDirect(o, dt, V){
   var ph=o.phase||"stage", v=Math.max(0,+o.v||0), U=V.userData, vx=V.position.x, fx=vx+U.front, S=PULL.sled, sf=S.position.x, sr=sf-PULL_SLED_L, hx=+o.x||0;
+  if(o.tv && ph==="pull" && !PULL.skip){ trackCam(PULL, PULL_POSTS, _pt.set(vx+U.mid-1, 1.4, -0.2), 4.6, dt); bandLens(camAim(PULL, 0.2)); return; }   /* a replay from trackside (band.js) */
   var s=PULL.shot, T;
   if(PULL.skip) s="stop";
   else if(ph==="stage") s="stage";

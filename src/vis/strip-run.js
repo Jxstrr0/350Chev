@@ -440,11 +440,16 @@ function stripPayoffs(o, dt, P, O){
 }
 
 /* --- camera direction: a cut list, not a lerp between distant spots --- */
+var STRIP_POSTS=[[12,1.0,7.2],[64,0.7,7.2],[150,1.3,7.2],[262,1.3,7.2],[386,1.4,7.15],[480,1.4,7.2],[590,1.4,7.2],[700,1.5,7.2]];
 var STRIP_PAN_X=26, STRIP_WALL_X=64, STRIP_FIN_X=386, _cw=new THREE.Vector3(), _ct=new THREE.Vector3(), _cr=new THREE.Vector3(), _crt=new THREE.Vector3();
 function stripDirect(o, dt, P, O){
   var ph=o.phase||"run", v=Math.max(0,o.v||0), race=!!(o.race&&O&&O.visible);
   var px=P.position.x, pz=P.position.z, ox=race?O.position.x:px, lead=Math.max(px,ox), trail=Math.min(px,ox), gap=Math.abs(px-ox);
   var both=race&&gap<45, mx=both?(px+ox)/2:px, mz=both?0:pz;
+  if(o.tv && !STRIP.post && (ph==="run"||ph==="shutdown"||ph==="done")){   /* a replay from trackside (trackCam, band.js): both cars while they fit, then yours */
+    if(ph!=="run"||gap>22){ both=false; mx=px; mz=pz; }
+    var tk=1-Math.exp(-5*dt), pw=both?gap*0.5:0; if(!/^post/.test(STRIP.shot||"")){ STRIP.tvX=mx-px; STRIP.tvW=pw; } STRIP.tvX+=(mx-px-STRIP.tvX)*tk; STRIP.tvW+=(pw-STRIP.tvW)*tk;
+    trackCam(STRIP, STRIP_POSTS, _ct.set(px+STRIP.tvX, 0.9, mz*0.6), (2.5+STRIP.tvW*0.75)*Math.max(1,1.35/(STRIP.cam.aspect||1)), dt); stripLens(camAim(STRIP, 0.22)); return; }
   var s=STRIP.shot;
   if(o.failed) s="fail";
   else if(ph==="burnout") s="burnout";

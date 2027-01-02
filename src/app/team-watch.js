@@ -10,11 +10,18 @@
      pull, bog, boat, hill  the sim's own trace of the team's run, thinned to whole numbers (pcwPack; the hill's by distance), and
            the few facts the scene needs. The pull replays the hook that settled it (the pull-off if there was one), the boat
            drags the team's last pass of the night with the other lane rebuilt from its slip, the hill the whole climb at 4×.
+   Since 1.76.238.0 the cameras stand beside the track (tv:true on every frame, trackCam in vis/band.js; the Cam button goes back to the race
+   cameras), the hits, the wind and the finish are the race's own (app/feel.js), the same controls play your own last run (app/replay.js), and
+   any of them can be made into a clip (app/clip.js).
    Watching only reads: no money, rep, wear, records or achievements move, and the real events' nights are left alone.
    A kind with no watch recorded, and any older save, shows no button. Controls: #pcwCtl in the Events tab (html/body.html),
    styles in css/ui-team.css. */
-let PCW=null;
-const PCW_OFF={oval:"setOval",pull:"setPull",bog:"setBog",boat:"setBoat",hill:"setHill"},PCW_SPD={oval:4,hill:8};   // each kind's scene; the kinds with a speed button and their top speed
+let PCW=null,PCW_TV=true;   // PCW_TV: cameras beside the track, until the page closes
+/* race feel lives in app-late.js */
+const pcwStart=(ev,size)=>{if(typeof feelStart==="function")feelStart(ev,size);},pcwFeel=(on,v,gear,spd)=>{if(typeof feelFrame==="function")feelFrame({on,v,gear,spd});};
+const pcwOver=o=>{if(typeof feelEnd==="function")feelEnd(o);};
+const pcwPlace=L=>L.win?"win":L.pl&&L.pl<=3?"good":"even";   // how the team's day went, for a race without a winner of its own
+const PCW_FN={drag:"setStrip",pull:"setPull",bog:"setBog",boat:"setBoat",salt:"setSalt",road:"setRoad",hill:"setHill",oval:"setOval"};   // each event's scene: also what app/replay.js keeps and plays
 const PCW_LAPS=3,PCW_KINDS={drag:1,oval:1,pull:1,bog:1,boat:1,hill:1},PCW_RV=RV_LIVE.find(x=>x[0]==="pcwCtl");
 const pcwOk=L=>!!(L&&L.watch&&PCW_KINDS[L.watch.kind]);
 const pcw3=v=>v==null?null:+(+v).toFixed(3),pcw1=v=>v==null?null:+(+v).toFixed(1);
@@ -37,21 +44,30 @@ function pcwOvalRec(T,k,tk,seed,roster,ids,pr){try{
 /* ---- the replay ---- */
 function pcWatch(){const L=pcS().last;if(!pcwOk(L)||PCW)return;if(testing){toast("Let the run finish first");return;}
   if(SIMLATE_PC.includes(L.watch.kind)&&simWait(pcWatch,"Loading the replay…"))return;   // app/simlate.js
-  const w=L.watch;PCW_RV[1]=w.kind==="drag"?null:"pcwLive";   // the strip brings its own HUD; the oval's card goes on the view
-  testing=true;PCW={kind:w.kind,w,L,t:0,last:performance.now(),speed:w.kind==="oval"?2:w.kind==="hill"?4:1};
-  $("app").classList.add("onstrip");$("tab-events").classList.add("pcw");$("pcwSpd").hidden=!PCW_SPD[w.kind];$("pcwSpd").textContent=PCW.speed+"×";
-  $("pcwLive").innerHTML=`<p class="hint">${esc(L.team)} · round ${L.round}: loading the race…</p>`;$("pcwCtl").style.display="";
-  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;
+  const w=L.watch;pcwOpen({kind:w.kind,w,L,t:0,tEnd:null,spds:w.kind==="oval"?[1,2,4]:w.kind==="hill"?[1,2,4,8]:null,speed:w.kind==="oval"?2:w.kind==="hill"?4:1,name:L.team,what:`Round ${L.round}`+(L.txt?" · "+L.txt:"")},w.kind==="drag");
+  $("pcwLive").innerHTML=`<p class="hint">${esc(L.team)} · round ${L.round}: loading the race…</p>`;pcwStart(w.kind,w.kind==="pull"?0.9:0.7);
   try{if(w.kind==="drag")pcwDragGo(PCW);else if(w.kind==="oval")pcwOvalGo(PCW);else if(w.kind==="hill")pcwHillGo(PCW);else pcwRunGo(PCW);}catch(e){pcwFail(e);}}
-function pcwFail(e){if(e&&window.console)console.warn("Watch it:",e);pcwEnd();toast("Couldn't replay that race");}
-function pcwEnd(){const P=PCW;if(!P)return;PCW=null;
-  if(P.kind==="drag"){ENGINE_VIS.setStrip({on:false});shudStop(0);}else{const off=ENGINE_VIS[PCW_OFF[P.kind]];if(off)off({on:false});}
+/* put a replay on the view. P: {kind, name and what (the clip's two lines), spds (the speed button's steps, or null), speed}; strip: it brings its own HUD */
+function pcwOpen(P,strip){PCW_RV[1]=strip?null:"pcwLive";testing=true;P.last=performance.now();PCW=P;
+  $("app").classList.add("onstrip");$("tab-events").classList.add("pcw");$("pcwSpd").hidden=!P.spds;pcwSpdText();pcwCamText();$("pcwBack").textContent=P.kind==="own"?"Back":"Back to the team";
+  $("pcwLive").innerHTML="";if(typeof clipLabel==="function")clipLabel();$("pcwClip").hidden=typeof clipLabel!=="function";$("pcwCtl").style.display="";
+  ENGINE_VIS.setAutoRotate(false);showTab("events");$("panel").scrollTop=0;}
+function pcwSpdText(){$("pcwSpd").textContent=PCW.speed===0.5?"½×":PCW.speed+"×";}
+function pcwCamText(){const b=$("pcwCam");b.textContent=PCW_TV?"Trackside":"Race cams";b.setAttribute("aria-label","Camera: "+b.textContent);}
+/* the same race or run again from the top (a clip) */
+function pcwAgain(){const P=PCW;if(!P)return;pcwOff(P);if(P.kind==="own"){if(typeof repPlay==="function")repPlay();}else pcWatch();}
+function pcwFail(e){if(e&&window.console)console.warn("Watch it:",e);pcwEnd(true);toast("Couldn't replay that");}
+function pcwOff(P){PCW=null;const fn=PCW_FN[P.ev||P.kind];ENGINE_VIS[fn]({on:false});
+  if(fn==="setStrip"){shudStop(0);ENGINE_VIS.stripN2O(null);if(soundReady)ENGINE_SOUND.nitrous(null);}testing=false;}
+/* quit: left before the end, so a clip being filmed is dropped */
+function pcwEnd(quit){const P=PCW;if(!P)return;pcwOff(P);if(typeof clipEnd==="function")clipEnd(!!quit);
   $("app").classList.remove("onstrip");$("pcwCtl").style.display="none";$("tab-events").classList.remove("pcw");$("pcwLive").innerHTML="";
-  testing=false;run.on=false;run.rpm=0;run.load=0;ENGINE_VIS.setAutoRotate(null);renderTest();
+  run.on=false;run.rpm=0;run.load=0;ENGINE_VIS.setAutoRotate(null);renderTest();
+  if(P.kind==="own"){if(curTab==="events")evTabSet("res",true);return;}
   if(curTab==="events"){showTab("market");requestAnimationFrame(()=>{const c=$("pcLast");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"});});}}
 function pcwSkip(){const P=PCW;if(!P||P.tEnd==null)return;
   if(P.kind==="drag"){if(P.sent>=2){if(!ENGINE_VIS.stripSkip())pcwEnd();}else P.t=Math.max(P.t,P.tEnd);}
-  else P.t=Math.max(P.t,P.tEnd-4);}
+  else P.t=Math.max(P.t,P.tEnd-(P.kind==="own"?2.5:4));}
 /* ---- the strip: both lanes rebuilt from the slip ---- */
 const PCW_GREEN=2.6;   // staged at 0, the ambers from 1.1 s, green 1.5 s later
 /* one lane t s after it left: x = L·(t/ET)^p, then the chute or the brakes; brk: the time it broke (then a coast) */
@@ -92,7 +108,11 @@ function pcwDragStep(){const P=PCW;if(!P||P.kind!=="drag")return;const now=perfo
     launch:{armed:false,twoStep:false,transBrake:false,held:0,retard:0,pops:0},tyreTemp:0.8,burnout:false,lift:0,onBars:false,brake:ph==="shutdown",failed,failKind:failed?"rod":null,night:!!S.night,
     rt:left?me.rt:null,et:past?w.et:undefined,mph:past?w.mph:undefined,
     ort:oleft?op.rt:undefined,ofoul:!!(oleft&&op.rt<0),oet:opast?w.oet:undefined,omph:opast?w.omph:undefined,win:op&&w.won!=null?w.won:undefined,
-    oburn:false,ospin:false,oshifting:!!(go&&oleft&&t-P.ogT<0.18&&P.og>1),olift:0,ochute:!!(op&&P.ch&&o.x>L+2)});
+    oburn:false,ospin:false,oshifting:!!(go&&oleft&&t-P.ogT<0.18&&P.og>1),olift:0,ochute:!!(op&&P.ch&&o.x>L+2),tv:PCW_TV,noPost:typeof CLIP!=="undefined"&&!!CLIP});   // a clip ends on the car, not on the boards
+  pcwFeel(ph==="run"&&!failed,a.v,gm.g,1);
+  if(failed&&!P.hit){P.hit=true;failFlash(300);pcwOver({broke:true,crowd:{broke:true,won:!!w.won}});}
+  if(past&&!P.hit){P.hit=true;const mg=op&&w.oet!=null?Math.abs(w.oet+Math.max(0,op.rt)-w.et-Math.max(0,me.rt)):null,foul=me.rt<0;
+    pcwOver(w.won==null?{tone:"even",big:w.et.toFixed(3),sub:Math.round(uV(w.mph,"mph"))+" "+uL("mph"),crowd:{}}:{tone:w.won?"win":"bad",big:w.won?"WIN":"LOSS",sub:foul?"red light":op&&op.rt<0?"they red-lit":mg!=null?"by "+mg.toFixed(3)+" s":"they broke",crowd:{won:w.won,close:mg!=null&&mg<0.05}});}
   if(done)P.sent++;
   pcwDragHud(P,ph,a,o,left,past,opast,failed,rpm,rl,gm.g);
   requestAnimationFrame(pcwDragStep);}
@@ -143,16 +163,18 @@ function pcwOvalStep(){const P=PCW;if(!P||P.kind!=="oval")return;const now=perfo
   const w=P.w,N=OVAL_FEAT,len=P.len;
   if(P.pre>0)P.pre-=dt;else P.t+=dt*(P.t>=P.end?1:P.speed);
   const t=P.t,pre=P.pre>0,me=pcwMe(P,pre?0:t),done=t>=P.end,after=done?t-P.end:0,lap=Math.max(0,Math.floor(me.s/len));
-  if(done&&P.doneAt==null){P.doneAt=now;if(P.b)failFlash(300);else buzz([30,40,30]);}
+  if(done&&P.doneAt==null){P.doneAt=now;if(P.b){failFlash(300);pcwOver({broke:true,crowd:{broke:true}});}}
   const carsV=[{me:true,s:me.s,v:me.v,color:P.color,num:w.num,n:P.nm,groove:1.6,slide:0,thr:me.fin||me.out?0.1:0.85,brk:0,spin:0}];
   const rk=[{me:true,key:me.out?-1e9+(P.mc.length):me.fin?N*len+1e-3*(1-P.end/1e4):me.s}];
   P.cars.forEach(c=>{const a=pre?{s:-ovalGridOff(w.g.indexOf(c.id)),v:0}:ovalAt(c,t);
     carsV.push(a?{s:a.s,v:a.v,color:c.color,num:c.num,n:c.n,groove:c.groove,thr:0.6,brk:0}:{gone:true,s:0,v:0,color:c.color});
     rk.push(a?{c,key:c.cut&&t>=c.cut.t?c.cut.s+1e-3*(1-c.cut.t/1e4):a.s}:{c,out:true,key:-1e9+(c.dnf?c.dnf.lap:0)});});
   rk.sort((x,y)=>y.key-x.key);const pos=rk.findIndex(r=>r.me)+1;
+  if(done&&!P.b&&typeof feelPlace==="function")pcwOver(Object.assign(feelPlace(pos,rk.length),{crowd:{won:pos===1}}));   // feelEnd takes the first and no more
+  pcwFeel(!pre&&!done,me.v,0,P.speed);
   const top=rk.filter(r=>!r.out&&!(r.me&&me.out)).slice(0,12).map(r=>r.me?{num:w.num,n:"YOU",me:true}:{num:r.c.num,n:r.c.n.split(" ").pop()});
   if(ENGINE_VIS.setOval)ENGINE_VIS.setOval({on:true,track:SIM.ovalTrack(w.tk),cars:carsV,pre,done:done&&after>0.4,flag:done?"checker":pre?"yellow":lap>=N-1?"white":"green",cam:"auto",night:!!S.night,lastLap:lap>=N-1,
-    toFlag:(N*len-me.s)/Math.max(10,me.v),order:top,boardHead:"FEATURE",dt:dt*(pre||done?1:P.speed)});
+    toFlag:(N*len-me.s)/Math.max(10,me.v),order:top,boardHead:"FEATURE",tv:PCW_TV,dt:dt*(pre||done?1:P.speed)});
   run.rpm=done?run.rpm+(P.idle-run.rpm)*Math.min(1,dt*3):pre?P.idle+600*Math.max(0,Math.sin(now/200)):Math.max(P.idle,Math.min(P.rl,me.v*w.rk));run.load=done||pre?0.05:0.8;
   if((P.hudT+=dt)>0.1||done){P.hudT=0;const st=me.out?`<div class="hl-ev bad">OUT · lap ${P.mc.length+1}</div>`:done?`<div class="hl-ev good">CHEQUERED · ${ordN(pos)}</div>`:pre?`<div class="hl-ev">GREEN IN ${Math.ceil(P.pre)}…</div>`:`<div class="hl-c">${lap>=N-1?"White flag · last lap":`The last laps of the feature`} · ${esc(P.L.txt)}</div>`;
     $("pcwV").textContent=Math.round(me.v*3.6);$("pcwP").textContent=pos;$("pcwPi").textContent=`of ${P.cars.length+1}`;$("pcwLap").textContent=`${Math.min(N,lap+1)}/${N}`;$("pcwT").textContent=fmtOvRace(Math.max(0,t));
@@ -214,7 +236,11 @@ function pcwRunGo(P){const w=P.w;P.pre=w.kind==="boat"?3:1.4;P.tEnd=w.te+4;P.vs=
 function pcwRunStep(){const P=PCW;if(!P||!PCW_COLS[P.kind])return;const now=performance.now(),dt=Math.min(0.1,(now-P.last)/1000);P.last=now;
   try{if(P.pre>0)P.pre-=dt;else P.t+=dt;
     const w=P.w,pre=P.pre>0,t=pre?0:P.t,a=pcwAtT(w,t),done=!pre&&t>=w.te;P.vs+=(a.v-P.vs)*Math.min(1,dt*8);const v=done?0:P.vs;
-    if(done&&P.doneAt==null){P.doneAt=now;const good=w.kind==="pull"?w.full&&!w.brk:w.kind==="bog"?!!w.clr:w.won!==false&&w.fin&&!w.brk;if(w.brk){P.failed=true;failFlash(300);}else if(good){winFlash();buzz([30,40,30,40,90]);}else buzz([40]);}
+    if(done&&P.doneAt==null){P.doneAt=now;const good=w.kind==="pull"?w.full&&!w.brk:w.kind==="bog"?!!w.clr:w.won!==false&&w.fin&&!w.brk;if(w.brk){P.failed=true;failFlash(300);}
+      pcwOver(w.kind==="boat"?{broke:!!w.brk,tone:w.won==null?good?"good":"even":w.won?"win":"bad",big:w.won==null?w.et!=null?w.et.toFixed(3):"NO TIME":w.won?"WIN":"LOSS",sub:w.rt<0?"red light":w.won==null||w.et==null?"":w.et.toFixed(3)+" s",crowd:{broke:!!w.brk,won:!!w.won}}
+        :w.kind==="pull"?{broke:!!w.brk,tone:P.L.win?"win":good?"good":"even",big:w.full?"FULL PULL":uV(w.ft,"ft").toFixed(1)+" "+uL("ft"),sub:"",crowd:{broke:!!w.brk,full:!!w.full}}
+        :{broke:!!w.brk,tone:P.L.win?"win":good?"good":"even",big:good?"THROUGH":uV(w.m,"m").toFixed(1)+" "+uL("m"),sub:good&&w.pt!=null?w.pt.toFixed(2)+" s in the mud":"",crowd:{broke:!!w.brk,cleared:good}});}
+    pcwFeel(!pre&&!done,v,0,1);
     const failed=P.failed,rpm=failed?Math.max(0,run.rpm-380*dt*60):done?run.rpm+((w.idle||850)-run.rpm)*Math.min(1,dt*3):pre?(w.idle||850)+500*Math.max(0,Math.sin(now/190)):Math.max(300,a.rpm);
     if(w.kind==="pull")pcwPullFrame(P,w,a,v,pre,done,failed,rpm,dt);else if(w.kind==="bog")pcwBogFrame(P,w,a,v,pre,done,failed,rpm,dt,t);else pcwBoatFrame(P,w,a,v,pre,done,failed,rpm,dt,t);
     run.rpm=rpm;run.load=failed||done?0:pre?0.05:Math.max(0.05,a.throttle||a.thr||0);
@@ -223,17 +249,17 @@ function pcwRunStep(){const P=PCW;if(!P||!PCW_COLS[P.kind])return;const now=perf
 function pcwPullFrame(P,w,a,v,pre,done,failed,rpm,dt){const ra=a.ra>0&&!done;
   if(ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:true,phase:pre?"stage":done?"done":"pull",x:a.x,v,boxFrac:a.boxFrac,slip:a.slip,hop:a.hop,smoke:w.dsl?Math.min(1,0.25+0.6*a.throttle):0,rpm,vehicle:SIM.PULL_CLASSES[w.cls].veh.kind,
     full:done&&!!w.full,night:!!S.night,cls:w.cls,distFt:a.x*3.28084,dt,throttle:a.throttle,boost:a.boost,failed,failKind:failed?pcwFailK(w.brk):null,hitch:w.hitch,ballast:w.ballast,tyre:w.tyre,hp:w.hp,track:w.trk||undefined,
-    runaway:ra?Math.max(0.2,a.ra):0,killed:done&&!!w.kill});
+    runaway:ra?Math.max(0.2,a.ra):0,killed:done&&!!w.kill,tv:PCW_TV});
   const st=done?(w.brk?pcwEv("bad",w.brk==="runaway"&&!w.kill?"RUNAWAY · DQ":"BROKE · "+w.ft.toFixed(1)+" ft"):w.full?pcwEv("good","FULL PULL"):pcwEv("",w.ft.toFixed(1)+" ft"+(w.why?" · "+({bogged:"bogged down",spun:"spun out",lifted:"lifted",killed:"killed"}[w.why]||"stopped"):"")))
     :pre?pcwEv("","HOOKED UP…"):ra?pcwEv("bad","RUNAWAY"):pcwLine(P,w.po?"The pull-off, on the heavier sled":"The hook");
   pcwHud(P,dt,done,done?w.ft.toFixed(1):(a.x*3.28084).toFixed(0),(v*2.237).toFixed(1),Math.round(100*Math.min(1,a.slip))+"%",Math.min(w.te,Math.max(0,P.t)).toFixed(1),st);}
 function pcwBogFrame(P,w,a,v,pre,done,failed,rpm,dt,t){const L=P.night.len,x=Math.max(-50,a.x),inPit=!pre&&a.x>=0,now=performance.now();let slap=0;
   if(inPit&&!P.inPit){P.inPit=true;slap=1;}
-  if(slap){sfx("mudslap");if(typeof foley==="function")foley("mud",{gain:1});}else if(inPit&&!done&&a.slip>0.2&&now-(P.slapT||0)>Math.max(140,520-600*a.slip)){P.slapT=now;sfx("mudslap");}
+  if(slap){sfx("mudslap");if(typeof feelHit==="function")feelHit("land",0.5);if(typeof foley==="function")foley("mud",{gain:1});}else if(inPit&&!done&&a.slip>0.2&&now-(P.slapT||0)>Math.max(140,520-600*a.slip)){P.slapT=now;sfx("mudslap");}
   const y0=P.y0||0;P.y0=a.y;
   if(ENGINE_VIS.setBog)ENGINE_VIS.setBog({on:true,phase:pre?"stage":done?"done":inPit?"pit":"runup",x:a.x,v,wspd:done&&!w.clr?a.w*P.rw*0.6:a.w*P.rw,slip:a.slip,sink:a.sink,y:a.y,vy:(a.y-y0)/Math.max(0.01,dt),
     dFront:SIM.bogDepth(P.night,x)*P.pitK,dRear:SIM.bogDepth(P.night,x-3.6)*P.pitK,rpm,throttle:a.throttle,smoke:w.dsl?0.5:0.1,cls:w.cls,tyre:w.tyre,color:BOG_COLORS[w.cls],night:!!S.night,len:L,cons:w.cons,pit:P.pit,
-    mudKg:70*a.pack,pack:a.pack,slap,cleared:done&&!!w.clr,failed,belly:0,dig:a.dig,why:done?w.why:null,rw:P.rw,dt});
+    mudKg:70*a.pack,pack:a.pack,slap,cleared:done&&!!w.clr,failed,belly:0,dig:a.dig,why:done?w.why:null,rw:P.rw,dt,tv:PCW_TV});
   const st=done?(w.brk?pcwEv("bad","BROKE · "+w.m.toFixed(1)+" m in"):w.clr?pcwEv("good","THROUGH · "+(w.pt!=null?w.pt.toFixed(2)+" s":"")):pcwEv("warn","STUCK · "+w.m.toFixed(1)+" m in"))
     :pre?pcwEv("","ON THE LINE…"):pcwLine(P,inPit?"In the pit":"The run-up");
   pcwHud(P,dt,done,Math.round(v*3.6),inPit?Math.min(L,Math.max(0,a.x)).toFixed(1):"–",P.night.name,Math.min(w.te,Math.max(0,t)).toFixed(1),st);}
@@ -246,7 +272,7 @@ function pcwBoatFrame(P,w,a,v,pre,done,failed,rpm,dt,t){const C0=SIM.BOAT_CLASSE
   if(ENGINE_VIS.setBoat)ENGINE_VIS.setBoat({on:true,phase:pre?"tree":done?"done":"run",cls:w.cls,hull:C0.hull,drive:C0.drive,dt,night:!!S.night,water:w.water,tree,
     me:{x:a.x,v:done&&fin?P.vs:v,rpm,thr:done?0:a.thr,trim:a.trim,bow:a.bow,pl:pl(P.vs),slip:a.slip,blown:a.b>0.5,air:air?1:0,porp:0,walk:0,lr:a.lr,hop:0,flip:done&&w.dnf==="blowover",hook:done&&w.dnf==="hooked",stuff:done&&w.dnf==="stuffed",failed,color:0xff7a1a,smoke:w.dsl?0.5:0.08},
     opp:{x:o.x,v:o.v,bow:o.v>1?Math.max(0,6.5*Math.exp(-Math.pow((o.v/9-1)/0.8,2)))+2:0,pl:pl(o.v),thr:oDone||pre||!P.o?0:1,color:0x2a6fdb,name:w.on||"",flip:false},
-    finish:fin,meEt:fin?w.et:null,meMph:fin?w.mph:null,oppEt:oDone&&w.oet!=null?w.oet:null,oppMph:oDone&&w.oet!=null?w.omph:null,won:done&&w.won!=null&&(oDone||t>w.te+1.2)?w.won:null,skip:false});
+    finish:fin,meEt:fin?w.et:null,meMph:fin?w.mph:null,oppEt:oDone&&w.oet!=null?w.oet:null,oppMph:oDone&&w.oet!=null?w.omph:null,won:done&&w.won!=null&&(oDone||t>w.te+1.2)?w.won:null,skip:false,tv:PCW_TV});
   const say=w.brk?"BROKE":w.dnf?({blowover:"BLEW OVER",hooked:"HOOKED",stuffed:"STUFFED IT",time:"STUCK ON THE HUMP"}[w.dnf]||"NO TIME"):w.rt<0?"RED LIGHT":w.et!=null?w.et.toFixed(3)+" s · "+Math.round(w.mph)+" mph":"NO TIME";
   const st=done?pcwEv(w.brk||w.dnf||w.rt<0?"bad":w.won===false?"warn":"good",(w.won==null?"":w.won?"WON · ":"LOST · ")+say):pre?pcwEv("",tl>1.5?"AMBERS…":"STAGED"):pcwLine(P,esc(w.rd)+(w.on?" vs "+esc(w.on):""));
   pcwHud(P,dt,done,Math.round((done&&fin?w.mph/2.237:v)*2.237),Math.round(Math.min(L,a.x)*3.28084),!P.o?"solo":o.x>a.x+1?"behind":"ahead",fin?w.et.toFixed(3):Math.min(w.te,Math.max(0,t)).toFixed(1),st);}
@@ -265,12 +291,13 @@ function pcwHillStep(){const P=PCW;if(!P||P.kind!=="hill")return;const now=perfo
     const i=P.i,f=tt[i+1]>tt[i]?Math.max(0,Math.min(1,(t-tt[i])/(tt[i+1]-tt[i]))):1,s=done?w.se:S0[i]+(S0[i+1]-S0[i])*f,gi=Math.min(w.g.length-1,i),g=w.g[gi]||1,ped=(w.p[gi]||0)/10;
     /* an off between two rows: the car sits in it for the seconds it lost, then gets going again */
     let off=null;const o=w.offs.find(x=>x[1]>=S0[i]&&x[1]<S0[i+1]+0.01);if(o&&!done){const span=tt[i+1]-tt[i],mv=Math.max(0.5,span-o[2]),u=t-tt[i];if(u>mv*0.5&&u<mv*0.5+o[2])off=o[0];
-      if(off&&P.evK!==o){P.evK=o;P.evAt=now;buzz([60,30,60]);sfx("mudslap");if(o[0]!=="rail"&&typeof foley==="function")foley("gravel");}}
+      if(off&&P.evK!==o){P.evK=o;P.evAt=now;buzz([60,30,60]);sfx("mudslap");if(typeof feelHit==="function")feelHit("land",0.8);if(o[0]!=="rail"&&typeof foley==="function")foley("gravel");}}
     const v=done||pre?0:off?1.5:V[i]+(V[i+1]-V[i])*f,rpm=done?run.rpm+(P.idle-run.rpm)*Math.min(1,dt*3):pre?P.idle+800*Math.max(0,Math.sin(now/180)):Math.max(P.idle,Math.min(w.rl,w.rl*(0.5+0.47*Math.min(1,v/Math.max(4,P.vg[g]||v)))));
-    if(done&&P.doneAt==null){P.doneAt=now;if(w.end)failFlash(300);else{winFlash();buzz([30,40,30,40,90]);}}
+    if(done&&P.doneAt==null){P.doneAt=now;if(w.end){failFlash(300);pcwOver({broke:true,crowd:{broke:true,edge:w.end==="edge"}});}else pcwOver({tone:pcwPlace(P.L),big:fmtHill(w.tm),sub:P.L.pl?ordN(P.L.pl)+" on the day":"",crowd:{}});}   // green only for a good day, as in a run of your own
+    pcwFeel(!pre&&!done,v,g,P.speed);
     const edge=done&&w.end==="edge";
     if(ENGINE_VIS.setHill)ENGINE_VIS.setHill({on:true,su:P.su,course:Tc,s,v,d:0,g,rpm,thr:off||done?0:Math.max(0,ped),brk:Math.max(0,-ped),lat:0,off,dnf:done&&w.end&&w.end!=="mech"?w.end:null,ev:now-P.evAt<1000&&P.evK?P.evK[0]:edge&&now-P.doneAt<1000?"edge":null,
-      ch:w.ch,aero:w.ae,color:P.color,cam:"auto",pre,done,night:false,dt:dt*(pre||done?1:P.speed)});
+      ch:w.ch,aero:w.ae,color:P.color,cam:"auto",tv:PCW_TV,pre,done,night:false,dt:dt*(pre||done?1:P.speed)});
     run.rpm=rpm;run.load=done?0:pre?0.05:Math.max(0.05,ped);
     const sec=Tc.sections[Math.min(Tc.sections.length-1,Tc.sec[Math.min(Tc.N-1,Math.floor(s/Tc.ds))])].n,km=(w.se/1000).toFixed(1);
     const st=done?(w.end==="mech"?pcwEv("bad","BROKE · "+km+" km up"):w.end==="edge"?pcwEv("bad","OVER THE EDGE"):w.end==="boil"?pcwEv("bad","BOILED OVER"):w.end?pcwEv("warn","DID NOT FINISH"):pcwEv("good","THE TOP · "+fmtHill(w.tm)))
@@ -280,6 +307,7 @@ function pcwHillStep(){const P=PCW;if(!P||P.kind!=="hill")return;const now=perfo
   requestAnimationFrame(pcwHillStep);}
 /* ---- the buttons ---- */
 $("mkTeam").addEventListener("click",e=>{if(career()&&e.target.closest("[data-pcwatch]"))pcWatch();});
-$("pcwBack").addEventListener("click",()=>pcwEnd());
+$("pcwBack").addEventListener("click",()=>pcwEnd(true));
 $("pcwSkip").addEventListener("click",()=>pcwSkip());
-$("pcwSpd").addEventListener("click",()=>{const P=PCW;if(!P||!PCW_SPD[P.kind])return;P.speed=P.speed>=PCW_SPD[P.kind]?1:P.speed*2;$("pcwSpd").textContent=P.speed+"×";buzz(4);});
+$("pcwSpd").addEventListener("click",()=>{const P=PCW;if(!P||!P.spds)return;P.speed=P.spds[(P.spds.indexOf(P.speed)+1)%P.spds.length];pcwSpdText();buzz(4);});
+$("pcwCam").addEventListener("click",()=>{PCW_TV=!PCW_TV;pcwCamText();buzz(4);});

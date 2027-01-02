@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.237.0*/
+/*pew-scenes 1.76.238.0*/
 
 
 
@@ -4013,11 +4013,16 @@ function stripPayoffs(o, dt, P, O){
 }
 
 
+var STRIP_POSTS=[[12,1.0,7.2],[64,0.7,7.2],[150,1.3,7.2],[262,1.3,7.2],[386,1.4,7.15],[480,1.4,7.2],[590,1.4,7.2],[700,1.5,7.2]];
 var STRIP_PAN_X=26, STRIP_WALL_X=64, STRIP_FIN_X=386, _cw=new THREE.Vector3(), _ct=new THREE.Vector3(), _cr=new THREE.Vector3(), _crt=new THREE.Vector3();
 function stripDirect(o, dt, P, O){
   var ph=o.phase||"run", v=Math.max(0,o.v||0), race=!!(o.race&&O&&O.visible);
   var px=P.position.x, pz=P.position.z, ox=race?O.position.x:px, lead=Math.max(px,ox), trail=Math.min(px,ox), gap=Math.abs(px-ox);
   var both=race&&gap<45, mx=both?(px+ox)/2:px, mz=both?0:pz;
+  if(o.tv && !STRIP.post && (ph==="run"||ph==="shutdown"||ph==="done")){   
+    if(ph!=="run"||gap>22){ both=false; mx=px; mz=pz; }
+    var tk=1-Math.exp(-5*dt), pw=both?gap*0.5:0; if(!/^post/.test(STRIP.shot||"")){ STRIP.tvX=mx-px; STRIP.tvW=pw; } STRIP.tvX+=(mx-px-STRIP.tvX)*tk; STRIP.tvW+=(pw-STRIP.tvW)*tk;
+    trackCam(STRIP, STRIP_POSTS, _ct.set(px+STRIP.tvX, 0.9, mz*0.6), (2.5+STRIP.tvW*0.75)*Math.max(1,1.35/(STRIP.cam.aspect||1)), dt); stripLens(camAim(STRIP, 0.22)); return; }
   var s=STRIP.shot;
   if(o.failed) s="fail";
   else if(ph==="burnout") s="burnout";
@@ -5339,8 +5344,10 @@ function pullChain(a, b, sag){
 }
 
 
+var PULL_POSTS=[[14,1.5,6.4],[38,1.2,6.4],[62,1.6,6.4],[86,1.3,6.4],[PULL_LINE+14,1.7,5.6]];
 function pullDirect(o, dt, V){
   var ph=o.phase||"stage", v=Math.max(0,+o.v||0), U=V.userData, vx=V.position.x, fx=vx+U.front, S=PULL.sled, sf=S.position.x, sr=sf-PULL_SLED_L, hx=+o.x||0;
+  if(o.tv && ph==="pull" && !PULL.skip){ trackCam(PULL, PULL_POSTS, _pt.set(vx+U.mid-1, 1.4, -0.2), 4.6, dt); bandLens(camAim(PULL, 0.2)); return; }   
   var s=PULL.shot, T;
   if(PULL.skip) s="stop";
   else if(ph==="stage") s="stage";
@@ -5704,8 +5711,10 @@ function bogVehicle(cls, tyre, color, hw){
 function bogEffects(o, dt, V){ bogFxUpdate(o, dt, V); }
 var BOG_CROWD={decay:0.3, lo:0.4, hi:0.05, f0:7, f1:9, amp:0.18, body:0.4, head:0.93};
 function bogCrowd(dt){ crowdTick(BOG, dt, BOG_CROWD); }
+var BOG_POSTS=[-30,-4,20,45,70].map(function(x,i){ return [x, 7.4+(i%2), BOG_W/2+8]; });
 function bogDirect(o, dt, V){
   var ph=o.phase||"stage", v=Math.max(0,+o.v||0), U=V.userData, k=U.k||1, fx=+o.x||0, len=+o.len||70, cx=V.position.x+U.wb*k*0.5, s=BOG.shot;
+  if(o.tv && !BOG.skip && (ph==="runup"||ph==="pit")){ trackCam(BOG, BOG_POSTS, _bt.set(cx, 1.1, 0), 3.4, dt); bandLens(camAim(BOG, 0.25)); return; }   
   if(o.shot) s=o.shot;
   else if(BOG.skip||ph==="done") s=(s==="front"&&BOG.doneT<1.2)?"front":"stop";
   else if(ph==="stage") s="stage";
@@ -7308,8 +7317,11 @@ function boatSpray(V, s, dt){
 var BOAT_CROWD={decay:0.3, lo:0.35, hi:0.35, f0:8, f1:8, amp:0.18, body:0.4, head:0.93};
 function boatCrowd(dt){ crowdTick(BOAT, dt, BOAT_CROWD); }
 
+var BOAT_POSTS=[10,80,150,220,BOAT_FIN-10].map(function(x,i){ return [x, 2.2+(i%2), 52]; });
 function boatDirect(o, dt){
   var ph=o.phase||"tree", me=o.me||{}, mx=+me.x||0, ox=(o.opp&&+o.opp.x)||0, v=+me.v||0, lead=Math.abs(ox-mx)<40?(mx+ox)/2:mx, s=BOAT.shot, L=(BOAT.me&&BOAT.me.userData.L)||BOAT_LOOK.outboard;
+  if(o.tv && ph==="run" && !BOAT.skip){   
+    trackCam(BOAT, BOAT_POSTS, _btt.set(mx+clamp((ox-mx)/2,-3.5,3.5)*(1-smoothstep(8,15,Math.abs(ox-mx))), 1.0, 0), 6, dt); bandLens(camAim(BOAT, 0.3)); return; }
   if(o.shot) s=o.shot;
   else if(BOAT.skip||ph==="done") s=lead>BOAT_FIN-20&&(s==="finish"||s==="tower")&&BOAT.doneT<2.5?s:"stop";
   else if(ph==="tree") s="tree";
@@ -7691,7 +7703,7 @@ function roadSetSky(W, n, warm, east){
 }
 function roadSkyReset(W){ if(!W||W.skyKey==null) return; W.skyKey=null; W.night=null; var U=W.sky.material.uniforms; U.uHor.value.fromArray(STRIP_HOR); U.uSun.value.copy(STRIP_SUN_DAY); }
 function roadDirect(o, dt, W, car){
-  var T=W.T, N=T.N, fi=(o.s||0)/T.ds, h=roadHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=ROAD.shot;
+  var T=W.T, N=T.N, fi=(o.s||0)/T.ds, h=roadHd(T, fi), v=Math.max(0,+o.v||0), mode=o.tv?"side":o.cam||"auto", s=ROAD.shot;
   var fx=Math.cos(h), fz=-Math.sin(h);
 
 
@@ -8216,15 +8228,15 @@ function saltDirect(o, dt, V){
   else if(ph==="push") s="push";
   else if(ph==="run"){
     
-    var cycle=["chase","track","side","nose","tele","heli","chase","low"], nx=null;
-    if(s===null||s==="stage"||s==="push"&&SALT.shotT>1.2||s==="stop") s="chase";
+    var cycle=o.tv?["track","track","tele"]:["chase","track","side","nose","tele","heli","chase","low"], nx=null;   
+    if(s===null||s==="stage"||s==="push"&&SALT.shotT>1.2||s==="stop"){ s="chase"; if(o.tv) nx="track"; }
     var trap=(x<C.x0 && sTo(C.x0)<2.6 && sTo(C.x0)>0.4) ? C.x0 : (x<C.x1 && x>C.x0+50 && sTo(C.x1)<2.6 && sTo(C.x1)>0.4) ? C.x1 : null;
     if(trap!=null && s!=="traps" && s!=="tele"){ s="traps"; SALT.fixX=trap; }
     else if(s==="traps"){ if(x>SALT.fixX+Math.max(60,v*1.6)) nx=cycle[SALT.seq%cycle.length]; }
     else if(s==="track"){ if(cx>SALT.fixX+Math.max(25,v*0.7) || SALT.shotT>5.5) nx=cycle[(SALT.seq+1)%cycle.length]; }
     else if(s==="tele"){ if(SALT.fixX-cx<Math.max(45,v*0.5) || SALT.shotT>5) nx=cycle[(SALT.seq+1)%cycle.length]; }
     else if(SALT.shotT>(s==="heli"?6:s==="side"?3.4:4.5)) nx=cycle[(SALT.seq+1)%cycle.length];
-    if(nx==="tele" && (x>C.xEnd-600 || v<40)) nx="chase";
+    if(nx==="tele" && (x>C.xEnd-600 || v<40)) nx=o.tv?"track":"chase";
     if(nx){ s=nx; side=-side;
       if(s==="track"){ SALT.fixX=cx+Math.max(60,v*2.0); SALT.fixZ=side*(38+rng01(SALT.seq)*22); }
       if(s==="tele"){ SALT.fixX=cx+Math.max(180,v*4.2); SALT.fixZ=side*(19.5+rng01(SALT.seq+3)*4); } }
@@ -10051,7 +10063,8 @@ function hillDirect(o, dt, W, car){
   var T=W.T, fi=(o.s||0)/T.ds, h=hillHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=HILL.shot;
   var fx=Math.cos(h), fz=-Math.sin(h), cp=car.position, fov=50;
   var best=-1, bd=1e9; for(var q=0;q<W.stations.length;q++){ var st=W.stations[q], m=(st.i-fi)*T.ds; if(m>-40 && m<130 && Math.abs(m-25)<bd){ bd=Math.abs(m-25); best=q; } }
-  if(mode==="chase"||mode==="heli"||mode==="onboard") s=mode;
+  if(o.tv&&!o.pre) s=o.done?"heli":s==="heli"&&HILL.shotT<2.5?s:best>=0?"side":"heli";   
+  else if(mode==="chase"||mode==="heli"||mode==="onboard") s=mode;
   else { if(o.pre||o.done) s=o.done?"heli":"chase";
     else if(s==="side" && (best!==HILL.st || HILL.shotT>6)) s="chase";
     else if(s==="chase" && HILL.shotT>8) s=best>=0?"side":"heli";
@@ -10066,7 +10079,7 @@ function hillDirect(o, dt, W, car){
     HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=56+Math.min(10,v*0.12); }
   else if(s==="heli"){ HILL.heliA+=dt*0.12; var r=62, a=h+2.4+0.5*Math.sin(HILL.heliA); _hA.set(cp.x+Math.cos(a)*r, cp.y+48, cp.z-Math.sin(a)*r); _hB.set(cp.x+fx*8, cp.y, cp.z+fz*8);
     if(HILL.snap){ HILL.chP.copy(_hA); HILL.chT.copy(_hB); } else { HILL.chP.lerp(_hA,1-Math.exp(-dt*1.6)); HILL.chT.lerp(_hB,1-Math.exp(-dt*5)); }
-    HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=40; }
+    HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=o.tv?24:40; }
   else if(s==="onboard"){ HILL.camPos.set(cp.x-fx*0.15, cp.y+1.18, cp.z-fz*0.15); HILL.camTgt.set(cp.x+fx*20, cp.y+0.9+20*(T.grade[Math.min(T.N-1,Math.floor(fi))]||0), cp.z+fz*20); fov=68; }
   else { var st2=W.stations[HILL.st]; hillPt(W, st2.i, st2.d, 0, HILL.camPos); HILL.camPos.y=st2.y; _hC.set(cp.x, cp.y+0.7, cp.z); if(HILL.snap) HILL.camTgt.copy(_hC); else HILL.camTgt.lerp(_hC, 1-Math.exp(-dt*10));
     var dist=HILL.camPos.distanceTo(_hC); fov=clamp(2*Math.atan(6/Math.max(1,dist))*180/PI, 10, 55); }
@@ -10423,6 +10436,9 @@ function hw0(){ return OVAL.G.w/2-1.3; }
 function ovalDirect(o, dt, me, V){
   var G=OVAL.G, L=G.L, s=OVAL.shot, mode=o.cam||"auto", ph=o.pre?"pre":o.done?"done":"race", sp=me.s+G.ls/2, fov=50, rel=false;
   var pos=_oA, tgt=_oB;
+  if(o.tv && ph==="race"){   
+    if(OVAL.tvG!==G){ OVAL.tvG=G; OVAL.posts=[]; for(var tp=0;tp<8;tp++){ ovalPt((tp+0.5)*L/8, G.w/2+13, _oPt); OVAL.posts.push([_oPt.x, 6.5, _oPt.z]); } }
+    trackCam(OVAL, OVAL.posts, tgt.copy(V.position).setY(V.position.y+0.8), 5, dt); bandLens(camAim(OVAL, 0.2)); return; }
   if(mode==="chase"||mode==="tv"||mode==="heli"||mode==="onboard") s=mode;
   else if(ph==="pre") s="start";
   else if(ph==="done") s="finish";

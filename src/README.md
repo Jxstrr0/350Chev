@@ -128,6 +128,8 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/ambience.js` | ambience beds per venue and crowd reactions: lazy fetch/decode, crossfade by tab and event, `crowdAfter` called from each event's finish, the Ambience & crowd slider, `ENGINE_SOUND.holdAwake` |
 | `app/foley.js` | workshop and vehicle one-shots (`sounds/fx/`): `foley(id,opts)` on the ambience cache at the main Sound volume, `foleyPart` for Build changes, the dyno rollers, chute, hill gravel, boat rooster tail, bog mud; prefetch by tab |
 | `app/feel.js` (app-late.js) | race feel, every event: the thump, camera nudge and buzz at a launch, gear change, landing and the line, wind by speed, the crowd at the finish and the win or loss banner (Career and the daily brief) |
+| `app/replay.js` (app-late.js) | Watch it back: keeps the frames your own last run sends its 3D scene, and plays them again from trackside, with the run's sounds and finish |
+| `app/clip.js` (app-late.js) | Make a clip: films any replay onto a canvas with the numbers over it (MediaRecorder), then share or save; a picture where a browser can't record |
 | `app/pull.js` | truck pull, what the page reads: PR, the setup screen, pull nights and points series tables, records, the verdict and sheet |
 | `app/pull-run.js` | (`app-late.js`) the pull as it is run: `pullStart`, the hold button and kill switch, live card, `pullFinish`, the Run button's words |
 | `app/bog.js` | mud bog, what the page reads: BR, the setup screen, bog nights, records, the verdict and sheet |

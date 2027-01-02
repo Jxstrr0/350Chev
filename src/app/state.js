@@ -23,7 +23,7 @@ function wkCls(key){if(!career())return null;const w=C()[key]||{};return Object.
 function evFee(purse,pay,tier){return Math.round(purse*(pay[tier]||1)*0.15/5)*5;}
 /* the full-screen flash: a colour, then back to clear after ms */
 function screenFlash(bg,ms){const f=$("flash");if(!f)return;f.style.background=bg;setTimeout(()=>f.style.background="rgba(238,90,94,0)",ms);}
-function failFlash(ms,sev){screenFlash("rgba(238,90,94,.45)",ms||250);sfx("fail");buzz([80,40,120]);try{crackGlass(sev||CRACK.KIND[typeof run!=="undefined"&&run.failKind]||2);}catch(e){}}
+function failFlash(ms,sev){if(typeof repNote==="function")repNote("x");screenFlash("rgba(238,90,94,.45)",ms||250);sfx("fail");buzz([80,40,120]);try{crackGlass(sev||CRACK.KIND[typeof run!=="undefined"&&run.failKind]||2);}catch(e){}}
 /* Shop Glass PR 3: a failure cracks the glass. Cracks spread from just above the panel's lip in the 3D view's middle, drawn as
    random jagged arms (so no two look alike) that run out in ~250 ms, with a short shake and a white flash on the glass rims, then
    fade over ~1.4 s. Never takes a tap. Severity 1-3 from the failure's visual kind (FAIL_VISUAL in results.js): an engine that's
@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.237.0";
+const VERSION="1.76.238.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,

@@ -273,7 +273,7 @@ function accReveal(el){if(typeof mkReveal==="function")mkReveal(el);const p=evPa
    Panes are CSS (#evSlot[data-evt]: setup, adv, res); a run always shows Race. */
 const evCarWord=t=>t==="boat"?"Boat setup":t==="pull_sled"||t==="bog"?"Truck setup":"Car setup";
 function evTabNow(){const t=(S.evTab||{})[evCur()];return t==="adv"||t==="res"?t:"setup";}
-function evPaneOf(el){const sl=$("evSlot");if(!el||!sl||curTab!=="events"||!sl.contains(el))return null;return el.closest(".advf")?"adv":el.closest("#peaks,#verdict,#testExtra,#stressSec,#dynoHint,#setupJump")?"res":"setup";}
+function evPaneOf(el){const sl=$("evSlot");if(!el||!sl||curTab!=="events"||!sl.contains(el))return null;return el.closest(".advf")?"adv":el.closest("#peaks,#verdict,#testExtra,#stressSec,#dynoHint,#setupJump,#repBtn")?"res":"setup";}
 function evTabSet(tab,scroll){S.evTab=Object.assign({},S.evTab,{[evCur()]:tab});save();evLayout();if(scroll)evScrollTop($("evTabs"));}
 function evLayout(){const sl=$("evSlot"),tabs=$("evTabs"),pg=$("tab-events");if(!sl||!tabs)return;
   const hasAdv=!!document.querySelector("#envBox .advf"),hasRes=!!($("verdict").firstElementChild||$("peaks").firstElementChild);let tab=evTabNow();if(tab==="adv"&&!hasAdv)tab="setup";
@@ -415,7 +415,7 @@ function renderTest(){
   if(!trackEvt(S.env.testType))$("dynoHint").insertAdjacentHTML("beforeend"," Drag a finger along the curve to read it at any rpm. With the sound on, the engine holds the revs under your finger.");
   evRunBtn();   // drag, pull, boat and oval: once app-late.js (app/<event>-run.js) has landed
   if(last)showResult(last.res,last.env);else{$("peaks").innerHTML="";$("verdict").innerHTML="";$("testExtra").innerHTML="";$("stressSec").style.display="none";}
-  const rf=curTab==="events"&&!!last&&last.env.testType===S.env.testType;$("testCore").classList.toggle("resfirst",rf);$("setupJump").hidden=!rf;
+  const rf=curTab==="events"&&!!last&&last.env.testType===S.env.testType;$("testCore").classList.toggle("resfirst",rf);$("setupJump").hidden=!rf;$("repBtn").hidden=!(rf&&typeof repOk==="function"&&repOk());
   resultReveal(last,rf);evLayout();
   renderMap();rlogPaint();if(typeof railSched==="function")railSched();
 }

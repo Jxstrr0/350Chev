@@ -266,15 +266,15 @@ function saltDirect(o, dt, V){
   else if(ph==="push") s="push";
   else if(ph==="run"){
     /* the cut list: chase, long-lens trackside, low side-tracker through the cones, on-board, head-on through the heat, the helicopter */
-    var cycle=["chase","track","side","nose","tele","heli","chase","low"], nx=null;
-    if(s===null||s==="stage"||s==="push"&&SALT.shotT>1.2||s==="stop") s="chase";
+    var cycle=o.tv?["track","track","tele"]:["chase","track","side","nose","tele","heli","chase","low"], nx=null;   /* tv: a replay, from beside the course only */
+    if(s===null||s==="stage"||s==="push"&&SALT.shotT>1.2||s==="stop"){ s="chase"; if(o.tv) nx="track"; }
     var trap=(x<C.x0 && sTo(C.x0)<2.6 && sTo(C.x0)>0.4) ? C.x0 : (x<C.x1 && x>C.x0+50 && sTo(C.x1)<2.6 && sTo(C.x1)>0.4) ? C.x1 : null;
     if(trap!=null && s!=="traps" && s!=="tele"){ s="traps"; SALT.fixX=trap; }
     else if(s==="traps"){ if(x>SALT.fixX+Math.max(60,v*1.6)) nx=cycle[SALT.seq%cycle.length]; }
     else if(s==="track"){ if(cx>SALT.fixX+Math.max(25,v*0.7) || SALT.shotT>5.5) nx=cycle[(SALT.seq+1)%cycle.length]; }
     else if(s==="tele"){ if(SALT.fixX-cx<Math.max(45,v*0.5) || SALT.shotT>5) nx=cycle[(SALT.seq+1)%cycle.length]; }
     else if(SALT.shotT>(s==="heli"?6:s==="side"?3.4:4.5)) nx=cycle[(SALT.seq+1)%cycle.length];
-    if(nx==="tele" && (x>C.xEnd-600 || v<40)) nx="chase";
+    if(nx==="tele" && (x>C.xEnd-600 || v<40)) nx=o.tv?"track":"chase";
     if(nx){ s=nx; side=-side;
       if(s==="track"){ SALT.fixX=cx+Math.max(60,v*2.0); SALT.fixZ=side*(38+rng01(SALT.seq)*22); }
       if(s==="tele"){ SALT.fixX=cx+Math.max(180,v*4.2); SALT.fixZ=side*(19.5+rng01(SALT.seq+3)*4); } }

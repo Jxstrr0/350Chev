@@ -31,3 +31,18 @@ function camAim(X, amp, more){ var c=X.cam, now=performance.now(), dt=Math.min(0
     c.position.x+=k*(0.6*Math.sin(t*51)+0.4*Math.sin(t*83+1.7)); c.position.y+=k*(0.6*Math.sin(t*59+0.8)+0.4*Math.sin(t*97+2.9)); c.position.z+=k*0.8*(0.6*Math.sin(t*47+2.1)+0.4*Math.sin(t*89)); }
   c.lookAt(X.camTgt); if(sh>0.002) c.rotateZ(0.006*Math.min(1,sh)*Math.sin(t*43+1.1));
   c.fov=X.fov*(1+0.08*Math.min(1,CAMK.p)); c.updateProjectionMatrix(); return c; }
+/* ===========================================================================
+   TRACKSIDE CAMERAS, for replays only (1.76.238.0): the frame says tv:true (app/team-watch.js, app/replay.js) and the scene's director hands over
+   to fixed posts beside the track. The nearest post has the shot, panning with the car, its lens closing in while the car is far off.
+   posts: [x, y, z] each. at: what to look at (not kept). hh: metres to show above and below it. Sets X.camPos, X.camTgt and X.fov;
+   the director still ends in camAim and its lens. The hill, road and salt have trackside shots of their own and only choose them more often.
+   ==========================================================================*/
+function trackCam(X, posts, at, hh, dt){
+  var b=0, bd=1e9, i, p, d, cur=/^post/.test(X.shot||"")?+X.shot.slice(4):-1;
+  for(i=0;i<posts.length;i++){ p=posts[i]; d=Math.hypot(p[0]-at.x, p[2]-at.z)*(i===cur?0.82:1); if(d<bd){ bd=d; b=i; } }   /* the one on the air keeps it a little past halfway */
+  sceneCut(X, "post"+b); X.shotT+=dt; if(X.cutT!=null) X.cutT+=dt;
+  p=posts[b]; X.camPos.set(p[0], p[1], p[2]); X.camTgt.copy(at); X.relOn=false;
+  var fov=clamp(2*Math.atan(hh/Math.max(1,X.camPos.distanceTo(at)))*180/PI, 7, 58);
+  if(X.snap){ X.fov=fov; X.snap=false; } else X.fov+=(fov-X.fov)*(1-Math.exp(-9*dt));
+  X.shake*=Math.exp(-dt*3.5);
+}

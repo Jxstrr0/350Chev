@@ -18,12 +18,12 @@ function pzHands(k){const r=PZ_RUN[k][1]();return !r.auto&&k!=="road"&&k!=="e24"
 function pzCanQuit(k){return !career()&&k!=="e24"&&k!=="watch"&&!dy&&!ff&&!(typeof LS!=="undefined"&&LS)&&!PO&&!(k==="drag"&&rnLive());}
 function pauseOn(){const k=runKind();if(PZ.on||!k)return false;clearInterval(PZ.t);
   if(spaceHeld)spaceUp(true);
-  PZ.at=NOW0();PZ.on=true;PZ.kind=k;if(ENGINE_SOUND.hold)ENGINE_SOUND.hold(true);
+  PZ.at=NOW0();PZ.on=true;PZ.kind=k;if(ENGINE_SOUND.hold)ENGINE_SOUND.hold(true);if(typeof clipPause==="function")clipPause(true);
   const quit=pzCanQuit(k);$("pzQuit").hidden=!quit;$("pzNote").hidden=quit;
-  $("pzNote").textContent=k==="watch"?"Your team's race, run back.":dy&&k==="drag"?"The first pass of the day is the one that counts.":career()?"A career run counts from the moment it starts.":k==="e24"?"To stop early, retire the car.":"";
+  $("pzNote").textContent=k==="watch"?PCW.kind==="own"?"Your run, played back.":"Your team's race, run back.":dy&&k==="drag"?"The first pass of the day is the one that counts.":career()?"A career run counts from the moment it starts.":k==="e24"?"To stop early, retire the car.":"";
   $("pzVol").value=S.vol;$("pzVolL").textContent=S.sound===false?"off":S.vol+"%";$("pzCount").hidden=true;$("pzBox").hidden=false;$("paused").hidden=false;$("pzGo").focus({preventScroll:true});return true;}
 function pzFree(){if(!PZ.on)return;clearInterval(PZ.t);PZ.t=0;const H=PZ.held;PZ.held=[];PZ.off+=NOW0()-PZ.at;PZ.on=false;$("paused").hidden=true;
-  if(ENGINE_SOUND.hold)ENGINE_SOUND.hold(false);
+  if(ENGINE_SOUND.hold)ENGINE_SOUND.hold(false);if(typeof clipPause==="function")clipPause(false);
   /* each waiting frame goes round once more, and keeps the number it can be cancelled by */
   for(const [id,cb] of H)RAF0(ts=>{if(PZ.on)PZ.held.push([id,cb]);else cb(ts-PZ.off);});}
 function pauseOff(){if(!PZ.on||PZ.t)return;if(!pzHands(PZ.kind)){pzFree();return;}

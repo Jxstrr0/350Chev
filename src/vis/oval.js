@@ -241,6 +241,9 @@ function hw0(){ return OVAL.G.w/2-1.3; }
 function ovalDirect(o, dt, me, V){
   var G=OVAL.G, L=G.L, s=OVAL.shot, mode=o.cam||"auto", ph=o.pre?"pre":o.done?"done":"race", sp=me.s+G.ls/2, fov=50, rel=false;
   var pos=_oA, tgt=_oB;
+  if(o.tv && ph==="race"){   /* a replay from trackside (band.js): eight posts round the outside */
+    if(OVAL.tvG!==G){ OVAL.tvG=G; OVAL.posts=[]; for(var tp=0;tp<8;tp++){ ovalPt((tp+0.5)*L/8, G.w/2+13, _oPt); OVAL.posts.push([_oPt.x, 6.5, _oPt.z]); } }
+    trackCam(OVAL, OVAL.posts, tgt.copy(V.position).setY(V.position.y+0.8), 5, dt); bandLens(camAim(OVAL, 0.2)); return; }
   if(mode==="chase"||mode==="tv"||mode==="heli"||mode==="onboard") s=mode;
   else if(ph==="pre") s="start";
   else if(ph==="done") s="finish";

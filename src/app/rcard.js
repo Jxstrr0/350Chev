@@ -10,13 +10,15 @@
 const phoSlug=s=>String(s||"engine").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,32)||"engine";
 function phoFit(x,s,max){s=String(s==null?"":s);while(s.length>3&&x.measureText(s).width>max)s=s.slice(0,-2)+"…";return s;}
 /* a canvas to a file: the host's download service, the phone's share sheet when asked, or a download link */
-async function phoSave(c,fn,title,share){
-  const blob=await new Promise(r=>c.toBlob(r,"image/png"));if(!blob){toast("Couldn't make the picture here");return false;}
+async function phoSave(c,fn,title,share){const blob=await new Promise(r=>c.toBlob(r,"image/png"));if(!blob){toast("Couldn't make the picture here");return false;}
+  return fileSave(blob,fn,title,share,"Picture");}
+/* a finished file to the share sheet (share) or the downloads; what: its name in the toast. Also the clips (app/clip.js) */
+async function fileSave(blob,fn,title,share,what){
   const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
-  if(dl){try{await dl.save({filename:fn,data:blob});toast("Picture saved");return true;}catch(e){if(e&&e.code!=="declined")toast("Couldn't save the picture here");return false;}}
-  if(share){const file=new File([blob],fn,{type:"image/png"});
+  if(dl){try{await dl.save({filename:fn,data:blob});toast(what+" saved");return true;}catch(e){if(e&&e.code!=="declined")toast(`Couldn't save the ${what.toLowerCase()} here`);return false;}}
+  if(share){const file=new File([blob],fn,{type:blob.type});
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return true;}catch(e){if(e&&e.name==="AbortError")return false;}}}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast("Picture saved");return true;
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast(what+" saved");return true;
 }
 const RC={armed:false,open:false,res:null,env:null,ghost:null,lastDyno:null,prev:{},cmp:null,trop:null,tropAt:0,wait:0,tries:0};
 const RC_DELAY=450,RC_WAIT=250,RC_TRIES=48;   // ms after a dyno test; events wait for the scene to end, checking every 250 ms for up to 12 s
@@ -79,7 +81,7 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
   const dyl=t==="drag"&&typeof dyRcLine==="function"?dyRcLine():"";   // the daily brief (app/daily.js): counted or practice, and the streak
   const again=$("runTest"),ag=`<button class="btn${dy?"":" pri"}" data-rc="again"${again&&again.disabled?" disabled":""}>Run it again</button>`,bk=`<button class="btn${dy?" pri":""}" data-rc="build">Back to build</button>`;   // the same engine pulls the same number: after the dyno the next step is a change
   $("rcBox").innerHTML=`<button class="rcx" data-rc="close" aria-label="Close">✕</button><div class="rckick">${kick}</div>${hero}${chip}${cl}${dyl}${dy?`<canvas id="rcCv" aria-hidden="true"></canvas>`:""}${stats}${tr}
-    <div class="rcact">${dy?bk+ag:ag+bk}<button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
+    <div class="rcact">${dy?bk+ag:ag+bk}${typeof repOk==="function"&&repOk()?`<button class="btn" data-rc="replay">Watch it back</button>`:""}<button class="btn" data-rc="share">Share</button></div>${RC.why?whyLink("win","rcwhy",""):""}`;
 }
 /* the dyno curve, with the ghost behind: drawChart draws S.base as its dashed baseline, so lend it the ghost for one draw */
 function rcChart(){const cv=$("rcCv");if(!cv||!RC.res||!RC.res.rpms)return;const g=S.base?S.base.res:(RC.ghost!==RC.res?RC.ghost:null),sb=S.base,cb=curves.base;
@@ -127,6 +129,7 @@ async function rcShare(b){if(b)b.disabled=true;try{const c=rcShareCanvas(),st=ne
 /* ---- input: buttons, tap outside, swipe down, Esc ---- */
 $("rcard").addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!b){if(e.target===$("rcard"))rcClose();return;}const k=b.dataset.rc;
   if(k==="close")rcClose();else if(k==="build")rcClose(()=>showTab("build"));else if(k==="share")rcShare(b);
+  else if(k==="replay")rcClose(()=>{if(typeof repPlay==="function")repPlay();});
   else if(k==="again")rcClose(()=>{const r=$("runTest");if(r&&!r.disabled)r.click();});});
 {let sy=null,dy=0;const box=$("rcBox");
   box.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||e.target.closest("button,[data-holo]"))return;sy=e.clientY;dy=0;});
