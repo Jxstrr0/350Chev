@@ -308,7 +308,7 @@ function roadDirect(o, dt, W, car){
   else { var st2=W.stations[ROAD.st]; roadPt(T, st2.i, st2.d, st2.y, ROAD.camPos); _rC.set(cp.x, cp.y+0.7, cp.z); if(ROAD.snap) ROAD.camTgt.copy(_rC); else ROAD.camTgt.lerp(_rC, 1-Math.exp(-dt*10));
     var dist=ROAD.camPos.distanceTo(_rC); fov=clamp(2*Math.atan(5.5/Math.max(1,dist))*180/PI, 9, 55); }
   if(ROAD.snap){ ROAD.fov=fov; ROAD.snap=false; } else ROAD.fov+=(fov-ROAD.fov)*(1-Math.exp(-dt*6));
-  var cam=ROAD.cam; cam.position.copy(ROAD.camPos); cam.lookAt(ROAD.camTgt); cam.fov=ROAD.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  bandLens(camAim(ROAD, 0.2, Math.max(0, s==="chase"||s==="onboard"?0.16*Math.min(1,v/70):0)));   /* riding with the car: the road comes through, more the faster it goes */
 }
 function roadComposer(){
   if(ROAD.composer===false) return null;

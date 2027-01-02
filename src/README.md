@@ -127,6 +127,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `app/announcer.js` | drag announcer (Ed): line pools, rival engine table, lazy fetch/decode cache, matchup stitcher, `ann*` hooks called from `drag.js`, the Settings toggle |
 | `app/ambience.js` | ambience beds per venue and crowd reactions: lazy fetch/decode, crossfade by tab and event, `crowdAfter` called from each event's finish, the Ambience & crowd slider, `ENGINE_SOUND.holdAwake` |
 | `app/foley.js` | workshop and vehicle one-shots (`sounds/fx/`): `foley(id,opts)` on the ambience cache at the main Sound volume, `foleyPart` for Build changes, the dyno rollers, chute, hill gravel, boat rooster tail, bog mud; prefetch by tab |
+| `app/feel.js` (app-late.js) | race feel, every event: the thump, camera nudge and buzz at a launch, gear change, landing and the line, wind by speed, the crowd at the finish and the win or loss banner (Career and the daily brief) |
 | `app/pull.js` | truck pull, what the page reads: PR, the setup screen, pull nights and points series tables, records, the verdict and sheet |
 | `app/pull-run.js` | (`app-late.js`) the pull as it is run: `pullStart`, the hold button and kill switch, live card, `pullFinish`, the Run button's words |
 | `app/bog.js` | mud bog, what the page reads: BR, the setup screen, bog nights, records, the verdict and sheet |
@@ -194,7 +195,7 @@ Files added after the map above was written (their place in the order is in `man
 | `vis/salt-look.js` | salt flats light, mountains, heat shimmer / mirage post pass |
 | `vis/salt-event.js` | Speed Week: the pit town, return road, spectators |
 | `vis/hill-lod.js` | Cloudsplitter Peak culling and LOD for Lite and Ultra |
-| `vis/band.js` | the run view HUD band every event but the strip reports to the 3D view |
+| `vis/band.js` | the run view HUD band every event but the strip reports to the 3D view; `camAim`, the last step of every race camera (shake and nudges) |
 | `app/team.js` | career team seasons (the race board, on the Race tab's landing): one team a season for 8 rounds, a round every other week (`PC_EVENTS`, `PC_STYLES`, season and pay tables), a second team from 300 rep (`p.team2`, `pcTeams`, `pcBenchTeam`), offers gated by rep and dyno, the team's parts budget and engine wear, auto-simulated race day (drag ladder, oval feature), Close week racing a due round, points table, title, pay and rep, the Market-tab cards (`#pitBox`) |
 | `app/team-bog.js` | the mud bog team series: its three `PC_EVENTS` rows, the pits, the round's drawn mud (forecast like weather), race day through the real bog sim, and `PC_KIND.bog` |
 | `app/team-boat.js` | the boat drag team series: four `PC_EVENTS` rows (Outboard, Jet boat, Pro Eliminator, Top Fuel Hydro), each round's water and prop, race night through the real boat sim (qualifying and a heads-up ladder), and `PC_KIND.boat` |

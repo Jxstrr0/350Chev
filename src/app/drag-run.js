@@ -147,7 +147,7 @@ function dragStart(){
   // phone: bring the button and the live numbers up to the top of the panel, clear of the tab bar, with room for the HUD to grow
   if(!document.documentElement.classList.contains("desk"))setTimeout(()=>{try{$("dragCtl").scrollIntoView({block:"start",behavior:"smooth"});}catch(e){}},60);
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("dragCtl").style.display="";$("dragBtn").dataset.k="";dragBtnText("HOLD TO BURN OUT","tap to skip straight to the line");$("dragBtn").disabled=false;$("dragLive").innerHTML="";shudStart();
-  $("testProg").classList.remove("done");sfx("start");
+  $("testProg").classList.remove("done");sfx("start");feelStart("drag",0.45+(res.peakHp||0)/1500);
   // fresh-engine budget: passes beyond what the build can take start to break parts
   DR.breakAt=(wi&&wi.w>=1)?(2+Math.random()*4):Infinity;
   DR.failKind=failKindOf(res,env)||"rod";
@@ -162,6 +162,7 @@ function dragStart(){
     if(st.phase==="run"&&!DR.failed&&(st.t>DR.breakAt||(st.overrev>1.12&&res.overrev&&!res.overrev.survived))){dragBreak();st.done=true;st.phase="done";}
     if(DR.pb===undefined&&(st.phase==="shutdown"||st.phase==="done")){DR.pb=dragPbCheck(st.marks.find(m=>m.n==="1/4 mi"));if(DR.pb)ENGINE_VIS.stripPb(DR.pb.kind);}
     if(DR.night)rnFrame(now,st,dtT);
+    feelFrame({on:st.phase==="run"&&!DR.failed,v:st.v,gear:st.gear});if(!FEEL.ended&&(st.phase==="shutdown"||st.phase==="done"))dragMoment(st);
     if(DR.failed||st.phase==="shutdown"||st.phase==="done")annResult(st);   // after rnFrame: the night's verdict is in
     {const pre=st.phase==="burnout"||(st.phase==="staged"&&!st.rolled);const ox=R?(pre?st.x:oppX(now)):0;const ov=dt>0?Math.max(0,(ox-DR.lox)/dt):0;const acc=dt>0?(st.v-DR.lv)/dt:0;DR.lv=st.v;DR.lox=ox;
       const m4=st.phase==="shutdown"||st.phase==="done"?st.marks.find(m=>m.n==="1/4 mi"):null;
@@ -198,6 +199,13 @@ function dragStart(){
     if(!st.done||(DR.failed&&run.rpm>0))requestAnimationFrame(step);else dragFinish();};
   requestAnimationFrame(step);
 }
+/* the stripe: who got there first, said the moment you cross it (app/feel.js). The slip works the same numbers out again for the books */
+function dragMoment(st){const R=DR.race,n=DR.night,q=st.marks.find(m=>m.n==="1/4 mi"),broke=DR.failed||!!st.broke;let won,mg=null,why="",big="";
+  if(n){const v=n.stage>=2?n.verdict:null;if(v){won=!!v.win;mg=v.margin;why={red:won?"they red-lit":"red light",line:won?"they crossed the centreline":"over the centreline",dnf:won?"they broke":"no time",dnf2:"neither car finished",bo:won?"they broke out":"broke out",bo2:"both broke out"}[v.why]||"";if(won&&n.stage===4)big="WON THE NIGHT";}}
+  else if(R){const me=q&&!R.foul?q.t+Math.max(0,R.rt0||0):null,op=R.et!=null?R.et+R.rt:null;won=!broke&&me!=null&&(op==null||me<op);if(me!=null&&op!=null)mg=op-me;why=R.foul?"red light":op==null?"they broke":"";}
+  const pb=DR.pb,o={broke,tone:won===true?"win":pb?"good":won===false?"bad":"even",crowd:{broke,won,close:mg!=null&&Math.abs(mg)<0.05,pb:!!pb}};
+  if(won!=null){o.big=big||(won?"WIN":"LOSS");o.sub=why||(mg!=null?"by "+feelSec(mg):"");if(won===false)o.tone="bad";}
+  feelEnd(o);}
 /* the driver's inputs. Pointer events so a held thumb on an iPhone works (burnout, two-step, trans-brake);
    a plain click (keyboard, harness) is treated as a tap. */
 function dragStage(){const d=DR.d;d.stage();buzz([12]);}
@@ -217,7 +225,7 @@ function dragGo(now){const d=DR.d;if(d.st.phase!=="staged")return;const R=DR.rac
   if(R){if(R.green==null){R.foul=true;R.rt0=R.tree0!=null?+((now-(R.tree0+1500))/1000).toFixed(3):-9.999;}
     else{let rt=(now-R.green)/1000;if(DR.veh.transBrake==="trans_brake")rt=Math.max(0.001,rt-0.020);   // a trans-brake lets go quicker and the same every time
       R.rt0=+rt.toFixed(3);}}
-  annLight(R);
+  annLight(R);if(R&&R.foul){screenFlash("rgba(238,90,94,.3)",260);if(career()||dyOn())feelBanner({tone:"bad",big:"RED LIGHT",sub:"left before the green"});}
   d.launch();DR.last=now;buzz([30]);}
 function dragPress(){if(!DR||!DR.d||DR.failed)return;const d=DR.d,st=d.st,now=performance.now();
   if(DR.auto&&(st.phase==="burnout"||st.phase==="staged"||st.phase==="run")){dragTakeOver();return;}
@@ -300,7 +308,7 @@ function dragFinish(){
   if(DR.night&&same){rnAfterPass(r,failed);annNight(DR.night.stage);}
   if(r.heat)HOTLAP[DR.hk]={t:Date.now(),egt:Math.max(600,r.heat.egtLine||0)};
   if(same)pbPass(r,failed);
-  if(typeof crowdAfter==="function")crowdAfter("drag",{broke:failed,won:r.race?r.race.won:undefined,close:!!(r.race&&r.race.margin!=null&&Math.abs(r.race.margin)<0.05),pb:!!r.pb});   // app/ambience.js
+  feelCrowd("drag",{broke:failed,won:r.race?r.race.won:undefined,close:!!(r.race&&r.race.margin!=null&&Math.abs(r.race.margin)<0.05),pb:!!r.pb});   // app/ambience.js
   if(DR.veh&&DR.veh.dlCap)r.swap=swapTag();
   {const pv=dragPrev();if(!failed&&r.et!=null){if(pv)r.prev=pv;DPREV={m:dragMarks(r),mode:S.mode,car:S.career};}}   // the slip prints the change from the last clean pass
   res.drag=r;res.dragFailed=failed;res.dragFailKind=failed?DR.failKind:null;S.last={hash:snap.h,cfg:snap.cfg,env,res};

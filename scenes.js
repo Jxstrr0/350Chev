@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.236.0*/
+/*pew-scenes 1.76.237.0*/
 
 
 
@@ -4081,10 +4081,8 @@ function stripDirect(o, dt, P, O){
   STRIP.camPos.copy(_cw); STRIP.camTgt.copy(_ct);
   
   var ease=1-smoothstep(0,0.15,STRIP.cutT); if(ease>0) STRIP.camPos.addScaledVector(_sfD.subVectors(_cw,_ct), 0.06*ease);
-  STRIP.shake*=Math.exp(-dt*3.2); var sh=CALM?0:STRIP.shake;
-  if(sh>0.002){ STRIP.camPos.x+=(Math.random()-0.5)*sh*0.22; STRIP.camPos.y+=(Math.random()-0.5)*sh*0.22; STRIP.camPos.z+=(Math.random()-0.5)*sh*0.18; STRIP.camTgt.y+=(Math.random()-0.5)*sh*0.1; }
-  var cam=STRIP.cam; cam.position.copy(STRIP.camPos); cam.lookAt(STRIP.camTgt); cam.fov=STRIP.fov; cam.updateProjectionMatrix();
-  stripLens(cam);
+  STRIP.shake*=Math.exp(-dt*3.2);
+  stripLens(camAim(STRIP, 0.22));
 }
 
 function stripFitFov(vf, refAsp){ var a=STRIP.cam?STRIP.cam.aspect:1; refAsp=refAsp||1.35; if(!(a>0)||a>=refAsp) return vf;
@@ -5374,8 +5372,8 @@ function pullDirect(o, dt, V){
   
   PULL.camPos.copy(_pw); if(rel) PULL.camTgt.copy(_pt); else PULL.camTgt.lerp(_pt, 1-Math.exp(-8*dt));
   var ease=1-smoothstep(0,0.15,PULL.cutT); if(ease>0) PULL.camPos.addScaledVector(_pD.subVectors(PULL.camPos,PULL.camTgt), 0.06*ease);
-  PULL.shake*=Math.exp(-dt*3.5); var sh=CALM?0:PULL.shake; if(sh>0.002){ PULL.camPos.x+=(Math.random()-0.5)*sh*0.2; PULL.camPos.y+=(Math.random()-0.5)*sh*0.2; }
-  var cam=PULL.cam; cam.position.copy(PULL.camPos); cam.lookAt(PULL.camTgt); cam.fov=PULL.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  PULL.shake*=Math.exp(-dt*3.5);
+  bandLens(camAim(PULL, 0.2));
 }
 function pullComposer(){
   if(PULL.composer===false) return null;
@@ -5732,8 +5730,8 @@ function bogDirect(o, dt, V){
     _bw.copy(_br); _bt.copy(_brt); _bw.x+=ax; _bt.x+=ax; BOG.relOn=true; } else BOG.relOn=false;
   if(BOG.snap){ BOG.fov=fov; BOG.snap=false; BOG.camTgt.copy(_bt); } else BOG.fov+=(fov-BOG.fov)*(1-Math.exp(-6*dt));
   BOG.camPos.copy(_bw); if(rel) BOG.camTgt.copy(_bt); else BOG.camTgt.lerp(_bt, 1-Math.exp(-8*dt));
-  BOG.shake*=Math.exp(-dt*3.5); var sh=CALM?0:BOG.shake; if(sh>0.002){ BOG.camPos.x+=(Math.random()-0.5)*sh*0.25; BOG.camPos.y+=(Math.random()-0.5)*sh*0.25; }
-  var cam=BOG.cam; cam.position.copy(BOG.camPos); cam.lookAt(BOG.camTgt); cam.fov=BOG.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  BOG.shake*=Math.exp(-dt*3.5);
+  bandLens(camAim(BOG, 0.25));
 }
 function bogComposer(){
   if(BOG.composer===false) return null;
@@ -7337,9 +7335,9 @@ function boatDirect(o, dt){
     _btw.copy(_btr); _btt.copy(_btrt); _btw.x+=ax; _btt.x+=ax; BOAT.relOn=true; } else BOAT.relOn=false;
   if(BOAT.snap){ BOAT.fov=fov; BOAT.snap=false; BOAT.camTgt.copy(_btt); } else BOAT.fov+=(fov-BOAT.fov)*(1-Math.exp(-6*dt));
   BOAT.camPos.copy(_btw); if(rel) BOAT.camTgt.copy(_btt); else BOAT.camTgt.lerp(_btt, 1-Math.exp(-7*dt));
-  BOAT.shake*=Math.exp(-dt*3.5); var sh=CALM?0:BOAT.shake; if(sh>0.002){ BOAT.camPos.x+=(Math.random()-0.5)*sh*0.3; BOAT.camPos.y+=(Math.random()-0.5)*sh*0.3; }
+  BOAT.shake*=Math.exp(-dt*3.5);
   BOAT.camPos.y=Math.max(0.6,BOAT.camPos.y);
-  var cam=BOAT.cam; cam.position.copy(BOAT.camPos); cam.lookAt(BOAT.camTgt); cam.fov=BOAT.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  bandLens(camAim(BOAT, 0.3));
 }
 function boatComposer(){
   if(BOAT.composer===false) return null; var sz=renderer.getSize(new THREE.Vector2()), pr=renderer.getPixelRatio(), C=ultraComposerKeep(BOAT.composer);
@@ -7715,7 +7713,7 @@ function roadDirect(o, dt, W, car){
   else { var st2=W.stations[ROAD.st]; roadPt(T, st2.i, st2.d, st2.y, ROAD.camPos); _rC.set(cp.x, cp.y+0.7, cp.z); if(ROAD.snap) ROAD.camTgt.copy(_rC); else ROAD.camTgt.lerp(_rC, 1-Math.exp(-dt*10));
     var dist=ROAD.camPos.distanceTo(_rC); fov=clamp(2*Math.atan(5.5/Math.max(1,dist))*180/PI, 9, 55); }
   if(ROAD.snap){ ROAD.fov=fov; ROAD.snap=false; } else ROAD.fov+=(fov-ROAD.fov)*(1-Math.exp(-dt*6));
-  var cam=ROAD.cam; cam.position.copy(ROAD.camPos); cam.lookAt(ROAD.camTgt); cam.fov=ROAD.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  bandLens(camAim(ROAD, 0.2, Math.max(0, s==="chase"||s==="onboard"?0.16*Math.min(1,v/70):0)));   
 }
 function roadComposer(){
   if(ROAD.composer===false) return null;
@@ -8267,13 +8265,13 @@ function saltDirect(o, dt, V){
   SALT.snap=false;
   SALT.camPos.copy(_sw); if(rel||lens) SALT.camTgt.copy(_st); else SALT.camTgt.lerp(_st, 1-Math.exp(-9*dt));
   if(SALT.camPos.y<0.25) SALT.camPos.y=0.25;
-  SALT.shake*=Math.exp(-dt*4); var sh=CALM?0:SALT.shake; if(sh>0.002){ SALT.camPos.y+=(Math.random()-0.5)*sh*0.25; SALT.camPos.z+=(Math.random()-0.5)*sh*0.25; }
+  SALT.shake*=Math.exp(-dt*4);
   
   SALT.buffet=(SALT.buffet||0)+(buf-(SALT.buffet||0))*(1-Math.exp(-3*dt)); var bf=SALT.buffet, tt=SALT.t;
   if(bf>0.002){ var by=Math.sin(tt*13.1)+0.6*Math.sin(tt*29.7+1.3)+0.35*Math.sin(tt*53.3+0.4), bz=Math.sin(tt*11.3+2.1)+0.5*Math.sin(tt*31.9+0.7);
     SALT.camPos.y+=by*0.016*bf; SALT.camPos.z+=bz*0.014*bf; SALT.camTgt.y+=by*0.03*bf; }
-  var cam=SALT.cam; cam.position.copy(SALT.camPos); cam.lookAt(SALT.camTgt); if(bf>0.002) cam.rotateZ((Math.sin(tt*7.3)+0.5*Math.sin(tt*19.1+1.0))*0.0045*bf);
-  cam.fov=SALT.fov; cam.updateProjectionMatrix(); saltLens(cam, lens||fit);
+  var cam=camAim(SALT, 0.25); if(bf>0.002) cam.rotateZ((Math.sin(tt*7.3)+0.5*Math.sin(tt*19.1+1.0))*0.0045*bf);
+  saltLens(cam, lens||fit);
   saltTrackVP(cam, dt);
 }
 function rng01(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t); }
@@ -10073,7 +10071,7 @@ function hillDirect(o, dt, W, car){
   else { var st2=W.stations[HILL.st]; hillPt(W, st2.i, st2.d, 0, HILL.camPos); HILL.camPos.y=st2.y; _hC.set(cp.x, cp.y+0.7, cp.z); if(HILL.snap) HILL.camTgt.copy(_hC); else HILL.camTgt.lerp(_hC, 1-Math.exp(-dt*10));
     var dist=HILL.camPos.distanceTo(_hC); fov=clamp(2*Math.atan(6/Math.max(1,dist))*180/PI, 10, 55); }
   if(HILL.snap){ HILL.fov=fov; HILL.snap=false; } else HILL.fov+=(fov-HILL.fov)*(1-Math.exp(-dt*6));
-  var cam=HILL.cam; cam.position.copy(HILL.camPos); cam.lookAt(HILL.camTgt); cam.fov=HILL.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  bandLens(camAim(HILL, 0.2, Math.max(o.off?0.5:0, s==="chase"||s==="onboard"?0.16*Math.min(1,v/70):0)));   
 }
 
 function hillComposer(){
@@ -10448,8 +10446,8 @@ function ovalDirect(o, dt, me, V){
     pos.copy(OVAL.rp); tgt.copy(OVAL.rt); OVAL.relOn=true; } else OVAL.relOn=false;
   if(OVAL.snap){ OVAL.fov=fov; OVAL.snap=false; OVAL.camTgt.copy(tgt); } else OVAL.fov+=(fov-OVAL.fov)*(1-Math.exp(-5*dt));
   OVAL.camPos.copy(pos); if(rel) OVAL.camTgt.copy(tgt); else OVAL.camTgt.lerp(tgt,1-Math.exp(-7*dt));
-  OVAL.shake*=Math.exp(-dt*3); var sh=CALM?0:OVAL.shake; if(sh>0.002){ OVAL.camPos.x+=(Math.random()-0.5)*sh*0.2; OVAL.camPos.y+=(Math.random()-0.5)*sh*0.2; }
-  var cam=OVAL.cam; cam.position.copy(OVAL.camPos); cam.lookAt(OVAL.camTgt); cam.fov=OVAL.fov; cam.updateProjectionMatrix(); bandLens(cam);
+  OVAL.shake*=Math.exp(-dt*3);
+  bandLens(camAim(OVAL, 0.2));
 }
 function ovalComposer(){
   if(OVAL.composer===false) return null;

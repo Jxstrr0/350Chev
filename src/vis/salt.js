@@ -315,13 +315,13 @@ function saltDirect(o, dt, V){
   SALT.snap=false;
   SALT.camPos.copy(_sw); if(rel||lens) SALT.camTgt.copy(_st); else SALT.camTgt.lerp(_st, 1-Math.exp(-9*dt));
   if(SALT.camPos.y<0.25) SALT.camPos.y=0.25;
-  SALT.shake*=Math.exp(-dt*4); var sh=CALM?0:SALT.shake; if(sh>0.002){ SALT.camPos.y+=(Math.random()-0.5)*sh*0.25; SALT.camPos.z+=(Math.random()-0.5)*sh*0.25; }
+  SALT.shake*=Math.exp(-dt*4);
   /* buffeting at speed: a low, uneven shudder (not white noise) and a touch of roll */
   SALT.buffet=(SALT.buffet||0)+(buf-(SALT.buffet||0))*(1-Math.exp(-3*dt)); var bf=SALT.buffet, tt=SALT.t;
   if(bf>0.002){ var by=Math.sin(tt*13.1)+0.6*Math.sin(tt*29.7+1.3)+0.35*Math.sin(tt*53.3+0.4), bz=Math.sin(tt*11.3+2.1)+0.5*Math.sin(tt*31.9+0.7);
     SALT.camPos.y+=by*0.016*bf; SALT.camPos.z+=bz*0.014*bf; SALT.camTgt.y+=by*0.03*bf; }
-  var cam=SALT.cam; cam.position.copy(SALT.camPos); cam.lookAt(SALT.camTgt); if(bf>0.002) cam.rotateZ((Math.sin(tt*7.3)+0.5*Math.sin(tt*19.1+1.0))*0.0045*bf);
-  cam.fov=SALT.fov; cam.updateProjectionMatrix(); saltLens(cam, lens||fit);
+  var cam=camAim(SALT, 0.25); if(bf>0.002) cam.rotateZ((Math.sin(tt*7.3)+0.5*Math.sin(tt*19.1+1.0))*0.0045*bf);
+  saltLens(cam, lens||fit);
   saltTrackVP(cam, dt);
 }
 function rng01(s){ var t=Math.sin(s*91.7+1.3)*43758.5453; return t-Math.floor(t); }

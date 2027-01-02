@@ -84,10 +84,16 @@ function rcPaint(){const t=RC.env.testType,res=RC.res,h=rcHero(),v=rcVerdict(),d
 /* the dyno curve, with the ghost behind: drawChart draws S.base as its dashed baseline, so lend it the ghost for one draw */
 function rcChart(){const cv=$("rcCv");if(!cv||!RC.res||!RC.res.rpms)return;const g=S.base?S.base.res:(RC.ghost!==RC.res?RC.ghost:null),sb=S.base,cb=curves.base;
   try{S.base=g?{res:g,label:sb?sb.label:"last pull"}:null;curves.base=!!g;drawChart(RC.res,null,cv);}catch(e){}finally{S.base=sb;curves.base=cb;}}
+/* the big number runs up to its value, once. The units layer (app/units.js) may have rewritten it, so what is on the page is what it ends on,
+   and each step is marked as already converted (__u1) */
+function rcCount(){const b=$("rcHero"),n=b&&b.firstChild;if(!n||n.nodeType!==3||rcReduced())return;
+  requestAnimationFrame(t0=>{const end=n.nodeValue,m=/^(\d[\d,]*)(\.\d+)?$/.exec(end);if(!m||!n.isConnected)return;const v=+end.replace(/,/g,""),d=m[2]?m[2].length-1:0;b.style.minWidth=b.offsetWidth+"px";
+    const put=s=>{n.__u1=s;n.nodeValue=s;},step=t=>{if(!n.isConnected)return;const k=Math.min(1,(t-t0)/650);if(k>=1){put(end);return;}
+      const x=v*(1-Math.pow(1-k,3));put(m[1].includes(",")?x.toLocaleString("en-CA",{minimumFractionDigits:d,maximumFractionDigits:d}):x.toFixed(d));requestAnimationFrame(step);};step(t0);});}
 function rcShow(){if(RC.open)return;const box=$("rcBox"),wrap=$("rcard");
   RC.why=!!rcTrop()&&typeof whyWinTake==="function"&&whyWinTake();   // a win in the trophy room: the why-support line, once a visit (app/supporter.js)
   const ec=[...document.querySelectorAll(".ecard:not(.inline)")].find(e=>e.offsetParent&&e.getBoundingClientRect().height>0);
-  const go=()=>{rcPaint();wrap.hidden=false;document.documentElement.classList.add("rcon");RC.open=true;rcChart();holoWire(box);};
+  const go=()=>{rcPaint();{const v=rcVerdict();box.classList.toggle("rcgame",!rcDyno(RC.env.testType)&&(career()||dyOn()));box.dataset.v=v?v.cls:"";}wrap.hidden=false;rcCount();document.documentElement.classList.add("rcon");RC.open=true;rcChart();holoWire(box);};
   if(document.startViewTransition&&ec&&!rcReduced()){ec.style.viewTransitionName="rcmorph";
     try{const vt=document.startViewTransition(()=>{ec.style.viewTransitionName="";box.style.viewTransitionName="rcmorph";go();});
       vt.finished.finally(()=>{box.style.viewTransitionName="";});}catch(e){ec.style.viewTransitionName="";go();}}
