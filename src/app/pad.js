@@ -4,7 +4,7 @@
    up and down are the arrow keys (boat trim, the salt's shift), Start pauses. Everywhere else the D-pad or left stick moves from button to
    button, A presses, B goes back, the shoulder buttons change tab, X runs the test and Start opens Settings. Polled only while a
    controller is connected, on the browser's own frames (RAF0, app/pause.js) so it works with the run paused. */
-const PAD={on:false,was:{},rep:{},at:null};
+const PAD={on:false,was:{},rep:{}};
 const PAD_RUN={0:" ",7:" ",2:"l",6:"l",3:"p",12:"ArrowUp",13:"ArrowDown"};
 function padKey(key,down){document.body.dispatchEvent(new KeyboardEvent(down?"keydown":"keyup",{key,bubbles:true,cancelable:true}));}
 function padRoot(){const m=modalTop();if(m)return m;for(const id of ["glPop","ffBox","lesBox","tourBox"]){const e=$(id);if(e&&e.getClientRects().length)return e;}return $("app");}
@@ -17,11 +17,14 @@ function padMove(dx,dy){const root=padRoot(),L=focusables(root),a=document.activ
     if(dx?x*dx<=1||(gx===0&&gy>0):y*dy<=1||(gy===0&&gx>0))continue;
     const d=dx?gx+gy*2+Math.abs(y)*.3:gy+gx*2+Math.abs(x)*.3;if(d<bd){bd=d;best=e;}}
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest"});}}
+/* a press often paints its list again, and the button that had the focus is gone: take the one now standing in its place */
+function padPress(a){const r=a.getBoundingClientRect(),off=e=>{const q=e.getBoundingClientRect();return Math.abs(q.left-r.left)+Math.abs(q.top-r.top);};a.click();
+  setTimeout(()=>{if(document.activeElement!==document.body||runKind())return;const L=focusables(padRoot());if(L.length)L.reduce((b,e)=>off(e)<off(b)?e:b).focus({preventScroll:true});},60);}
 function padBack(){if(RC.open){rcClose();return;}if($("sheet").classList.contains("on")||setOn()||ASK.on||PZ.on){if(setOn()&&$("setPane").classList.contains("saves")&&!ASK.on&&!$("sheet").classList.contains("on"))$("setPrev").click();else padKey("Escape",true);return;}
   if(curTab==="events"&&!testing&&$("evBack").getClientRects().length)$("evBack").click();else padKey("Escape",true);}
 function padTab(d){if(modalTop())return;const B=[...document.querySelectorAll("#tabs [data-tab]")].filter(b=>b.getClientRects().length),i=B.findIndex(b=>b.dataset.tab===curTab),b=B[(i+d+B.length)%B.length];if(b){b.click();b.focus({preventScroll:true});}}
 function padMenu(i){document.documentElement.classList.add("padnav");
-  if(i===0){const a=document.activeElement;if(!a||!padRoot().contains(a)||!a.matches(FOCUSABLE)||!a.getClientRects().length)padMove(0,1);else a.click();}
+  if(i===0){const a=document.activeElement;if(!a||!padRoot().contains(a)||!a.matches(FOCUSABLE)||!a.getClientRects().length)padMove(0,1);else padPress(a);}
   else if(i===1)padBack();else if(i===2){if(!modalTop())padKey("r",true);}
   else if(i===4||i===5)padTab(i===4?-1:1);
   else if(i===9){if(PZ.on)pauseOff();else if(!modalTop()||setOn())$("setOpen").click();}

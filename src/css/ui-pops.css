@@ -4,18 +4,19 @@
    kind of pop-up goes in #pops with an .on class, and needs no place of its own. Questions are cards in the middle (.popcard: app/ask.js,
    app/pause.js). Sheets, the tour and results cards are screens, not pop-ups. */
 #pops{position:absolute;left:0;right:0;top:calc(60px + env(safe-area-inset-top,0px));z-index:65;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px;box-sizing:border-box;pointer-events:none}
-#pops>div{position:absolute;top:0;max-width:min(420px,calc(100% - 24px));margin:0;translate:0 -10px;opacity:0;pointer-events:none;transition:opacity .2s,translate .2s}
-#pops>div.on{position:relative;max-width:min(420px,100%);translate:0 0;opacity:1}
+#pops>div{position:absolute;top:0;max-width:min(420px,calc(100% - 24px));margin:0;translate:0 -10px;opacity:0;pointer-events:none}
+#pops>div.on{position:relative;max-width:min(420px,100%);translate:0 0;opacity:1;transition:opacity .2s,translate .2s}   /* in with a fade, out at once: a fading one would sit over the next */
 #pops>:is(#pwaBar,#svBar,#toast.act).on{pointer-events:auto}
 html.onevent.revs:not(.desk) #pops{top:calc(122px + env(safe-area-inset-top,0px))}   /* under the tach */
 html.tray:not(.desk) #pops{right:52px}   /* clear of the round buttons down the right side */
 html.pewhome:not(.desk) #pops{right:0;top:calc(14px + env(safe-area-inset-top,0px))}
 html.side #pops{left:var(--sidew);right:var(--panw)}
-html.desk #pops{right:var(--sbw);top:84px}
+html.desk #pops{right:var(--sbw);top:96px}
+html.desk.onevent.revs #pops{right:calc(var(--sbw) + 170px)}   /* beside the tach */
 html.desk.pewhome #pops{right:0;top:20px}
 html.photo #pops{right:0;top:calc(64px + env(safe-area-inset-top,0px));z-index:95}
 html:is(.photo,.onevent) #pwaBar,html:is(.photo,.onevent) #svBar,html.photo #achToast{display:none}
-@media (prefers-reduced-motion:reduce){#pops>div{transition:opacity .2s;translate:0 0}}
+@media (prefers-reduced-motion:reduce){#pops>div{translate:0 0}#pops>div.on{transition:opacity .2s}}
 
 /* ---- a question, or the pause: a card over the middle ---- */
 .popcard{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,11,13,.62)}
