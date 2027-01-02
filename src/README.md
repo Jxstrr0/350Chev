@@ -12,7 +12,7 @@ node build.js --absorb <edited.html> <base.html>   # port a pre-split branch (se
 
 ## What the browser gets
 
-`node build.js` builds the plain page from these files byte for byte and runs every check on it. Then `tools/shrink.js` takes the comments out of `index.html`, `scenes.js`, `app-late.js` and `sim-late.js` before they are written (since 1.76.145.0). It keeps every newline, so a line number in the shipped page is the same line in the plain build: `node build.js --check` still names the src file and line. Keep writing comments in `src/` as before; they cost players nothing now.
+`node build.js` builds the plain page from these files byte for byte and runs every check on it. Then `tools/shrink.js` squeezes `index.html`, `scenes.js`, `app-late.js` and `sim-late.js` before they are written: no comments or spare spaces, and short names inside functions (since 1.76.240.0). `node build.js --check` still names the src file and line, and `node build.js --where index.html:1234:56` does it for an error seen on the live site. Keep writing comments and clear names in `src/`; they cost players nothing.
 
 ## How the files fit together
 

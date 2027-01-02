@@ -190,6 +190,32 @@ A next visit did not move (5.3 to 5.7 s before, 5.2 and 5.4 after): its files ar
 The eleven surfaces were compared pixel by pixel with ones painted the old way: identical. On Lite about 6 of the 9.4 seconds are the
 page itself coming down (808 KB gzipped), so the next real step is a smaller page. A real phone has not been timed.
 
+### Squeezed code (1.76.240.0, 2 January 2027, with Kelbo's yes)
+
+Names inside functions are short and spare spaces are gone (`tools/shrink.js`); before, only the comments went. Gzipped:
+
+| File | 1.76.239.0 | 1.76.240.0 |
+| --- | --- | --- |
+| `index.html` | 803 KB | 743 KB |
+| `scenes.js` | 281 KB | 255 KB |
+| `app-late.js` | 123 KB | 120 KB |
+| `sim-late.js` | 60 KB | 52 KB |
+
+First visit on the slowed test phone, old and new one after the other (seconds to the garage):
+
+| | 1.76.239.0 | 1.76.240.0 |
+| --- | --- | --- |
+| Lite, four pairs | 9.4, 9.5, 9.7, 10.0 | 9.1, 9.0, 9.2, 9.4 |
+| Lite, processor slowed half as much, four pairs | 9.4, 9.5, 9.4, 9.4 | 8.9, 8.9, 9.0, 9.1 |
+| Full, three pairs | 15.6, 17.0, 15.6 | 14.9, 15.0, 14.7 |
+| Full, `scoreboard.js load` | 14.4, 15.9, 17.2 | 16.3, 15.4, 16.1 |
+
+So about half a second on Lite. Full is too noisy here to promise a number, and a next visit loads its files from the phone. An
+earlier set of three Lite runs showed no gain, so read a single run with care. A real phone has not been timed.
+Pictures, draw calls and memory matched the old version on Lite, Full and Ultra. To compare two builds picture by picture,
+`scoreboard.js` now rolls its pretend dice from the frame alone: it used to roll them by function name, and squeezing changes those.
+Scene counts in `tools/scoreboard-baseline.json` can be off by a draw call or two because of it.
+
 ### Changes to the plan below
 
 - **Drop lanes 3 and 4** (physics tables and speed). There is almost nothing to win at startup.
@@ -256,9 +282,6 @@ has a real win left.
 
 ## Ask Kelbo first
 
-- **Minifying the code.** `tools/shrink.js` keeps every line break on purpose, so a line number in a
-  shipped file matches the plain build. Minifying would shrink the files but lose that. Measure it and
-  report the saving, but don't ship it without his yes.
 - Upgrading three.js from r128.
 - Any visible change, however small, and removing any feature, sound or model.
 - Changing the save format or any storage key.
