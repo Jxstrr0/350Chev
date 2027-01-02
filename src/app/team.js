@@ -5,7 +5,8 @@
    A series calls once the shop's rep reaches it and its dyno can read the power the field makes. The team's budget pays for
    the engine: the first build, then every engine change (a teardown charge plus any parts that cost more), freshen-up and
    rebuild after a breakage. The fee is the shop's: a retainer for each round raced, a bonus for a podium, a bigger one for
-   the championship. Each round has its own weather (pcWx: the calendar, then the day; the drags visit a different strip),
+   the championship. After a season in the bottom half of the table, two of the next teams are ones the shop's stock engines
+   can keep up with (PC_SLUMP), and a rebuild the budget can't cover is topped up by the shop. Each round has its own weather (pcWx: the calendar, then the day; the drags visit a different strip),
    and after round 4 a mid-season beat sets up round 5 (pcMidPick). A round runs every other week (T.due): race it from the race board (the Race tab) once it is due, or Close week races
    it with the season engine as it stands (a broken or missing engine sits it out). Race day is auto-simulated: SIM.dragPass
    in the team's car against the series' seven rival teams on a heads-up ladder, or SIM.ovalPass in a 25-lap feature
@@ -86,7 +87,7 @@ const PC_ENGINES=3;
 /* the shop's pay, as shares of the season fee: a retainer each round raced, a bonus for a top-three round, a bigger one for
    the championship. Rep per round and for the title is scaled by the series tier (PC_REPK). */
 const PC_RETAIN=0.04,PC_RBONUS=[0.08,0.04,0.02],PC_CBONUS=[0.25,0.12,0.06],PC_CREP=[15,9,5],PC_REPK=[1,1.5,2.5,4,6,9];
-function pcFresh(){return{v:3,season:1,s1:true,seed:Math.floor(Math.random()*1e9)+1,nid:1,offers:[],team:null,last:null,raced:0,wins:0,podiums:0,titles:0,seasons:0,backs:0,clean:0,earned:0,nitro:0,drv:{}};}
+function pcFresh(){return{v:3,season:1,s1:true,seed:Math.floor(Math.random()*1e9)+1,nid:1,offers:[],team:null,last:null,raced:0,slump:0,wins:0,podiums:0,titles:0,seasons:0,backs:0,clean:0,earned:0,nitro:0,drv:{}};}
 const pcOkT=T=>!!T&&typeof T==="object"&&!!PC_EVENTS[T.ev]&&!!PC_STYLES[T.style]&&T.budget>0&&T.pay>0;
 /* C().pc, made whole: a new career, or a damaged save, gets the missing pieces */
 function pcS(){const c=C();if(!c.pc||typeof c.pc!=="object"||c.pc.v!==3)c.pc=pcFresh();const p=c.pc,f=pcFresh();
@@ -112,7 +113,7 @@ const pcDueNow=()=>pcTeams().filter(T=>C().week>=T.due).sort((a,b)=>a.due-b.due)
 /* a season over or walked away from: clear its slot, and the second team moves up to the first */
 function pcDrop(T){const p=pcS();if(p.team===T){p.team=p.team2||null;p.team2=null;}else if(p.team2===T)p.team2=null;}
 const pcFirst=T=>T.name.split(" ")[0];
-const pcLeft=T=>Math.max(0,T.budget-T.spent);
+const pcLeft=T=>Math.max(0,T.budget-(T.spent||0));   // an offer hasn't spent anything yet
 const pcRoundSeed=T=>(T.seed+(T.round+1)*104729)>>>0;
 const pcRepK=T=>PC_REPK[PC_EVENTS[T.ev].tier]||1;
 const pcK=T=>PC_KIND[PC_EVENTS[T.ev].ev];   // the series kind's plug-in (T: a team, an offer, or a PC_EVENTS row's key holder)
@@ -132,7 +133,12 @@ const PC_TOP_P=0.85;
    started since, so an older save keeps the mix it had */
 const PC_SEASON1={skip:["ostreet","bstreet","hillopen","pstreet"],power:0.82,tries:60};
 const pcSeason1=()=>{const p=pcS();return!!p.s1&&p.season===1&&!dev();};
-function pcSeason1Ok(T){const e=pfList(T).find(x=>!x.miss.length),R=pcK(T).range(T,PC_EVENTS[T.ev]);return!!e&&e.res.peakHp>=(R.lo+R.hi)/2*PC_SEASON1.power;}
+/* is the best stock engine the shop can build for this team up to hp(the field's range)? */
+function pcCanRace(T,hp){const e=pfList(T).find(x=>!x.miss.length);return!!e&&e.res.peakHp>=hp(pcK(T).range(T,PC_EVENTS[T.ev]));}
+const pcSeason1Ok=T=>pcCanRace(T,R=>(R.lo+R.hi)/2*PC_SEASON1.power),pcSlumpOk=T=>pcCanRace(T,R=>R.lo+(R.hi-R.lo)*PC_SLUMP.at);
+/* after a season in the bottom half of the table (p.slump, set at the season's end), n of the teams that call race where a stock engine the shop can
+   build is at least this far up the field's power range (the field finds about 12% more by round 8), so a bad start has a way back. A top-half season sends the usual mix again */
+const PC_SLUMP={n:2,at:0.78};
 function pcMake(){const p=pcS(),r=pcRand,pick=a=>a[Math.floor(r()*a.length)];
   const s1=pcSeason1(),keys=Object.keys(PC_EVENTS).filter(k=>pcOpen(k)&&!(s1&&PC_SEASON1.skip.includes(k)));if(!keys.length)keys.push("street");
   const top=Math.max(...keys.map(k=>PC_EVENTS[k].tier));let pool=r()<PC_TOP_P?keys.filter(k=>PC_EVENTS[k].tier>=top-1):keys;
@@ -201,8 +207,9 @@ function pcRescueRounds(T,E,riv){const K=PC_KIND[E.ev],n=(riv||K.rivals(Object.a
 function pcRefill(){const p=pcS();if(pcFull())return;const TT=pcTeams(),clash=o=>TT.some(T=>T.ev===o.ev||T.team===o.team||T.name===o.name);   // a second team: another series, another team and driver
   p.offers=p.offers.filter(T=>!(T.exp<C().week)&&!clash(T));
   const n=PC_OFFERS+(has("hall")&&!dev()?1:0)-(p.passW===C().week?p.passN:0);
-  const s1=pcSeason1(),no=o=>clash(o)||(s1&&!pcSeason1Ok(o));
-  while(p.offers.length<n){let o=pcMake();for(let i=0;i<(s1?PC_SEASON1.tries:30)&&no(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);}}
+  const s1=pcSeason1(),sl=!s1&&p.slump&&!dev();let ok=sl&&p.offers.length<n?p.offers.filter(T=>pcSlumpOk(T)).length:0;
+  const no=o=>clash(o)||(s1&&!pcSeason1Ok(o))||(sl&&ok<PC_SLUMP.n&&!pcSlumpOk(o));
+  while(p.offers.length<n){let o=pcMake();for(let i=0;i<(s1||sl?PC_SEASON1.tries:30)&&no(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);if(sl&&pcSlumpOk(o)){o.up=1;ok++;}}
 /* sign a contract: the season's rivals are fixed now, so the points table means something. Round 1 is next week. */
 function pcSign(T){const p=pcS(),E=PC_EVENTS[T.ev],r=rnRng((T.seed^0x7EA)>>>0);
   const t=Object.assign({},T,{round:0,spent:0,pts:0,wear:0,cost:0,hash:null,cfg:null,broken:false,hist:[],w0:C().week,due:C().week+1,map:"race",engines:0});delete t.exp;
@@ -292,9 +299,11 @@ function pcRead(T){const E=PC_EVENTS[T.ev],cert=C().cert,ok=!!(cert&&cert.ok&&ce
 function pcIsNA(c){return c.asp==="na"&&(c.nitrous||"none")==="none";}
 const pcToolK=()=>has("tool")&&!dev()?0.75:1;
 /* what this build costs the season: the first build in full; a different build a teardown plus any parts that cost more;
-   the season engine again costs nothing, or a rebuild if it broke */
+   the season engine again costs nothing, or a rebuild if it broke.
+   A rebuild the team can't afford still happens: the shop covers what the budget is short (own), less than the round pays. It used to leave the
+   team sitting out the rest of the season with no pay at all */
 function pcNeed(T,cost,cfg=S.cfg){const same=T.hash!=null&&T.hash===cfgHash(cfg);
-  if(same)return T.broken?{kind:"fix",need:Math.round(T.cost*PC_FIX*pcToolK())}:{kind:"none",need:0};
+  if(same){if(!T.broken)return{kind:"none",need:0};const all=Math.round(T.cost*PC_FIX*pcToolK()),need=Math.min(all,pcLeft(T));return{kind:"fix",need,own:all-need};}
   if(T.hash==null)return{kind:"build",need:cost};
   return{kind:"change",need:Math.round((cost*PC_TEAR+Math.max(0,cost-T.cost))*pcToolK())};}
 /* what stands between this build and race day: a certified pull of a new build, the money left, the class rules, what the style asks for */
@@ -306,7 +315,7 @@ function pcChecks(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],h=cfgHash(S.c
   if(!same)o.push({ok:certOk,t:certOk?"Certified on the dyno":cert&&cert.hash===h&&cert.why?`Not certified: ${cert.why}`:"Certify this exact build on the dyno (Test tab)"});
   if(nd.kind==="build")o.push({ok:nd.need<=left,t:`The build: parts ${fmt$(cost)} of ${fmt$(left)}${cost>left?` (${fmt$(cost-left)} over)`:""}`});
   else if(nd.kind==="change")o.push({ok:nd.need<=left,t:`Engine change: ${fmt$(nd.need)} of ${fmt$(left)} left${nd.need>left?` (${fmt$(nd.need-left)} short)`:""}`});
-  else if(nd.kind==="fix")o.push({ok:nd.need<=left,t:`Rebuild after the breakage: ${fmt$(nd.need)} of ${fmt$(left)} left`});
+  else if(nd.kind==="fix")o.push({ok:true,wn:nd.own>0,t:nd.own>0?`Rebuild after the breakage: ${fmt$(nd.need+nd.own)}. The team has ${fmt$(left)} left, so your shop covers ${fmt$(nd.own)}`:`Rebuild after the breakage: ${fmt$(nd.need)} of ${fmt$(left)} left`});
   else o.push({ok:true,t:`The season engine${T.wear>0?`, worn: reliability −${Math.round(T.wear)}%`:", fresh"}`});
   if(nd.kind!=="none"){const n=(T.engines||0)+1;o.push({ok:true,wn:n>PC_ENGINES,t:n>PC_ENGINES?`Engine ${n}: the season allows ${PC_ENGINES}, so it starts this round from the back`:`Engine ${n} of the ${PC_ENGINES} the season allows`});}
   for(const x of pcK(T).rules(T,E,res))o.push(x);
@@ -314,7 +323,7 @@ function pcChecks(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],h=cfgHash(S.c
   if(T.revCap&&T.round>=T.revRd)o.push({ok:true,wn:S.cfg.redline>T.revCap,t:`Series rev limit ${T.revCap.toLocaleString()} rpm${S.cfg.redline>T.revCap?`: the ${S.cfg.redline.toLocaleString()} rpm redline is held to it`:""}`});
   if(E.na)o.push({ok:pcIsNA(S.cfg),t:"Naturally aspirated, no nitrous"});
   if(st.rel)o.push({ok:Math.round(res.rel)>=st.rel,t:`Reliability ${Math.round(res.rel)}% (wants ${st.rel}%)`});
-  return{ok:o.every(x=>x.ok),o,res,cost,need:nd.need,kind:nd.kind};}
+  return{ok:o.every(x=>x.ok),o,res,cost,need:nd.need,own:nd.own||0,kind:nd.kind};}
 /* race day on the strip: the team's car with your engine (cfg) against the series' seven rivals (their power grows a little
    each round), then qualifying and an 8-car heads-up ladder (rnJudge, rnPairs: the race-night rules), run to the end so every
    car scores. Your car's pass is the real SIM.dragPass each round, so a launch, a manifold or a turbo can let go; on top of
@@ -461,7 +470,7 @@ function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYL
   if(!out.sat){p.raced++;if(pl===1)p.wins++;if(podium!=null)p.podiums++;T.wear+=PC_WEAR*st.wear*pcMap(T).wear*pcWearK();}
   if(out.broke){T.broken=true;T.breaks=(T.breaks||0)+1;}
   const txt=pcPlaceTxt(out,T),rd=T.round+1;T.hist.push({r:rd,t:txt,pts,k:pl===1?"good":out.broke?"bad":""});
-  p.last={team:T.team,name:T.name,ev:T.ev,eng:auto?(T.eng||engineName()):engineName(),round:rd,season:p.season,txt,lines:out.lines,broke:out.broke,spent:chk?chk.need:0,fee,bonus,rep,pts,win:pl===1,auto:!!auto,w:C().week};
+  p.last={team:T.team,name:T.name,ev:T.ev,eng:auto?(T.eng||engineName()):engineName(),round:rd,season:p.season,txt,lines:out.lines,broke:out.broke,spent:chk?chk.need:0,own:chk&&chk.own||0,fee,bonus,rep,pts,win:pl===1,auto:!!auto,w:C().week};
   const tip=pcWhy(T,out,res,pl);if(tip)p.last.tip=tip;
   if(out.watch)p.last.watch=out.watch;   // a few numbers to replay the race in 3D (app/team-watch.js)
   logEvent(`Team round ${rd} (${T.team}, ${E.n.toLowerCase()}): ${txt.toLowerCase()}: ${pts} pts, ${fmt$(fee+bonus)}, ${rep>=0?"+":""}${rep} rep`,pl===1?"good":out.broke?"bad":"");
@@ -476,7 +485,7 @@ function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYL
 /* the end of round 8: the championship bonus and rep, then next season's offers (a top-two team asks you back with more money) */
 function pcSeasonEnd(T){const p=pcS(),st=PC_STYLES[T.style],mult=pcRepK(T),tab=pcTable(T),pos=tab.findIndex(x=>x.me)+1;
   const bonus=pos<=3?Math.round(T.pay*PC_CBONUS[pos-1]*(pos===1?(st.winK||1):1)*pcPayK(null)/50)*50:0,rep=Math.round((pos<=3?PC_CREP[pos-1]:pos<=tab.length/2?2:0)*mult);
-  const clean=!T.breaks&&T.hist.every(h=>h.t!=="Sat out");C().cash+=bonus;C().rep+=rep;p.earned+=bonus;p.seasons++;if(pos===1)p.titles++;if(pos<=2)p.backs++;if(clean)p.clean++;
+  const clean=!T.breaks&&T.hist.every(h=>h.t!=="Sat out");C().cash+=bonus;C().rep+=rep;p.earned+=bonus;p.seasons++;p.slump=pos>tab.length/2?1:0;if(pos===1)p.titles++;if(pos<=2)p.backs++;if(clean)p.clean++;
   if(pos===1)(C().pcTitles=C().pcTitles||[]).push({ev:T.ev,team:T.team,season:p.season,w:C().week});
   p.last.end={pos,of:tab.length,bonus,rep,pts:T.pts,top:tab.slice(0,5),spent:T.spent,budget:T.budget,back:pos<=2,clean,shop:pcShopEnd(T,mult)};
   logEvent(`Season ${p.season} with ${T.team}: ${pos===1?"CHAMPIONS":"P"+pos+" of "+tab.length}: ${fmt$(bonus)} title bonus, +${rep} rep`,pos===1?"good":"");
@@ -489,11 +498,11 @@ function pcSeasonEnd(T){const p=pcS(),st=PC_STYLES[T.style],mult=pcRepK(T),tab=p
 /* race day: pay for the build (or the change, or the rebuild), then run it. sat: sit the round out with no points.
    auto: Close week ran it, with the season engine as it stands (no new build, no freshen-up). */
 function pcRun(T,chk,sat,auto){let cfg=auto?Object.assign({},SIM.DEFAULT_CFG,T.cfg):S.cfg;const fresh=!!(chk&&chk.kind!=="none"),undo={spent:T.spent,wear:T.wear,broken:T.broken,engines:T.engines||0};
-  if(fresh){T.spent+=chk.need;T.wear=0;T.broken=false;T.engines=(T.engines||0)+1;if(chk.kind!=="fix"){delete T.rotG;T.hash=cfgHash(S.cfg);T.cost=chk.cost;T.cfg=Object.assign({},S.cfg);T.eng=engineName();}}
+  if(fresh){T.spent+=chk.need;C().cash-=chk.own||0;T.wear=0;T.broken=false;T.engines=(T.engines||0)+1;if(chk.kind!=="fix"){delete T.rotG;T.hash=cfgHash(S.cfg);T.cost=chk.cost;T.cfg=Object.assign({},S.cfg);T.eng=engineName();}}
   if(T.revCap&&T.round>=T.revRd&&cfg.redline>T.revCap)cfg=Object.assign({},cfg,{redline:T.revCap});   // the series' rev limit (a beat)
   const sub=pcSub(T),mp=pcMap(T),o={M:T.rotG?Object.assign({},mp,{rel:mp.rel+T.rotG}):mp,sk:sub?PC_SUB_SK:Math.max(0.2,Math.min(0.98,T.skill+pcMapSk(T))),back:fresh&&T.engines>PC_ENGINES};
   let res=null,out;try{res=sat?null:SIM.simulate(cfg,stdEnv({testType:"pull"}));out=pcK(T).day(T,sat,cfg,o);}
-  catch(e){console.error(e);if(fresh)Object.assign(T,undo);return false;}
+  catch(e){console.error(e);if(fresh){Object.assign(T,undo);C().cash+=chk.own||0;}return false;}
   if(!sat&&sub)out.lines.splice(1,0,`${sub.n} drove in place of ${pcFirst(T)}.`);
   else if(!sat&&T.map&&T.map!=="race")out.lines.splice(1,0,`On the ${pcMap(T).n} map${pcMapSk(T)>0?`: ${pcFirst(T)} loves it`:pcMapSk(T)<0?`: ${pcFirst(T)} isn't happy on it`:""}.`);
   if(res&&(T.hp==null||(chk&&(chk.kind==="build"||chk.kind==="change"))))T.hp=Math.round(res.peakHp);   // the season engine's power, for a hot shoe's ask
@@ -550,7 +559,7 @@ $("mkTeam").addEventListener("toggle",e=>{const d=e.target,k=d.dataset&&d.datase
   const o=d.open&&k[0]==="o"&&d.querySelector("[data-pcfits]"),t=o&&(pcS().offers.find(x=>"o"+x.id===k));if(t)o.textContent=pfOfferTxt(t);
   if(tourStep>=0){if(t)tourOffer(d);tourPlace();}},true);
 function pcOffer(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],k=pcPayK(null),bad=quick?pcHard(T,quick):[];
-  const sum=`<span class="pcth">${pcBan(T)}</span><span class="pcs"><b>${esc(T.team)}</b><small>${E.n} · ${fmt$(T.pay)}${T.rescue?" · rescue":T.back?" · asking you back":""}</small>${quick?`<small class="${bad.length?"no":"ok"}">${bad.length?"✗ "+esc(bad[0].t.replace(/^Team rule: /,"")):"✓ Your engine is legal"}</small>`:""}</span>`;
+  const sum=`<span class="pcth">${pcBan(T)}</span><span class="pcs"><b>${esc(T.team)}</b><small>${E.n} · ${fmt$(T.pay)}${T.rescue?" · rescue":T.back?" · asking you back":T.up?" · good fit":""}</small>${quick?`<small class="${bad.length?"no":"ok"}">${bad.length?"✗ "+esc(bad[0].t.replace(/^Team rule: /,"")):"✓ Your engine is legal"}</small>`:""}</span>`;
   return pcFold("o"+T.id,sum,`<div class="client">Driver ${esc(T.name)} · ${pcWhere(T)}</div>
     ${T.ret?`<p class="hint pcret" data-nofold>${pcRetTxt(T)}</p>`:""}${T.rescue?`<p class="pcmid"><b>Rescue.</b> Their engine supplier went bust after round ${T.rescue}. Take over for rounds ${T.rescue+1} to ${PC_ROUNDS}: they have ${T.rpts} pts and are near the back. The fee is ${Math.round((PC_RESCUE.pay-1)*100)}% richer for the trouble; the budget is what's left of theirs.</p>`:""}
     <p class="pcst"><b>${st.n}.</b> ${st.d}${st.rel?` Asks for ${st.rel}% reliability.`:""}</p>${T.purse&&PC_PURSE[T.purse]?`<p class="pcst"><b>${PC_PURSE[T.purse].n}.</b> ${PC_PURSE[T.purse].d}</p>`:""}${T.rule&&PC_RULES[T.rule]?`<p class="pcmid"><b>Team rule.</b> ${esc(pcRuleTxt(T))}. They pay ${Math.round((PC_RULES[T.rule].payK-1)*100)}% more on the fee for it.</p>`:""}<p class="hint">${pcFieldTxt(T)}${E.tip?" "+E.tip:""}</p>${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}${pcRulesHtml(T)}
@@ -595,7 +604,7 @@ function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(
     ${pcRulesHtml(T)}${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}
     <p class="hint pcwx" data-nofold>Round ${rd} forecast, ${W.mon}: ${pcWxTxt(W,true,T)}.</p>${pcMidOn(T)?`<p class="pcmid"><b>This round.</b> ${esc(pcMidTxt(T))}${pcMidNow(T,c)}</p>`:""}${pcSub(T)?`<p class="hint">${esc(pcSub(T).n)} drives in place of ${esc(pcFirst(T))}, who is hurt.</p>`:""}
     <div class="pcbud"><div class="pcbar"><i style="width:${Math.min(100,T.spent/T.budget*100).toFixed(1)}%"></i></div><p class="mkline"><span>Budget <b>${fmt$(T.budget)}</b></span><span>Spent <b>${fmt$(T.spent)}</b></span><span>Left <b>${fmt$(left)}</b></span></p></div>`;
-  if(T.hash!=null)s+=`<p class="hint">Season engine: ${fmt$(T.cost)} of parts${T.broken?`. <b class="pcbad">Broken in the last round: it needs a ${fmt$(Math.round(T.cost*PC_FIX*pcToolK()))} rebuild.</b>`:T.wear>0?`, reliability down ${Math.round(T.wear)}% from wear. A freshen-up costs ${fmt$(fresh)}.`:", fresh."}${same?"":" The bench has a different build: racing it counts as an engine change."}</p>`;
+  if(T.hash!=null)s+=`<p class="hint">Season engine: ${fmt$(T.cost)} of parts${T.broken?`. <b class="pcbad">Broken in the last round: it needs a ${fmt$(Math.round(T.cost*PC_FIX*pcToolK()))} rebuild${Math.round(T.cost*PC_FIX*pcToolK())>left?", and your shop covers what the budget can't":""}.</b>`:T.wear>0?`, reliability down ${Math.round(T.wear)}% from wear. A freshen-up costs ${fmt$(fresh)}.`:", fresh."}${same?"":" The bench has a different build: racing it counts as an engine change."}</p>`;
   else s+=`<p class="hint">Build the engine for the season and certify it on the dyno. Whatever is left of the budget pays for freshen-ups, rebuilds and changes later.</p>`;
   s+=`<div class="pcchk">${c.o.map(x=>`<div class="${x.wn?"wn":x.ok?"ok":"no"}">${x.wn?"!":x.ok?"✓":"✗"} ${esc(x.t)}</div>`).join("")}</div>${pcMapHtml(T)}
     ${due?"":`<p class="hint">Round ${rd} is race week ${T.due}: ${pcSkip()?"To race week gets you there in one tap (1 wk at the top closes just one, for the event nights)":"close the week to get there"}. Close week on race week races it with the season engine as it stands.</p>`}
@@ -623,7 +632,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   const L=p.last;let lh="";
   if(L){lh=`<div class="card pcres${L.win?" win":L.broke?" bad":""}"><h3>${esc(L.txt)}<span>season ${L.season} · round ${L.round}</span></h3><div class="client">${esc(L.team)} · ${esc(L.name)} · ${PC_EVENTS[L.ev].n} · ${esc(L.eng)}${L.auto?(L.txt==="Sat out"?" · at Close week":" · raced at Close week"):""}</div>
     ${L.tip?`<p class="pcmid"><b>Why.</b> ${esc(L.tip)}</p>`:""}<div class="pcl">${L.lines.map(x=>`<div>${esc(x)}</div>`).join("")}</div>
-    <p class="mkline"><span>Points <b>${L.pts}</b></span>${L.spent?`<span>Engine work <b>${fmt$(L.spent)}</b></span>`:""}<span>Pay <b>${fmt$(L.fee+L.bonus)}</b></span><span>Rep for the round <b>${L.rep>=0?"+":""}${L.rep}</b></span>${L.goal?`<span>Goal bonus <b>${L.goal.cash?"+"+fmt$(L.goal.cash):""}${L.goal.cash&&L.goal.rep?" · ":""}${L.goal.rep?"+"+L.goal.rep+" rep":""}</b></span>`:""}</p>`;
+    <p class="mkline"><span>Points <b>${L.pts}</b></span>${L.spent?`<span>Engine work <b>${fmt$(L.spent)}</b></span>`:""}${L.own?`<span>Your share of the rebuild <b>${fmt$(-L.own)}</b></span>`:""}<span>Pay <b>${fmt$(L.fee+L.bonus)}</b></span><span>Rep for the round <b>${L.rep>=0?"+":""}${L.rep}</b></span>${L.goal?`<span>Goal bonus <b>${L.goal.cash?"+"+fmt$(L.goal.cash):""}${L.goal.cash&&L.goal.rep?" · ":""}${L.goal.rep?"+"+L.goal.rep+" rep":""}</b></span>`:""}</p>`;
     const X=L.end;if(X)lh+=`<div class="pcend${X.pos===1?" win":""}"><h3>${X.pos===1?"Champions!":`Season over: P${X.pos} of ${X.of}`}</h3>
       <div class="pctab">${X.top.map((x,i)=>`<div class="${x.me?"me":""}"><span>${i+1}</span><span>${esc(x.n)}</span><b>${x.pts}</b></div>`).join("")}</div>
       <p class="mkline"><span>Title bonus <b>${fmt$(X.bonus)}</b></span><span>Rep <b>+${X.rep}</b></span><span>Spent <b>${fmt$(X.spent)}</b> of ${fmt$(X.budget)}</span></p>
@@ -634,7 +643,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   $("pcLast").innerHTML=lh;
   const full=pcFull();$("pcOfSec").style.display=full?"none":"";$("pcCnt").textContent=p.offers.length;
   $("pcNext").textContent=(T?`A second team: from ${PC_TWO_REP} rep the shop can supply two at once, in another series, its rounds on the weeks between ${T.team}'s. Each has its own budget and season engine; Put the season engine back swaps them on the bench.`
-    :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
+    :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${p.slump?"After a hard season, look for the ones marked good fit: a stock engine from your shop can keep up there. ":""}${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
   $("pcRoster").innerHTML=full||!p.offers.length?"":`<div class="card pclist">${p.offers.map(pcOffer).join("")}</div>`;
   pcShowRender();pcFitRender();tourAgain();
 }
