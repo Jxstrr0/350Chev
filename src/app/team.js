@@ -209,7 +209,7 @@ function pcRefill(){const p=pcS();if(pcFull())return;const TT=pcTeams(),clash=o=
   const n=PC_OFFERS+(has("hall")&&!dev()?1:0)-(p.passW===C().week?p.passN:0);
   const s1=pcSeason1(),sl=!s1&&p.slump&&!dev();let ok=sl&&p.offers.length<n?p.offers.filter(T=>pcSlumpOk(T)).length:0;
   const no=o=>clash(o)||(s1&&!pcSeason1Ok(o))||(sl&&ok<PC_SLUMP.n&&!pcSlumpOk(o));
-  while(p.offers.length<n){let o=pcMake();for(let i=0;i<(s1||sl?PC_SEASON1.tries:30)&&no(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);if(sl&&pcSlumpOk(o)){o.up=1;ok++;}}
+  while(p.offers.length<n){let o=pcMake();for(let i=0;i<(s1||sl?PC_SEASON1.tries:30)&&no(o);i++)o=pcMake();if(clash(o))break;p.offers.push(o);if(sl&&pcSlumpOk(o)){o.up=1;ok++;}}}
 /* sign a contract: the season's rivals are fixed now, so the points table means something. Round 1 is next week. */
 function pcSign(T){const p=pcS(),E=PC_EVENTS[T.ev],r=rnRng((T.seed^0x7EA)>>>0);
   const t=Object.assign({},T,{round:0,spent:0,pts:0,wear:0,cost:0,hash:null,cfg:null,broken:false,hist:[],w0:C().week,due:C().week+1,map:"race",engines:0});delete t.exp;
@@ -300,10 +300,10 @@ function pcIsNA(c){return c.asp==="na"&&(c.nitrous||"none")==="none";}
 const pcToolK=()=>has("tool")&&!dev()?0.75:1;
 /* what this build costs the season: the first build in full; a different build a teardown plus any parts that cost more;
    the season engine again costs nothing, or a rebuild if it broke.
-   A rebuild the team can't afford still happens: the shop covers what the budget is short (own), less than the round pays. It used to leave the
+   A rebuild the team can't afford still happens: the shop covers what the budget is short (own), never more than the round pays. It used to leave the
    team sitting out the rest of the season with no pay at all */
 function pcNeed(T,cost,cfg=S.cfg){const same=T.hash!=null&&T.hash===cfgHash(cfg);
-  if(same){if(!T.broken)return{kind:"none",need:0};const all=Math.round(T.cost*PC_FIX*pcToolK()),need=Math.min(all,pcLeft(T));return{kind:"fix",need,own:all-need};}
+  if(same){if(!T.broken)return{kind:"none",need:0};const all=Math.round(T.cost*PC_FIX*pcToolK()),need=Math.min(all,pcLeft(T));return{kind:"fix",need,own:Math.min(all-need,Math.round(T.pay*PC_RETAIN))};}
   if(T.hash==null)return{kind:"build",need:cost};
   return{kind:"change",need:Math.round((cost*PC_TEAR+Math.max(0,cost-T.cost))*pcToolK())};}
 /* what stands between this build and race day: a certified pull of a new build, the money left, the class rules, what the style asks for */
@@ -604,7 +604,7 @@ function pcTeamCard(T){const E=PC_EVENTS[T.ev],st=PC_STYLES[T.style],c=pcChecks(
     ${pcRulesHtml(T)}${pcRead(T)?`<p class="hint pcread" data-nofold>${pcRead(T)}</p>`:""}
     <p class="hint pcwx" data-nofold>Round ${rd} forecast, ${W.mon}: ${pcWxTxt(W,true,T)}.</p>${pcMidOn(T)?`<p class="pcmid"><b>This round.</b> ${esc(pcMidTxt(T))}${pcMidNow(T,c)}</p>`:""}${pcSub(T)?`<p class="hint">${esc(pcSub(T).n)} drives in place of ${esc(pcFirst(T))}, who is hurt.</p>`:""}
     <div class="pcbud"><div class="pcbar"><i style="width:${Math.min(100,T.spent/T.budget*100).toFixed(1)}%"></i></div><p class="mkline"><span>Budget <b>${fmt$(T.budget)}</b></span><span>Spent <b>${fmt$(T.spent)}</b></span><span>Left <b>${fmt$(left)}</b></span></p></div>`;
-  if(T.hash!=null)s+=`<p class="hint">Season engine: ${fmt$(T.cost)} of parts${T.broken?`. <b class="pcbad">Broken in the last round: it needs a ${fmt$(Math.round(T.cost*PC_FIX*pcToolK()))} rebuild${Math.round(T.cost*PC_FIX*pcToolK())>left?", and your shop covers what the budget can't":""}.</b>`:T.wear>0?`, reliability down ${Math.round(T.wear)}% from wear. A freshen-up costs ${fmt$(fresh)}.`:", fresh."}${same?"":" The bench has a different build: racing it counts as an engine change."}</p>`;
+  if(T.hash!=null)s+=`<p class="hint">Season engine: ${fmt$(T.cost)} of parts${T.broken?`. <b class="pcbad">Broken in the last round: it needs a ${fmt$(Math.round(T.cost*PC_FIX*pcToolK()))} rebuild${Math.round(T.cost*PC_FIX*pcToolK())>left?", and your shop covers what the budget can't, up to one round's pay":""}.</b>`:T.wear>0?`, reliability down ${Math.round(T.wear)}% from wear. A freshen-up costs ${fmt$(fresh)}.`:", fresh."}${same?"":" The bench has a different build: racing it counts as an engine change."}</p>`;
   else s+=`<p class="hint">Build the engine for the season and certify it on the dyno. Whatever is left of the budget pays for freshen-ups, rebuilds and changes later.</p>`;
   s+=`<div class="pcchk">${c.o.map(x=>`<div class="${x.wn?"wn":x.ok?"ok":"no"}">${x.wn?"!":x.ok?"✓":"✗"} ${esc(x.t)}</div>`).join("")}</div>${pcMapHtml(T)}
     ${due?"":`<p class="hint">Round ${rd} is race week ${T.due}: ${pcSkip()?"To race week gets you there in one tap (1 wk at the top closes just one, for the event nights)":"close the week to get there"}. Close week on race week races it with the season engine as it stands.</p>`}
@@ -643,7 +643,7 @@ function pcRender(){if(!$("mkTeam")||!career())return;const p=pcS();pcRefill();c
   $("pcLast").innerHTML=lh;
   const full=pcFull();$("pcOfSec").style.display=full?"none":"";$("pcCnt").textContent=p.offers.length;
   $("pcNext").textContent=(T?`A second team: from ${PC_TWO_REP} rep the shop can supply two at once, in another series, its rounds on the weeks between ${T.team}'s. Each has its own budget and season engine; Put the season engine back swaps them on the bench.`
-    :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${p.slump?"After a hard season, look for the ones marked good fit: a stock engine from your shop can keep up there. ":""}${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
+    :`Season ${p.season}: pick a team to supply for ${PC_ROUNDS} rounds. ${p.slump&&p.offers.some(o=>o.up)?"After a hard season, look for the ones marked good fit: a stock engine from your shop can keep up there. ":""}${pcNextTxt()}`)+(p.passW===C().week&&p.passN?` A passed team's place fills when the week closes.`:"");
   $("pcRoster").innerHTML=full||!p.offers.length?"":`<div class="card pclist">${p.offers.map(pcOffer).join("")}</div>`;
   pcShowRender();pcFitRender();tourAgain();
 }
