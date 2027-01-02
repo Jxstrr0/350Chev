@@ -266,7 +266,7 @@ function rnBuildWarn(){const f=$("buildForm");if(!f)return;let w=$("rnBuildWarn"
    Asked once per build (playtest, Nov 2026: the refusal only came at Stage, after paying for the pull). */
 let rnPullAsked=null;
 function rnPullGate(cost){const N=rnLive();if(!N||!career())return true;const h=cfgHash(S.cfg);if(h===N.hash||rnPullAsked===h)return true;
-  if(!confirm(`You're entered in tonight's race night with a different engine. This one can't stage there until you put the changes back.\n\nThe pull costs ${fmt$(cost)}. Pull anyway?`))return false;
+  if(!sure(`You're entered in tonight's race night with a different engine. This one can't stage there until you put the changes back.\n\nThe pull costs ${fmt$(cost)}. Pull anyway?`,"Pull anyway"))return false;
   rnPullAsked=h;return true;}
 /* runTest on the drag tab: true when the race night took the click */
 function rnGate(){const N=rnCur();

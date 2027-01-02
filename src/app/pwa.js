@@ -2,7 +2,7 @@
 (()=>{
   const bar=document.createElement("div");bar.id="pwaBar";bar.setAttribute("role","status");
   bar.innerHTML='<span>New version ready: </span><button type="button" class="btn sm pri" id="pwaReload">Reload</button><button type="button" class="pwalater" id="pwaLater" aria-label="Dismiss until next visit">Later</button>';
-  ($("app")||document.body).appendChild(bar);
+  $("pops").prepend(bar);
   let waiting=null,reloading=false,deferred=null;
   const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
   const ios=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
