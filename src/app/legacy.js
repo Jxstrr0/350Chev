@@ -47,7 +47,7 @@ function lgApply(){const c=C(),r=lgRec();c.cash+=lgVal("cash");c.lgRep=0;
 function lgSell(){if(!career())return;if(typeof testing!=="undefined"&&testing){toast("Let the run finish first");return;}
   if(lgSold()){toast("This shop has been sold already. It earned its points once.");return;}
   const v=lgSaleValue(),r=lgRec();
-  if(!confirm(`Sell the shop?\n\nCash ${fmt$(v.cash)}${v.loan?`, loan −${fmt$(v.loan)}`:""}\nUpgrades (half price) ${fmt$(v.up)}\nPrestige (half price) ${fmt$(v.pr)}\nSale value ${fmt$(v.value)}\n\n= ${v.pts} Legacy point${v.pts===1?"":"s"} (you have ${r.pts}).\nYour career restarts at week 1. Blueprints and Legacy perks are kept.`))return;
+  if(!sure(`Sell the shop?\n\nCash ${fmt$(v.cash)}${v.loan?`, loan −${fmt$(v.loan)}`:""}\nUpgrades (half price) ${fmt$(v.up)}\nPrestige (half price) ${fmt$(v.pr)}\nSale value ${fmt$(v.value)}\n\n= ${v.pts} Legacy point${v.pts===1?"":"s"} (you have ${r.pts}).\nYour career restarts at week 1. Blueprints and Legacy perks are kept.`,"Sell the shop"))return;
   const c=C(),b=r.best;r.pts+=v.pts;r.total+=v.pts;r.resets++;b.cash=Math.max(b.cash,c.cash);b.rep=Math.max(b.rep,c.rep);b.hp=Math.max(b.hp,c.bestHp||0);b.week=Math.max(b.week,c.week||0);b.value=Math.max(b.value,v.value);
   r.sold=r.sold.concat(lgId()).slice(-200);r.pending=true;lgSave();lgOpen();lgHud();}
 function lgStart(){const r=lgRec();r.pending=false;lgSave();lgClose();S.career=freshCareer();lgApply();benchUnlock();save();boot();toast(`Legacy ${r.resets}. New shop, new name.`);}

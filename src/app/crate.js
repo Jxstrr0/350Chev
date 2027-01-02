@@ -53,6 +53,6 @@ function crateRender(){let sec=$("crateSec");
   else if(!l)h+=`<p class="hint">${C().cert&&C().cert.ok?"The engine on the bench isn't the certified one: certify it on the dyno to list it.":"Certify an engine on the dyno (a clean power pull) to list it."}</p>`;
   $("crateBox").innerHTML=h;}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-crate]");if(!b||!career())return;const s=crS();
-  if(b.dataset.crate==="list"){if(s.l&&!confirm(`Stop selling the ${s.l.name} and list this one?`))return;if(crList()){toast("LISTED · CRATE ENGINE");buzz(20);}}
-  else if(b.dataset.crate==="stop"){if(!s.l||!confirm(`Stop selling the ${s.l.name}?`))return;logEvent(`Crate engines: stopped selling the ${s.l.name}`,"");s.l=null;}
+  if(b.dataset.crate==="list"){if(s.l&&!sure(`Stop selling the ${s.l.name} and list this one?`,"Stop and list"))return;if(crList()){toast("LISTED · CRATE ENGINE");buzz(20);}}
+  else if(b.dataset.crate==="stop"){if(!s.l||!sure(`Stop selling the ${s.l.name}?`,"Stop selling"))return;logEvent(`Crate engines: stopped selling the ${s.l.name}`,"");s.l=null;}
   save();renderShop();});

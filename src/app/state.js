@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.234.0";
+const VERSION="1.76.235.0";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -376,21 +376,7 @@ function testCost(){if(dev()||(PO&&S.env.testType==="pull_sled"))return 0;if(S.e
 function toast(msg,act){const t=$("toast"),ms=act?6000:2600;t.textContent=msg;t.classList.toggle("act",!!act);
   if(act){const w=document.createElement("span"),b=document.createElement("button");w.textContent=msg;if(act.sub){const s=document.createElement("small");s.textContent=act.sub;w.append(s);}
     b.type="button";b.textContent=act.label;b.addEventListener("click",()=>{t.classList.remove("on");toast.until=0;act.fn();});t.replaceChildren(w,b);}
-  t.classList.add("on");toastPlace();clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),ms);toast.until=Date.now()+ms;}
-/* the toast and the achievement banner share the foot of the screen. Phone: the toast sits just above whatever is docked there
-   (the tab bar, or the results sheet, measured: it can be taller than its peek line) and the banner stacks above the toast.
-   Desktop: the toast sits at the top of the view and the banner drops below it. Neither ever hides the other.
-   A portrait phone (max-width 600px) puts the banner at the top of the 3D view instead (style.css), clear of the list being read. */
-function toastPlace(){const t=$("toast"),a=$("achToast");if(!t||!a)return;
-  if(!toastPlace.raf&&(t.classList.contains("on")||a.classList.contains("on")))toastPlace.raf=requestAnimationFrame(()=>{toastPlace.raf=0;toastPlace();});   // follow the dock while either is showing (the sheet can resize under them)
-  if(document.documentElement.classList.contains("desk")){t.style.removeProperty("--tbot");a.style.removeProperty("--abot");
-    const th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):0;a.style.setProperty("--atop",Math.max(140,84+th+10)+"px");return;}
-  const app=$("app"),tabs=$("tabs");if(!app||!tabs)return;const ab=app.getBoundingClientRect().bottom;
-  let top=tabs.getBoundingClientRect().top;if(sideOn()){const r=$("rail");top=r&&r.offsetParent?r.getBoundingClientRect().top:ab;}if(typeof railTop==="function"){const r=railTop();if(r<top)top=r;}
-  if(curTab==="events"){const d=$("runDock"),r=d&&d.offsetParent?d.getBoundingClientRect():null;if(r&&r.height&&r.top<top&&r.bottom>top-80)top=r.top;}   // and clear of the run button docked over it
-  const tb=Math.max(0,Math.round(ab-top))+14,th=t.classList.contains("on")?Math.round(t.getBoundingClientRect().height):38;
-  t.style.setProperty("--tbot",tb+"px");a.style.setProperty("--abot",(tb+th+8)+"px");a.style.removeProperty("--atop");}
-window.addEventListener("resize",()=>{try{toastPlace();}catch(e){}});
+  t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),ms);toast.until=Date.now()+ms;}
 /* a toast that waits for the one on screen to finish (the goal toast must not hide the sale toast) */
 function toastAfter(msg){setTimeout(()=>toast(msg),Math.max(0,(toast.until||0)-Date.now())+250);}
 
@@ -450,7 +436,7 @@ $("tag").addEventListener("change",e=>{if(e.target.id==="nameIn"){S.name=e.targe
 $("tag").addEventListener("keydown",e=>{if(e.target.id==="nameIn"&&e.key==="Enter")e.target.blur();});
 $("soloSeg").addEventListener("click",e=>{const b=e.target.closest("[data-solo]");if(!b)return;if(b.dataset.solo==="rebuild"){ENGINE_SOUND.rebuild();toast("SOUND GRAPH REBUILT");return;}
   ENGINE_SOUND.solo(b.dataset.solo);document.querySelectorAll("#soloSeg button").forEach(x=>x.classList.toggle("on",x.dataset.solo===b.dataset.solo));toast(`SOLO · ${b.textContent.toUpperCase()}`);});
-setInterval(()=>{const el=$("sdPeak");if(!el||!setOn())return;const pk=ENGINE_SOUND.peak();el.textContent=pk?`${pk.hz} Hz @ ${pk.db} dB · low ${pk.lo} dB · ${pk.state} ${pk.sr/1000}k`:"—";},400);
+setInterval(()=>{const el=$("sdPeak");if(!el||!el.getClientRects().length)return;const pk=ENGINE_SOUND.peak();el.textContent=pk?`${pk.hz} Hz @ ${pk.db} dB · low ${pk.lo} dB · ${pk.state} ${pk.sr/1000}k`:"—";},400);
 /* frame rate: S.showFps puts a readout in the view; S.fpsCap 60 has ENGINE_VIS (and tick) skip the extra vsyncs of a 90/120 Hz screen */
 function applyFps(){const cap=S.fpsCap==null?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?60:0):(S.fpsCap===60?60:0);   /* phones default to the 60 cap (a 120 Hz screen otherwise spends its battery on the garage); the toggle stores 0 or 60 and wins once touched */ENGINE_VIS.setFpsCap(cap);ENGINE_VIS.setSaver(S.fpsSaver!==0);document.querySelectorAll("#savSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.sav==="1")===(S.fpsSaver!==0)));$("fpsHud").classList.toggle("on",!!S.showFps);document.querySelectorAll("#fpsSeg button").forEach(b=>b.classList.toggle("on",(b.dataset.fps==="1")===!!S.showFps));document.querySelectorAll("#capSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.cap===cap));fpsShow();}
 function fpsShow(){const f=ENGINE_VIS.fps(),r=Math.round(f.fps);if(S.showFps)$("fpsHud").innerHTML=r?`<b class="${r<30?"crit":r<50?"warn":""}">${r}</b> fps <i>· ${f.ms.toFixed(1)} ms</i>`:"— fps";if(setOn()){$("fpsLbl").textContent=r?`${r} fps · ${f.ms.toFixed(1)} ms`:"—";const v=ENGINE_VIS.saver();$("savLbl").textContent=v.lite?"Full and Ultra":!v.on?"off":v.half||v.strip>0?"holding the frame rate":"full effects";}}   /* the saver's line: whether a governor is easing off right now (Ultra garage: floor reflection and contact shading; Full / Ultra drag strip: contact shading and resolution) */
