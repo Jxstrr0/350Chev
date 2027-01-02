@@ -19,7 +19,7 @@ function saltStart(){
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("saltCtl").style.display="";$("saltBtn").dataset.k="";$("saltBtn").disabled=false;
   $("saltShiftBtn").style.display=!SR.auto&&veh.shift==="manual"?"":"none";saltWarpUi();
   saltBtnText(SR.auto?"START THE PUSH":"HOLD TO RUN",SR.auto?"the driver takes it from here":"push off · hold for throttle, let go to feather");
-  $("testProg").classList.remove("done");sfx("start");saltHud(p.st);
+  $("testProg").classList.remove("done");sfx("start");feelStart("salt",0.6);saltHud(p.st);
   scrollCtlIntoView("saltCtl");
   const course={x0:p.x0,x1:p.x1,k0:p.k0,k1:p.k1,xEnd:p.xEnd};
   const step=()=>{if(!SR||SR.finished)return;const now=performance.now();const rdt=Math.min(0.25,(now-SR.last)/1000);SR.last=now;const st=p.st;
@@ -28,11 +28,11 @@ function saltStart(){
     if(st.broke&&!SR.failed)saltBreak(st.broke);
     if((st.chuteOut||st.drogueOut)&&!SR.chuteFx){SR.chuteFx=true;if(typeof foley==="function")foley("chute");}
     if(st.phase==="spin"&&!SR.spun){SR.spun=true;buzz([60,30,60]);sfx("fail");}
-    if(st.tOut!=null&&!SR.miled){SR.miled=true;buzz([20,30,20]);}
+    if(st.tOut!=null&&!SR.miled){SR.miled=true;saltMoment(st);}
     if(st.done&&SR.doneAt==null){SR.doneAt=now;buzz([40]);}
     if(ENGINE_VIS.setSalt)ENGINE_VIS.setSalt({on:true,phase:st.phase,x:st.x,v:st.v,acc:st.acc,slip:Math.max(0,st.slip),rpm:SR.failed?run.rpm:st.rpm,throttle:st.foot,body:k,aero:veh.aero,color:SR.color,
       chute:st.chuteOut||st.drogueOut,chutes:veh.chute==="dual"?2:veh.chute==="single"?1:0,chuteMask:veh.chute==="dual"?(st.drogueOut?1:0)|(st.chuteOut?2:0):(st.chuteOut?1:0),chuteBlown:st.chuteBlown,night:!!S.night,failed:SR.failed,smoke:SR.res.diesel?Math.min(1,(SR.res.smoke||0)/60)*st.foot:0,course,lightness:1-Math.min(1,st.light),dt:rdt*wp});
-    saltHud(st);
+    saltHud(st);feelFrame({on:st.phase==="run"&&!SR.failed,v:st.v,gear:st.gear,spd:wp});
     run.on=true;
     if(SR.failed)run.rpm=Math.max(0,run.rpm-380);else if(st.done)run.rpm+=(veh.idle-run.rpm)*Math.min(1,rdt*3);else run.rpm=st.rpm;
     run.load=SR.failed||st.done?0:(st.phase==="run"?st.foot:0.1);
@@ -82,6 +82,10 @@ function saltSkip(){if(!SR||SR.finished)return;const p=SR.p,st=p.st;if(st.phase=
   $("saltShiftBtn").addEventListener("pointerdown",e=>{e.preventDefault();saltShift();});
   $("saltWarp").addEventListener("click",e=>{const w=e.target.closest("[data-warp]");if(!w||!SR)return;SR.warp=+w.dataset.warp;saltWarpUi();buzz(6);});
   document.addEventListener("keydown",e=>{if(!SR||SR.finished||e.repeat||e.ctrlKey||e.metaKey||e.altKey||typingIn(e.target))return;if(e.key==="ArrowUp"||e.key.toLowerCase()==="g"){e.preventDefault();saltShift();}});})();
+/* out of the measured mile: the speed, and where that leaves the record (app/feel.js). A first run over it still has to be backed up */
+function saltMoment(st){const m=st.mileMph;if(SR.failed||m==null){buzz([20,30,20]);return;}
+  const imp=SR.backup&&saltMeet().imp,mph=imp?(imp.mph+m)/2:m,R=SR.rec,over=R?mph-R.mph:0,rec=!!imp&&over>0;
+  feelEnd({tone:rec?"win":over>0?"good":"even",big:rec?"NEW RECORD":m.toFixed(1)+" mph",sub:rec?mph.toFixed(1)+" mph over two runs":over>0?"over the record: back it up":R?(-over).toFixed(1)+" mph off the record":"",crowd:{record:rec}});}
 function saltFinish(){
   if(!SR||SR.finished)return;SR.finished=true;const {p,res,env,k,cls,hk,snap}=SR;const r=p.result();const failed=SR.failed,B=SIM.LSR_BODIES[k];const same=testSame(snap);
   setTimeout(()=>{if(!testing){if(ENGINE_VIS.setSalt)ENGINE_VIS.setSalt({on:false});$("app").classList.remove("onstrip");}},2200);
@@ -99,7 +103,7 @@ function saltFinish(){
     meet.imp=null;}
   else if(valid&&rec&&r.mileMph>rec.mph){outcome="impound";meet.imp={key:cls.key,hk,mph:r.mileMph};}
   r.outcome=outcome;
-  if(typeof crowdAfter==="function")crowdAfter("salt",{broke:failed,record:outcome==="record"});   // app/ambience.js
+  feelCrowd("salt",{broke:failed,record:outcome==="record"});   // app/ambience.js
   // personal best for the class
   const pb=L.pb[cls.key];if(valid&&(!pb||r.mileMph>pb.mph)){L.pb[cls.key]=Object.assign({mph:r.mileMph,km:r.kmMph,peak:r.peakMph},recTag());r.pb=pb?{was:pb.mph}:{first:true};}
   if(failed){r.broke=r.broke||SR.failKind;r.failKind=r.failKind||SR.failKind;}

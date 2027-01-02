@@ -49,19 +49,20 @@ function boatStart(){
     label:BOAT_RND[stage],ox:0,ov:0,oDone:false};
   BT.green=BT.t0+3000;
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("boatCtl").style.display="";$("boatBtn").dataset.k="";$("boatBtn").disabled=false;
-  $("testProg").classList.remove("done");sfx("start");boatHud();
+  $("testProg").classList.remove("done");sfx("start");feelStart("boat",0.75);boatHud();
   scrollCtlIntoView("boatCtl");
   const step=()=>{if(!BT||BT.finished)return;const now=performance.now();const dt=Math.min(0.25,(now-BT.last)/1000);BT.last=now;const st=p.st;
     if(now>=BT.green){let left=Math.min(dt,(now-BT.green)/1000);while(left>1e-6&&st.t<60){const d=Math.min(0.02,left);left-=d;const c=boatCtl(st);p.step(d,c.thr,c.trim);}}
     else if(BT.down&&!BT.foul&&!BT.auto){BT.foul=true;buzz([60,30,60]);}
     if(st.broke&&!BT.failed)boatBreak(st.broke);
-    if(st.hops>BT.hops){BT.hops=st.hops;sfx("mudslap");}
+    if(st.hops>BT.hops){BT.hops=st.hops;sfx("mudslap");if(!st.done)feelHit("land",0.45);}
     if(!BT.rooster&&st.v>1){BT.rooster=true;if(typeof foley==="function")foley("rooster");}
     if(st.blown&&!BT.blown)buzz([12]);BT.blown=st.blown;
     const og=now<BT.green?0:st.t,o=boatOppAt(og);BT.ox=o.x;BT.ov=o.v;BT.oDone=o.done;
-    if(st.done&&BT.doneAt==null&&(BT.oDone||st.t-st.doneT>1.2)){BT.doneAt=now;const w=boatWinNow();if(w===true){winFlash();buzz([30,40,30,40,90]);}else buzz([40]);}
+    if(st.done&&BT.doneAt==null&&(BT.oDone||st.t-st.doneT>1.2)){BT.doneAt=now;const w=boatWinNow();const o=BT.opp,broke=BT.failed,mg=!BT.foul&&st.et!=null&&!st.dnf&&o.et!=null?Math.abs(st.rt+st.et-o.rt-o.et):null;
+      feelEnd({broke,tone:w?"win":"bad",big:w?(BT.stage===2?"WON THE NIGHT":"WIN"):"LOSS",sub:BT.foul?"red light":o.rt<0?"they red-lit":mg!=null?"by "+feelSec(mg):st.et==null||st.dnf?"no time":"they didn't finish",crowd:{broke,won:w&&!broke}});}
     if(ENGINE_VIS.setBoat)ENGINE_VIS.setBoat(boatVisFrame(now,dt));
-    boatHud();
+    boatHud();feelFrame({on:now>=BT.green&&!st.done&&!BT.failed&&st.v>0.3,v:st.v});
     run.on=true;
     if(BT.failed)run.rpm=Math.max(0,run.rpm-380);else run.rpm=st.rpm;
     run.load=BT.failed||st.done?0:st.foot;
@@ -128,7 +129,7 @@ function boatFinish(){
   testing=false;run.on=false;run.fail=false;run.rpm=0;$("rpmbox").style.display="none";$("boatCtl").style.display="none";$("testProg").classList.add("done");setTimeout(()=>{$("testProg").style.width="0";},700);ENGINE_VIS.setAutoRotate(null);
   const me={rt:BT.foul?-0.01:r.rt,et:failed||r.dnf?null:r.et,mph:r.mph,dist:r.dist,dnf:failed?"broke":r.dnf};
   const op=BT.opp,won=boatJudge(me,op)==="a";
-  if(typeof crowdAfter==="function")crowdAfter("boat",{broke:failed,won:won&&!failed});   // app/ambience.js
+  feelCrowd("boat",{broke:failed,won:won&&!failed});   // app/ambience.js
   const mm=boatMyMatch(N);if(mm){mm.win=won?0:oi;mm.pa=mm.a===0?me:op;mm.pb=mm.a===0?op:me;}
   r.match={label:BT.label,stage,opp:BT.of.name,boat:BT.of.boat,hp:BT.of.hp,oppRt:op.rt,oppEt:op.et,oppMph:op.mph,oppDnf:op.dnf,won,foul:BT.foul,margin:me.et!=null&&op.et!=null&&!BT.foul&&!(op.rt<0)?+(boatTot(me)-boatTot(op)).toFixed(3):null};
   r.clsName=C0.n;r.tier=C0.tier;r.auto=BT.auto||BT.took!=null?{took:BT.took}:null;r.at=Date.now();

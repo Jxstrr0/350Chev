@@ -16,7 +16,7 @@ function pullStart(){
   PR={p,res,env,veh,k,hk,field,fseed,snap,ev,fmt:ev.fmt,po:!!PO,trk:ev.track,last:performance.now(),down:false,failed:false,failKind:null,doneAt:null,lastPtr:0,lead:Math.max(...field.map(f=>f.ft)),kind:SIM.PULL_CLASSES[k].veh.kind};
   if(S.env.pullDrive==="auto"){PR.auto=true;PR.drv=SIM.pullDriver(veh.seed);PR.goAt=performance.now()+900;}   // the auto driver: its own seeded foot and hand, a beat on the hook before it goes
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("pullCtl").style.display="";$("pullBtn").dataset.k="";if(PR.auto)pullBtnText("AUTO","hooked up: tap to drive it yourself");else pullBtnText("HOLD TO PULL","let go to ease off: keep the slip in the green");$("pullBtn").disabled=false;
-  $("testProg").classList.remove("done");sfx("start");pullHud(p.st);
+  $("testProg").classList.remove("done");sfx("start");feelStart("pull",0.9);pullHud(p.st);
   // the button and the card have to be under the thumb: bring them up above the tab bar
   scrollCtlIntoView("pullCtl");
   const step=()=>{if(!PR||PR.finished)return;const now=performance.now();const dt=Math.min(0.25,(now-PR.last)/1000);PR.last=now;
@@ -28,10 +28,11 @@ function pullStart(){
     if(st.broke&&!PR.failed)pullBreak(st.broke);
     if(st.raOn&&!PR.raSeen&&!st.killed&&!st.done&&!PR.failed){PR.raSeen=true;sfx("runaway");buzz([120,60,120,60,120]);
       pullHud(st,true);const pn=$("panel"),kb=$("killBtn").getBoundingClientRect(),pr=pn.getBoundingClientRect(),bot=Math.min(pr.bottom,tabsTop())-8;if(kb.bottom>bot||kb.top<pr.top)pn.scrollTop+=kb.bottom>bot?kb.bottom-bot:kb.top-pr.top-4;}   // the kill switch has to be under the thumb now
-    if(st.done&&PR.doneAt==null){PR.doneAt=now;if(st.full&&!PR.failed){winFlash();buzz([30,40,30,40,90]);}else buzz([40]);}
+    if(st.done&&PR.doneAt==null){PR.doneAt=now;const ft=st.x*3.28084,full=!!st.full,broke=PR.failed||!!st.broke,F=PR.field.filter(f=>f.full),d=ft-(PR.po?Math.max(...F.map(f=>f.po||0)):PR.lead),win=PR.po||!full?d>0:!F.length;
+      feelEnd({broke,tone:win?"win":full?"good":"even",big:full?"FULL PULL":ft.toFixed(1)+" ft",sub:win?(PR.po?"you won the pull-off":"out front"):full?(PR.po?"":"pull-off next"):(-d).toFixed(1)+" ft off the lead",crowd:{broke,full}});}
     if(ENGINE_VIS.setPull)ENGINE_VIS.setPull({on:true,phase:st.phase,x:st.x,v:st.v,boxFrac:st.boxFrac,slip:st.slip,hop:st.hop,smoke:st.smoke||0,rpm:PR.failed||PR.killed?run.rpm:st.rpm,vehicle:PR.kind,full:st.full,night:!!S.night,cls:k,distFt:st.x*3.28084,
       dt,throttle:st.foot,boost:st.boost,sweet:st.sweet,failed:PR.failed,failKind:PR.failed?run.failKind:null,hitch:veh.hitch,ballast:veh.ballast,tyre:veh.tyre,hp:PR.res&&PR.res.peakHp||0,track:PR.trk||undefined,runaway:st.raOn&&!st.killed&&!PR.failed?Math.max(0.2,st.ra):0,killed:!!st.killed});
-    pullHud(st);
+    pullHud(st);feelFrame({on:st.phase!=="stage"&&!st.done&&!PR.failed,v:st.v});
     run.on=true;
     if(PR.failed||PR.killed)run.rpm=Math.max(0,run.rpm-380);else if(st.done)run.rpm+=(veh.idle-run.rpm)*Math.min(1,dt*3);else run.rpm=st.rpm;
     run.load=PR.failed||st.done?0:st.foot;
@@ -81,7 +82,7 @@ function pullFinish(){
     PO={k,r1:r,res,env,field:PR.field,fseed:PR.fseed,ev:PR.ev,fmt:PR.fmt,veh:PR.veh,hash:PR.snap.h,snap:PR.snap,hk:PR.hk,n:fulls.length};}
   else if(isPO)PO=null;
   const ctx={k,res,env,field:isPO?P0.field:PR.field,isPO,first:isPO?P0.r1:r,po:isPO?(failed?0:r.distFt):null,failed,failKind:PR.failKind,fmt:PR.fmt,ev:PR.ev,veh:PR.veh,fseed:PR.fseed,pending:!!PO&&!isPO,snap:PR.snap,hk:PR.hk};
-  if(typeof crowdAfter==="function")crowdAfter("pull",{broke:failed,full:r.full&&!failed});   // app/ambience.js
+  feelCrowd("pull",{broke:failed,full:r.full&&!failed});   // app/ambience.js
   PR.p=null;pullSettle(r,ctx);
 }
 $("killBtn").addEventListener("pointerdown",e=>{e.preventDefault();pullKill();});

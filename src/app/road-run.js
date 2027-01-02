@@ -43,16 +43,16 @@ function roadStart(){
   const best=recBucket("road")[roadKey(opt.rk||opt.ch,trk)]||null,secCut=[0,lap.sectors[0],lap.sectors[0]+lap.sectors[1],lap.time];
   RT={suVis:SIM.setupVis(opt.setup),brk:swapRoadBreak(lap,T,opt),res,env,opt,trk,snap,run:run0,lap,T,best,secCut,t:-3.5,speed:+S.env.roadSpd||2,cam:S.env.roadCam||"auto",last:performance.now(),finished:false,skip:false,redline:snap.cfg.redline,boostT:prep.boostTarget||0,lastPtr:0,bst:0,slip:0};
   ENGINE_VIS.setAutoRotate(false);$("rpmbox").style.display="block";$("roadCtl").style.display="";roadHudInit();roadBtnText();
-  $("testProg").classList.remove("done");sfx("start");
+  $("testProg").classList.remove("done");sfx("start");feelStart("road",0.5);FEEL.on=true;   // a flying lap: no launch to feel
   scrollCtlIntoView("roadCtl");
   const step=()=>{if(!RT||RT.finished)return;const now=performance.now(),dt=Math.min(0.1,(now-RT.last)/1000);RT.last=now;
     RT.t+=dt*RT.speed;const L=RT.lap,pre=RT.t<0,f=roadAt(L,RT.t),done=RT.t>=L.time;RT.ghost=pre?null:roadGhostAt(RT.best,RT.t);
     f.pre=pre;f.done=done;f.lapT=pre?0:Math.min(RT.t,L.time);
     RT.bst=f.bst;RT.slip=f.lim&&f.v<30?0.6:f.lim&&f.v<45?0.3:0;
     if(ENGINE_VIS.setRoad)ENGINE_VIS.setRoad({on:true,su:RT.suVis,track:RT.T,s:f.s,v:f.v,g:f.g,rpm:f.rpm,thr:f.thr,brk:f.brk,ax:f.ax,ay:f.ay,slip:RT.slip,ch:RT.opt.ch,ghost:RT.ghost,night:!!S.night,cam:RT.cam,pre:pre&&RT.t>-2.2,dt:dt*RT.speed});
-    roadHud(f);run.on=true;run.rpm=f.rpm;run.load=Math.max(0.05,f.thr);tachNum(f.rpm);
+    roadHud(f);feelFrame({on:!done,v:f.v,gear:f.g+1,spd:RT.speed});run.on=true;run.rpm=f.rpm;run.load=Math.max(0.05,f.thr);tachNum(f.rpm);
     $("testProg").style.width=Math.min(100,100*Math.max(0,RT.t)/L.time)+"%";
-    if(done&&!RT.crossed){RT.crossed=true;buzz([20,30,20]);}
+    if(done&&!RT.crossed){RT.crossed=true;const was=RT.best,rec=was&&L.time<was.t&&!ff&&!RT.brk;feelEnd({tone:rec?"good":"even",big:fmtLap(L.time,2),sub:rec?"lap record":was&&!RT.brk?"+"+(L.time-was.t).toFixed(2)+" s on your best":""});}
     if(RT.brk&&!RT.brkHit&&!pre&&RT.t>=RT.brk.t){RT.brkHit=true;RT.skip=true;sfx("fail");buzz([80,40,120]);toast(RT.opt.dtMsg?RT.opt.dtMsg.toUpperCase()+" · the engine is fine":"DRIVELINE LET GO · the engine is fine");}   // a swap's driveline over its rating
     if(RT.skip||RT.t>=L.time+1.6*RT.speed)roadFinish();else requestAnimationFrame(step);};
   requestAnimationFrame(step);
