@@ -103,13 +103,12 @@ const phone = extra => { const d = Object.assign({}, require("playwright").devic
    frames (the pretend clock runs far more frames than software 3D can draw), n = draw every nth, 1 = draw all. */
 function inPage(seed) {
   const now = performance.now.bind(performance), P = window.__sb = { now, garage: 0, long: 0, draw: 1, rec: [], gpu: { tex: 0, buf: 0, rb: 0, peak: 0 } };
-  /* Random numbers. Every function in the game that asks gets its own set, started afresh each frame from the seed, the frame and its
-     name. With one set for all, a file landing a frame later meant one more puff of smoke, that used up a number, and the light tree's
-     delay (so the whole race) came out different. It also lets a change move code about without moving the pictures. */
+  /* Random numbers. Everything that asks in one frame gets the same number, worked out from the seed and the frame. So one more puff
+     of smoke (a file landing a frame later), code that moved, or the new short names each build gives functions can't change a race,
+     and pictures of two builds can be compared. */
   const mix = a => { let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
-  P.seed = s => { P.base = s; P.tick = 0; P.used = new Map(); Error.stackTraceLimit = 2;
-    Math.random = () => { const l = new Error().stack.split("\n")[2] || "", who = (/at (?:new )?([\w.$]+) \(/.exec(l) || [])[1] || ""; let h = P.base * 7919 + P.tick * 104729; for (let i = 0; i < who.length; i++) h = Math.imul(h ^ who.charCodeAt(i), 16777619);
-      const n = (P.used.get(who) || 0) + 1; P.used.set(who, n); return mix((h + Math.imul(n, 0x6D2B79F5)) | 0) / 4294967296; }; };
+  P.seed = s => { P.base = s; P.tick = 0;
+    Math.random = () => mix((P.base * 7919 + P.tick * 104729) | 0) / 4294967296; };
   if (seed) P.seed(seed);
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!P.garage) P.long += e.duration; }).observe({ type: "longtask", buffered: true }); } catch (e) {}
   new MutationObserver((l, o) => { const b = document.getElementById("boot"); if (b && b.className === "done") { P.garage = now(); o.disconnect(); if (seed) { P.draw = 15; P.hook(); } } }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
@@ -136,7 +135,7 @@ function inPage(seed) {
     P.R = R; R.info.autoReset = false;
     R.render = function (...a) { const T = R.getRenderTarget(); if (T ? every(T) && skip : skip) return; drew = drew || !T; const t = now(); real.apply(R, a); ms += now() - t; };
     if (CO) { const cr = CO.render; CO.render = function (...a) { if (!skip) return cr.apply(this, a); }; }
-    (function frame() { const i = R.info.render; if (drew && !skip) P.rec.push([i.calls, i.triangles, ms]); R.info.reset(); ms = 0; drew = false; n++; skip = P.draw === 0 || n % P.draw !== 0; P.tick++; P.used.clear(); requestAnimationFrame(frame); })();
+    (function frame() { const i = R.info.render; if (drew && !skip) P.rec.push([i.calls, i.triangles, ms]); R.info.reset(); ms = 0; drew = false; n++; skip = P.draw === 0 || n % P.draw !== 0; P.tick++; requestAnimationFrame(frame); })();
   };
   P.stat = () => { const i = P.R.info; return { textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs.length }; };
 }

@@ -7,6 +7,9 @@
  *                                 scenes.js, app-late.js and sim-late.js), then write sw.js (the PWA service worker)
  *   node build.js --check         exit 1 if index.html, scenes.js, app-late.js, sim-late.js or sw.js is not exactly what src/ builds (names the first differing src file)
  *                                 both also refuse a script block that does not compile, or that declares a function twice
+ *   node build.js --where index.html:1234:56
+ *                                 the src file and line behind a place in a shipped file (file:line:column, as an error on the live
+ *                                 site gives it). Run it on the same version as the error came from.
  *   node build.js --absorb <edited.html> <base.html>
  *                                 port a branch that still edits the old single-file index.html: diff base -> edited,
  *                                 write each hunk into the src file that holds those lines, rebuild, verify byte for byte
@@ -14,22 +17,21 @@
  *                                 one-off helper that sliced index.html into src/ (cuts.txt: "<first line> <src path>" per row)
  *
  * The build is plain byte concatenation: no wrappers, no reformatting, line endings and the (missing) final newline pass
- * through as they are. Every check runs on that plain build. Only then, as the last step, tools/shrink.js takes the comments out of
- * the four files a browser downloads (since 1.76.145.0: about a fifth less to fetch on a first visit). It keeps every newline, so
- * line N of a shipped file is line N of the plain build. Files are slices of one page, so a .js file may open or close mid-IIFE and the first/last file of
+ * through as they are. Every check runs on that plain build. Only then, as the last step, tools/shrink.js squeezes the four files a
+ * browser downloads: no comments or spare spaces, short names inside functions (since 1.76.240.0). Files are slices of one page, so a .js file may open or close mid-IIFE and the first/last file of
  * each <script> block carries the <script>/</script> line. File map and workflow: src/README.md.
  * Last of all the build writes the page policy's script fingerprints into the shipped page's Content-Security-Policy tag (policyStamp,
  * since 1.76.171.3): one per inline <script> block and one for app-late.js. They are never written in src/.
  *
  * Merge conflict in index.html: resolve the conflict in src/ (never hand-merge index.html), then rebuild. Once src/ has no
  * conflicts, `git checkout --theirs index.html && node build.js` is fine: the build overwrites it either way.
- * Zero dependencies (node >= 14); --absorb also calls `git` for the diff.
+ * Nothing to install (node >= 14; terser is a file in tools/vendor/); --absorb also calls `git` for the diff.
  */
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const ROOT = __dirname, SRC = path.join(ROOT, "src"), OUT = path.join(ROOT, "index.html"), MAN = path.join(SRC, "manifest.txt");
 const NL = 10;
-const { shrinkFile } = require("./tools/shrink.js");
+const { shrinkFile, plainLine } = require("./tools/shrink.js");
 /* the one lazy chunk: the event scenes. Manifest lines "scenes.js: <path>" go into it; the page fetches it once the garage is up and
    runs it inside the ENGINE_VIS closure (src/vis/scn.js). It is not a script the page could load with a tag: it only makes sense there. */
 const CHUNK = "scenes.js", CHUNK_OUT = path.join(ROOT, CHUNK), INCHUNK = new Set();
@@ -441,13 +443,13 @@ function where(ps, off) {
   const last = ps[ps.length - 1]; return { p: last.p, line: lineAt(last.b, last.b.length) + 1, end: true };
 }
 
-/* the four files as the browser gets them: checked plain (above), shipped without comments (tools/shrink.js) */
+/* the four files as the browser gets them: checked plain (above), shipped squeezed (tools/shrink.js) */
 function ship(out, chunk, late, sl) {
   let sh;
   try { sh = { out: shrinkFile("index.html", out), chunk: shrinkFile(CHUNK, chunk), late: shrinkFile(LATE, late), sl: shrinkFile(SIMC, sl) }; }
-  catch (e) { die(e.message + "\n  tools/shrink.js could not read that line safely: rewrite it in src/ (it is usually a regular expression right after a ) or a })."); }
+  catch (e) { die(e.message + "\n  tools/shrink.js could not squeeze that line of the script block or file."); }
   /* belt and braces: what ships must still compile, the same way the plain build was checked */
-  const vm = require("vm"), bad = (name, e) => die(name + " no longer compiles once its comments are taken out (" + e.message + "): tools/shrink.js misread a line. Rewrite that line in src/ (usually a regular expression right after a ) or a }).");
+  const vm = require("vm"), bad = (name, e) => die(name + " no longer compiles once it is squeezed (tools/shrink.js): " + e.message);
   let m, k = 0; const re = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g, txt = sh.out.toString("latin1");
   while ((m = re.exec(txt))) { k++; try { new vm.Script(m[1], { filename: "block" + k }); } catch (e) { bad("index.html script block " + k, e); } }
   for (const [name, b, wrap] of [[CHUNK, sh.chunk, true], [LATE, sh.late, false], [SIMC, sh.sl, true]]) {
@@ -461,7 +463,7 @@ function ship(out, chunk, late, sl) {
    1.76.171.3). src/ has no 'unsafe-inline' in script-src; this writes a fingerprint ('sha256-...') into the shipped page for every
    inline <script> block, and one for app-late.js, which the page runs as an inline script (app/late.js). A browser hashes the exact
    text between the tags, so the fingerprints are taken last, from the shrunk files, and the tag itself is the only thing that changes
-   (line 1, no newline added: line N still is line N). scenes.js and sim-late.js are run as text inside the page's closures, which 'unsafe-eval' still allows.
+   (no newline added). scenes.js and sim-late.js are run as text inside the page's closures, which 'unsafe-eval' still allows.
    What a fingerprint can't cover is refused here instead of failing quietly in the browser:
      - an onclick="", onerror="" or other handler attribute, in the page or in markup a script writes (use addEventListener);
      - a script block holding "<!--", a carriage return, a NUL or text that isn't UTF-8 (the browser would hash other bytes). */
@@ -511,7 +513,7 @@ function cmdBuild() {
   const sw = writeSw(out); console.log(sw === sw0 ? "sw.js unchanged" : "sw.js written (" + (sw.match(/pew-shell-[^"]+/) || [""])[0] + ")");
   console.log(sizes(ps, out, chunk, late, sl));
 }
-/* the src file and line behind line `ln` of the plain page (the shipped page has the same lines) */
+/* the src file and line behind line `ln` of the plain page */
 function whereLine(ps, ln) {
   let at = 1;
   for (const x of ps) { const n = lines(x.b).length; if (ln < at + n) return { p: x.p, line: ln - at + 1 }; at += n; }
@@ -534,11 +536,21 @@ function cmdCheck() {
     if (!fs.existsSync(SW_OUT) || fs.readFileSync(SW_OUT, "utf8") !== swSource(out)) { console.error("build.js --check: sw.js is missing or stale (it is generated from index.html, manifest.webmanifest and icons/); run node build.js"); process.exit(1); }
     console.log(`ok: index.html, ${CHUNK}, ${LATE}, ${SIMC} and sw.js match src/ (${out.length} + ${chunk.length} + ${late.length} + ${sl.length} bytes, ${ps.length} + ${chunkParts().length} + ${lateParts().length} + ${simParts().length} files)`); return;
   }
-  const w = whereLine(ps, lineAt(out, d));
+  const dl = lineAt(out, d), w = whereLine(ps, plainLine("index.html", plain, dl, d - out.lastIndexOf(NL, d - 1)));
   console.error(`build.js --check: index.html differs from the src/ build (built ${out.length} bytes, index.html ${cur.length}).`);
   console.error(`  first difference: src/${w.p} line ${w.line}${w.end ? " (past the end of the build)" : ""} = index.html line ${lineAt(cur, d)}`);
   console.error("  If src/ is right: node build.js. If index.html was hand-edited: move the edit into src/ (or use --absorb), then rebuild.");
   process.exit(1);
+}
+
+/* ---- --where: the src line behind a place in a shipped file ---- */
+function cmdWhere(at) {
+  const m = /^(?:.*\/)?([\w.-]*)(?:\?[^:]*)?:(\d+)(?::(\d+))?$/.exec(at || ""), name = m && (m[1] || "index.html");   /* "https://pew.longlight.games/:1234:56" is the page */
+  if (!m || ![ "index.html", CHUNK, LATE, SIMC ].includes(name)) die("usage: node build.js --where <index.html, " + CHUNK + ", " + LATE + " or " + SIMC + ">:<line>:<column>");
+  const ps = parts(), plain = build(ps), page = name === "index.html";
+  const [buf, files] = page ? [plain, ps] : name === CHUNK ? [buildChunk(plain), chunkParts()] : name === LATE ? [buildLate(), lateParts()] : [buildSimLate(plain), simParts()];
+  const w = whereLine(files, plainLine(name, buf, +m[2], +(m[3] || 1)) - (page ? 0 : 1));   /* the background files start with a tag line */
+  console.log("src/" + w.p + " line " + w.line + ": " + (lines(files.find(x => x.p === w.p).b)[w.line - 1] || "").toString().trim().slice(0, 160));
 }
 
 /* ---- --absorb: port an edit made on the old single-file index.html into src/ ---- */
@@ -653,6 +665,7 @@ function cmdSplit(cutsPath, force) {
 const a = process.argv.slice(2);
 if (!a.length) cmdBuild();
 else if (a[0] === "--check") cmdCheck();
+else if (a[0] === "--where") cmdWhere(a[1]);
 else if (a[0] === "--absorb") cmdAbsorb(a[1], a[2]);
 else if (a[0] === "--split") cmdSplit(a[1], a.includes("--force"));
-else die("unknown option " + a[0] + " (use: no option, --check, --absorb <edited> <base>, --split <cuts>)");
+else die("unknown option " + a[0] + " (use: no option, --check, --where <file:line:column>, --absorb <edited> <base>, --split <cuts>)");

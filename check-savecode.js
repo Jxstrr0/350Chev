@@ -10,6 +10,8 @@
  */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
+/* every piece of src/ these checks run goes through the same squeeze as the page a browser gets (since 1.76.240.0) */
+const runSrc = (code, ctx, opt) => vm.runInContext(require("./tools/shrink.js").shrinkJs(code), ctx, opt);
 const ROOT = __dirname, SRC = path.join(ROOT, "src", "app", "savecode.js"), STATE = path.join(ROOT, "src", "app", "state.js");
 
 /* ---- a pretend browser: localStorage in a Map, plus the game bits savecode.js calls ---- */
@@ -42,7 +44,7 @@ function load() {
     fmt$: n => "$" + Math.round(n)
   };
   vm.createContext(ctx);
-  vm.runInContext(dec[0] + "\n" + cln[0] + "\n" + code, ctx, { filename: "savecode.js" });
+  runSrc(dec[0] + "\n" + cln[0] + "\n" + code, ctx, { filename: "savecode.js" });
   return ctx;
 }
 
@@ -74,10 +76,10 @@ const KEYS = ["pew2-save", "pew2-slot1", "pew2-slot2", "pew2-slot3", "pew2-legac
 const checks = [];
 const check = (name, fn) => checks.push([name, fn]);
 
-check("index.html carries the current savecode.js (run `node build.js` if not)", () => {
-  /* the page ships without comments (tools/shrink.js), so look for savecode.js with its comments taken out the same way */
-  const { shrinkJs } = require("./tools/shrink.js");
-  assert(fs.readFileSync(path.join(ROOT, "index.html"), "latin1").includes(shrinkJs(fs.readFileSync(SRC, "latin1"), false)));
+check("index.html carries savecode.js (run `node build.js` if not)", () => {
+  /* the page ships squeezed (tools/shrink.js) but keeps top-level names; build.js --check compares it byte for byte */
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  for (const m of fs.readFileSync(SRC, "utf8").matchAll(/^(?:async )?function (\w+)\(/gm)) assert(html.includes("function " + m[1] + "("), m[1]);
 });
 check("round trip: everything comes back on a fresh browser", () => {
   const a = load(); seed(a.localStorage); a.live = game();
@@ -259,7 +261,7 @@ function loadGuard() {
   if (!src) throw new Error("cfgGuard / envGuard not found in src/app/state.js");
   const ctx = { SIM, FORM: SIM.FORM, OPT: SIM.OPT, PRESETS: SIM.PRESETS, LAYOUTS: SIM.LAYOUTS, isFinite, Object };
   vm.createContext(ctx);
-  vm.runInContext(src[0] + "\nthis.cfgGuard = cfgGuard; this.envGuard = envGuard; this.CFG_BAND = CFG_BAND;", ctx, { filename: "state.js" });
+  runSrc(src[0] + "\nthis.cfgGuard = cfgGuard; this.envGuard = envGuard; this.CFG_BAND = CFG_BAND;", ctx, { filename: "state.js" });
   return ctx;
 }
 check("the engine guard leaves every stock engine, and every slider at its limits, exactly as it was", () => {
@@ -308,7 +310,7 @@ function loadCareerGuard(S) {
     PC_EVENTS: { gasser: {}, street: {}, pull: {} }, PC_RULES: { maxCid: {}, noBoost: {} }, PC_BEATS: { rain: {} },
     SP_OBL_TXT: { nights: () => "", pulls: () => "", rep: () => "" }, RND: [{ id: "peen" }] };
   vm.createContext(ctx);
-  vm.runInContext(cln + "\n" + st.slice(at, i + 1) + "\nthis.careerGuard = careerGuard; this.cleanText = cleanText;", ctx, { filename: "state.js" });
+  runSrc(cln + "\n" + st.slice(at, i + 1) + "\nthis.careerGuard = careerGuard; this.cleanText = cleanText;", ctx, { filename: "state.js" });
   return ctx;
 }
 check("a key named __proto__ in a save is dropped, so it can't give the game's objects a new parent", () => {
@@ -361,7 +363,7 @@ function loadRaidGone(S) {
   const ach = /^const RAID_ACH=.*$/m.exec(st)[0];
   const ctx = { S, SIM: { DEFAULT_ENV: { testType: "pull" } } };
   vm.createContext(ctx);
-  vm.runInContext(ach + "\n" + st.slice(at, i + 1) + "\nthis.raidGone = raidGone;", ctx, { filename: "state.js" });
+  runSrc(ach + "\n" + st.slice(at, i + 1) + "\nthis.raidGone = raidGone;", ctx, { filename: "state.js" });
   return ctx;
 }
 check("a save from the rally raid versions loads with the raid's leftovers cleared and everything else kept", () => {
@@ -397,7 +399,7 @@ function loadCloud(store, itch) {
   ctx.document = { addEventListener: (t, f) => { ctx.on[t] = f; }, hidden: false }; ctx.addEventListener = ctx.document.addEventListener;
   if (itch) ctx.ON_ITCH = true;   // the itch.io copy (app/state.js sets it from the address)
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;},v:()=>({clErr,clThere,clBusy})};", ctx, { filename: "cloud.js" });
+  runSrc(fs.readFileSync(path.join(ROOT, "src", "app", "cloud.js"), "utf8") + "\nthis.api={clClean,clShow,clNew,clState,clFp,clStore,clSoon,clSend,setDirty(){clDirty=true;clForce=true;},v:()=>({clErr,clThere,clBusy})};", ctx, { filename: "cloud.js" });
   ctx.api.ctx = ctx;
   return ctx.api;
 }
@@ -466,7 +468,7 @@ check("a save written during First Fire, a lesson or the daily brief holds the p
   assert(/^  .*savePut\(JSON\.stringify\(snapshot\(\)\)\)/m.test(st), "save() writes something other than snapshot()");
   const mine = { cfg: { layout: "V8" }, env: { testType: "drag" }, profileId: "v8", name: "My engine", last: { hash: "h", cfg: {}, env: {}, label: "", res: {} }, sound: false, picks: ["drag", "pull"], evTab: "race", advSec: null };
   const run = who => { const ctx = { ff: null, LS: null, dy: null, S: Object.assign({}, game(), { mode: "sandbox", cfg: { layout: "V6" }, env: { testType: "pull" }, profileId: "v6", name: "Scratch", last: null, sound: true }) };
-    if (who) ctx[who] = { to: "career", back: mine }; vm.createContext(ctx); vm.runInContext(code, ctx); return JSON.parse(JSON.stringify(ctx.snapshot())); };
+    if (who) ctx[who] = { to: "career", back: mine }; vm.createContext(ctx); runSrc(code, ctx); return JSON.parse(JSON.stringify(ctx.snapshot())); };
   assert.strictEqual(run(null).name, "Scratch", "with nothing borrowed the bench is what is saved");
   for (const who of ["ff", "LS", "dy"]) { const o = run(who);
     assert.deepStrictEqual([o.mode, o.cfg.layout, o.env.testType, o.profileId, o.name, o.last && o.last.hash], ["career", "V8", "drag", "v8", "My engine", "h"], who); }
@@ -639,14 +641,14 @@ checks.push(["a cloud copy from a newer version of the game is left alone, not r
 check("a loaded game that can't start leaves the player's own game as the Previous game", () => {
   const st = fs.readFileSync(STATE, "utf8"), at = st.indexOf("\nfunction loadUnread("), ls = fakeStorage(), kept = [];
   const ctx = { localStorage: ls, S: null, freshState: () => ({}), prevUnread: j => kept.push(j), savMark() {}, setTimeout() {}, toast() {} }; vm.createContext(ctx);
-  vm.runInContext(st.slice(at, st.indexOf("1500);}", at) + 7) + "\nthis.loadUnread = loadUnread;", ctx);
+  runSrc(st.slice(at, st.indexOf("1500);}", at) + 7) + "\nthis.loadUnread = loadUnread;", ctx);
   ls.setItem("pew2-save", "bad"); ctx.loadUnread("bad", true); assert.deepStrictEqual(kept, []); assert.strictEqual(ls.getItem("pew2-save"), null);
   ctx.loadUnread("old", false); assert.deepStrictEqual(kept, ["old"]);   // a save found at start-up is still put aside
 });
 check("the units patterns read a very long name quickly", () => {
   const u = fs.readFileSync(path.join(ROOT, "src", "app", "units.js"), "utf8");
   const ctx = {}; vm.createContext(ctx); const line = k => u.split("\n").find(l => l.startsWith("const " + k + "="));
-  vm.runInContext(line("P_NUM") + "\n" + line("P_RE") + "\nthis.P_RE = P_RE;", ctx);
+  runSrc(line("P_NUM") + "\n" + line("P_RE") + "\nthis.P_RE = P_RE;", ctx);
   const t = Date.now(); "1 to ".repeat(20000).concat("bar").replace(ctx.P_RE, ""); assert(Date.now() - t < 1500, (Date.now() - t) + " ms");
   assert.strictEqual("1 of 2 bar".replace(ctx.P_RE, "x"), "x");
 });

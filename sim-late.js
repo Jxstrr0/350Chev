@@ -1,2381 +1,2136 @@
-/*pew-simlate 1.76.239.0*/
-
-
-
-
-
-
-
-  const dtShiftK = id => drivetrain(id).shift / DRIVETRAIN.stock.shift, dtEtaK = id => drivetrain(id).eta / DRIVETRAIN.stock.eta;
-  const dtStress = (st, o, dt) => { if (o <= 1.3) return false; st.dtO = Math.max(st.dtO || 0, o); st.dtS = (st.dtS || 0) + (o - 1.3) * dt; return st.dtS > 0.12; };
-  const DRAG_MARKS = [[18.288, "60 ft"], [100.584, "330 ft"], [201.168, "1/8 mi"], [304.8, "1000 ft"], [402.336, "1/4 mi"]];
-  const BURN_BOX_X = -8;
-
-  function dragRun(res, veh) {
-    const v = Object.assign({ mass: 1400, rearBias: 0.55, wheelbase: 2.7, cgH: 0.5, tyre: "street", tyreDia: 27, gears: 4, first: 2.9, top: 1.0, final: 3.7, launchRpm: 3500, shiftRpm: 0, auto: true, redline: 7000, idle: 900, body: "street", chute: false,
-      launchCtl: "none", twoStepRpm: 0, launchRetard: 0, transBrake: "none", burnout: false, tyreTemp: 0, soakC: 0, noFail: false }, veh || {});
-
-
-
-
-    const psiNom = (TYRES[v.tyre] || TYRES.street).psi || 16, psiD = v.tyrePsi > 0 ? clamp((v.tyrePsi - psiNom) / psiNom, -0.6, 0.6) : 0;
-    const shockK = v.shocks === "soft" ? 1 : v.shocks === "firm" ? -1 : 0, rollK = 1 + 0.035 * psiD;
-    const psiBite = psiD < 0 ? Math.min(0.07, -psiD * 0.25) : -psiD * 0.18, psiShake = clamp((-psiD - 0.25) / 0.25, 0, 1);
-    const tuneGrip = t => (1 + psiBite) * (1 + 0.05 * shockK * Math.exp(-t / 0.9)), tuneLift = t => 1 + 0.22 * shockK * Math.exp(-t / 1.2);
-    const rpms = res.rpms, tq = res.torque, N = rpms.length;
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[N - 1]) return arr[N - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-    const torqueAt = r => { if (r <= rpms[0]) return tq[0] * Math.max(0.3, r / rpms[0]); if (r >= rpms[N - 1]) return tq[N - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return tq[i - 1] + f * (tq[i] - tq[i - 1]); };
-    const ratios = gearRatios(v);
-    const DT = drivetrain(v.dtId), shiftTime = v.shiftTime > 0 ? +v.shiftTime : DT.shift;
-    const rw = v.tyreDia * 0.0254 / 2 * rollK, g = 9.81, eta = v.eta > 0 ? +v.eta : DT.eta, TY = TYRES[v.tyre] || TYRES.street;
-    let mu = TY.mu;
-    if (veh && veh.body && !(veh.wheelbase > 0)) v.wheelbase = (AERO[veh.body] || AERO.street).wb;
-    if (veh && veh.body && !(veh.cgH > 0) && AERO[veh.body] && AERO[veh.body].cgH) v.cgH = AERO[veh.body].cgH;
-
-
-    const rideMm = clamp(+v.rideH || 0, -60, 100);
-    if (rideMm) v.cgH = clamp(v.cgH + rideMm / 1000, 0.2, 0.9);
-    const peakTq = res.peakTq, clutchCap = peakTq * 1.8;
-
-
-
-    const Ie = DRAG_SPIN.eng0 + DRAG_SPIN.engL * ((res.VdEq || res.Vd) / 1000), wheelJ = DRAG_SPIN.wheel * Math.pow(v.tyreDia / 27, 4);
-    const Jw = (v.drive === "awd" ? 4 : 2) * wheelJ, mEq = v.mass + (v.drive === "awd" ? 0 : 2 * DRAG_SPIN.wheel * (v.body === "street" || v.drive === "fwd" ? 1 : 0.45)) / (rw * rw);
-    const SL = TY.slip || TYRES.street.slip;
-
-
-    const slipGrip = k => { const x = k / SL.at; if (x <= 1) return x * (2 - x); const y = (k - SL.at) / SL.fall; return SL.gone + (1 - SL.gone) / (1 + y * y); };
-    const BODY = AERO[v.body] || AERO.street, cdA0 = (v.cdA > 0 ? v.cdA : BODY.cdA) * (1 + 0.002 * rideMm), bite = BODY.bite, crr = 0.014, rho = 1.2, limiter = v.redline * 1.02, shiftAt = v.shiftRpm || v.redline - 200;
-
-    
-    const lc = OPT.launchCtl[v.launchCtl] ? v.launchCtl : "none", tbk = OPT.transBrake[v.transBrake] ? v.transBrake : "none";
-    const twoStep = lc !== "none", retardOn = lc === "two_step_retard", transBrake = tbk === "trans_brake", lineLock = tbk === "line_lock";
-    const retard = retardOn ? clamp(+v.launchRetard || 0, 0, 35) : 0;
-    
-    const holdRpm = twoStep && v.twoStepRpm > 0 ? Math.min(v.redline, v.twoStepRpm) : v.launchRpm, cpl = 0.96;
-
-
-    const ALS = res.als && res.als !== "off" && OPT.als[res.als] && res.aspKind === "turbo" ? OPT.als[res.als] : null;
-    const alsMin = ALS ? Math.max(2200, 0.35 * v.redline) : 0;
-    const canArm = twoStep || transBrake || !!ALS;
-
-
-
-    const NZ = v.n2o && res.nitrous && Array.isArray(res.n2oTq) && res.n2oTq.length === N ? res.nitrous : null;
-    const nzAct = NZ ? (v.n2o.act || "window") : "window";
-    const nzPsi = NZ ? clamp(+v.n2o.psi || 950, 300, 1100) : 950;
-    const nzPsiK = clamp(Math.pow(nzPsi / 950, 0.85), 0.3, 1.1);
-
-    
-    const kind = res.aspKind || "na", bT = +res.boostTarget || 0;
-    let trans = kind !== "na" && bT > 0 && Array.isArray(res.naTorque) && res.naTorque.length === N && Array.isArray(res.boostCurve) && res.boostCurve.length === N;
-    let gpb = null;
-    if (trans) {
-      gpb = new Array(N); const valid = [];
-      for (let i = 0; i < N; i++) { const b = res.boostCurve[i]; if (b > Math.max(0.10, 0.15 * bT)) { gpb[i] = Math.max(0, tq[i] - res.naTorque[i]) / b; valid.push(i); } else gpb[i] = null; }
-      if (!valid.length) trans = false;
-      else for (let i = 0; i < N; i++) if (gpb[i] == null) { let j = valid[0]; for (const k of valid) if (Math.abs(k - i) < Math.abs(j - i)) j = k; gpb[i] = gpb[j] * Math.max(0, res.naTorque[i]) / Math.max(1, res.naTorque[j]); }
-    }
-    const isTurbo = trans && kind === "turbo";
-    const tqCap = Math.max.apply(null, tq) * 1.06;
-    const bssAt = r => trans ? Math.max(0, interp(res.boostCurve, r)) : 0;
-    function engTq(r) {
-      if (!trans) return torqueAt(r);
-      const full = torqueAt(r), bss = bssAt(r), gb = interp(gpb, r), d = st.boost - bss;
-      if (d >= 0) return Math.min(full + gb * d, Math.max(tqCap, full));
-      return Math.max(interp(res.naTorque, r), full + gb * d);
-    }
-    const mm = res.turboMm || 54, VdL = Math.max(0.3, (res.VdEq || res.Vd || 2000) / 1000);
-
-    const tauBase = (0.2 + 1.0 * clamp((mm - 46) / 52, 0, 1.2)) * (res.turboUnits === 2 && !res.compound ? 0.78 : 1) * clamp(Math.pow(2.5 / VdL, 0.3), 0.55, 1.5) * (res.vgt ? 0.72 : 1);
-    const pkRpm = res.peakHpRpm || v.redline * 0.85;
-    const sizeK = clamp(1 - 0.7 * (mm - 46) / 52, 0.25, 1) * (res.turboUnits === 2 && !res.compound ? 1.15 : res.compound ? 1.1 : 1) * (res.vgt ? 1.2 : 1);
-    const dispK = clamp(Math.pow(VdL / 2.5, 0.35), 0.75, 1.5);
-    const retFrac = Math.pow(retard / 35, 0.85);
-
-
-    function lineTarget(r) {
-      if (!isTurbo) return null;
-      const rpmK = clamp(r / 4500, 0.6, 1.25);
-      let f = (twoStep ? 0.10 + 0.75 * retFrac : 0) * sizeK * dispK * rpmK;
-      if (transBrake) f += bssAt(r) / bT * (1 + 0.2 * retFrac);
-      if (ALS) f += ALS.line * sizeK * dispK * rpmK;
-      return bT * clamp(f, 0, 1);
-    }
-    function lineEnergy() { return clamp((twoStep ? 0.35 : 0.2) + 0.8 * retFrac + (transBrake ? 0.5 : 0) + (ALS ? ALS.energy * 0.5 : 0), 0.2, ALS ? 1.6 : 1.3); }
-    function boostStep(dt, r, load, line) {
-      if (!trans) { st.boost = 0; return; }
-      if (!isTurbo) {
-        const tgt = bssAt(r) * (st.shiftT > 0 ? 1 : clamp(load, 0, 1));
-        st.boost += (tgt - st.boost) * (1 - Math.exp(-dt / 0.05)); return;
-      }
-      let avail = line != null ? line : bssAt(r) * Math.pow(clamp(load, 0, 1), 1.5);
-      const alsHold = ALS && line == null && load < 0.5 && r > alsMin && st.phase !== "burnout" ? bT * ALS.hold * clamp(r / (0.7 * pkRpm), 0.4, 1) : 0;
-      if (alsHold > avail) avail = alsHold;
-      avail = Math.min(avail, bT);
-      let tau;
-      if (avail > st.boost) {
-        const e = line != null ? lineEnergy() : alsHold >= avail && alsHold > 0 ? ALS.energy : clamp(r * Math.max(0.15, load) / pkRpm, 0.08, 1.3);
-        tau = tauBase / Math.pow(e, 0.75);
-        if (res.compound) tau *= st.boost > 0.5 * bT ? 1.35 : 0.7;
-      } else tau = alsHold > 0 ? 0.9 : 0.35;
-      st.boost += (avail - st.boost) * (1 - Math.exp(-dt / Math.max(0.03, tau)));
-      st.boost = clamp(st.boost, 0, bT);
-    }
-
-    
-    const egtLimit = isTurbo ? (res.egtLimitC || 950) : 0;
-    const MH = MANIFOLD_HEAT[res.exhaust] || null;
-    const hasEgtCurve = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
-
-    const st = { t: 0, clk: 0, ro: null, thr: 1, lifting: false, lifts: 0, liftT: 0, slip: 0, grease: 0, ww: 0, N: 0, x: v.burnout ? BURN_BOX_X : 0, v: 0, rpm: v.burnout ? 1400 : v.launchRpm, gear: 1, phase: v.burnout ? "burnout" : "staged", spin: false, slipping: true, shiftT: 0, load: v.burnout ? 0.1 : 0.25, done: false, wSpin: 0, bite: 0, marks: [], spinTime: 0, limiterTime: 0, overrev: 0, shifts: [], bog: false, minRpm: v.launchRpm, trace: [], chuteOut: false, shutFt: 0, trap: 0,
-      boost: 0, boostTarget: bT, tyreTemp: clamp(+v.tyreTemp || 0, 0, 1), burning: false, burnT: 0, overcook: 0, rolled: !v.burnout, rollIn: 0,
-      launch: { armed: false, twoStep: twoStep, transBrake: transBrake, held: 0, retard: retard, pops: 0 },
-      armedT: 0, egt: 420 + (+v.soakC || 0), egtPeak: 0, egtLine: 0, turbDose: 0, manDose: 0, lineHeat: 0, launchBoost: 0, launchRpmAct: 0,
-      lift: 0, liftMax: 0, onBars: false, wheelieT: 0, conv: false, failKind: null, failAt: Infinity, broke: null, risk: null, gripGain: 0, boost0T: null, care: 0, grip: Infinity };
-    st.egtPeak = st.egt; st.tMetal = st.egt; st.mMetal = st.egt;
-    st.als = 0; st.alsT = 0; st.alsDose = 0; st.alsBangs = 0;
-    
-    function alsFire(dt, on, wear) {
-      if (!ALS) return false;
-      const k = on ? (res.als === "air" ? 1 : 0.8) : 0;
-      st.als += (k - st.als) * (1 - Math.exp(-dt / (on ? 0.03 : 0.12)));
-      if (!on) return false;
-      if (wear) { st.alsT += dt; st.alsDose += dt * ALS.dose * clamp(st.egt / Math.max(700, egtLimit), 0.6, 1.4); }
-
-      if (Math.random() < dt * (res.als === "air" ? 14 : 10)) { st.launch.pops = Math.max(st.launch.pops, (res.als === "air" ? 0.75 : 0.6) + 0.25 * Math.random()); st.alsBangs++; }
-      return true;
-    }
-    st.n2oS = NZ ? { line: clamp(v.n2o.line == null ? 0.15 : +v.n2o.line, 0, 1), psi: nzPsi, on: false, onT: null, onMph: 0, onGear: 0, onX: 0, frac: 0, stage2: false, purging: false, purged: 0, puff: 0, event: null, cut: false, lineAtOn: 0, popT: 0 } : null;
-    st.n2o = 0;
-    let acc = 0, lastTrace = 0, popT = 0;
-    function pops(dt, rate, amp) { st.launch.pops *= Math.exp(-dt / 0.06); popT -= dt; if (rate > 0 && popT <= 0) { popT = (0.4 + Math.random() * 1.2) / rate; st.launch.pops = Math.max(st.launch.pops, amp * (0.6 + Math.random() * 0.4)); } }
-    function heat(dt, target, tau) {
-      st.egt += (target - st.egt) * (1 - Math.exp(-dt / tau)); st.egtPeak = Math.max(st.egtPeak, st.egt);
-      if (st.phase === "run" || st.phase === "shutdown") return;
-      st.egtLine = Math.max(st.egtLine, st.egt);
-
-      st.tMetal += (st.egt - st.tMetal) * (1 - Math.exp(-dt / (res.turbineMat === "inconel" ? 2.6 : 0.7)));
-      if (isTurbo && st.tMetal > egtLimit) st.turbDose += dt * (st.tMetal - egtLimit) / 50;
-      st.mMetal += (st.egt - st.mMetal) * (1 - Math.exp(-dt / (MH && MH.cast ? 2.2 : 1.4)));
-      if (MH && st.mMetal > MH.crackC) st.manDose += dt * (st.mMetal - MH.crackC) / 60 * (MH.cast ? 1.3 : 1);
-      if (st.egt > 850) st.lineHeat += dt * (st.egt - 850) / 100;
-    }
-    function shift() { if (st.phase !== "run" || st.gear >= v.gears || st.shiftT > 0) return; st.shifts.push({ rpm: Math.round(st.rpm), gear: st.gear, x: st.x, t: st.t, boost: +st.boost.toFixed(2) }); st.gear++; st.shiftT = shiftTime; if (isTurbo) st.launch.pops = Math.max(st.launch.pops, 0.35 * clamp(st.boost / 1.2, 0.3, 1)); }
-    function step(dt) { dt = Math.min(1, dt); while (dt > 1e-9 && !st.done) { const h = Math.min(st.phase === "run" ? 0.002 : 0.004, dt); dt -= h; sub(h); } return st; }
-    function sub(dt) {
-      if (st.done) return st;
-      if (NZ) n2oStep(dt);
-      else if (res.nitrous && Array.isArray(res.n2oTq) && res.n2oTq.length === N) st.n2o = st.phase === "run" && st.shiftT <= 0 && interp(res.n2oTq, st.rpm) > 1 ? 1 : 0;
-      if (st.phase === "shutdown") {
-        st.t += dt;
-        const cdAs = st.chuteOut ? cdA0 + 9.2 : cdA0;
-        const brake = 0.62 * TY.mu * v.mass * g;
-        const Fres = 0.5 * rho * cdAs * st.v * st.v + crr * v.mass * g + brake;
-        st.v = Math.max(0, st.v - Fres / v.mass * dt); st.x += st.v * dt;
-        st.shutFt = (st.x - 402.336) * 3.28084;
-        st.rpm = Math.max(v.idle, st.rpm - 2600 * dt); st.load = 0;
-        boostStep(dt, st.rpm, 0, null); heat(dt, 520, 3); pops(dt, 0, 0);
-        alsFire(dt, !!ALS && st.rpm > alsMin && st.t - (st.trapT || 0) < 2.5, false);
-        if (st.v < 8 || st.t > 40) { st.done = true; st.phase = "done"; }
-        return st;
-      }
-      if (st.phase === "burnout") {
-        if (st.burning) {
-          st.burnT += dt;
-          st.rpm += (0.62 * v.redline + Math.sin(st.burnT * 23) * 160 - st.rpm) * (1 - Math.exp(-dt / 0.15)); st.load = 0.55; st.spin = true;
-          st.tyreTemp = Math.min(1, st.tyreTemp + dt / 3 * (lineLock ? 1 : 0.6));
-          if (st.burnT > 4) st.overcook = Math.min(0.06, (st.burnT - 4) * 0.03);
-          if (!lineLock) { st.v = Math.min(1.2, st.v + dt * 0.8); st.x = Math.min(-3, st.x + st.v * dt); }
-          heat(dt, 780, 2);
-        } else { st.rpm += (1300 - st.rpm) * (1 - Math.exp(-dt / 0.3)); st.load = 0.1; st.spin = false; st.v = Math.max(0, st.v - dt * 3); st.x += st.v * dt; heat(dt, 560, 3); }
-        boostStep(dt, st.rpm, st.load, null); pops(dt, 0, 0);
-        st.lift = 0; return st;
-      }
-      const ratio = ratios[st.gear - 1] * v.final;
-      if (st.phase === "staged") {
-        st.t += dt; st.spin = false;
-        if (st.rollIn > 0) { const k = Math.min(1, dt / st.rollIn); st.rollIn -= dt; st.x += (0 - st.x) * k; st.v = 0; if (st.rollIn <= 0) { st.x = 0; st.rolled = true; } }
-        st.tyreTemp = Math.max(0, st.tyreTemp - dt / 120);
-        if (st.launch.armed) {
-          st.launch.held += dt; st.armedT += dt;
-          const wav = twoStep ? (Math.random() - 0.5) * 240 : Math.sin(st.t * 9) * 150;
-          st.rpm += (holdRpm + wav - st.rpm) * (1 - Math.exp(-dt / 0.04));
-          st.load = transBrake ? 1 : retardOn ? 0.45 : 0.3;
-          boostStep(dt, holdRpm, st.load, lineTarget(holdRpm));
-          heat(dt, 690 + (retardOn ? 11.5 * retard : twoStep ? 40 : 0) + (transBrake ? 80 : 0) + (ALS ? 1.2 * ALS.egtAdd : 0), transBrake ? 0.9 : 1.1);
-          pops(dt, twoStep ? 6 + 12 * retard / 35 : 0, twoStep ? 0.45 + 0.55 * retard / 35 : 0);
-          alsFire(dt, true, true);
-        } else {
-          st.rpm = v.launchRpm + Math.sin(st.t * 60) * 90; st.load = 0.35;
-          boostStep(dt, st.rpm, st.load, null); heat(dt, 620, 2.5); pops(dt, 0, 0); alsFire(dt, false);
-        }
-        return st;
-      }
-      st.t += dt;
-      const RPM = 60 / (2 * Math.PI), wheelRpm = st.v / rw * RPM * ratio;
-      const inShift = st.shiftT > 0;
-      if (inShift) { st.shiftT -= dt; if (st.shiftT <= 0 && !st.conv) { st.slipping = true; st.bite = DRAG_FOOT.shiftBite; st.biteT = 0.35; } }
-      
-      const pump = DRAG_FOOT.pump * peakTq * st.rpm / v.redline;
-      const holds = k => clamp((k * st.grip * rw / (ratio * eta) + pump) / Math.max(1, engTq(st.rpm) + pump), DRAG_FOOT.min, 1);
-      if (st.lifting) { st.thr = Math.max(Math.min(st.thr, holds(DRAG_FOOT.hook), 0.9), st.thr - DRAG_FOOT.down * dt); st.liftT += dt; }
-      else {
-        const top = 1 - st.care * (1 - holds(DRAG_FOOT.squeeze));
-        st.thr = Math.max(Math.min(top, st.thr + (st.lifts ? DRAG_FOOT.up + DRAG_FOOT.grow * st.thr : st.roll) * dt), st.thr - DRAG_FOOT.down * dt);
-      }
-      const thr = st.thr;
-      st.load = inShift ? 0 : thr;
-      boostStep(dt, st.rpm, st.load, null);
-      const alsOn = !!ALS && (inShift || thr < 0.5) && st.rpm > alsMin;
-      heat(dt, (hasEgtCurve ? interp(res.egtCurve, st.rpm) : 850) + (alsOn ? ALS.egtAdd * 1.6 : 0), alsOn ? 0.5 : 1.5); pops(dt, 0, 0);
-      alsFire(dt, alsOn, true);
-      if (trans && st.boost0T == null && st.boost >= 0.75 * bT) st.boost0T = st.t;
-      if (st.failKind && st.t >= st.failAt) { st.broke = st.failKind; st.phase = "done"; st.done = true; st.load = 0; return st; }
-      let Teng = inShift ? 0 : engTq(st.rpm);
-      if (NZ && !inShift && st.n2oS.frac < 1) Teng -= (1 - st.n2oS.frac) * interp(res.n2oTq, st.rpm);
-      if (!inShift && thr < 1) Teng = Teng * thr - (1 - thr) * pump;
-
-
-      const boxRpm = st.ww * ratio * RPM;
-      if (st.rpm >= limiter) { st.limiterTime += dt; Teng = (st.conv ? boxRpm / cpl : !st.slipping ? boxRpm : 0) >= limiter * 0.995 ? Math.min(0, Teng) : Teng * 0.15; }
-      let Tbox, locked = false;
-      if (inShift) Tbox = 0;
-      else if (st.conv) {
-
-        const SR = clamp(boxRpm / Math.max(1, st.rpm), 0, 1);
-        Tbox = Teng * (SR >= 0.85 ? 1 : Math.min(2.1, 1 + 1.1 * (1 - SR / 0.85))) * 0.97; locked = boxRpm / cpl >= st.rpm - 1;
-      } else {
-
-        st.bite = Math.min(1, st.bite + dt / st.biteT);
-        const hold = st.gear === 1 ? st.floor : v.idle * 1.4;
-        if (st.slipping && st.rpm <= boxRpm + 15) st.slipping = false;
-        else if (!st.slipping && st.rpm < hold) st.slipping = true;
-        if (st.slipping) { Tbox = Math.min(st.bite * clutchCap, st.care > 0 ? st.grip * rw / (ratio * eta) + (1 - st.care) * clutchCap : Infinity); if (st.rpm < hold) Tbox = Math.min(Tbox, Math.max(0, Teng) * 0.96); }
-        else { Tbox = Teng; locked = true; }
-      }
-
-      if (v.dlCap > 0 && !v.noFail && !st.failKind && !inShift && Teng > v.dlCap) { st.dlOver = (st.dlOver || 0) + dt; if (st.dlOver > 0.05) { st.failKind = "driveline"; st.failAt = st.t; } }
-
-      if (v.dtCap > 0 && !inShift) { if (Tbox > v.dtCap) Tbox = v.dtCap; if (!v.noFail && !st.failKind && dtStress(st, Teng / v.dtCap, dt)) { st.failKind = "driveline"; st.failAt = st.t; st.dtMsg = dtPart(st.dtO); } }
-
-
-      const muE = mu * (1 + st.gripGain) * tuneGrip(st.t) * (1 - SL.grease * st.grease), W = v.mass * g;
-      const push = st.F || 0, Nt = v.drive === "awd" ? W * 0.98 : v.drive === "fwd" ? Math.max(0.1 * W, W * (1 - v.rearBias) - push * v.cgH / v.wheelbase) : Math.min(W, W * v.rearBias + push * v.cgH / v.wheelbase);
-      if (!st.N) st.N = v.drive === "awd" ? W * 0.98 : W * (v.drive === "fwd" ? 1 - v.rearBias : v.rearBias);
-      st.N += (Nt - st.N) * (1 - Math.exp(-dt / DRAG_SPIN.squat));
-      const Fmax = st.grip = bite * muE * st.N;
-      const J = Jw + (locked ? Ie * ratio * ratio * eta : 0), Td = Tbox * ratio * (Tbox > 0 ? eta : 1 / eta);
-      const slipOf = w => { const s = w * rw - st.v; return s / Math.max(Math.abs(w) * rw, st.v, 2.5); };
-      let k = slipOf(st.ww), F = Math.sign(k) * Fmax * slipGrip(Math.min(1, Math.abs(k)));
-      {
-        const dk = 1e-3, k2 = Math.min(1, Math.abs(k) + dk), dF = Math.max(0, Fmax * (slipGrip(k2) - slipGrip(Math.min(1, Math.abs(k)))) / dk) * rw / Math.max(Math.abs(st.ww) * rw, st.v, 2.5);
-        const dw = dt * (Td - F * rw) / (J + dt * dF * rw); st.ww = Math.max(0, st.ww + dw); F += dF * dw; F = clamp(F, -Fmax, Fmax); k = slipOf(st.ww); }
-      st.F = F; st.slip = Math.max(0, k);
-
-      st.grease = st.slip > SL.at * 1.6 ? Math.min(1, st.grease + dt * Math.max(0, st.ww * rw - st.v) / DRAG_SPIN.smear) : Math.max(0, st.grease - dt / 1.5);
-      st.spin = !inShift && st.slip > SL.at * 1.6 && st.ww * rw - st.v > 1; if (st.spin) st.spinTime += dt;
-      if (psiShake > 0 && st.v > 6 && st.v < 45 && F > 0.5 * Fmax) { st.shakeT = (st.shakeT || 0) + dt * psiShake; F *= 1 - 0.38 * psiShake * (0.5 + 0.5 * Math.sin(st.t * 60)); }
-
-      const lift = F * v.cgH / (v.mass * g * v.wheelbase * Math.max(0.05, 1 - v.rearBias)) * tuneLift(st.t);
-      st.lift = clamp(lift, 0, st.v < 60 ? 2 : 1); st.liftMax = Math.max(st.liftMax, lift); st.onBars = false;
-      if (lift >= 1 && st.v < 60) {
-        if (BODY.bars || v.wbar) st.onBars = true;
-        else { st.wheelieT += dt; F *= 1 - Math.min(0.3, 0.1 + 0.25 * (lift - 1)); }
-      }
-      const Fres = 0.5 * rho * cdA0 * st.v * st.v + crr * v.mass * g, x0 = st.x;
-      acc = (F - Fres) / mEq;
-      st.v = Math.max(0, st.v + acc * dt); st.x += st.v * dt;
-      const driveRpm = st.ww * ratio * RPM;
-
-
-
-      if (st.conv) { const SRn = clamp(driveRpm / Math.max(1, st.rpm), 0, 1); st.rpm = Math.max(Math.min(holdRpm * (inShift ? 0.85 : 1.06 + 0.18 * SRn), shiftAt * 0.97), driveRpm / cpl); st.slipping = false; }
-      else if (inShift) st.rpm = Math.max(v.idle, st.rpm - 1500 * dt);
-      else if (st.slipping) { st.rpm += (Teng - Tbox) / Ie * dt * RPM; if (st.rpm < driveRpm) { st.rpm = driveRpm; st.slipping = false; } }
-      else st.rpm = Math.max(v.idle, driveRpm);
-      st.rpm = Math.max(v.idle * 0.6, st.rpm);
-      if (st.rpm > limiter + 40) st.rpm = Math.min(st.rpm, limiter + 300);
-      if (st.rpm > v.redline * 1.06) st.overrev = Math.max(st.overrev, st.rpm / v.redline);
-      if (!inShift && st.rpm < st.minRpm && st.t < 1) { st.minRpm = st.rpm; if (st.rpm < v.launchRpm * 0.45 && st.rpm < 0.3 * v.redline) st.bog = true; }
-      
-      const cross = d => st.t - dt * clamp((st.x - d) / Math.max(1e-6, st.x - x0), 0, 1);
-      if (st.ro == null) { if (st.x >= DRAG_ROLL) st.ro = cross(DRAG_ROLL); }
-      st.clk = st.ro == null ? 0 : st.t - st.ro;
-      if (v.auto && !inShift && st.rpm >= shiftAt && st.gear < v.gears && (!st.slipping || driveRpm >= shiftAt * 0.85) && !(st.spin && st.v / rw * RPM * ratios[st.gear] * v.final < 0.35 * v.redline)) shift();
-      for (const sh of st.shifts) if (sh.min == null || st.t - sh.t < 0.7) sh.min = Math.min(sh.min == null ? 99 : sh.min, st.boost);
-      for (const d of [201.168, 402.336]) if (x0 < d - DRAG_TRAP && st.x >= d - DRAG_TRAP) st.trapT0 = cross(d - DRAG_TRAP);
-      for (const [d, n] of DRAG_MARKS) if (st.x >= d && x0 < d) { const t = cross(d); st.marks.push({ n: n, d: d, t: +(t - st.ro).toFixed(3), mph: +((n === "1/8 mi" || n === "1/4 mi" ? DRAG_TRAP / (t - st.trapT0) : st.v) * 2.23694).toFixed(1) }); }
-      if (st.t - lastTrace >= 0.05) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), Math.round(st.x), +(st.v * 2.23694).toFixed(1), Math.round(st.rpm), st.gear, st.spin ? 1 : 0, +st.boost.toFixed(2), +(st.ww * rw * 2.23694).toFixed(1), Math.round(st.egt), inShift ? 0 : +thr.toFixed(2), +(st.n2o || 0).toFixed(2), +st.lift.toFixed(2)]); }
-      if (st.x >= 402.336) { st.trap = st.v * 2.23694; st.trapRpm = st.rpm; st.trapGear = st.gear; st.trapT = st.t; st.lifting = false; st.phase = "shutdown"; st.chuteOut = !!v.chute; st.load = 0; }
-      else if (st.t > 40) { st.done = true; st.phase = "done"; st.load = 0.1; }
-      return st;
-    }
-    
-    function burn(on) { if (st.phase !== "burnout") return; st.burning = !!on; if (!on) st.spin = false; }
-    function stage() { if (st.phase !== "burnout") return; st.burning = false; st.spin = false; st.phase = "staged"; st.t = 0; st.v = 0; st.rollIn = Math.max(0.3, Math.min(1.4, -st.x * 0.16)); if (st.x >= -0.01) { st.rollIn = 0; st.rolled = true; st.x = 0; } }
-    function arm() { if (st.phase !== "staged" || !canArm || st.launch.armed) return false; st.launch.armed = true; return true; }
-    
-    function pedal(on) { if (st.phase !== "run") { st.lifting = false; return false; } if (on && !st.lifting) st.lifts++; st.lifting = !!on; return true; }
-    function disarm() { if (st.phase !== "staged") return; st.launch.armed = false; }
-
-
-    function n2oRisk() {
-      const lean = NZ.dry ? clamp((NZ.leanRisk || 0) * clamp(1 + 4 * (nzPsiK - 1), 0.3, 1.6) + (nzPsiK > 1.02 ? 0.04 : 0), 0, 0.8) : 0;
-      const backfire = clamp((NZ.backfire || 0) * (st.n2oS.line < 0.5 ? 1.4 : 1) * (nzPsiK < 0.9 ? 1.2 : 1), 0, 0.6);
-      return { lean: +lean.toFixed(3), backfire: +backfire.toFixed(3) };
-    }
-    function n2oStep(dt) {
-      const z = st.n2oS;
-      if (z.purging && (st.phase === "burnout" || st.phase === "staged")) { z.line = Math.min(1, z.line + dt / 0.7); z.purged += dt; z.psi = Math.max(300, z.psi - dt * 3); z.puff = 1; }
-      else { z.purging = false; z.puff = Math.max(0, z.puff - dt / 0.3); if (!z.on) z.line = Math.max(0.15, z.line - dt / 45); }
-      if (st.phase !== "run" || z.cut) { z.frac = 0; st.n2o = 0; return; }
-      const mph = st.v * 2.23694;
-      const arm = nzAct === "mph40" ? mph >= 40 : nzAct === "mph60" ? mph >= 60 : nzAct === "shift2" ? st.gear >= 2 && st.shiftT <= 0 : st.rpm >= (NZ.winRpm || 0);
-      if (arm && !z.on) {
-        z.on = true; z.onT = st.t; z.onMph = mph; z.onGear = st.gear; z.onX = st.x; z.lineAtOn = z.line; z.shifts0 = st.shifts.length;
-        if (z.event === "lean" || z.event === "backfire") { st.failKind = z.event; st.failAt = st.t + (z.event === "lean" ? 0.35 + Math.random() * 0.5 : 0.04 + Math.random() * 0.2); }
-        else if (z.event === "panel") z.panelAt = st.t + 0.05 + Math.random() * 0.25;
-      }
-      if (!z.on) { z.frac = 0; st.n2o = 0; return; }
-      if (z.panelAt != null && st.t >= z.panelAt) { z.cut = true; z.frac = 0; st.n2o = 0; z.panelAt = null; st.launch.pops = 1; return; }
-      const since = st.t - z.onT;
-      z.line = Math.min(1, z.line + dt / 0.5);
-      let k = nzPsiK * (0.35 + 0.65 * z.line);
-      if (nzAct !== "window" && NZ.prog) k *= clamp(since / 1.0, 0.25, 1);
-      if (NZ.stageHp && nzAct !== "window") { if (!z.stage2 && (st.shifts.length > z.shifts0 || since > 1.2)) z.stage2 = true; if (!z.stage2) k *= NZ.stageHp[0] / NZ.shotHp; }
-      z.frac = k;
-      st.n2o = +(k * (interp(res.n2oTq, st.rpm) > 1 ? 1 : 0)).toFixed(3);
-    }
-    function purge(on) { if (!NZ || (st.phase !== "burnout" && st.phase !== "staged")) return false; st.n2oS.purging = !!on; return true; }
-    function launch() {
-      if (st.phase !== "staged") return;
-      if (st.rollIn > 0) { st.rollIn = 0; st.x = 0; st.rolled = true; }
-      const wasArmed = st.launch.armed;
-      st.launchBoost = st.boost; st.launchRpmAct = Math.round(st.rpm);
-      st.gripGain = TY.heat * st.tyreTemp * (lineLock || !v.burnout ? 1 : 0.6) - st.overcook;
-      st.phase = "run"; st.slipping = true; st.bite = 0; st.dump = false; st.t = 0; st.v = 0; st.ww = 0; st.F = 0; st.N = 0; st.grip = Infinity; st.grease = 0; st.shiftT = 0;
-      
-      const hit = clamp((st.rpm - DRAG_FOOT.softRpm) / Math.max(500, DRAG_FOOT.hardAt * v.redline - DRAG_FOOT.softRpm), 0, 1);
-      st.thr = transBrake ? 1 : DRAG_FOOT.soft + (1 - DRAG_FOOT.soft) * hit; st.roll = (1 - DRAG_FOOT.soft) / DRAG_FOOT.roll; st.biteT = DRAG_FOOT.clutch - (DRAG_FOOT.clutch - 0.3) * hit; st.launch.armed = false; st.launch.pops = 0;
-      if (transBrake) { st.conv = true; st.slipping = false; }
-      if (wasArmed && twoStep) { st.rpm = holdRpm; if (!transBrake) { st.dump = true; st.bite = 0.35; st.biteT = 0.2; } }
-      st.care = transBrake || st.dump ? 0 : 1 - hit;
-      st.floor = st.dump ? 0.85 * holdRpm : Math.max(1.25 * v.idle, 0.62 * st.rpm);
-
-      const pT = isTurbo ? clamp((st.turbDose - 0.3) / 1.8, 0, 0.9) : 0;
-      const pM = MH ? clamp((st.manDose - 0.5) / 2.5, 0, 0.9) : 0;
-      st.risk = { turbo: +pT.toFixed(2), manifold: +pM.toFixed(2) };
-      if (!v.noFail) { const rnd = typeof v.rng === "function" ? v.rng : Math.random; if (rnd() < pT) st.failKind = "turbo"; else if (rnd() < pM) st.failKind = "manifold"; if (st.failKind) st.failAt = 0.15 + rnd() * 0.6; }
-      if (NZ) { const r = n2oRisk(); st.risk.lean = r.lean; st.risk.backfire = r.backfire;
-        if (!v.noFail && !st.failKind) { const rnd = typeof v.rng === "function" ? v.rng : Math.random; if (rnd() < r.lean) st.n2oS.event = "lean"; else if (rnd() < r.backfire) st.n2oS.event = rnd() < 0.5 ? "panel" : "backfire"; } }
-    }
-    function result() {
-      const q = st.marks.find(m => m.n === "1/4 mi"), e = st.marks.find(m => m.n === "1/8 mi"), s = st.marks.find(m => m.n === "60 ft");
-      const reasons = [];
-      const C0 = n => Math.round(n).toLocaleString("en-CA");
-      if (st.broke || st.risk && (st.risk.turbo > 0 || st.risk.manifold > 0) || st.lineHeat > 0.8) {
-        const held = st.armedT, how = `Held the ${retardOn ? "two-step" : twoStep ? "two-step" : transBrake ? "trans-brake" : "anti-lag"} for ${held.toFixed(1)} s${retardOn ? " at " + Math.round(retard) + "°" : ""}${transBrake && twoStep ? " on the trans-brake" : ""}`;
-        const eL = Math.round(Math.max(st.egtLine, 0) / 5) * 5, peak = `turbine inlet hit ${C0(eL)} °C`;
-        if (st.broke === "manifold") reasons.push(`${how}: ${MH && isTurbo ? peak : "the exhaust hit " + C0(eL) + " °C"}; the ${MH ? MH.n + " cracked " + MH.where : "manifold cracked"}. About a second on the limiter is plenty: every one after that is heat the ${MH ? MH.n : "manifold"} has to swallow.`);
-        else if (st.broke === "turbo") reasons.push(`${how}: ${peak}, past the ${(OPT.turbineMat[res.turbineMat] || OPT.turbineMat.cast_iron).name}'s ${C0(egtLimit)} °C limit. The turbine wheel let go the moment it saw full load. Less retard, a shorter hold, or an Inconel hot side.`);
-        else if (st.risk && (st.risk.turbo > 0.02 || st.risk.manifold > 0.02)) reasons.push(`${how}: ${isTurbo ? peak : "exhaust hit " + C0(eL) + " °C"}. It lived: but the odds of ${st.risk.turbo >= st.risk.manifold ? "cooking the turbine" : "cracking the " + (MH ? MH.n : "manifold")} were ${Math.round(100 * Math.max(st.risk.turbo, st.risk.manifold))}%, and the heat is wear either way.`);
-        else if (st.lineHeat > 0.8) reasons.push(`${how}: the exhaust ran up to ${C0(eL)} °C on the line. Inside the limits, but that heat is wear.`);
-      }
-      if (isTurbo && q && !st.broke) {
-        const lb = st.launchBoost, t90 = st.boost0T;
-        const unit = res.turboUnits === 2 && !res.compound ? (mm >= 88 ? "pair of " + mm + " mm frames" : "twin turbos") : res.compound ? "compound pair" : (mm >= 88 ? mm + " mm frame" : (res.turboSize || "") + " turbo");
-        if (lb < 0.35 * bT && (t90 == null || t90 > 0.6)) {
-          const tail = t90 != null ? ` and took ${t90.toFixed(1)} s to come on` : " and never came fully on";
-          if (!twoStep && !transBrake) reasons.push(`Left the line on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar: the ${unit} was asleep${tail}. A two-step with launch retard, or a trans-brake, builds boost before the green.`);
-          else if (twoStep && !retardOn && !transBrake) reasons.push(`Left on ${lb.toFixed(1)} of ${bT.toFixed(1)} bar. A plain two-step holds the rpm but makes very little heat: launch retard is what lights a turbo on the line.`);
-          else reasons.push(`Held ${st.armedT.toFixed(1)} s and still left on only ${lb.toFixed(1)} of ${bT.toFixed(1)} bar: the ${unit} is a lot of wheel to spin up at ${C0(holdRpm)} rpm. More retard, a higher hold rpm, or a smaller frame.`);
-        }
-        const dips = st.shifts.filter(x => x.boost > 0.3 && x.min != null).map(x => x.boost - x.min);
-        if (ALS && st.shifts.length) reasons.push(`${ALS.name} kept ${alsShiftMin() != null ? alsShiftMin().toFixed(1) : "—"} of ${bT.toFixed(1)} bar through the shifts and fired for ${st.alsT.toFixed(1)} s: the turbine paid for it with ${st.alsDose.toFixed(1)} pass${st.alsDose >= 1.05 ? "es" : ""} of extra wear.`);
-        if (dips.length && dips.reduce((a, b) => a + b, 0) / dips.length > 0.3 * bT) reasons.push(`Each shift dumped about ${(dips.reduce((a, b) => a + b, 0) / dips.length).toFixed(1)} bar and the ${unit} had to build it again: that lag between gears is the price of a big frame.`);
-      }
-      if (v.burnout && (v.tyre === "radial" || v.tyre === "slick")) {
-        if (st.tyreTemp < 0.25 && st.burnT < 0.5) reasons.push(`No burnout: cold ${TY.n.toLowerCase()}s give away about ${Math.round(TY.heat * 100)}% of their grip. Hold the button in the water box for two or three seconds.`);
-        else if (st.overcook > 0.01) reasons.push(`Burned out for ${st.burnT.toFixed(1)} s: past about four seconds the rubber goes greasy and loses what the heat gave it.`);
-        else if (!lineLock && st.burnT > 1) reasons.push(`Without a line lock the burnout only half-worked: the car crept out of the box and the fronts took some of it.`);
-      }
-      if (st.spinTime > 0.25) reasons.push(`Wheelspin for ${st.spinTime.toFixed(1)} s: ${TY.n.toLowerCase()}s can only plant about ${Math.round(Fmax0() / 1000)} kN. ${st.lifts ? "Leave" : "Lift for a moment and they catch again: hold LIFT until the spin stops, then let go. Or leave"} at a lower rpm, on a stickier tyre, a taller first gear or more rear weight.`);
-      if (st.lifts) reasons.push(`Pedalled it ${st.lifts === 1 ? "once" : st.lifts === 2 ? "twice" : st.lifts + " times"}: ${st.liftT.toFixed(1)} s off the throttle in all.`);
-      if ((st.shakeT || 0) > 0.1) reasons.push(`Tyre shake for ${st.shakeT.toFixed(1)} s: ${v.tyrePsi} psi is too soft for ${TY.n.toLowerCase()}s (they're set up around ${psiNom}); the sidewall winds up and lets go. A pound or two more.`);
-      if (st.bog) reasons.push(`Bogged off the line: rpm fell to ${Math.round(st.minRpm)}. Launch higher or shorten first gear.`);
-      if (st.wheelieT > 0.15) reasons.push(`The front wheels were off the ground for ${st.wheelieT.toFixed(1)} s: ${v.body === "gasser" ? "a gasser has no wheelie bars" : "a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`);
-      if (st.limiterTime > 0.3) reasons.push(`${st.limiterTime.toFixed(1)} s on the rev limiter. Shift sooner or lengthen the gearing.`);
-      if (st.overrev > 1.06) reasons.push(`Over-revved to ${Math.round(st.overrev * v.redline).toLocaleString()} rpm on a shift.`);
-      const late = st.shifts.filter(x => x.rpm < res.peakHpRpm * 0.92);
-      if (late.length) reasons.push(`${late.length} shift${late.length > 1 ? "s" : ""} well below peak power (${res.peakHpRpm.toLocaleString()} rpm): hold the gears longer.`);
-      if (q && (st.trapGear || st.gear) < v.gears && !late.length) reasons.push(`Crossed the line in ${st.trapGear || st.gear}${(st.trapGear||st.gear) === 1 ? "st" : (st.trapGear||st.gear) === 2 ? "nd" : (st.trapGear||st.gear) === 3 ? "rd" : "th"} of ${v.gears}: top gear never used; a shorter final drive would work the engine harder.`);
-      if (q && st.trapRpm && st.trapRpm < res.peakHpRpm * 0.85 && st.trapGear === v.gears) reasons.push(`Ran out of gear: only ${Math.round(st.trapRpm).toLocaleString()} rpm at the stripe. Lower (numerically higher) final drive.`);
-      if (!q && !st.broke) reasons.push("Did not reach the 1/4-mile mark.");
-      if (st.broke === "driveline" && st.dtMsg) reasons.unshift(`${st.dtMsg} at ${Math.round(st.x)} m: the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the engine put ${Math.round(st.dtO * v.dtCap)} through it. The engine is fine. Fit a stronger drivetrain, or use less torque off the line.`);
-      else if (st.broke === "driveline") reasons.unshift(`The driveline let go at ${Math.round(st.x)} m: it is rated for ${Math.round(v.dlCap)} N·m and the engine put more than that through it. The engine is fine. A stronger gearbox and axle (Build → Swap), or less torque.`);
-      if (q && q.mph > 150 && !v.chute) reasons.push(`Trapped ${Math.round(q.mph)} mph with no parachute. Anything over 150 gets black-flagged at tech, and it took ${Math.round(st.shutFt)} ft of brakes alone to pull up.`);
-      else if (st.shutFt > 1800) reasons.push(`Used ${Math.round(st.shutFt)} ft of shutdown: more road than most strips give you.`);
-      if (q && v.body === "street" && q.mph > 160) reasons.push("A full street body is its own parachute at this speed: a slicker shell is worth several mph of trap.");
-      if (NZ) {
-        const z = st.n2oS, shot = NZ.shotHp, C1 = n => Math.round(n).toLocaleString("en-CA");
-        if (st.broke === "lean") reasons.unshift(`The ${shot} shot came in lean${nzPsi > 980 ? `: the bottle was at ${C1(nzPsi)} psi, more nitrous than the fuel table was written for` : ""}. ${NZ.dry ? "A dry kit is only as rich as the injectors and the pump behind it: " : ""}a cylinder went lean on the bottle and melted the crown.`);
-        else if (st.broke === "backfire") reasons.unshift(`Intake backfire: the ${NZ.plate ? "plate" : "nozzle"} had the intake full of fuel and nitrous, and a misfire lit it. It split the intake. Plates hate long runners, lean mixtures and a line full of gas.`);
-        else if (z.cut) reasons.push(`Intake backfire on the hit: the burst panel blew and the controller killed the shot. The pass was finished on the motor alone.`);
-        if (!z.on && !st.broke) reasons.push(nzAct === "window" ? `The nitrous never came on: the window switch arms at ${C1(NZ.winRpm)} rpm.` : `The nitrous never came on: it was set for ${nzAct === "shift2" ? "after the 1-2 shift" : nzAct === "mph40" ? "40 mph" : "60 mph"}.`);
-        else if (z.on && z.lineAtOn < 0.5 && !st.broke) reasons.push(`The line was not purged: the first of the shot was gas, not liquid, so the hit came in soft. Hold PURGE on the line until it spits white.`);
-        if (nzPsi < 880 && z.on) reasons.push(`Bottle at ${C1(nzPsi)} psi: a cool bottle flows ${Math.round((1 - nzPsiK) * 100)}% less shot, and a different amount every pass. A heater blanket holds it near 950.`);
-        if (z.on && nzAct !== "window" && st.spinTime < 0.1 && z.onGear <= 1 && z.onMph < 45) reasons.push(`The shot came on at ${Math.round(z.onMph)} mph and the tyres held it.`);
-        if (z.on && st.spinTime > 0.25 && z.onGear === 1 && nzAct === "window") reasons.push(`The shot came on in first gear and spun the tyres: set it to come on after the 1-2 shift, or at 40 mph.`);
-      }
-      const thousand = st.marks.find(m => m.n === "1000 ft"), three = st.marks.find(m => m.n === "330 ft");
-      return { et: q ? q.t : null, mph: q ? q.mph : null, eighth: e || null, sixty: s || null, ft330: three || null, ft1000: thousand || null, marks: st.marks, trace: st.trace, shifts: st.shifts, spinTime: +st.spinTime.toFixed(2), limiterTime: +st.limiterTime.toFixed(2), overrev: +st.overrev.toFixed(3), bog: st.bog, shutFt: Math.round(st.shutFt), chute: !!v.chute, body: v.body, reasons: reasons, veh: v, ratios: ratios.map(r => +r.toFixed(2)),
-        ro: st.ro != null ? +st.ro.toFixed(3) : null, lifts: st.lifts, liftT: +st.liftT.toFixed(2),
-        launch: { ctl: lc, brake: tbk, holdRpm: twoStep ? holdRpm : 0, retard: retard, held: +st.armedT.toFixed(2), boost: +st.launchBoost.toFixed(2), boostTarget: bT, rpm: st.launchRpmAct, tyreTemp: +st.tyreTemp.toFixed(2), burnT: +st.burnT.toFixed(1), grip: +(st.gripGain * 100).toFixed(1), egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), boostT: st.boost0T != null ? +st.boost0T.toFixed(2) : null },
-        heat: { egtPeak: Math.round(st.egtPeak), egtLine: Math.round(st.egtLine), turbDose: +st.turbDose.toFixed(2), manDose: +st.manDose.toFixed(2), risk: st.risk, lineHeat: +st.lineHeat.toFixed(2), abuse: +clamp(st.lineHeat * 0.5 + st.alsDose, 0, 2.5).toFixed(2), limitC: egtLimit || null, manifold: MH ? MH.n : null },
-        n2o: NZ ? { kit: NZ.kind, shotHp: NZ.shotHp, act: nzAct, psi: Math.round(st.n2oS.psi), psiK: +nzPsiK.toFixed(3), on: st.n2oS.on, onT: st.n2oS.on ? +st.n2oS.onT.toFixed(2) : null, onMph: Math.round(st.n2oS.onMph), onGear: st.n2oS.onGear, onFt: Math.round(st.n2oS.onX * 3.28084), purged: +st.n2oS.purged.toFixed(1), lineAtOn: +st.n2oS.lineAtOn.toFixed(2), cut: st.n2oS.cut, risk: st.risk ? { lean: st.risk.lean, backfire: st.risk.backfire } : null } : null,
-        broke: st.broke, dtMsg: st.dtMsg || undefined, liftMax: +st.liftMax.toFixed(2), wheelieT: +st.wheelieT.toFixed(2),
-        als: ALS ? { type: res.als, fired: +st.alsT.toFixed(2), dose: +st.alsDose.toFixed(2), bangs: st.alsBangs, shiftMin: alsShiftMin() } : null };
-    }
-
-    function alsShiftMin() { const m = st.shifts.filter(x => x.min != null).map(x => x.min); return m.length ? +(m.reduce((a, b) => a + b, 0) / m.length).toFixed(2) : null; }
-    function Fmax0() { const m = mu * (1 + st.gripGain) * tuneGrip(0.3); return bite * m * v.mass * g * v.rearBias / Math.max(0.3, 1 - m * v.cgH / v.wheelbase); }
-    return { st: st, step: step, launch: launch, shift: shift, result: result, ratios: ratios, burn: burn, stage: stage, arm: arm, disarm: disarm, pedal: pedal, slip: SL, rw: rw, canArm: canArm, holdRpm: holdRpm, purge: purge, n2o: NZ };
-  }
-
-
-  function dragPass(res, veh) {
-    if (veh && (veh.driver || veh.drive === "auto")) return dragAutoPass(res, veh);
-    const d = dragRun(res, Object.assign({ auto: true }, veh || {}));
-    if (d.st.phase === "burnout") d.stage();
-    while (d.st.phase === "staged" && d.st.rollIn > 0) d.step(0.01);
-    if (d.canArm) { const ht = veh && veh.holdTime != null ? +veh.holdTime : 1.2; if (ht > 0 && d.arm()) { let t = 0; while (t < ht) { d.step(0.01); t += 0.01; } } }
-    if (d.n2o && veh.n2o.purge > 0) { d.purge(true); let t = 0; while (t < veh.n2o.purge) { d.step(0.01); t += 0.01; } d.purge(false); }
-    d.launch(); while (!d.st.done) d.step(DRAG_TICK); return d.result();
-  }
-
-
-  function dragFoot(d, react) {
-    const st = d.st, at = d.slip.at, r = react > 0 ? react : 0.13; let since = 0, was = false;
-    return h => {
-      if (st.phase !== "run") return null;
-      const want = st.lifting ? st.slip > at * 1.6 : st.slip > at * 1.7 && st.ww * d.rw - st.v > 1 && st.shiftT <= 0;
-      if (want === was) { since = 0; return null; }
-      since += h; if (since < (was ? r * 0.5 : r)) return null;
-      was = want; since = 0; return want;
-    };
-  }
-  function dragDriver(seed, res, veh) {
-    const r = pullRng(((seed >>> 0) ^ 0x2D5A9E37) >>> 0);
-    const gs = () => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * r()); };
-    const v = Object.assign({ tyre: "street", gears: 4, first: 2.9, top: 1.0, final: 3.7, redline: 7000, auto: true, tyreDia: 27, transBrake: "none" }, veh || {});
-    const hot = v.tyre === "radial" || v.tyre === "slick", ll = v.transBrake === "line_lock", red = v.redline;
-    const rt = clamp(0.032 + 0.006 * gs(), 0.02, 0.045);
-    const plan = { wait: 0.3 + 0.4 * r(), burn: hot ? (ll ? 3.3 : 3.85) + 0.1 * r() : 0.9 + 0.2 * r(), settle: 0.5 + 0.5 * r(), purgeAt: 0.25 + 0.3 * r(), purge: 0.7 + 0.1 * r(),
-      beat: 0.6 + 0.6 * r(), hold: 1.0 + 0.4 * r(), rt: +rt.toFixed(4), shift: [], ideal: [] };
-    plan.react = 0.11 + 0.05 * r();
-
-
-
-
-    const n = Math.max(1, v.gears | 0), rat = gearRatios(v), top = Math.round(red);
-    const rp = res && res.rpms, tq = res && res.torque, N = rp ? rp.length : 0;
-    const T = x => { if (!N) return 1; if (x <= rp[0]) return tq[0]; if (x >= rp[N - 1]) return tq[N - 1]; let i = 1; while (rp[i] < x) i++; return tq[i - 1] + (x - rp[i - 1]) / (rp[i] - rp[i - 1]) * (tq[i] - tq[i - 1]); };
-    for (let i = 0; i < n - 1; i++) {
-      const k = rat[i + 1] / rat[i]; let s = top;
-      for (let x = Math.round(0.55 * red); x <= top; x += 25) if (T(x) * rat[i] <= T(x * k) * rat[i + 1]) { s = x; break; }
-      const x = Math.round(s + 0.4 * (top - s));
-      plan.ideal.push(x); plan.shift.push(x);
-    }
-    let foot = null, t = 0, offAt = null, rolledT = null, readyT = null, purged = false, lastRpm = 0;
-    function goIn(d, tree) {
-      if (tree === null) return readyT == null ? Infinity : readyT + plan.beat + (d.canArm ? plan.hold : 0) - t;
-      return tree !== tree ? Infinity : plan.rt - tree;
-    }
-    function tick(d, h, tree) {
-      const st = d.st; t += h;
-      if (st.phase === "burnout") {
-        if (st.burning) { if (st.burnT >= plan.burn) { offAt = t; return "unburn"; } return null; }
-        if (st.burnT > 0) return offAt == null || t - offAt >= plan.settle ? "stage" : null;
-        return t >= plan.wait ? "burn" : null;
-      }
-      if (st.phase === "staged") {
-        if (!st.rolled) return null;
-        if (rolledT == null) rolledT = t;
-        const z = st.n2oS;
-        if (z && !purged) {
-          if (!z.purging) { if (t - rolledT >= plan.purgeAt) return "purge"; return null; }
-          if (z.purged >= plan.purge || goIn(d, tree) <= plan.hold + 0.1) { purged = true; return "unpurge"; }
-          return null;
-        }
-        if (readyT == null) readyT = t;
-        const g = goIn(d, tree);
-        if (g <= 0) return "go";
-        if (d.canArm && !st.launch.armed && g <= plan.hold) return "arm";
-        return null;
-      }
-      if (st.phase === "run") {
-        if (!foot) foot = dragFoot(d, plan.react);
-        const w = foot(h); if (w != null) return w ? "lift" : "unlift";
-        if (st.lifting) return null;
-        if (v.auto || st.gear >= n || st.shiftT > 0) return null;
-        const tgt = plan.shift[st.gear - 1], rise = Math.max(0, st.rpm - (lastRpm || st.rpm)); lastRpm = st.rpm;
-        if (st.rpm + rise < tgt) return null;
-        if (st.slipping && !st.conv && st.v / (Math.PI * v.tyreDia * 0.0254) * 60 * rat[st.gear - 1] * v.final < 0.85 * tgt) return null;
-        if (st.spin && st.v / (Math.PI * v.tyreDia * 0.0254) * 60 * rat[st.gear] * v.final < 0.35 * red) return null;
-        return "shift";
-      }
-      return null;
-    }
-    function say(d, tree) {
-      const st = d.st, z = st.n2oS;
-      if (st.phase === "burnout") return st.burning ? "burnout" : st.burnT > 0 ? "staging" : "into the box";
-      if (st.phase === "staged") {
-        if (!st.rolled) return "staging";
-        if (z && z.purging) return "purging";
-        if (st.launch.armed) return st.launch.twoStep ? "two-step " + Math.round(d.holdRpm) : st.launch.transBrake ? "on the trans-brake" : "anti-lag armed";
-        return tree === null ? "staged" : "waiting on the tree";
-      }
-      if (st.phase === "run") {
-        const sh = st.shifts[st.shifts.length - 1];
-        if (sh && st.t - sh.t < 0.6) return "shift " + sh.gear + "→" + (sh.gear + 1);
-        if (z && z.on && !z.cut && st.t - z.onT < 0.8) return "nitrous on";
-        if (st.t < 0.7 && !st.lifting) return "launch " + st.launchRpmAct;
-        return st.lifting ? "pedalling it" : st.spin ? "wheelspin" : "flat out";
-      }
-      if (st.phase === "shutdown") return st.chuteOut ? "chute out" : "on the brakes";
-      return "";
-    }
-    return { plan: plan, tick: tick, say: say };
-  }
-
-
-
-  function dragAutoPass(res, veh) {
-    const d = dragRun(res, Object.assign({ auto: true, burnout: true }, veh)), H = DRAG_TICK;
-    const drv = veh.driver || dragDriver(veh.seed, res, veh), tr = pullRng(((veh.seed >>> 0) ^ 0x7EE5) >>> 0);
-    let t = 0, green = null, rt = null, foul = false;
-    while (!d.st.done && t < 120) {
-      const st = d.st;
-      if (veh.tree && green == null && st.phase === "staged" && st.rolled) green = t + 1.2 + 1.8 * tr() + 1.5;
-      const tree = !veh.tree ? null : green == null || t < green - 1.5 ? NaN : t - green;
-      const a = drv.tick(d, H, tree);
-      if (a === "burn") d.burn(true); else if (a === "unburn") d.burn(false); else if (a === "stage") d.stage();
-      else if (a === "purge") d.purge(true); else if (a === "unpurge") d.purge(false); else if (a === "arm") d.arm(); else if (a === "shift") d.shift(); else if (a === "lift") d.pedal(true); else if (a === "unlift") d.pedal(false);
-      else if (a === "go") { if (veh.tree) { rt = t - green; if (rt < 0) foul = true; else if (veh.transBrake === "trans_brake") rt = Math.max(0.001, rt - 0.020); rt = +rt.toFixed(3); } d.launch(); }
-      d.step(H); t += H;
-    }
-    const out = d.result(); out.auto = { rt: rt, foul: foul, plan: drv.plan }; return out;
-  }
-
-
-
-
-
-
-
-
-
-
-
-  function pullTrackK(t) {
-    if (!t) return { mu: 1, sp: 0, crr: 1, sled: 1, cut: 0, dig: 1 };
-    const m = clamp(+t.moist, 0, 1) - 0.5, c = clamp(+t.cut || 0, 0, 1);
-    return { mu: 1 + 0.17 * m, sp: -0.09 * m, crr: 1 + 1.2 * m, sled: 1 + 0.10 * m, cut: c, dig: 1 + c };
-  }
-
-
-
-
-
-  function pullRun(res, veh) {
-    const C0 = PULL_CLASSES[veh && veh.cls] || PULL_CLASSES.street, CV = C0.veh;
-    const v = Object.assign({ cls: C0.id, mass: CV.mass, ballast: 0, wb: CV.wb, cgH: CV.cgH, front: CV.front, hitch: CV.hitchMax - 2, tyre: CV.tyres[0], tyreDia: CV.tyreDia, gear: 1, trans: "conv", drive: CV.drive, kind: CV.kind,
-      redline: 3200, idle: 750, sled: C0.sled, sledK: 1, seed: 1, noFail: false, flyK: CV.flyK, ballPos: 0, thrMax: 1 }, veh || {});
-    const PS = pullPsi(v.kind), psi = v.psi != null && isFinite(+v.psi) ? clamp(+v.psi, PS.min, PS.max) : PS.def, soft = (PS.def - psi) / PS.def;
-    const thrMax = clamp(+v.thrMax || 1, 0.4, 1);
-    const rpms = res.rpms, tq = res.torque, N = rpms.length, rng = pullRng(v.seed);
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[N - 1]) return arr[N - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-    const torqueAt = r => r <= rpms[0] ? tq[0] * Math.max(0.35, r / rpms[0]) : interp(tq, r);
-    const TY = PULL_TYRES[v.tyre] || PULL_TYRES.dot, g = 9.81, rw = v.tyreDia * 0.0254 / 2;
-    const TK = pullTrackK(v.track), SP = TY.sp + TK.sp;
-    const gears = C0.gears || (v.kind === "tractor" ? PULL_TRACTOR_GEARS : PULL_TRUCK_GEARS);
-    const mph = v.mph || (gears[clamp(Math.round(v.gear), 0, gears.length - 1)] || gears[1])[1];
-    const G = (v.redline * 2 * Math.PI / 60) / (mph * 0.44704 / rw);
-    const conv = v.trans !== "clutch", etaL = Math.min(0.99, (conv ? 0.91 : 0.95) * dtEtaK(v.dtId));
-    const VdL = Math.max(0.5, (res.VdEq || res.Vd || 2000) / 1000);
-    const Ie = (0.12 + 0.07 * VdL) * (v.flyK || 1), Iw = (v.kind === "tractor" ? 2 * 260 : 4 * 32) * rw * rw * 0.6;
-
-    const m = v.mass + v.ballast, crr = 0.03 * TK.crr, ballX = 0.75 - clamp(+v.ballPos || 0, 0, 1) * (0.75 + v.wb);
-    const hh = v.hitch * 0.0254;
-    const Nf0 = (v.mass * g * v.front * v.wb + v.ballast * g * (v.wb + ballX)) / v.wb;
-    const floorFull = conv ? clamp(0.5 * (res.peakTqRpm || v.redline * 0.55) + 0.25 * v.redline, v.idle + 300, v.redline * 0.8) : clamp(0.62 * v.redline, v.idle + 400, v.redline * 0.85);
-    const gov = v.redline * 1.04, Tfric = 0.10 * (res.peakTq || 300);
-    const SL = Object.assign({}, v.sled), sk = +v.sledK || 1;
-
-    
-    const kind = res.aspKind || "na", bT = +res.boostTarget || 0;
-    let trans = kind !== "na" && bT > 0 && Array.isArray(res.naTorque) && res.naTorque.length === N && Array.isArray(res.boostCurve) && res.boostCurve.length === N;
-    let gpb = null;
-    if (trans) {
-      gpb = new Array(N); const valid = [];
-      for (let i = 0; i < N; i++) { const b = res.boostCurve[i]; if (b > Math.max(0.10, 0.15 * bT)) { gpb[i] = Math.max(0, tq[i] - res.naTorque[i]) / b; valid.push(i); } else gpb[i] = null; }
-      if (!valid.length) trans = false;
-      else for (let i = 0; i < N; i++) if (gpb[i] == null) { let j = valid[0]; for (const k of valid) if (Math.abs(k - i) < Math.abs(j - i)) j = k; gpb[i] = gpb[j] * Math.max(0, res.naTorque[i]) / Math.max(1, res.naTorque[j]); }
-    }
-    const isTurbo = trans && kind === "turbo", tqCap = Math.max.apply(null, tq) * 1.06;
-    const mm = res.turboMm || 54;
-    const tauBase = (0.25 + 1.0 * clamp((mm - 46) / 52, 0, 1.2)) * (res.turboUnits === 2 && !res.compound ? 0.78 : 1) * clamp(Math.pow(2.5 / VdL, 0.3), 0.55, 1.5) * (res.vgt ? 0.72 : 1);
-    const pkRpm = res.peakHpRpm || v.redline * 0.85;
-    const bssAt = r => trans ? Math.max(0, interp(res.boostCurve, r)) : 0;
-    function fullTq(r) {
-      if (!trans) return torqueAt(r);
-      const full = torqueAt(r), d = st.boost - bssAt(r), gb = interp(gpb, r);
-      return d >= 0 ? Math.min(full + gb * d, Math.max(tqCap, full)) : Math.max(interp(res.naTorque, r), full + gb * d);
-    }
-    function boostStep(dt, r, load) {
-      if (!trans) { st.boost = 0; return; }
-      const tgt = Math.min(bT, bssAt(r) * Math.pow(clamp(load, 0, 1), isTurbo ? 1.5 : 1));
-      let tau = 0.05;
-      if (isTurbo) { tau = tgt > st.boost ? tauBase / Math.pow(clamp(r * Math.max(0.15, load) / pkRpm, 0.08, 1.3), 0.75) : 0.35; if (res.compound && tgt > st.boost) tau *= st.boost > 0.5 * bT ? 1.35 : 0.7; }
-      st.boost = clamp(st.boost + (tgt - st.boost) * (1 - Math.exp(-dt / Math.max(0.03, tau))), 0, bT);
-    }
-    function engTq(r, thr) {
-      let T = thr * fullTq(r) - (1 - thr) * Tfric * clamp(r / v.redline, 0.3, 1);
-      if (r > v.redline) T = Math.min(T, thr * fullTq(v.redline) * clamp((gov - r) / (gov - v.redline), 0, 1));
-      if (st.raOn && !st.killed) T = fullTq(Math.min(r, v.redline)) * (1 + 0.9 * st.ra) * clamp((v.redline * (1.08 + 0.5 * st.ra) - r) / (0.05 * v.redline), 0, 1);
-      return T;
-    }
-    function mu(s) {
-      const a = Math.abs(s);
-      const base = a < SP ? Math.pow(Math.sin(Math.PI / 2 * a / SP), 0.7) : 1 - TY.fall * Math.pow((a - SP) / (1 - SP), 0.8);
-      return TY.mu * TK.mu * (1 + 0.10 * soft) * base * (1 - 0.25 * st.dig * TY.dig) * Math.sign(s || 1) * (TK.cut ? 1 - 0.18 * TK.cut * clamp(st.x / SL.travel, 0, 1) : 1);
-    }
-    const hasEgt = Array.isArray(res.egtCurve) && res.egtCurve.length === N;
-    const hasSmoke = Array.isArray(res.smokeCurve) && res.smokeCurve.length === N;
-    const egtLimit = res.egtLimitC || (res.diesel ? 900 : 0);
-
-    const st = { t: 0, x: 0, v: 0, w: 0, rpm: v.idle, thr: 0, foot: 0, slip: 0, boxFrac: 0, hop: 0, hopAmp: 0, lift: 0, Nf: Nf0, Nr: m * g - Nf0, phase: "stage", full: false, done: false,
-      boost: 0, egt: 430, egtPeak: 430, smoke: 0, smokeMax: 0, dig: 0, fSled: 0, fTrac: 0, maxV: 0, peakSlip: 0, stopT: 0, spinT: 0, sweetT: 0, bogT: 0, hopT: 0, frontUpT: 0, slipT: 0, egtDose: 0,
-      broke: null, failKind: null, failAt: Infinity, stopWhy: null, trace: [], marks: [], markT: 0, coupled: false, Twheel: 0, sweet: [Math.max(0.05, SP - 0.08), SP + 0.08], dist: 0, distFt: 0,
-      raAt: Infinity, raOn: false, ra: 0, raT: 0, raWin: 2, raX: null, killed: false, killT: null, killX: null };
-
-    if (!v.noFail && res.fails && res.fails.length) { const t0 = (res.tests || []).find(x => x.name === res.fails[0]); st.failKind = t0 ? t0.id : "rod_tension"; st.failAt = 1.5 + rng() * 5; }
-    const egtTrip = 1.2 + rng() * 2.2;
-
-    const RA = v.runaway || null, rra = pullRng(((v.seed >>> 0) ^ 0x2545F491) >>> 0);
-    if (RA && !v.noFail && res.diesel) { if (RA.at != null) st.raAt = +RA.at; else if (rra() < (+RA.p || 0)) st.raAt = 2 + rra() * 7; st.raWin = RA.win || clamp(2.4 - 1.2 * (+RA.p || 0), 1.5, 2.4); }
-
-    if (RA && !v.noFail && res.diesel && /^(compressor_map|turbine_temp)$/.test(st.failKind || "")) { st.raAt = Math.min(st.raAt, st.failAt); st.failKind = null; st.failAt = Infinity; }
-    let lastTrace = -1, loadT = 0, prevTw = 0;
-
-    function sub(dt) {
-      st.foot += (clamp(st.thr, 0, 1) > st.foot ? 1 / 0.45 : -1 / 0.25) * dt;
-      st.foot = clamp(st.foot, 0, 1);
-      const thr = st.killed ? 0 : st.raOn ? 1 : Math.min(st.foot, thrMax);
-      if (st.phase === "stage") {
-        st.t = 0; st.rpm += (v.idle + 250 * st.foot - st.rpm) * Math.min(1, dt * 4); boostStep(dt, st.rpm, 0.05);
-        if (st.thr > 0.05) st.phase = "pull";
-        return;
-      }
-      st.t += dt;
-
-      const floor = st.killed ? 0 : v.idle + (floorFull - v.idle) * thr;
-      const wRpm = st.w * G * 60 / (2 * Math.PI);
-      st.coupled = wRpm >= floor;
-      let rpmE = st.coupled ? wRpm : st.rpm + (floor - st.rpm) * Math.min(1, dt / 0.25);
-      boostStep(dt, rpmE, thr);
-      let Te = engTq(rpmE, thr), Tw;
-      if (st.coupled) Tw = Te * G * etaL;
-      else { const SR = clamp(wRpm / Math.max(1, rpmE), 0, 1); const TR = conv ? 1 + 1.1 * clamp(1 - SR / 0.85, 0, 1) : 1; Tw = Math.max(0, Te) * TR * G * (conv ? 0.86 : 0.93); }
-      if (v.dtCap > 0 && Tw > 0) { const Tc = v.dtCap * G * etaL; if (Tw > Tc) { if (!v.noFail && dtStress(st, Tw / Tc, dt)) st.dtMsg = dtPart(st.dtO); Tw = Tc; } }
-      if (st.killed) { Tw = 0; st.coupled = false; rpmE = st.rpm * Math.max(0, 1 - dt * 2.5); }
-      st.rpm = rpmE;
-
-      st.boxFrac = Math.pow(clamp(st.x / SL.travel, 0, 1), SL.ramp || 1.15);
-      const Fs = g * SL.mu * sk * (SL.base + SL.box * st.boxFrac) * (1 + 0.01 * st.v) * TK.sled;
-      st.fSled = Fs;
-
-      const acc0 = st.acc || 0;
-      let Nf = (v.mass * g * v.front * v.wb + v.ballast * g * (v.wb + ballX) - 2.2 * Fs * hh - m * acc0 * v.cgH) / v.wb;
-
-      const dTw = (Tw - prevTw) / Math.max(dt, 1e-4); prevTw = Tw;
-      st.lift = clamp(1 - Nf / Math.max(1, Nf0), 0, 1.5);
-      const hopDrive = clamp((st.lift - 0.55 + 0.25 * soft) / 0.3, 0, 1) + clamp(dTw / (G * (res.peakTq || 500) * 6), 0, 0.6) * (st.lift > 0.5 ? 1 : 0.3);
-      st.hopAmp += (Math.min(1, hopDrive) - st.hopAmp) * Math.min(1, dt * (hopDrive > st.hopAmp ? 6 : 1.5));
-      st.hop = st.hopAmp * Math.abs(Math.sin(st.t * 2 * Math.PI * (v.kind === "tractor" ? 1.6 : 2.3)));
-      Nf = Math.max(0, Nf * (1 - 0.8 * st.hop));
-      if (Nf <= 1) st.frontUpT += dt;
-      const Nr = m * g - Nf;
-      st.Nf = Nf; st.Nr = Nr;
-
-      const vw = st.w * rw, den = Math.max(Math.abs(vw), Math.abs(st.v), 1.2);
-      const s = (vw - st.v) / den; st.slip = clamp(s, 0, 1);
-      const grip = v.drive === "4x4" ? Nr + 0.75 * Nf : Nr;
-      const Ft = mu(s) * grip * (1 - 0.4 * st.hop);
-      st.fTrac = Ft;
-
-      const I = Iw + (st.coupled ? Ie * G * G : 0);
-      st.w += (Tw - Ft * rw) / I * dt; if (st.w < 0) st.w = 0;
-      if (!st.coupled && st.w * G * 60 / (2 * Math.PI) > floor) st.w = Math.min(st.w, floor * 2 * Math.PI / 60 / G * 1.001);
-      const Fres = crr * m * g + Fs;
-      let acc = (Ft - Fres) / m;
-      if (st.v <= 0 && acc < 0) acc = 0;
-      st.v = Math.max(0, st.v + acc * dt); st.x += st.v * dt; st.acc = acc;
-      st.maxV = Math.max(st.maxV, st.v); st.peakSlip = Math.max(st.peakSlip, st.slip);
-      if (st.slip > st.sweet[1] + 0.12) st.spinT += dt; else if (st.slip >= st.sweet[0] && st.slip <= st.sweet[1]) st.sweetT += dt;
-      st.slipT += dt;
-
-      if (st.slip > 0.5) st.dig = Math.min(1, st.dig + dt * (st.slip - 0.5) * 0.6 * TK.dig * (1 - 0.6 * soft)); else st.dig = Math.max(0, st.dig - dt * st.v * 0.12);
-      if (st.hop > 0.3) st.hopT += dt;
-
-      const egtT = (hasEgt ? interp(res.egtCurve, st.rpm) : 800) * (0.5 + 0.5 * thr) + 40 * thr * clamp(st.t / 12, 0, 1);
-      st.egt += (egtT - st.egt) * (1 - Math.exp(-dt / 4.5)); st.egtPeak = Math.max(st.egtPeak, st.egt);
-      if (egtLimit && st.egt > egtLimit) st.egtDose += dt * (st.egt - egtLimit) / 60;
-      st.smoke = hasSmoke ? clamp(interp(res.smokeCurve, st.rpm) * thr * (trans ? 1 + 0.6 * clamp(1 - st.boost / Math.max(0.1, bT), 0, 1) : 1), 0, 1) : 0;
-      st.smokeMax = Math.max(st.smokeMax, st.smoke);
-      if (thr > 0.6) loadT += dt;
-      if (st.rpm < floorFull * 0.95 && thr > 0.8 && st.v < 0.6 && st.t > 1) st.bogT += dt;
-
-      if (!st.raOn && !st.killed && loadT >= st.raAt) { st.raOn = true; st.raX = st.x; }
-      if (st.raOn && !st.killed) { st.raT += dt; st.ra = clamp(st.raT / st.raWin, 0, 1); if (st.raT >= st.raWin && !st.broke) { st.broke = "runaway"; st.failKind = "runaway"; st.stopWhy = "broke"; } }
-
-      if (!v.noFail && !st.broke) {
-        if (st.failKind && loadT >= st.failAt) st.broke = st.failKind;
-        else if (st.dtMsg) st.broke = "driveline";
-        else if (v.wornAt && loadT >= v.wornAt) st.broke = "worn";
-        else if (st.egtDose > egtTrip) st.broke = isTurbo && (res.egtLimitC || 0) <= st.egt ? "turbo" : "piston";
-        if (st.broke) { st.failKind = st.broke; st.stopWhy = "broke"; }
-      }
-      if (st.t - lastTrace >= 0.1) { lastTrace = st.t; st.trace.push({ t: +st.t.toFixed(1), x: +st.x.toFixed(2), v: +st.v.toFixed(2), rpm: Math.round(st.rpm), slip: +st.slip.toFixed(3), boxFrac: +st.boxFrac.toFixed(3), throttle: +thr.toFixed(2), egt: Math.round(st.egt), boost: +(st.boost || 0).toFixed(2), hop: +st.hop.toFixed(2) }); if (st.raOn) st.trace[st.trace.length - 1].ra = +st.ra.toFixed(2); }
-      st.thrNow = thr;
-      if (st.x >= PULL_FULL) { st.x = PULL_FULL; st.full = true; st.stopWhy = "full"; finish(); return; }
-      if (st.broke) { finish(); return; }
-      if (st.killed && st.v < 0.05 && st.t - st.killT > 0.3) { st.stopWhy = "killed"; finish(); return; }
-
-      if (st.t - st.markT >= 0.5) { st.marks.push(st.x); st.markT = st.t; if (st.marks.length > 7) st.marks.shift(); }
-      if (!(st.raOn && !st.killed) && ((st.v < 0.05 && st.t > 1.5 && (st.stopT += dt) > 1.2) || (st.t > 4 && st.marks.length >= 7 && st.x - st.marks[0] < 0.5))) { st.stopWhy = st.slip > 0.4 ? "spun" : thr < 0.2 ? "lifted" : "bogged"; finish(); return; }
-      if (st.v >= 0.05) st.stopT = 0;
-      if (st.t > 90) { st.stopWhy = "time"; finish(); }
-    }
-    function finish() { st.done = true; st.phase = "done"; st.dist = st.x; st.distFt = st.x * 3.28084; }
-    function kill() { if (st.done || st.killed || st.phase === "stage") return false; st.killed = true; st.killT = st.t; st.killX = st.x; st.killRpm = Math.round(st.rpm); return true; }
-    function step(dt, throttle) { if (throttle != null) st.thr = clamp(+throttle || 0, 0, 1); dt = Math.min(0.25, Math.max(0, dt)); while (dt > 1e-9 && !st.done) { const h = Math.min(0.001, dt); dt -= h; sub(h); } st.distFt = st.x * 3.28084; return st; }
-    function result() {
-      const ft = Math.round(st.x * 3.28084 * 10) / 10, reasons = [];
-      const sw = st.sweet, tn = TY.n.toLowerCase();
-      if (st.broke) reasons.push(st.broke === "runaway" ? `It ran away on its own oil ${Math.round(st.raX * 3.28084)} ft out and nobody pulled the kill switch: ${st.raWin.toFixed(1)} s later it went past ${Math.round(st.rpm).toLocaleString()} rpm and came apart. Disqualified.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C: past what the hot side takes for that long. It let go under the sled.` : st.broke === "piston" ? `Exhaust held ${Math.round(st.egtPeak)} °C for seconds on end: a diesel crown can't shed that. A piston melted. Less fuel, more air (bigger turbo, intercooler), or shorter bursts.` : st.broke === "driveline" ? `${st.dtMsg} ${Math.round(ft)} ft down the track: the ${drivetrain(v.dtId).n} drivetrain is rated for ${Math.round(v.dtCap)} N·m and the sled asked for ${Math.round(st.dtO * v.dtCap)}. The engine is fine. Fit a stronger drivetrain, or feather the pedal.` : st.broke === "worn" ? `Something tired let go ${Math.round(ft)} ft down the track: the build was past its pass budget. Freshen it before the next hook.` : `The engine let go under load ${Math.round(ft)} ft down the track: the dyno sheet already said it was past a limit.`);
-      if (st.full) reasons.push("Full pull: the box was still moving at 300 ft.");
-      if (st.killed && st.raOn) reasons.push(`Ran away ${Math.round(st.raX * 3.28084)} ft out: killed it ${st.raT.toFixed(1)} s later at ${st.killRpm.toLocaleString()} rpm. Good kill: the engine lives. Scored where it stopped.`);
-      else if (st.killed) reasons.push(`Killed it at ${Math.round(st.killX * 3.28084)} ft: scored where it stopped.`);
-      if (v.track) reasons.push(`Track: ${pullTrackName(v.track)} (moisture ${Math.round(v.track.moist * 100)}%, cut ${Math.round((v.track.cut || 0) * 100)}%).`);
-      if (st.spinT > 1.5) reasons.push(`Spun the tyres for ${st.spinT.toFixed(1)} s past ${Math.round(100 * (sw[1] + 0.12))}% slip: ${tn}s dig instead of bite. Feather the pedal to hold ${Math.round(sw[0] * 100)}–${Math.round(sw[1] * 100)}% slip, or a taller gear.`);
-      if (st.dig > 0.5) reasons.push("Dug in: the hole under the tyres cost grip for the rest of the pull.");
-      if (st.hopT > 1) reasons.push(`Hopped for ${st.hopT.toFixed(1)} s: the ${v.hitch}" hitch lifts the front faster than ${Math.round(v.ballast)} kg of ${v.ballPos > 0.5 ? "ballast set back" : "front weight"} holds it. Lower the hitch${v.ballPos > 0.2 ? ", move the weight forward" : " or hang more weight on the bracket"}${soft > 0.15 ? `, or air the tyres up from ${psi} psi: a soft sidewall winds up and bounces` : ""}.`);
-      else if (st.frontUpT > 0.8) reasons.push(`Front wheels off the dirt for ${st.frontUpT.toFixed(1)} s: the chain is lifting the nose. More front ballast.`);
-      if (!st.full && !st.broke && st.stopWhy === "bogged") reasons.push(`Bogged to a stop at ${Math.round(st.rpm).toLocaleString()} rpm with the pedal down: the sled outweighed the engine. ${st.slip < 0.1 ? "The tyres still had grip: more torque, a lower gear, or a converter for the multiplication." : ""}`);
-      if (!st.full && st.stopWhy === "spun") reasons.push("Stopped with the tyres still turning: out of traction. More weight on the driven tyres, a hitch that plants them harder, or a bitier tyre.");
-      if (!st.full && st.stopWhy === "lifted") reasons.push("Lifted with the truck nearly stopped: the sled won. Keep some pedal in to the end.");
-      if (st.sweetT > 4 && !st.full) reasons.push(`${st.sweetT.toFixed(1)} s in the slip sweet spot: the tyres were working.`);
-      if (isTurbo && trans && st.maxV > 0) { const lag = st.trace.findIndex(p => p.t > 0); if (lag >= 0 && st.boost < 0.6 * bT && !st.broke) reasons.push(`Only ${st.boost.toFixed(1)} of ${bT.toFixed(1)} bar at the stop: the turbo was falling off with the rpm.`); }
-      if (thrMax < 1 && st.bogT > 1.5 && !st.full && !st.broke) reasons.push(`The throttle stop held it to ${Math.round(thrMax * 100)}% while it bogged: open the stop up if the tyres had grip to spare.`);
-      if (st.smokeMax > 0.7) reasons.push("Black smoke all the way: more fuel than air. It looks the part; it is also heat in the pistons.");
-      return { distM: +st.x.toFixed(2), distFt: ft, full: st.full, maxMph: +(st.maxV * 2.23694).toFixed(1), peakSlip: +st.peakSlip.toFixed(3), peakEgt: Math.round(st.egtPeak), broke: st.broke, failKind: st.broke ? st.failKind : null,
-        trace: st.trace, smokeMax: +st.smokeMax.toFixed(2), time: +st.t.toFixed(1), stopWhy: st.stopWhy, spinT: +st.spinT.toFixed(1), sweetT: +st.sweetT.toFixed(1), hopT: +st.hopT.toFixed(1), frontUpT: +st.frontUpT.toFixed(1), dig: +st.dig.toFixed(2),
-        boxFrac: +st.boxFrac.toFixed(3), psi: psi, thrMax: thrMax, endRpm: Math.round(st.rpm), ratio: +G.toFixed(1), mphGear: mph, sweet: sw, reasons: reasons, cls: v.cls, dtMsg: st.dtMsg || undefined, veh: v, tyre: TY.n, sledK: sk,
-        runaway: st.raOn ? { ftAt: Math.round(st.raX * 3.28084 * 10) / 10, killed: st.killed, react: st.killed ? +st.raT.toFixed(2) : null, win: +st.raWin.toFixed(2), grenade: st.broke === "runaway" } : null, killed: st.killed, track: v.track || null };
-    }
-    return { st: st, step: step, result: result, kill: kill, ratio: G, sweet: st.sweet, full: PULL_FULL };
-  }
-
-
-  function pullPass(res, veh, foot) {
-    const p = pullRun(res, veh); let thr = 1;
-    if (foot === "auto") { const d = pullDriver(veh && veh.seed); while (!p.st.done) { if (d.kill(p.st)) p.kill(); p.step(0.02, d.foot(p.st)); } return p.result(); }
-    while (!p.st.done) { if (foot === "feather") { const s = p.st.slip, sw = p.st.sweet; thr = s > sw[1] + 0.04 ? Math.max(0, thr - 0.08) : s < sw[1] ? Math.min(1, thr + 0.05) : thr; } p.step(0.02, thr); }
-    return p.result();
-  }
-
-
-
-
-
-
-
-
-  function pullDriver(seed, skill) {
-    const r = pullRng(((seed >>> 0) ^ 0x5BD1E995) >>> 0), k = clamp(skill == null ? 1 : +skill, 0, 1), L = (a, b) => a + (b - a) * k;
-    const aim = L(0.10 + 0.12 * r(), 0.45), gain = L(0.9 + 0.2 * r(), 2), q = r(), react = L(0.6 + 0.4 * q, 0.6 + 0.2 * q), fu = r(), fuAdd = 0.5 + 0.9 * r();
-    const floor0 = L(0.4, 0.6), floor1 = L(0.3, 0.6);
-    let thr = 0, reach = null;
-    function foot(st) {
-      if (st.done || st.raOn || st.killed) return 0;
-      if (st.phase === "stage") { thr = 0.55; return thr; }
-      const s = st.slip, sw = st.sweet, tgt = sw[0] + aim * (sw[1] - sw[0]);
-      if (s > sw[1] + 0.03) thr -= (0.05 + 0.5 * (s - sw[1])) * gain;
-      else if (s > tgt && st.v > 0.4) thr -= 0.012 * gain;
-      else thr += (st.t < 1.2 ? 0.035 : 0.025) * gain;
-      if (st.hop > 0.3 || st.lift > 0.95) thr -= 0.03;
-      thr = clamp(thr, st.t > 1 ? floor1 : floor0, 1);
-      return thr;
-    }
-    function kill(st) {
-      if (!st.raOn || st.killed || st.done) return false;
-      if (reach == null) reach = react + (fu < (1 - k) * (0.06 + 0.24 * clamp((2.1 - st.raWin) / 0.6, 0, 1)) ? fuAdd : 0);
-      return st.raT >= reach;
-    }
-    return { foot: foot, kill: kill, react: () => reach };
-  }
-
-
-
-
-
-
-
-
-
-
-
-  function bogRun(res, veh) {
-    const C0 = BOG_CLASSES[veh && veh.cls] || BOG_CLASSES.street, CV = C0.veh;
-    const v = Object.assign({ cls: C0.id, gear: 1, tyre: CV.tyres[CV.tyres.length - 1], redline: 3200, idle: 750, seed: 1, noFail: false, night: null }, veh || {});
-    const N0 = v.night || bogNight(v.seed), L = N0.len, cons = N0.cons, pitK = CV.pitK || 1;
-    const rpms = res.rpms, tq = res.torque, NR = rpms.length, rng = pullRng(v.seed);
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[NR - 1]) return arr[NR - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-    const torqueAt = r => r <= rpms[0] ? tq[0] * Math.max(0.3, r / rpms[0]) : interp(tq, r);
-    const TY = BOG_TYRES[v.tyre] || BOG_TYRES.mt, g = 9.81, rw = CV.tyreDia * 0.0254 / 2, G0 = C0.gears;
-    const gi = clamp(Math.round(+v.gear || 0), 0, G0.length - 1), mph = G0[gi][1];
-    const G = (v.redline * 2 * Math.PI / 60) / (mph * 0.44704 / rw);
-    const conv = CV.trans !== "clutch", eta = conv ? 0.88 : 0.93;
-    const VdL = Math.max(0.5, (res.VdEq || res.Vd || 2000) / 1000);
-    const Ie = 0.12 + 0.07 * VdL, Iw = 4 * (18 + 30 * rw) * rw * rw * 0.6;
-    const m0 = CV.mass + 230 * Math.min(1.6, VdL / 5);
-    const pkTqR = res.peakTqRpm || v.redline * 0.55;
-    const floorFull = conv ? clamp(0.45 * pkTqR + 0.22 * v.redline, v.idle + 350, v.redline * 0.75) : clamp(0.5 * v.redline, v.idle + 500, v.redline * 0.8);
-    const bogHi = clamp(Math.max(v.idle + 450, 0.55 * pkTqR), v.idle + 300, v.redline * 0.7), stallR = v.idle * 0.62;
-    const lim = v.redline * 1.03, Tfric = 0.10 * (res.peakTq || 300);
-    const kind = res.aspKind || "na", bT = +res.boostTarget || 0;
-    let trans = kind !== "na" && bT > 0 && Array.isArray(res.naTorque) && res.naTorque.length === NR && Array.isArray(res.boostCurve) && res.boostCurve.length === NR;
-    let gpb = null;
-    if (trans) { gpb = new Array(NR); const valid = [];
-      for (let i = 0; i < NR; i++) { const b = res.boostCurve[i]; if (b > Math.max(0.10, 0.15 * bT)) { gpb[i] = Math.max(0, tq[i] - res.naTorque[i]) / b; valid.push(i); } else gpb[i] = null; }
-      if (!valid.length) trans = false;
-      else for (let i = 0; i < NR; i++) if (gpb[i] == null) { let j = valid[0]; for (const k of valid) if (Math.abs(k - i) < Math.abs(j - i)) j = k; gpb[i] = gpb[j] * Math.max(0, res.naTorque[i]) / Math.max(1, res.naTorque[j]); } }
-    const isTurbo = trans && kind === "turbo", tqCap = Math.max.apply(null, tq) * 1.06, mmT = res.turboMm || 54;
-    const tauBase = (0.25 + 1.0 * clamp((mmT - 46) / 52, 0, 1.2)) * (res.turboUnits === 2 && !res.compound ? 0.78 : 1) * clamp(Math.pow(2.5 / VdL, 0.3), 0.55, 1.5) * (res.vgt ? 0.72 : 1);
-    const pkRpm = res.peakHpRpm || v.redline * 0.85, bssAt = r => trans ? Math.max(0, interp(res.boostCurve, r)) : 0;
-    function fullTq(r) { if (!trans) return torqueAt(r); const full = torqueAt(r), d = st.boost - bssAt(r), gb = interp(gpb, r);
-      return d >= 0 ? Math.min(full + gb * d, Math.max(tqCap, full)) : Math.max(interp(res.naTorque, r), full + gb * d); }
-    function boostStep(dt, r, load) { if (!trans) { st.boost = 0; return; }
-      const tgt = Math.min(bT, bssAt(r) * Math.pow(clamp(load, 0, 1), isTurbo ? 1.5 : 1)); let tau = 0.05;
-      if (isTurbo) { tau = tgt > st.boost ? tauBase / Math.pow(clamp(r * Math.max(0.15, load) / pkRpm, 0.08, 1.3), 0.75) : 0.35; if (res.compound && tgt > st.boost) tau *= st.boost > 0.5 * bT ? 1.35 : 0.7; }
-      st.boost = clamp(st.boost + (tgt - st.boost) * (1 - Math.exp(-dt / Math.max(0.03, tau))), 0, bT); }
-
-    const lug = r => r >= bogHi ? 1 : clamp(0.5 + 0.5 * (r - stallR) / Math.max(1, bogHi - stallR), 0.25, 1);
-    function engTq(r, thr) { let T = thr * fullTq(r) * lug(r) - (1 - thr) * Tfric * clamp(r / v.redline, 0.3, 1);
-      if (r > v.redline) T = Math.min(T, thr * fullTq(v.redline) * clamp((lim - r) / (lim - v.redline), 0, 1)); return T; }
-    function muS(s, mu0, sp, fall) { const a = Math.abs(s); return Math.sign(s || 1) * mu0 * (a < sp ? Math.pow(Math.sin(Math.PI / 2 * a / sp), 0.7) : 1 - fall * Math.pow(clamp((a - sp) / (1 - sp), 0, 1), 0.8)); }
-    const hasEgt = Array.isArray(res.egtCurve) && res.egtCurve.length === NR;
-    const egtLimit = res.egtLimitC || (res.diesel ? 900 : 960);
-    const tU = id => { const t = (res.tests || []).find(x => x.id === id); return t ? t.util : 0; };
-    const kW = Math.max(60, Math.min(res.peakHp || 250, C0.field.hp * 1.4) * 0.7457), Cth = (7 + 2.6 * VdL) * 1000, UA = kW * 1000 * 0.5 / 62;
-    const hFrac = res.diesel ? 0.42 : 0.52;
-    const sw = [Math.max(0.05, TY.sp - 0.06), TY.sp + 0.1], digS = TY.sp + 0.28 + 0.1 * TY.paddle;
-    const st = { t: 0, tPit: null, tOut: null, x: -CV.runup, v: 0, w: 0, rpm: v.idle, thr: 0, foot: 0, slip: 0, phase: "stage", done: false, cleared: false,
-      boost: 0, egt: 420, egtPeak: 420, egtDose: 0, cool: 88 + 9 * clamp(tU("cooling"), 0, 1.2), coolPeak: 0, hotT: 0, radPack: 0, pack: 0, dig: 0, sink: 0, depth: 0, mudKg: 0,
-      y: 0, vy: 0, air: false, airT: 0, belly: 0, hz: -1, hzHit: [], slaps: 0, slapK: 0, bogT: 0, spinT: 0, sweetT: 0, packT: 0, stuckT: 0, limT: 0, maxV: 0, entryV: null, peakSlip: 0,
-      broke: null, failKind: null, failAt: Infinity, stopWhy: null, stalled: false, trace: [], Ft: 0, Fd: 0, ai: 0.6, coupled: false, sweet: sw, bogBand: [Math.round(stallR), Math.round(bogHi)] };
-    st.coolPeak = st.cool;
-    if (!v.noFail && res.fails && res.fails.length) { const t0 = (res.tests || []).find(x => x.name === res.fails[0]); st.failKind = t0 ? t0.id : "rod_tension"; st.failAt = 1.2 + rng() * 4.5; }
-    const egtTrip = 1.0 + rng() * 2.0;
-    const kLine = 0.95 + 0.1 * pullRng(((v.seed >>> 0) ^ 0x51F0B3) >>> 0)();
-    let lastTrace = -1, loadT = 0, launchT = 0;
-    function hazAt(x) { for (let i = 0; i < N0.hz.length; i++) { const h = N0.hz[i]; if (Math.abs(x - h.x) < h.w / 2) return i; } return -1; }
-    function sub(dt) {
-      st.foot += (clamp(st.thr, 0, 1) > st.foot ? 1 / 0.3 : -1 / 0.2) * dt; st.foot = clamp(st.foot, 0, 1);
-      const thr = st.stalled ? 0 : st.foot;
-      if (st.phase === "stage") { st.t = 0; st.rpm += (v.idle + 300 * st.foot - st.rpm) * Math.min(1, dt * 4); boostStep(dt, st.rpm, 0.05); if (st.thr > 0.05) st.phase = "runup"; return; }
-      st.t += dt; launchT += dt;
-      const inPit = st.x >= 0 && st.x < L;
-      if (st.x >= 0 && st.phase === "runup") { st.phase = "pit"; st.tPit = st.t; st.entryV = st.v; st.slapK = 1 + st.v / 6; }
-
-      const hi = inPit ? hazAt(st.x) : -1, H = hi >= 0 ? N0.hz[hi] : null;
-      let D = inPit ? bogDepth(N0, st.x) * pitK : 0; if (H && H.kind === "rut") D += H.h;
-      st.depth = D;
-      if (hi >= 0 && st.hzHit.indexOf(hi) < 0) { st.hzHit.push(hi); st.hz = hi;
-        if (H.kind === "bump") { if (st.v > 2.5) { st.vy = Math.max(st.vy, H.h * st.v * 0.75); st.slapK = Math.max(st.slapK, 0.6); } }
-        else { st.vy -= Math.min(1.2, 0.08 * st.v); st.slapK = Math.max(st.slapK, 0.5 + st.v / 10); } }
-
-      const tgtSink = inPit ? D * (0.5 + 0.38 * (1 - cons)) * (1 - 0.3 * clamp(st.v / 16, 0, 1)) + st.dig * 0.32 * rw : 0;
-      st.sink += (tgtSink - st.sink) * Math.min(1, dt * (tgtSink > st.sink ? 7 : 3));
-      const sr = clamp(st.sink / rw, 0, 1.6);
-
-      st.vy -= g * dt; st.y += st.vy * dt;
-      if (st.y <= 0) { if (st.vy < -1.4) { st.slapK = Math.max(st.slapK, Math.min(1.5, -st.vy / 3)); st.slaps++; } st.y = 0; st.vy = st.vy < -0.5 ? -st.vy * 0.22 : 0; }
-      st.air = st.y > 0.04; if (st.air) st.airT += dt;
-
-
-      const gap = CV.clear - (H && H.kind === "rut" ? H.h * 0.9 : 0) - (H && H.kind === "bump" && st.v < 3 ? H.h * 1.5 : 0) - st.dig * 0.42 * rw;
-      st.belly = inPit ? clamp(-gap / 0.12, 0, 0.9) : 0;
-      st.wade = inPit ? clamp((st.sink - CV.clear) / 0.3, 0, 1) : 0;
-
-      const m = m0 + st.mudKg, W = m * g;
-      const wRpm = st.w * G * 60 / (2 * Math.PI);
-      if (!conv && !st.locked && wRpm >= Math.max(v.idle + 600, 0.38 * v.redline)) st.locked = true;
-      let floor = conv ? v.idle + (floorFull - v.idle) * thr : (!st.locked ? v.idle + (floorFull - v.idle) * Math.max(thr, 0.3) : 0);
-      if (st.stalled) floor = 0;
-      st.coupled = wRpm >= floor;
-      let rpmE = st.coupled ? wRpm : st.rpm + (floor - st.rpm) * Math.min(1, dt / 0.2);
-      boostStep(dt, rpmE, thr);
-      let Te = st.stalled ? 0 : engTq(rpmE, thr), Tw;
-      if (st.coupled) Tw = Te * G * eta;
-      else { const SR = clamp(wRpm / Math.max(1, rpmE), 0, 1), TR = conv ? 1 + 1.0 * clamp(1 - SR / 0.85, 0, 1) : 1; Tw = Math.max(0, Te) * TR * G * (conv ? 0.84 : 0.92); }
-      st.rpm = rpmE;
-      if (!conv && st.coupled && !st.stalled && st.rpm < stallR && st.t > 1) { st.stalled = true; }
-      if (st.rpm > v.redline * 1.005) st.limT += dt;
-
-      const vw = st.w * rw, den = Math.max(Math.abs(vw), Math.abs(st.v), 1.0), s = (vw - st.v) / den;
-      st.slip = clamp(s, 0, 1);
-      const Nn = st.air ? 0 : W * (1 - st.belly) * (1 + clamp(-st.vy, 0, 2) * 0.15), grip = Nn * ((1 - CV.front) + CV.front * CV.drive);
-      let Ft, Fp = 0;
-      if (inPit) {
-        const kc = (0.84 + 0.3 * cons) * clamp(1.15 - 0.25 * sr, 0.7, 1.1);
-        const muM = muS(s, TY.mu * kc, TY.sp, TY.fall) * (1 - 0.55 * st.pack) * (1 - 0.32 * st.dig * TY.dig);
-        const slipV = Math.max(0, vw - st.v);
-        Fp = TY.paddle * 170 * (CV.width / 2) * clamp(sr, 0.15, 1.1) * Math.pow(slipV, 1.55) * (st.air ? 0 : 1) * (1 - 0.4 * st.pack);
-        Fp = Math.min(Fp, grip * 0.9);
-        Ft = (muM * grip + Fp) * kLine;
-      } else Ft = muS(s, 0.78, 0.13, 0.3) * grip;
-      st.Ft = Ft;
-
-      const Fch = inPit ? 130 * sr * (0.5 + cons) * Math.min(25, Math.abs(vw)) * (CV.width / 2) : 0;
-      const I = Iw + (st.coupled && !st.stalled ? Ie * G * G : 0);
-      st.w += (Tw - (Ft + Fch) * rw) / I * dt; if (st.w < 0) st.w = 0;
-      if (!st.coupled && st.w * G * 60 / (2 * Math.PI) > floor) st.w = Math.min(st.w, floor * 2 * Math.PI / 60 / G * 1.001);
-      if (st.stalled) st.w = Math.min(st.w, st.v / rw);
-
-      const crr = inPit ? 0.06 + 0.42 * sr * (0.5 + 0.9 * cons) : 0.03;
-      const plow = inPit ? 95 * CV.width * (st.sink + 0.5 * st.wade * CV.clear) * st.v * st.v * (0.7 + 0.6 * cons) : 0;
-      const Fd = (st.air ? 0.3 : 1) * crr * W + plow + 0.62 * W * st.belly + 0.6 * st.v * st.v;
-      st.Fd = Fd;
-      let acc = (Ft - Fd) / m; if (st.v <= 0 && acc < 0) acc = 0;
-      st.v = Math.max(0, st.v + acc * dt); st.x += st.v * dt; st.acc = acc;
-      st.maxV = Math.max(st.maxV, st.v); if (inPit) st.peakSlip = Math.max(st.peakSlip, st.slip);
-
-      if (inPit) {
-        const aC = vw * vw / rw;
-        st.pack += dt * ((1 - st.pack) * cons * 0.9 * (1 - TY.clean * 0.6) * (aC < 120 ? 1 : 0.35) - st.pack * clamp((aC - 60) / 220, 0, 2) * (0.35 + TY.clean) * 1.6);
-        st.pack = clamp(st.pack, 0, 1); if (st.pack > 0.45) st.packT += dt;
-        if (st.slip > digS) st.dig = Math.min(1, st.dig + dt * (st.slip - digS) * 1.5 * TY.dig * (0.6 + cons)); else st.dig = Math.max(0, st.dig - dt * st.v * 0.09);
-        if (st.slip > digS) st.spinT += dt; else if (st.slip >= sw[0] && st.slip <= sw[1] + 0.06) st.sweetT += dt;
-        st.mudKg = Math.min(260, st.mudKg + dt * (6 + 14 * cons) * sr * Math.min(2, Math.abs(vw) / 6));
-        st.radPack = clamp(st.radPack + dt * (0.015 + 0.1 * clamp(sr, 0, 1.2) * clamp(Math.abs(vw) / 10, 0, 1.6)) * (0.5 + cons), 0, 1);
-      }
-
-      const Pk = Math.max(0, Te) * st.rpm * 2 * Math.PI / 60;
-      const air = 0.28 + 0.72 * clamp(st.v / 14, 0, 1);
-      st.cool += dt * (hFrac * Pk - UA * (st.cool - 30) * air * (1 - 0.78 * st.radPack)) / Cth;
-      st.coolPeak = Math.max(st.coolPeak, st.cool); if (st.cool > 122) st.hotT += dt; else st.hotT = Math.max(0, st.hotT - dt * 0.5);
-      const egtT = (hasEgt ? interp(res.egtCurve, st.rpm) : (res.diesel ? 720 : 800)) * (0.5 + 0.5 * thr) + (st.rpm < bogHi && thr > 0.7 ? 70 : 0);
-      st.egt += (egtT - st.egt) * (1 - Math.exp(-dt / 3.5)); st.egtPeak = Math.max(st.egtPeak, st.egt);
-      if (st.egt > egtLimit) st.egtDose += dt * (st.egt - egtLimit) / 60;
-      if (thr > 0.6) loadT += dt;
-      if (inPit && st.rpm < bogHi && thr > 0.7) st.bogT += dt;
-
-      if (!v.noFail && !st.broke) {
-        if (st.failKind && loadT >= st.failAt) st.broke = st.failKind;
-        else if (v.wornAt && loadT >= v.wornAt) st.broke = "worn";
-        else if (st.hotT > 1.4) st.broke = "head_lift";
-        else if (st.egtDose > egtTrip) st.broke = isTurbo && (res.egtLimitC || 0) <= st.egt ? "turbo" : res.diesel ? "piston" : "crown_temp";
-        if (st.broke) { st.failKind = st.broke; st.stopWhy = "broke"; }
-      }
-      if (st.t - lastTrace >= 0.1) { lastTrace = st.t; st.trace.push({ t: +st.t.toFixed(1), x: +st.x.toFixed(2), v: +st.v.toFixed(2), rpm: Math.round(st.rpm), slip: +st.slip.toFixed(3), throttle: +thr.toFixed(2), d: +st.depth.toFixed(2), cool: Math.round(st.cool), egt: Math.round(st.egt), pack: +st.pack.toFixed(2), dig: +st.dig.toFixed(2), sink: +st.sink.toFixed(2), y: +st.y.toFixed(2), w: +st.w.toFixed(1) }); }
-      st.thrNow = thr;
-      if (st.x >= L) { st.cleared = true; st.tOut = st.t; st.stopWhy = "cleared"; finish(); return; }
-      if (st.broke) { finish(); return; }
-      if (st.stalled && st.v < 0.1) { st.stopWhy = "stalled"; finish(); return; }
-      if (st.phase === "pit" && st.v < 0.12) { if ((st.stuckT += dt) > 1.5) { st.stopWhy = st.belly > 0.45 ? "highcentre" : st.dig > 0.45 ? "dug" : st.rpm < bogHi && thr > 0.6 ? "bogged" : thr < 0.25 ? "lifted" : st.pack > 0.6 ? "packed" : "stuck"; finish(); return; } }
-      else st.stuckT = 0;
-      if (st.phase === "runup" && st.t > 25) { st.stopWhy = "time"; finish(); return; }
-      if (st.t > 60) { st.stopWhy = "time"; finish(); }
-    }
-    function finish() { st.done = true; st.phase = "done"; st.distM = clamp(st.x, 0, L); }
-    function step(dt, throttle) { if (throttle != null) st.thr = clamp(+throttle || 0, 0, 1); dt = Math.min(0.25, Math.max(0, dt)); while (dt > 1e-9 && !st.done) { const h = Math.min(0.002, dt); dt -= h; sub(h); } return st; }
-
-
-
-
-    function auto(skill) {
-      const k = skill == null ? 1 : skill;
-      if (st.phase === "stage") return 1;
-      if (st.phase === "runup") { st.ai = st.slip > 0.22 ? Math.max(0.5, st.ai - 0.04) : Math.min(1, st.ai + 0.05); return st.ai; }
-      const tgt = sw[1] + 0.04 + 0.12 * (1 - k), rpmLow = st.rpm < bogHi * (1 + 0.18 * (1 - k));
-      if (st.slip > digS - 0.04 * (1 - k) && !rpmLow) st.ai = Math.max(0.35, st.ai - 0.05 * (0.5 + k));
-      else if (rpmLow || st.slip < tgt) st.ai = Math.min(1, st.ai + 0.06);
-      return st.ai;
-    }
-    function result() {
-      const reasons = [], tn = TY.n.toLowerCase(), pitT = st.cleared ? +(st.tOut - st.tPit).toFixed(2) : null;
-      const dM = +clamp(st.x, 0, L).toFixed(2);
-      if (st.broke) reasons.push(st.broke === "head_lift" ? `The water hit ${Math.round(st.coolPeak)} °C with the radiator ${Math.round(st.radPack * 100)}% packed with mud: it lifted the head. A bigger radiator margin, or less time spinning in the deep end.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C, lugging in the mud: the hot side let go.` : st.broke === "piston" || st.broke === "crown_temp" ? `Exhaust held ${Math.round(st.egtPeak)} °C, loaded down in the mud below its band: a piston crown gave up.` : st.broke === "worn" ? `Something tired let go ${Math.round(dM)} m into the pit: the build was past its pass budget.` : `The engine let go under load ${Math.round(dM)} m into the pit: the dyno sheet already said it was past a limit.`);
-      if (st.cleared) reasons.push(`Through the pit in ${pitT.toFixed(2)} s: ${L} m of ${N0.name} mud.`);
-      if (st.stopWhy === "bogged") reasons.push(`Bogged down at ${Math.round(st.rpm).toLocaleString()} rpm: under the ${st.bogBand[1].toLocaleString()} rpm band the engine can't hold its torque. A shorter gear keeps it up on the cam; more wheel speed in the deep end.`);
-      if (st.stopWhy === "stalled") reasons.push(`Stalled: the clutch truck dragged the engine under ${Math.round(stallR)} rpm. Keep the wheels turning: let it spin rather than lug.`);
-      if (st.stopWhy === "highcentre") reasons.push(`High-centred: the frame sat down on the mud with ${Math.round(CV.clear * 100)} cm of clearance and the tyres lost their load. Carry speed over the ridges and through the ruts.`);
-      if (st.stopWhy === "dug") reasons.push(`Dug in: ${st.spinT.toFixed(1)} s spinning past ${Math.round(digS * 100)}% slip. The ${tn}s dug a hole instead of driving; feather it to keep them on top.`);
-      if (st.stopWhy === "packed") reasons.push(`The ${tn}s packed solid with mud: too slow to throw it out. Some wheel speed cleans the lugs.`);
-      if (st.stopWhy === "lifted") reasons.push("Lifted in the pit: the mud stopped it dead. In a bog you stay in it.");
-      if (st.stopWhy === "stuck" && !st.broke) reasons.push(`Ran out of momentum ${dM.toFixed(1)} m in: the mud's drag beat what the tyres could put down.`);
-      if (st.entryV != null) reasons.push(`Hit the mud at ${(st.entryV * 2.23694).toFixed(0)} mph after a ${CV.runup} m run-up${st.entryV < 6 ? ": not much momentum to carry" : ""}.`);
-      if (st.packT > 1.5 && st.stopWhy !== "packed") reasons.push(`Lugs packed for ${st.packT.toFixed(1)} s: ${cons > 0.6 ? "sticky clay grabs a slow tyre" : "slow wheels fill up"}.`);
-      if (st.radPack > 0.6 && st.broke !== "head_lift") reasons.push(`Radiator ${Math.round(st.radPack * 100)}% packed by the end · water ${Math.round(st.coolPeak)} °C peak.`);
-      if (st.airT > 0.3) reasons.push(`Airborne ${st.airT.toFixed(1)} s off the ridges${st.limT > 0.3 ? ": on the limiter while the wheels were in the air" : ""}.`);
-      if (st.sweetT > 2 && !st.cleared) reasons.push(`${st.sweetT.toFixed(1)} s with the slip in the ${Math.round(sw[0] * 100)}–${Math.round(sw[1] * 100)}% band.`);
-      return { cleared: st.cleared, pitT: pitT, distM: dM, distFt: +(dM * 3.28084).toFixed(1), len: L, mud: N0.name, cons: cons, night: { len: L, cons: cons, name: N0.name, d0: N0.d0, seed: N0.seed, hz: N0.hz },
-        entryMph: st.entryV != null ? +(st.entryV * 2.23694).toFixed(1) : 0, maxMph: +(st.maxV * 2.23694).toFixed(1), avgMph: st.cleared ? +(L / pitT * 2.23694).toFixed(1) : null,
-        peakSlip: +st.peakSlip.toFixed(3), peakEgt: Math.round(st.egtPeak), coolPeak: Math.round(st.coolPeak), radPack: +st.radPack.toFixed(2), pack: +st.pack.toFixed(2), dig: +st.dig.toFixed(2), mudKg: Math.round(st.mudKg),
-        broke: st.broke, failKind: st.broke ? st.failKind : null, stopWhy: st.stopWhy, time: +st.t.toFixed(1), spinT: +st.spinT.toFixed(1), sweetT: +st.sweetT.toFixed(1), bogT: +st.bogT.toFixed(1), airT: +st.airT.toFixed(1), slaps: st.slaps,
-        trace: st.trace, sweet: sw, digS: +digS.toFixed(2), bogBand: st.bogBand, ratio: +G.toFixed(1), mphGear: mph, gearName: G0[gi][0], tyre: TY.n, cls: v.cls, reasons: reasons, veh: { cls: v.cls, gear: gi, tyre: v.tyre } };
-    }
-    return { st: st, step: step, auto: auto, result: result, ratio: G, night: N0, len: L, sweet: sw, digS: digS, bogBand: st.bogBand, runup: CV.runup };
-  }
-  
-  function bogPrep(cfg, env, res) { return dragPrep(cfg, env, res); }
-  
-  function bogPass(res, veh, skill) { const p = bogRun(res, veh); let n = 0; while (!p.st.done && n++ < 20000) p.step(0.02, p.auto(skill)); return p.result(); }
-  
-  function bogAiRes(hp, diesel, seed) {
-    const r = pullRng(seed), red = diesel ? 3000 + Math.round(r() * 6) * 100 : 5600 + Math.round(r() * 14) * 100, pk = red * (diesel ? 0.6 : 0.64) * (0.9 + 0.2 * r());
-    const rpms = [], f = [];
-    for (let x = 1000; x <= red + 1; x += 250) { rpms.push(x); f.push(Math.max(0.35, 1 - 0.95 * Math.pow((x - pk) / red, 2))); }
-    let best = 0, bi = 0; for (let i = 0; i < rpms.length; i++) if (f[i] * rpms[i] > best) { best = f[i] * rpms[i]; bi = i; }
-    const Tpk = hp * 7121 / best, torque = f.map(q => q * Tpk);
-    return { rpms, torque, peakTq: Tpk, peakTqRpm: Math.round(pk), peakHp: hp, peakHpRpm: rpms[bi], redline: red, diesel: !!diesel, VdEq: diesel ? 6600 : 5700, fails: [], tests: [], aspKind: "na" };
-  }
-
-
-
-
-
-
-
-
-
-
-
-  function roadPrep(cfg, res) {
-    cfg = Object.assign({}, DEFAULT_CFG, cfg || {});
-    const r = Object.assign({}, res);
-    const asp = OPT.asp[cfg.asp] || OPT.asp.na;
-    r.aspKind = asp.kind; r.compound = !!asp.compound; r.turboUnits = asp.kind === "turbo" ? (asp.units || 1) : 0;
-    r.turboMm = (asp.kind === "turbo" || asp.kind === "centrifugal") ? (TURBO_MM[cfg.turboSize] || 54) : 0;
-    r.boostTarget = asp.kind === "na" ? 0 : cfg.boost;
-    if (!Array.isArray(r.naTorque) || r.naTorque.length !== r.rpms.length) r.naTorque = asp.kind === "na" ? r.torque.slice() : r.torque.map((t, i) => t * 1.013 / (1.013 + Math.max(0, (r.boostCurve || [])[i] || 0)));
-    r.redline = cfg.redline; r.idle = isDiesel(cfg) ? 700 : cfg.cam > 60 ? 1100 : 850;
-    return r;
-  }
-
-  
-  function roadCar(res, opt) {
-    opt = opt || {};
-    const sw = opt.car && opt.car.swap ? opt.car : null;
-    const C0 = sw || CHASSIS[opt.ch] || CHASSIS.coupe, ty = ROAD_TYRES[opt.tyre] || ROAD_TYRES[C0.tyre];
-    const ekg = clamp(+res.kg || C0.eng, sw ? 5 : 40, sw ? 9000 : 900), dm = ekg - C0.eng;
-    const m = C0.mass + dm + 75;
-    const front = clamp((C0.front * C0.mass + dm * C0.xE + 75 * 0.45) / m, sw ? 0.1 : 0.3, sw ? 0.9 : 0.75), dF = front - C0.front;
-
-    const kBal = clamp(1 - 1.2 * Math.abs(dF), 0.82, 1), kLoad = Math.pow(m / (C0.mass + 75), -0.12);
-
-    const rw = C0.tyreDia * 0.0254 / 2, eta = sw ? (C0.drive === "awd" ? 0.9 : C0.drive === "fwd" ? 0.94 : 0.93) : C0.drive === "awd" ? 0.8 : 0.85, gears = C0.ratios.slice();
-    const redline = res.redline || 7000;
-
-    const Pw = (res.peakHp || 100) * 745.7 * eta, crr = C0.rr * m * ROAD_G;
-    let lo = 5, hi = 250; for (let it = 0; it < 50; it++) { const v = (lo + hi) / 2; if (0.5 * ROAD_RHO * C0.cdA * v * v * v + crr * v > Pw) hi = v; else lo = v; }
-    const vPow = lo, pkR = Math.min(res.peakHpRpm || redline * 0.85, redline);
-    const top = gears[gears.length - 1];
-
-
-    let fd = ((sw ? Math.max(pkR, redline * 1.05) : pkR) * 2 * Math.PI / 60) * rw / (vPow * top);
-    fd = clamp(fd, 0.9, 6.5);
-    const fdAuto = fd; fd = clamp(fd * clamp(+opt.finalK || 1, 0.6, 1.6), 0.7, 8);
-    const tyK = opt.tyre in ROAD_TYRES ? opt.tyre : C0.tyre, mu = ty.mu * roadWetMu(tyK, opt.wet);
-    const RC = { sw: !!sw, ch: opt.ch in CHASSIS ? opt.ch : "coupe", C: C0, tyre: tyK, mu: mu, wet: clamp(+opt.wet || 0, 0, 1), m: m, front: front, dFront: dF, kBal: kBal, kLoad: kLoad,
-      muLat: mu * kBal * kLoad * 0.97, muLong: mu * kLoad * 1.12, rw: rw, eta: eta, gears: gears, fd: fd, fdAuto: fdAuto, redline: redline, idle: res.idle || 850,
-      cdA: C0.cdA, clA: C0.clA, crr: crr, h: C0.cgH, wb: C0.wb, drive: C0.drive, brake: C0.brake, shift: C0.shift * (sw ? 0.6 : 1) * dtShiftK(opt.dtId), engKg: ekg, vPow: vPow,
-      bal: dF > 0.025 ? "under" : dF < -0.025 ? "over" : "neutral" };
-    if (+opt.dtCap > 0) RC.dtCap = +opt.dtCap;
-    return roadSetup(RC, opt.setup, +opt.bump || 0);
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-  const WK = { bal: 0.05, a: 2.6, b: 0.3, d: 0.4 };
-
-
-
-
-
-
-
-
-  const SU_K = { bbBase: -0.25, bbW: 4, bbCl: 0.08, bbF: 0.18, bbR: 0.12, psStock: 32, psSo: 0.45, psM: 2500, psK: 0.05, psRr: 0.2,
-    dfBal: 0.2, dfX: { rwd: 0.3, fwd: 0.25, awd: 0.12 }, rhCl: 0.25, rhH: 0.06, rhBot: 0.3, rhBump: 0.10, rhHi: 0.02 };
-  function roadSetup(car, setup, bump) {
-    const bias = clamp(car.dFront * 8, -0.6, 0.6);
-    car.bias = bias; car.su = null; car.bi = bias;
-    const su = setupNorm(setup); if (!su) return car;
-    const amp = 0.6 + 0.8 * su.st / 100, r = su.sp / 100 * amp + WK.bal * su.wg / 100, g = r + bias + SU_K.dfBal * su.df / 100;
-    const kSt = 1 - 1.25e-5 * (Math.pow(su.st - 65, 2) - 225);
-    car.muLat *= kSt * (1 - 0.10 * (Math.abs(g) - Math.abs(bias)));
-    const dCl = su.wg / 100 * (WK.a + WK.b * Math.min(2, Math.max(0, car.clA)));
-    const cl1 = Math.max(car.clA + dCl, Math.min(car.clA, -0.1));
-    car.cdA = Math.max(0.3, car.cdA + WK.d * (cl1 - car.clA)); car.clA = cl1;
-    if (r < 0 && car.drive !== "fwd") car.tK = 0.10 * Math.min(1, -r);
-    else if (r > 0 && car.drive === "fwd") car.tK = 0.08 * Math.min(1, r);
-    const K = SU_K;
-    if (su.rh) {
-      const h = su.rh / 100, lo = Math.max(0, -h), bot = Math.max(0, lo - K.rhBot) / (1 - K.rhBot);
-      car.clA += -h * K.rhCl * (1 + Math.min(2, Math.max(0, car.clA)));
-      car.h *= 1 + K.rhH * h;
-      car.muLat *= (1 - K.rhBump * clamp(bump || 0, 0, 1) * bot * bot) * (1 - K.rhHi * Math.max(0, h));
-    }
-    if (su.bb) {
-      const bo = clamp(K.bbBase + car.dFront * K.bbW - K.bbCl * clamp(car.clA, 0, 2), -0.6, 0.2), pen = x => K.bbF * x * x + (x < 0 ? K.bbR * x * x : 0);
-      car.kB = 1 - (pen(su.bb / 100 - bo) - pen(-bo));
-    }
-    if (su.ps !== K.psStock) {
-      const soft = (K.psStock - su.ps) / 8, so = clamp(K.psSo - (car.m - 1400) / K.psM, -0.2, 0.7), kP = 1 - K.psK * (Math.pow(soft - so, 2) - so * so);
-      car.muLat *= kP; car.muLong *= kP; car.crr *= 1 + K.psRr * soft;
-    }
-    if (su.df) car.kD = (K.dfX[car.drive] || K.dfX.rwd) * su.df / 100;
-    car.su = su; car.bi = clamp(g, -1, 1);
-    return car;
-  }
-  
-  function roadEngine(res, car) {
-    const rpms = res.rpms, tq = res.torque, N = rpms.length;
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[N - 1]) return arr[N - 1]; let a = 0, b = N - 1; while (b - a > 1) { const m = (a + b) >> 1; if (rpms[m] <= r) a = m; else b = m; } const f = (r - rpms[a]) / (rpms[b] - rpms[a]); return arr[a] + f * (arr[b] - arr[a]); };
-    const torqueAt0 = r => r <= rpms[0] ? tq[0] * Math.max(0.35, r / rpms[0]) : interp(tq, r);
-
-    const TQS = 10, TQN = Math.ceil(car.redline * 1.02 / TQS) + 2, TQT = new Float64Array(TQN); for (let i = 0; i < TQN; i++) TQT[i] = torqueAt0(i * TQS);
-    const torqueAt = r => { const x = r / TQS, i = x | 0; if (i >= TQN - 1) return torqueAt0(r); const f = x - i; return TQT[i] + (TQT[i + 1] - TQT[i]) * f; };
-    const kind = res.aspKind || "na", bT = +res.boostTarget || 0;
-    let trans = kind !== "na" && bT > 0 && Array.isArray(res.naTorque) && res.naTorque.length === N && Array.isArray(res.boostCurve) && res.boostCurve.length === N;
-    let gpb = null;
-    if (trans) {
-      gpb = new Array(N); const valid = [];
-      for (let i = 0; i < N; i++) { const b = res.boostCurve[i]; if (b > Math.max(0.10, 0.15 * bT)) { gpb[i] = Math.max(0, tq[i] - res.naTorque[i]) / b; valid.push(i); } else gpb[i] = null; }
-      if (!valid.length) trans = false;
-      else for (let i = 0; i < N; i++) if (gpb[i] == null) { let j = valid[0]; for (const k of valid) if (Math.abs(k - i) < Math.abs(j - i)) j = k; gpb[i] = gpb[j] * Math.max(0, res.naTorque[i]) / Math.max(1, res.naTorque[j]); }
-    }
-    const isTurbo = trans && kind === "turbo", tqCap = Math.max.apply(null, tq) * 1.06, mm = res.turboMm || 54, VdL = Math.max(0.5, (res.Vd || 2000) / 1000);
-    const tauBase = (0.25 + 1.0 * clamp((mm - 46) / 52, 0, 1.2)) * (res.turboUnits === 2 && !res.compound ? 0.78 : 1) * clamp(Math.pow(2.5 / VdL, 0.3), 0.55, 1.5);
-    const pkRpm = res.peakHpRpm || car.redline * 0.85;
-    const gridOf = fn => { const T2 = new Float64Array(TQN); for (let i = 0; i < TQN; i++) T2[i] = fn(i * TQS); return r => { const x = r / TQS, i = x | 0; if (i >= TQN - 1) return fn(r); if (i < 0) return T2[0]; const f = x - i; return T2[i] + (T2[i + 1] - T2[i]) * f; }; };
-    const bss = trans ? gridOf(r => Math.max(0, interp(res.boostCurve, r))) : () => 0, gpbAt = trans ? gridOf(r => interp(gpb, r)) : null, naAt = trans ? gridOf(r => interp(res.naTorque, r)) : null;
-    const E = {
-      trans: trans, bss: bss,
-
-      tq: (r, b) => {
-        if (r > car.redline * 1.005) return 0;
-        if (!trans) return torqueAt(r);
-        const full = torqueAt(r), d = b - bss(r), gb = gpbAt(r);
-        return d >= 0 ? Math.min(full + gb * d, Math.max(tqCap, full)) : Math.max(naAt(r), full + gb * d);
-      },
-      steadyTq: r => r > car.redline * 1.005 ? 0 : torqueAt(r),
-      boost: (b, dt, r, load) => {
-        if (!trans) return 0;
-        const tgt = Math.min(bT, bss(r) * Math.pow(clamp(load, 0, 1), isTurbo ? 1.5 : 1));
-        let tau = 0.05;
-        if (isTurbo) { tau = tgt > b ? tauBase / Math.pow(clamp(r * Math.max(0.15, load) / pkRpm, 0.08, 1.3), 0.75) : 0.35; if (res.compound && tgt > b) tau *= b > 0.5 * bT ? 1.35 : 0.7; }
-        return clamp(b + (tgt - b) * (1 - Math.exp(-dt / Math.max(0.03, tau))), 0, bT);
-      }
-    };
-    if (car.dtCap > 0) { const t0 = E.tq, s0 = E.steadyTq; E.tq = (r, b) => Math.min(t0(r, b), car.dtCap); E.steadyTq = r => Math.min(s0(r), car.dtCap); }
-    return E;
-  }
-  const rpmOf = (car, v, g) => v / car.rw * car.gears[g] * car.fd * 60 / (2 * Math.PI);
-
-  function bestGear(car, E, v, cap) {
-    let best = car.gears.length - 1, bf = -1;
-
-
-    const fcap = car.sw ? tractionF(car, v, 0) * car.rw / (car.fd * car.eta) : 0;
-    for (let g = 0; g < car.gears.length; g++) { const r = rpmOf(car, v, g); if (r > car.redline * (cap || 0.995)) continue; let f = E.steadyTq(Math.max(r, car.idle)) * car.gears[g]; if (car.sw && f > fcap) f = fcap; if (car.sw ? f >= bf : f > bf) { bf = f; best = g; } }
-    return best;
-  }
-  const gearPull = (car, E, v, g) => { const r = rpmOf(car, v, g); return r > car.redline ? 0 : E.steadyTq(Math.max(r, car.idle)) * car.gears[g]; };
-
-  function tractionF(car, v, latF) {
-    const DF = 0.5 * ROAD_RHO * car.clA * v * v, mg = car.m * ROAD_G, mu = car.muLong * Math.sqrt(Math.max(0, 1 - latF * latF)) * (car.tK ? 1 - car.tK * latF : 1) * (car.kD ? 1 + car.kD * latF : 1), hw = car.h / car.wb;
-    if (car.drive === "awd") return mu * (mg + DF) * 0.98;
-    if (car.drive === "fwd") return mu * (mg * car.front + DF * 0.45) / (1 + mu * hw);
-    return mu * (mg * (1 - car.front) + DF * 0.55) / Math.max(0.3, 1 - mu * hw);
-  }
-  function brakeF(car, v, latF) {
-    const DF = 0.5 * ROAD_RHO * car.clA * v * v, mg = car.m * ROAD_G;
-    return Math.min(car.brake * mg, car.muLong * (mg + Math.max(0, DF))) * Math.sqrt(Math.max(0, 1 - latF * latF)) * (car.kB || 1);
-  }
-
-  const mEff = (car, g) => { const N = car.gears[g] * car.fd; return 1.04 + (car.sw ? 0.0006 : 0.0008) * N * N; };
-  const dragF = (car, v) => 0.5 * ROAD_RHO * car.cdA * v * v + car.crr;
-
-  
-  function roadRun(res, opt) {
-    const car = roadCar(res, opt), E = roadEngine(res, car), m = car.m;
-    const out = { car: car };
-
-    const launch = clamp(Math.max(car.idle + 1200, (res.peakTqRpm || 3000) * 0.75), car.idle + 600, car.redline * 0.8);
-    let v = 0, x = 0, t = 0, g = 0, shiftLeft = 0, b = E.bss(launch) * 0.35, spin = 0, z60 = null, z100 = null, z200 = null, q = null, e8 = null;
-    const dt = 0.01;
-    while (t < 60 && (q == null || z200 == null && t < 40)) {
-      let F = 0, rpm;
-      const vr = rpmOf(car, v, g);
-      if (shiftLeft > 0) { shiftLeft -= dt; rpm = vr; if (shiftLeft <= 0) g++; }
-      else {
-        const bg = bestGear(car, E, v); if (bg > g && v > 1) { shiftLeft = car.shift; }
-        rpm = Math.max(vr, g === 0 ? launch : car.idle);
-        F = E.tq(rpm, b) * car.gears[g] * car.fd * car.eta / car.rw;
-        const Ft = tractionF(car, v, 0);
-        if (F > Ft) {
-
-
-          const over = F / Ft - 1, tol = car.sw ? 0.12 + 0.035 * v : 0;
-          if (over > tol) { spin += dt; F = car.sw ? Ft * (1 - 0.08 * Math.min(1, (over - tol) / 0.6)) : Ft; } else F = Ft;
-        }
-      }
-      b = E.boost(b, dt, rpm, shiftLeft > 0 ? 0.7 : 1);
-      const a = (F - dragF(car, v)) / (m * mEff(car, g));
-      v = Math.max(0, v + a * dt); x += v * dt; t += dt;
-      if (z60 == null && v >= 26.8224) z60 = t;
-      if (z100 == null && v >= 27.7778) z100 = t;
-      if (z200 == null && v >= 55.5556) z200 = t;
-      if (e8 == null && x >= 201.168) e8 = { t: t, kmh: v * 3.6 };
-      if (q == null && x >= 402.336) q = { t: t, kmh: v * 3.6, mph: v * 2.23694 };
-    }
-    out.zero60 = z60; out.zero100 = z100; out.zero200 = z200; out.quarter = q; out.eighth = e8; out.spinT = +spin.toFixed(2);
-
-    let vt = 0, gt = car.gears.length - 1, lim = "drag";
-    for (let vv = 5; vv < 250; vv += 0.1) {
-      let ok = false, gg = -1; for (let k = 0; k < car.gears.length; k++) { const r = rpmOf(car, vv, k); if (r > car.redline) continue; const f = E.steadyTq(Math.max(r, car.idle)) * car.gears[k] * car.fd * car.eta / car.rw; if (f > dragF(car, vv)) { ok = true; gg = k; } }
-      if (!ok) break; vt = vv; gt = gg;
-    }
-    if (rpmOf(car, vt + 0.15, gt) > car.redline && gt === car.gears.length - 1) lim = "redline";
-    out.top = { kmh: +(vt * 3.6).toFixed(1), mph: +(vt * 2.23694).toFixed(1), gear: gt + 1, limit: lim };
-
-    v = 80 / 3.6; t = 0; g = bestGear(car, E, v); b = E.bss(rpmOf(car, v, g)) * 0.15; shiftLeft = 0;
-    while (v < 120 / 3.6 && t < 40) {
-      let F = 0; const rpm = rpmOf(car, v, g);
-      if (shiftLeft > 0) { shiftLeft -= dt; if (shiftLeft <= 0) g++; }
-      else { if (bestGear(car, E, v) > g) shiftLeft = car.shift; F = Math.min(E.tq(rpm, b) * car.gears[g] * car.fd * car.eta / car.rw, tractionF(car, v, 0)); }
-      b = E.boost(b, dt, rpm, shiftLeft > 0 ? 0.7 : 1);
-      v += (F - dragF(car, v)) / (m * mEff(car, g)) * dt; t += dt;
-    }
-    out.roll80120 = v >= 120 / 3.6 ? +t.toFixed(2) : null;
-
-    v = 100 / 3.6; x = 0; while (v > 0) { const a = (brakeF(car, v, 0) + dragF(car, v)) / m; x += v * 0.002; v -= a * 0.002; }
-    out.brake100 = +x.toFixed(1);
-    return out;
-  }
-
-  
-  function lapSim(res, opt, trackId) {
-    const T = roadTrack(trackId), N = T.N, ds = T.ds, car = roadCar(res, T.bump ? Object.assign({}, opt, { bump: T.bump }) : opt), E = roadEngine(res, car), m = car.m;
-
-    const vc = new Float64Array(N); let iMin = 0;
-    const aero = 0.5 * ROAD_RHO * car.clA / m;
-    for (let i = 0; i < N; i++) { const k = Math.abs(T.k[i]); if (k < 1e-6) { vc[i] = 150; continue; } const den = k - car.muLat * aero; vc[i] = den <= 0 ? 150 : Math.min(150, Math.sqrt(car.muLat * ROAD_G / den)); if (vc[i] < vc[iMin]) iMin = i; }
-    const ayMax = v => car.muLat * (ROAD_G + aero * v * v);
-    const latUse = (i, v) => Math.min(1, v * v * Math.abs(T.k[i]) / ayMax(v));
-
-    const vb = Float64Array.from(vc);
-    for (let it = 0; it < 2 * N; it++) {
-      const i = ((iMin - it) % N + N) % N, j = (i + 1) % N;
-      const vj = vb[j], lat = latUse(j, vj), dec = (brakeF(car, vj, lat * 0.98) + dragF(car, vj)) / m;
-      const lim = Math.sqrt(vj * vj + 2 * dec * ds); if (lim < vb[i]) vb[i] = lim;
-    }
-
-    const tr = { v: new Float32Array(N), g: new Uint8Array(N), rpm: new Float32Array(N), thr: new Float32Array(N), brk: new Float32Array(N), bst: new Float32Array(N), t: new Float64Array(N + 1), ax: new Float32Array(N), ay: new Float32Array(N), lim: new Uint8Array(N) };
-    let v = vb[iMin], g = bestGear(car, E, v), shiftLeft = 0, b = 0, shifts = 0, lim = 0;
-    const dtOf = (v0, v1) => 2 * ds / Math.max(0.5, v0 + v1);
-    for (let it = 0; it < 2 * N; it++) {
-      const i = (iMin + it) % N, j = (i + 1) % N, rec = it >= N;
-      const lat = latUse(i, v), Ft = tractionF(car, v, Math.min(0.995, lat));
-      let rpm = Math.max(rpmOf(car, v, g), car.idle), Fe = 0;
-      if (shiftLeft <= 0) {
-        const bg = bestGear(car, E, v), bd = bestGear(car, E, v, 0.9);
-        if (bg > g) { shiftLeft = car.shift; if (rec) shifts++; }
-        else if (bd < g && gearPull(car, E, v, bd) > 1.12 * gearPull(car, E, v, g)) { g = bd; rpm = Math.max(rpmOf(car, v, g), car.idle); }
-      }
-      if (shiftLeft <= 0) Fe = E.tq(rpm, b) * car.gears[g] * car.fd * car.eta / car.rw;
-      const Fd = dragF(car, v);
-      let F = Math.min(Fe, Ft), v1 = Math.sqrt(Math.max(0.25, v * v + 2 * (F - Fd) / (m * mEff(car, g)) * ds)), thr = shiftLeft > 0 ? 0 : 1, brk = 0;
-      const tl = F < Fe && F === Ft;
-      if (tl && rec) lim += dtOf(v, v1);
-      if (v1 > vb[j]) {
-        const Freq = m * mEff(car, g) * (vb[j] * vb[j] - v * v) / (2 * ds) + Fd;
-        v1 = vb[j];
-        if (Freq >= 0) thr = Fe > 0 ? clamp(Freq / Fe, 0, 1) : 0; else { thr = 0; brk = clamp(-Freq / Math.max(1, brakeF(car, v, 0)), 0, 1); }
-      }
-      const dt = dtOf(v, v1);
-      if (shiftLeft > 0) { shiftLeft -= dt; if (shiftLeft <= 0) g = Math.min(car.gears.length - 1, g + 1); }
-      b = E.boost(b, dt, rpm, shiftLeft > 0 ? 0.7 : thr);
-      if (rec) { tr.v[i] = v; tr.g[i] = g + 1; tr.rpm[i] = rpm; tr.thr[i] = thr; tr.brk[i] = brk; tr.bst[i] = b; tr.ax[i] = (v1 - v) / dt / ROAD_G; tr.ay[i] = v * v * T.k[i] / ROAD_G; tr.t[i] = dt; tr.lim[i] = tl && v1 <= vb[j] + 1e-9 && thr > 0.5 ? 1 : 0; }
-      v = v1;
-    }
-
-    let acc = 0; for (let i = 0; i < N; i++) { const d = tr.t[i]; tr.t[i] = acc; acc += d; } tr.t[N] = acc;
-    const time = acc;
-    const secT = T.sec.map(f => tr.t[Math.round(f * N)]);
-    const sectors = [secT[0], secT[1] - secT[0], time - secT[1]];
-    let vmax = 0, vmaxAt = 0; for (let i = 0; i < N; i++) if (tr.v[i] > vmax) { vmax = tr.v[i]; vmaxAt = i * ds; }
-
-    const apex = T.corners.filter(c => c.name).map(c => { let mn = 999, at = c.s0; const i0 = Math.floor(c.s0 / ds), i1 = Math.ceil((c.s1 < c.s0 ? c.s1 + T.len : c.s1) / ds); for (let q2 = i0; q2 <= i1; q2++) { const ii = q2 % N; if (tr.v[ii] < mn) { mn = tr.v[ii]; at = ii * ds; } } return { name: c.name, kmh: +(mn * 3.6).toFixed(1), s: at }; });
-    let vmin = 999; for (let i = 0; i < N; i++) vmin = Math.min(vmin, tr.v[i]);
-    let ayPk = 0, brPk = 0, full = 0; for (let i = 0; i < N; i++) { ayPk = Math.max(ayPk, Math.abs(tr.ay[i])); brPk = Math.min(brPk, tr.ax[i]); if (tr.thr[i] > 0.98) full += tr.t[i + 1] - tr.t[i]; }
-    return { track: T.id, trackName: T.n, len: T.len, time: time, sectors: sectors, vmax: vmax * 3.6, vmaxAt: vmaxAt, vmin: vmin * 3.6, apex: apex, shifts: shifts,
-      tractionT: +lim.toFixed(2), fullPct: Math.round(100 * full / time), ayPk: +ayPk.toFixed(2), brakePk: +(-brPk).toFixed(2), trace: tr, car: car, N: N, ds: ds };
-  }
-  
-  function roadTest(res, opt, trackId) { const r = roadRun(res, opt); r.lap = lapSim(res, opt, trackId); return r; }
-
-
-
-
-
-
-
-
-
-
-
-
-  const E24_THERM = { cooling: 1, crown_temp: 1, valve_temp: 1, turbine_temp: 1, preignition_egt: 1, detonation: 1, compressor_map: 1, als_heat: 1, coolant_seal: 1, head_lift: 1, gasket_shear: 1, oil_starvation: 1, hot_clearance: 1, vgt_vanes: 1, carbon_seals: 1 };
-  
-  const E24_WET = { k: 3, floor: 0.04 };
-  const E24_TEAMS = ["Coulee Racing", "Big Sky Motorsport", "Red Deer Autosport", "Moose Jaw Speed", "Brandon Garage", "Medicine Hat Racing", "Swift Current GT", "Yorkton Engineering",
-    "Lethbridge Lightning", "Prince Albert Racing", "Estevan Oilpatch", "Grain Belt Motorsport", "Chinook Racing", "Badlands Competition", "Canola Speedworks", "Saskatoon Sports Cars",
-    "Regina Rapid", "Drumheller Racing", "Wheatland Works", "Qu'Appelle Valley", "Cypress Hills GT", "Battleford Bros", "Kindersley Kustom", "Weyburn Wheels"];
-  const E24_DRIVERS = ["A. Lindqvist", "J. Kowalchuk", "M. Bélanger", "R. Okafor", "T. Nakamura", "C. Running Rabbit", "E. Petrenko", "S. MacLeod", "L. Dubois", "K. Singh", "B. Halvorsen", "N. Wiebe"];
-  const e24Rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  const e24Gauss = r => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * r()); };
-  const e24Sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
-  function e24Amb(t) { return 21 + 9 * Math.cos(2 * Math.PI * (e24Hour(t) - 16) / 24); }
-  function e24Sky(t) { const h = e24Hour(t), n = h >= 12 ? e24Sm(21.0, 22.4, h) : 1 - e24Sm(4.4, 5.9, h);
-    return { n: n, warm: Math.max(0, 1 - Math.abs(h - 21.4) / 1.1, 1 - Math.abs(h - 5.3) / 1.0), h: h, amb: e24Amb(t) }; }
-
-  
-  const E24_CACHE = {};
-  function enduroPrep(cfg, env, opt, trackId, lite) {
-    cfg = Object.assign({}, DEFAULT_CFG, cfg || {});
-    const base = Object.assign({}, DEFAULT_ENV, env || {});
-    const res = simulate(cfg, Object.assign({}, base, { testType: "pull" }));
-    const prep = roadPrep(cfg, res), o = { ch: (opt && opt.ch) || "coupe", tyre: "semi", finalK: (opt && opt.finalK) || 1 };
-    if (opt && opt.car) o.car = opt.car;
-    const scaled = k => k === 1 ? prep : Object.assign({}, prep, { torque: prep.torque.map(t => t * k), naTorque: prep.naTorque.map(t => t * k) });
-    const rp = res.rpms, lph = (res.fuel && res.fuel.lph) || rp.map(() => res.peakHp * 0.33), N = rp.length;
-    const lphAt = r => { if (r <= rp[0]) return lph[0] * Math.max(0.3, r / rp[0]); if (r >= rp[N - 1]) return lph[N - 1]; let a = 0, b = N - 1; while (b - a > 1) { const m = (a + b) >> 1; if (rp[m] <= r) a = m; else b = m; } return lph[a] + (lph[b] - lph[a]) * (r - rp[a]) / (rp[b] - rp[a]); };
-    const lapFuel = (L, k) => { const tr = L.trace; let f = 0; for (let i = 0; i < L.N; i++) { const dt = tr.t[i + 1] - tr.t[i], th = tr.thr[i]; f += (th * k + 0.05 * (1 - th)) * lphAt(tr.rpm[i]) * dt; } return f / 3600; };
-    const modes = {}; let Lr = null;
-    for (const m of lite ? ["race"] : ["push", "race", "save"]) { const M = E24_MODES[m], L = lapSim(scaled(M.tq), o, trackId); modes[m] = { lap: L.time, fuel: lapFuel(L, M.tq) * M.fuel }; if (m === "race") Lr = L; }
-    if (lite) { modes.push = { lap: modes.race.lap * 0.988, fuel: modes.race.fuel * 1.09 }; modes.save = { lap: modes.race.lap * 1.024, fuel: modes.race.fuel * 0.88 }; }
-    const Ls = lapSim(scaled(E24_MODES.race.tq), Object.assign({}, o, { tyre: "sport" }), trackId);
-
-    const gLat = clamp(0.8 * Lr.ayPk, 0.6, 1.35), endu = a => simulate(cfg, Object.assign({}, base, { testType: "endurance", loadProfile: "track", hours: 24, ambientC: a, gLat: gLat }));
-    const hot = endu(31), cool = endu(11);
-    const slope = Math.min(-1, (Ls.time - modes.race.lap) / (ROAD_TYRES.sport.mu - ROAD_TYRES.semi.mu));
-    const tests = hot.tests.map(t => { const c = cool.tests.find(x => x.id === t.id) || t; return { id: t.id, name: t.name, sub: t.sub, uH: t.wearU || t.util, uC: c.wearU || c.util, th: !!E24_THERM[t.id] }; });
-    
-    if (opt && opt.cool > 1) tests.forEach(t => { if (t.id === "cooling") { t.uH = Math.max(t.uH, 1.4 * opt.cool); t.uC = Math.max(t.uC, 1.25 * opt.cool); } });
-    if (opt && opt.dl > 0) { const u = opt.dl <= 1 ? 0.75 * opt.dl : 1.5 * opt.dl; tests.push({ id: "swap_driveline", name: "Gearbox & axle", sub: "swap driveline", uH: u, uC: u, th: false }); }
-    const out = { cfg: cfg, ch: o.ch, track: trackId, len: Lr.len, modes: modes, slope: slope, tests: tests, fails: res.fails.slice(), crit: hot.fails.length > 0, hp: res.peakHp, kg: res.kg,
-      redline: cfg.redline, lifeHours: res.lifeHours, raceSpec: res.raceSpec, racePasses: res.racePasses, rel: res.rel, cost: res.cost,
-      wet: !cfg.oilSystem || cfg.oilSystem === "wet", egtH: hot.thermals.egtPeakC, egtC: cool.thermals.egtPeakC, oilH: hot.thermals.oilC, oilC: cool.thermals.oilC, mass: Lr.car.m, vmax: Lr.vmax, gLat: gLat, critN: hot.fails.slice() };
-    if (!lite) { out.lap = Lr; out.res = res; }
-    return out;
-  }
-  
-  function e24Rates(P, amb, mode) {
-    const M = E24_MODES[mode] || E24_MODES.race, f = clamp((amb - 11) / 20, -0.6, 1.6), r = new Array(P.tests.length); let sum = 0, top = 0, ti = -1;
-    for (let i = 0; i < P.tests.length; i++) { const t = P.tests[i], u = Math.max(0, t.uC + (t.uH - t.uC) * f) * (t.th ? M.therm : M.mech);
-      r[i] = clamp(Math.pow(u * 1.06 / 0.82, 7) / 5000, 0, 3);
-      if (t.id === "oil_starvation" && P.wet) r[i] = Math.max(r[i] * E24_WET.k, E24_WET.floor * (t.th ? M.therm : M.mech));
-      sum += r[i]; if (r[i] > top) { top = r[i]; ti = i; } }
-    return { r: r, sum: sum, top: ti, haz: E24_K * sum };
-  }
-  
-  function e24Ai(id, cls, trackId) {
-    const key = id + "|" + cls + "|" + trackId; if (E24_CACHE[key]) return E24_CACHE[key];
-    const p = PRESETS.find(q => q.id === id); if (!p) return null;
-    const cfg = Object.assign({}, p.cfg); if (!cfg.oilSystem || cfg.oilSystem === "wet") cfg.oilSystem = "baffled";
-    const P = enduroPrep(cfg, null, { ch: E24_CLASSES[cls].ch }, trackId, true); P.name = p.name; P.id = id;
-    if (P.crit || P.fails.length) return null;
-    return (E24_CACHE[key] = P);
-  }
-  function enduroClasses(trackId) {
-    const key = "cls|" + trackId; if (E24_CACHE[key]) return E24_CACHE[key];
-    const out = {};
-    for (const c of E24_CLS_ORDER) { const laps = E24_CLASSES[c].pool.map(id => e24Ai(id, c, trackId)).filter(Boolean).map(P => P.modes.race.lap).sort((a, b) => a - b);
-      const k = E24_CLASSES[c].k; out[c] = { n: E24_CLASSES[c].n, med: (laps[laps.length >> 1] || 120) * k, best: (laps[0] || 110) * k, slow: (laps[laps.length - 1] || 130) * k }; }
-    return (E24_CACHE[key] = out);
-  }
-
-  function enduroClassOf(P, trackId) { const C0 = enduroClasses(trackId), l = P.modes.race.lap; let best = "stock", bd = 1e9;
-    for (const c of E24_CLS_ORDER) { const d = Math.abs(Math.log(l / C0[c].med)); if (d < bd) { bd = d; best = c; } } return best; }
-
-  
-  function enduroNew(o) {
-    const r = e24Rng(o.seed >>> 0), trackId = o.track, T = roadTrack(trackId), myCls = enduroClassOf(o.me, trackId);
-    const R = { v: 1, track: trackId, len: T.len, t: 0, dur: E24_DUR, seed: o.seed >>> 0, r: r, scOn: o.sc !== false, sc: null, scN: 0, cars: [], feed: [], seq: 0, timed: [], done: false,
-      lane: trackId === "gp" ? 31 : 25, myCls: myCls, plan: Object.assign({ mode: "race", stint: 0, fuel: "full", tyre: "medium", chg: "every", scPit: true }, o.plan || {}), hourMark: 1, lastSky: "day" };
-    const teams = E24_TEAMS.slice(), pick = a => a.splice(Math.floor(r() * a.length), 1)[0], nums = new Set([55]);
-    const num = c => { let n; do n = c === "proto" ? 1 + Math.floor(r() * 19) : c === "gt" ? 20 + Math.floor(r() * 59) : 80 + Math.floor(r() * 19); while (nums.has(n)); nums.add(n); return n; };
-    const drv = () => { const d = E24_DRIVERS.slice(); return [pick(d), pick(d), pick(d)]; };
-    const mk = (P, cls, me, extra) => Object.assign({ i: R.cars.length, P: P, cls: cls, me: !!me, laps: 0, tLast: 0, tNext: 0, lapDur: 0, fuel: E24_TANK, tyre: { c: "medium", km: 0, cold: false, stops: 0 },
-      mode: "race", dmg: P.tests.map(() => 0), out: false, fin: false, pits: 0, pitT: 0, fuelUsed: 0, best: null, bestLap: 0, last: null, drv: drv(), drvI: 0, drvT: 0, drvPace: [1, 1.003, 1.006],
-      stintT0: 0, stintLaps: 0, stintF: 0, pace: 1, traf: E24_CLS_ORDER.indexOf(cls) === 0 ? 1 : E24_CLS_ORDER.indexOf(cls) === 1 ? 0.6 : 0.3, pend: null, pitIn: null, hist: [] }, extra || {});
-
-    const me = mk(o.me, myCls, true, { no: o.number || 55, team: o.name || "Prairie Engine Works", mode: R.plan.mode, drvPace: [1, 1.0025, 1.0065], pace: E24_CLASSES[myCls].k });
-    me.tyre.c = R.plan.tyre; me.fuel = R.plan.fuel === "full" ? E24_TANK : null; me.stints = []; me.lapLog = []; me.posLog = [];
-    R.cars.push(me);
-    for (const c of E24_CLS_ORDER) {
-      const pool = E24_CLASSES[c].pool.slice(), n = E24_FIELD[c] - (c === myCls ? 1 : 0);
-      for (let k = 0; k < n && pool.length; k++) {
-        let P = null; while (!P && pool.length) P = e24Ai(pick(pool), c, trackId); if (!P) break;
-        const a = mk(P, c, false, { no: num(c), team: pick(teams) || "Privateer", pace: E24_CLASSES[c].k * (1 + clamp(e24Gauss(r) * 0.006, -0.012, 0.014)) });
-        a.aggr = r() < 0.25; a.mode = a.aggr ? "push" : "race"; a.dbl = c === "stock" && r() < 0.5; a.tyre.c = c === "proto" && r() < 0.4 ? "soft" : "medium";
-        R.cars.push(a);
-      }
-    }
-
-    const q = R.cars.map(c => ({ c: c, t: c.P.modes.push.lap * c.pace * (1 + Math.abs(e24Gauss(r)) * 0.004) })).sort((a, b) => a.t - b.t);
-    q.forEach((x, k) => { const c = x.c; c.grid = k + 1; c.tLast = -((q.length - k) * 0.9); });
-    if (!me.fuel) me.fuel = Math.min(E24_TANK, e24Need(R, me));
-    R.cars.forEach(c => { c.tNext = c.tLast + e24Lap(R, c, 0) * 1.03; c.lapDur = c.tNext - c.tLast; });
-
-    if (R.scOn) { let t = 1800 + r() * 3600; while (t < E24_DUR - 1800) { R.timed.push({ t: t, k: "sc" }); t += -Math.log(1 - r() * 0.999) * 3600 / E24_SC_RATE + 900; } }
-    for (let h = 1; h < 24; h++) R.timed.push({ t: h * 3600, k: "hour", h: h });
-    const skyAt = hh => ((hh - E24_START + 24) % 24) * 3600;
-    R.timed.push({ t: skyAt(21.4), k: "sky", s: "sunset" }, { t: skyAt(22.3), k: "sky", s: "night" }, { t: skyAt(4.8), k: "sky", s: "dawn" }, { t: skyAt(5.45), k: "sky", s: "sunrise" });
-    R.timed.sort((a, b) => a.t - b.t);
-    e24Feed(R, 0, "start", `Green flag: ${R.cars.length} cars, ${me.no} starts P${me.grid} (${E24_CLASSES[myCls].n} P${R.cars.filter(c => c.cls === myCls && c.grid < me.grid).length + 1})`, true, true);
-    me.stints.push({ drv: me.drv[0], c: me.tyre.c, t0: 0, laps: 0, fuel: 0, modeT: { push: 0, race: 0, save: 0 } });
-    R.prevPos = e24Pos(R, me);
-    if (R.plan.auto) { e24Chief(R, me, 0); me.tyre.c = R.plan.tyre; me.stints[0].c = me.tyre.c; }
-    return R;
-  }
-  function e24Feed(R, t, k, txt, me, stop) { R.feed.push({ t: t, k: k, txt: txt, me: !!me, n: ++R.seq }); if (stop) R.stopN = R.seq; if (R.feed.length > 500) R.feed.splice(0, R.feed.length - 500); }
-  
-  function e24Need(R, c) { const P = c.P, lf = P.modes[c.mode].fuel, lap = P.modes[c.mode].lap * c.pace, pl = R.plan;
-    const left = Math.max(0, R.dur - c.tLast), stintS = pl.stint > 0 ? Math.min(pl.stint * 60, left + lap) : left + lap;
-    return Math.min(E24_TANK, (Math.ceil(stintS / lap) + 1.5) * lf); }
-  
-  function e24Lap(R, c, t) {
-    const P = c.P, M = E24_MODES[c.mode], sky = e24Sky(t), Ty = E24_TYRES[c.tyre.c];
-    const life = Ty.km * clamp(1 - 0.012 * (sky.amb - 20), 0.7, 1.25) / M.tyre, w = c.tyre.km / life;
-    const grip = w <= 1 ? 1 - 0.035 * w : Math.max(0.8, 0.965 - 0.12 * (w - 1));
-    let L = P.modes[c.mode].lap + P.slope * (ROAD_TYRES.semi.mu * Ty.mu * grip - ROAD_TYRES.semi.mu);
-    L *= (1 + 0.0003 * c.fuel * 0.75) * (1 + 0.008 * sky.n) * c.pace * c.drvPace[c.drvI % 3] * (1 + e24Gauss(R.r) * 0.0022);
-    L += L * R.r() * 0.012 * c.traf * (c.me ? 1 : 0.9);
-    if (c.tyre.cold) L *= 1.012;
-    return L;
-  }
-  
-  function e24Order(R, cls) { return R.cars.filter(c => !cls || c.cls === cls).sort((a, b) => (a.out - b.out) || (b.laps - a.laps) || (a.tLast - b.tLast)); }
-  function e24Pos(R, c) { const o = e24Order(R), k = e24Order(R, c.cls); return { all: o.indexOf(c) + 1, cls: k.indexOf(c) + 1, ahead: k[k.indexOf(c) - 1] || null, behind: k[k.indexOf(c) + 1] || null }; }
-  const e24Name = c => `#${c.no} ${c.team}`;
-  
-  function e24Cross(R, c) {
-    const t = c.tNext, dt = c.lapDur, P = c.P, me = c.me, wasPit = c.pitIn, wasSc = c.scLap;
-    c.laps++; c.tLast = t;
-    const green = !wasPit && !wasSc && !c.slow;
-    if (green && !c.tyre.cold && (c.best == null || dt < c.best)) { c.best = dt; c.bestLap = c.laps; }
-    c.last = dt; c.slow = false; c.wasPit = !!wasPit; c.scLap = false; c.tyre.cold = false; c.pitIn = null;
-
-    const scK = R.sc ? 0.55 : 1, burn = P.modes[c.mode].fuel * scK;
-    c.fuel = Math.max(0, c.fuel - burn); c.fuelUsed += burn; c.tyre.km += R.len / 1000 * (R.sc ? 0.5 : 1);
-    const sky = e24Sky(t), rt = e24Rates(P, sky.amb, c.mode), hrs = dt / 3600;
-    for (let i = 0; i < rt.r.length; i++) c.dmg[i] += rt.r[i] * hrs * scK;
-    c.drvT += dt; c.stintLaps++; if (me) { const st = c.stints[c.stints.length - 1]; st.laps++; st.fuel += burn; st.modeT[c.mode] += dt; c.lapLog.push([Math.round(t), +dt.toFixed(2), wasPit ? 1 : wasSc || R.sc ? 2 : 0]); }
-    if (t >= R.dur) { c.fin = true; c.tNext = Infinity; if (me) e24Feed(R, t, "flag", `Chequered flag: ${c.laps} laps`, true, true); e24Check(R, c); return; }
-
-    let fail = null;
-    for (let i = 0; i < c.dmg.length; i++) if (c.dmg[i] >= 1) { fail = i; break; }
-    if (fail == null && R.r() < 1 - Math.exp(-rt.haz * hrs * scK)) { let x = R.r() * rt.sum; fail = 0; while (fail < rt.r.length - 1 && (x -= rt.r[fail]) > 0) fail++; }
-    if (fail != null) {
-      const tst = P.tests[fail], fx = E24_FIX[tst.id], fixP = fx ? fx[0] * clamp(1 - c.dmg[fail], 0, 1) : 0.04;
-      if (R.r() < fixP) { const mins = fx ? fx[1] : 12; c.pend = { why: "fix", id: tst.id, mins: mins * (0.8 + 0.4 * R.r()), what: fx ? fx[2] : "it was found and fixed" }; c.dmg[fail] = 0; c.slow = true;
-        e24Feed(R, t, me ? "fail" : "ai", me ? `${tst.name}: limping to the pits (${c.pend.what})` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) crawls to the pits: ${tst.name.toLowerCase()}`, me, me || c.cls === R.myCls); }
-      else { c.out = true; c.tNext = Infinity; c.dnf = { t: t, id: tst.id, name: tst.name, sub: tst.sub, h: t / 3600 };
-        e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED: ${tst.name.toLowerCase()} let go after ${c.laps} laps` : `${e24Name(c)} (${E24_CLASSES[c.cls].n}) is out: ${tst.name.toLowerCase()}`, me, true);
-        if (!me && R.scOn && !R.sc && R.r() < 0.25) e24ScGo(R, t, "oil down at " + (R.r() < 0.5 ? "the hairpin" : "turn " + (2 + Math.floor(R.r() * 6))));
-        e24Check(R, c); return; }
-    }
-
-    if (!c.pend) {
-      const night = sky.n, err = E24_MODES[c.mode].err, w = c.tyre.km / (E24_TYRES[c.tyre.c].km / E24_MODES[c.mode].tyre);
-      const pP = 1 - Math.exp(-(0.022 * (w > 1 ? 4 : 1)) * hrs), pO = 1 - Math.exp(-0.02 * err * (1 + night) * hrs), pK = 1 - Math.exp(-0.007 * err * (1 + 0.5 * night) * hrs), x = R.r();
-      if (x < pP) { c.pend = { why: "punct", mins: 0 }; c.slow = true; e24Feed(R, t, me ? "inc" : "ai", me ? "Puncture: three-wheeling back to the pits" : `${e24Name(c)}: puncture`, me, me); }
-      else if (x < pP + pO) { const lost = 8 + R.r() * 30; c.offT = lost; e24Feed(R, t, me ? "inc" : "ai", me ? `${c.drv[c.drvI % 3]} runs wide${night > 0.5 ? " in the dark" : ""}: ${Math.round(lost)} s in the gravel` : `${e24Name(c)} off at ${R.r() < 0.5 ? "the hairpin" : "the sweeper"}`, me, false);
-        if (R.scOn && !R.sc && lost > 30 && R.r() < 0.35) e24ScGo(R, t, "a car beached in the gravel"); }
-      else if (x < pP + pO + pK) { c.pend = { why: "fix", mins: 3 + R.r() * 7, what: "bodywork after contact" }; e24Feed(R, t, me ? "inc" : "ai", me ? "Contact in traffic: the nose is hanging off" : `${e24Name(c)}: contact, pitting for a nose`, me, me); }
-    }
-    if (me && R.plan.auto) e24Chief(R, c, t);
-
-    let box = !!c.pend;
-    const lf = P.modes[c.mode].fuel, left = R.dur - t, lapNow = P.modes[c.mode].lap * c.pace;
-    const canFinish = c.fuel >= (left / lapNow + 1) * lf;
-    if (lf > E24_TANK) { c.out = true; c.tNext = Infinity; c.dnf = { t: t, id: null, name: "Out of fuel", sub: "a lap burns more than a full tank", h: t / 3600 };
-      e24Feed(R, t, me ? "dnf" : "ai", me ? `RETIRED: it burns more than a ${E24_TANK} L tank in one lap` : `${e24Name(c)} is out: dry tank`, me, true);
-      e24Check(R, c); return; }
-    if (c.fuel < lf * 1.25) box = true;
-    if (me) { const pl = R.plan;
-      if (pl.box) box = true;
-      if (!canFinish && pl.stint > 0 && t - c.stintT0 >= pl.stint * 60 - lapNow * 0.5) box = true;
-      if (!canFinish && R.sc && pl.scPit && c.fuel < E24_TANK * 0.5 && t - c.stintT0 > 900) box = true; }
-    else if (!canFinish && R.sc && c.fuel < E24_TANK * 0.45 && t - c.stintT0 > 900) box = true;
-    let lap = e24Lap(R, c, t);
-    if (c.offT) { lap += c.offT; c.offT = 0; }
-    if (box) lap += e24Stop(R, c, t);
-
-    if (R.sc && t < R.sc.until) { const ahead = R.cars.reduce((b, o) => o !== c && !o.out && !o.fin && o.tLast <= t && (!b || o.tLast > b.tLast) ? o : b, null), g = ahead ? t - ahead.tLast : 99;
-      lap = Math.max(lap, R.sc.lapT - Math.min(R.sc.lapT * 0.6, 0.8 * Math.max(0, g - 1.4))); c.scLap = true; }
-    c.lapDur = lap; c.tNext = t + lap;
-    if (me) e24Check(R, c);
-  }
-
-
-
-
-
-
-  function e24Chief(R, c, t) {
-    const P = c.P, pl = R.plan, K = E24_CHIEF, sky = e24Sky(t), left = Math.max(0, R.dur - t), hrs = left / 3600, md = P.modes;
-    const rt = { push: e24Rates(P, sky.amb, "push"), race: e24Rates(P, sky.amb, "race"), save: e24Rates(P, sky.amb, "save") };
-    const wearOk = m => { for (let i = 0; i < rt[m].r.length; i++) if (c.dmg[i] + rt[m].r[i] * hrs >= K.wear) return false; return true; };
-    let mode = "race", why = "race", say = "";
-    if (R.sc) { mode = "save"; why = "sc"; say = "conserve behind the safety car"; }
-    else {
-      const pos = e24Pos(R, c), lapsLeft = left / (md.race.lap * c.pace), gap = (a, b) => (a.laps - b.laps) * md.race.lap * c.pace + (b.tLast - a.tLast);
-      const run = o => o && !o.out && !o.fin, gA = run(pos.ahead) ? gap(pos.ahead, c) : Infinity, gB = run(pos.behind) ? gap(c, pos.behind) : Infinity;
-      const dS = (md.save.lap - md.race.lap) * c.pace * lapsLeft, dP = (md.race.lap - md.push.lap) * c.pace * lapsLeft;
-      const far = (dS * K.cruise + K.margin) * (c.chiefWhy === "cruise" ? 0.6 : 1), near = K.margin * (c.chiefWhy === "push" ? 1.5 : 1);
-      if (!wearOk("race")) { mode = "save"; why = "wear"; say = "conserve, nursing a worn part to the flag"; }
-      else if (rt.race.haz - rt.save.haz > K.dSave) { mode = "save"; why = "hot"; say = "conserve, it is running too close to the edge"; }
-      else if (gB > far && gA > far) { mode = "save"; why = "cruise"; say = "conserve, nobody close enough to race"; }
-      else if (wearOk("push") && rt.push.haz - rt.race.haz < K.dPush && (gA < dP * K.reach + near || gB < near)) { mode = "push"; why = "push"; say = gB < near && !(gA < gB) ? "push, #" + pos.behind.no + " is right behind" : "push, #" + pos.ahead.no + " is in reach"; }
-      else say = "back to race pace";
-    }
-    if (why !== c.chiefWhy) { if (c.chiefWhy != null && t > 0) e24Feed(R, t, "chief", "Crew chief: " + say, true, false); c.chiefWhy = why; }
-    pl.mode = mode; c.mode = mode;
-
-    const lf = md[mode].fuel, laps = Math.max(1, Math.floor(E24_TANK / lf - 1.25)), km = laps * R.len / 1000, tf = clamp(1 - 0.012 * (sky.amb - 20), 0.7, 1.25) / E24_MODES[mode].tyre;
-    const grip = w => w <= 1 ? 1 - 0.0175 * w : (0.9825 + (w - 1) * 0.965 - 0.06 * (w - 1) * (w - 1)) / w;
-    let best = null;
-    for (const ty in E24_TYRES) for (const chg of ["every", "double"]) { const Ty = E24_TYRES[ty], n = chg === "double" ? 2 : 1, w = km * n / (Ty.km * tf);
-      if (chg === "double" && km / Ty.km > 0.8) continue;
-      const lapS = md[mode].lap * c.pace, over = Math.max(0, w - 1) / w * laps * n * lapS / 3600;
-      const cost = (P.slope * ROAD_TYRES.semi.mu * (Ty.mu * grip(w) - 1) * laps * n + 22 + 0.066 * over * K.punct) / (laps * n);
-      if (!best || cost < best.cost) best = { cost: cost, ty: ty, chg: chg }; }
-    if (best) { pl.tyre = best.ty; pl.chg = best.chg; }
-    pl.stint = 0; pl.fuel = "full"; pl.scPit = true;
-  }
-  
-  function e24Stop(R, c, t) {
-    const me = c.me, pl = R.plan, why = c.pend, parts = [];
-    let fix = 0;
-    if (why && why.why === "fix") { fix = why.mins * 60; parts.push(why.what); }
-    const tyres = (why && why.why === "punct") || (me ? pl.chg === "every" || c.tyre.stops >= 1 : !c.dbl || c.tyre.stops >= 1) || c.tyre.km / E24_TYRES[c.tyre.c].km > 0.8;
-    const newC = me ? pl.tyre : c.tyre.c;
-    const need = me ? (pl.fuel === "full" ? E24_TANK : e24Need(R, c)) : E24_TANK;
-    const lf = c.P.modes[c.mode].fuel, toEnd = Math.max(0, (R.dur - t) / (c.P.modes[c.mode].lap * c.pace) + 1.5) * lf;
-    const add = Math.max(0, Math.min(E24_TANK, need, toEnd + 2) - c.fuel);
-    const swap = c.drvT >= 100 * 60 || (me && pl.box && pl.swap);
-    const crawl = why && why.why !== "box" ? c.P.modes[c.mode].lap * c.pace * 0.45 : 0;
-    const stat = (Math.max(add / 2.6, swap ? 14 : 0, fix) + (tyres ? 22 : 0) + 4) * (me && R.pitK ? R.pitK : 1), total = R.lane + stat + crawl;
-    c.fuel += add; c.pits++; c.pitT += total; c.tyre.stops++;
-    if (tyres) { c.tyre = { c: newC, km: 0, cold: true, stops: 0 }; parts.push(`${E24_TYRES[newC].n.toLowerCase()} tyres`); } else parts.push("tyres stay on");
-    if (add > 0.5) parts.push(`${Math.round(add)} L`);
-    if (swap) { c.drvI++; c.drvT = 0; parts.push(`${c.drv[c.drvI % 3]} in`); }
-    c.pitIn = { t: t, stat: stat, total: total, fix: fix > 0 }; c.pend = null;
-    if (me) { pl.box = false; pl.swap = false;
-      c.stints[c.stints.length - 1].t1 = t;
-      c.stints.push({ drv: c.drv[c.drvI % 3], c: c.tyre.c, t0: t + total, laps: 0, fuel: 0, modeT: { push: 0, race: 0, save: 0 } });
-      e24Feed(R, t, "pit", `Pit stop ${c.pits}: ${parts.join(", ")} · ${Math.round(stat)} s stationary`, true, true); }
-    c.stintT0 = t + total; c.stintLaps = 0;
-    return total;
-  }
-  function e24ScGo(R, t, why) { if (R.sc || t > R.dur - 1200) return; const lead = e24Order(R)[0];
-    R.sc = { t0: t, until: t + (360 + R.r() * 540), lapT: (lead ? lead.P.modes.race.lap : 110) * 1.45 }; R.scN++;
-    e24Feed(R, t, "sc", `SAFETY CAR: ${why}`, false, true); }
-  
-  function e24Check(R, c) { if (!c.me) return; const p = e24Pos(R, c), q = R.prevPos;
-    if (q && !c.out && p.cls !== q.cls) { const up = p.cls < q.cls, who = up ? p.behind : p.ahead;
-      if (!c.wasPit && !(who && (who.pitIn || who.wasPit))) e24Feed(R, c.tLast, "pass", up ? `Up to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? ": past " + e24Name(who) : ""}` : `Down to P${p.cls} in ${E24_CLASSES[c.cls].n}${who ? ": " + e24Name(who) + " gets by" : ""}`, true, false); }
-    c.posLog.push([Math.round(c.tLast), p.all, p.cls]); R.prevPos = p; }
-  function e24Timed(R, ev) {
-    const t = ev.t;
-    if (ev.k === "sc") { if (R.scOn) e24ScGo(R, t, ["debris on the back straight", "a stranded car at the hairpin", "oil at the esses", "a crash in the sweeper", "a deer on the track"][Math.floor(R.r() * 5)]); }
-    else if (ev.k === "scEnd") { if (R.sc) { R.sc = null; e24Feed(R, t, "sc", "Green flag: safety car in", false, true); } }
-    else if (ev.k === "hour") { const me = R.cars[0], p = e24Pos(R, me);
-      e24Feed(R, t, "hour", `Hour ${ev.h}: ${me.out ? "out" : "P" + p.all + " overall, P" + p.cls + " in " + E24_CLASSES[me.cls].n + ", " + me.laps + " laps"}`, false, false); }
-    else if (ev.k === "sky") e24Feed(R, t, "sky", { sunset: "Sunset: the sky goes orange over the canola", night: "Night: headlights on, the pits lit up", dawn: "First light in the east", sunrise: "Sunrise: the track rubbers back in" }[ev.s], false, true);
-  }
-  
-  function enduroStep(R, tTarget, maxN, stop) {
-    let n = 0; const stop0 = R.stopN || 0; tTarget = Math.min(tTarget, R.dur + 4 * 3600);
-    while (n < (maxN || 1e9) && !R.done) {
-      let c = null; for (const k of R.cars) if (!k.out && !k.fin && (!c || k.tNext < c.tNext)) c = k;
-      const sc = R.sc && R.sc.until, ev = R.timed[0], tc = c ? c.tNext : Infinity, te = ev ? ev.t : Infinity, ts = sc || Infinity;
-      const tn = Math.min(tc, te, ts);
-      if (!isFinite(tn)) { R.done = true; break; }
-      if (tn > tTarget) { R.t = Math.max(R.t, tTarget); break; }
-      R.t = tn; n++;
-      if (ts === tn) e24Timed(R, { t: tn, k: "scEnd" });
-      else if (te === tn) e24Timed(R, R.timed.shift());
-      else e24Cross(R, c);
-      if (!R.cars.some(k => !k.out && !k.fin)) { R.done = true; break; }
-      if (stop && (R.stopN || 0) > stop0) break;
-    }
-    return n;
-  }
-  
-  function enduroWhere(R, t) {
-    return R.cars.map(c => { if (c.out) return { out: true, i: c.i };
-      if (c.fin) return { f: 0, pit: false, i: c.i, fin: true };
-      const d = Math.max(1e-3, c.tNext - c.tLast), f = clamp((t - c.tLast) / d, 0, 1);
-      if (c.pitIn) { const lane = R.lane, stat = c.pitIn.stat, u = t - c.tLast;
-        if (u < stat + lane) return { f: 0, pit: true, inLane: u < stat ? 0 : (u - stat) / lane, i: c.i, fix: c.pitIn.fix };
-        return { f: clamp((u - stat - lane) / Math.max(1, d - stat - lane), 0, 1), i: c.i }; }
-      return { f: f, i: c.i }; });
-  }
-  
-  function enduroResult(R) {
-    const all = e24Order(R), res = all.map((c, k) => ({ i: c.i, no: c.no, team: c.team, cls: c.cls, eng: c.me ? "" : (c.P.name || ""), laps: c.laps, km: Math.round(c.laps * R.len / 100) / 10, best: c.best, pits: c.pits,
-      out: c.out, dnf: c.dnf ? { h: +c.dnf.h.toFixed(1), name: c.dnf.name } : null, me: c.me, pos: k + 1 }));
-    for (const cl of E24_CLS_ORDER) { const L = res.filter(x => x.cls === cl), w = L[0]; let k = 0; for (const x of L) { x.classified = !x.out && w && x.laps >= 0.7 * w.laps; x.posCls = ++k; } }
-    return res;
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-  function lsrFoot() {
-    let thr = 1;
-    return function (st, dt) {
-      if (st.phase !== "run") return 1;
-      const k = clamp((dt || 0.02) / 0.02, 0, 12.5), sT = 0.08;
-      if (st.slip > sT || thr < 1) thr += 0.6 * (sT - st.slip) * k; else thr += 0.05 * k;
-      if (st.light < 0.5) thr -= 0.05 * k;
-      if (st.loose > 0.3) thr *= Math.pow(st.loose > 0.5 ? 0.75 : 0.88, k);
-      thr = clamp(thr, 0.04, 1); return thr;
-    };
-  }
-
-
-
-
-
-
-
-  
-  function boatRun(res, veh) {
-    const C0 = BOAT_CLASSES[veh && veh.cls] || BOAT_CLASSES.outboard, HU = BOAT_HULLS[C0.hull], jet = C0.drive === "jet";
-    const v = Object.assign({ cls: C0.id, pitch: C0.pitch ? C0.pitch[2] : 0, imp: C0.imp || 1, gear: C0.gear[2], trim: 0, redline: 6000, idle: 800, seed: 1, noFail: false, water: null }, veh || {});
-    const W0 = v.water || boatWater(v.seed), rng = pullRng(v.seed), g = 9.81, rho = 1000;
-    const rpms = res.rpms, tq = res.torque, NR = rpms.length;
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[NR - 1]) return arr[NR - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-    const torqueAt = r => r <= rpms[0] ? tq[0] * Math.max(0.3, r / rpms[0]) : interp(tq, r);
-    const turbo = res.aspKind === "turbo" && Array.isArray(res.naTorque) && res.naTorque.length === NR;
-    const pkRpm = res.peakHpRpm || v.redline * 0.85, VdL = Math.max(0.2, (res.VdEq || res.Vd || 2000) / 1000);
-    const Gr = clamp(+v.gear || C0.gear[2], 0.3, 4), lim = v.redline * 1.03, Tfric = 0.1 * (res.peakTq || 300);
-    const Ie = 0.1 + 0.07 * VdL + 0.03 / (Gr * Gr);
-    const engKg = Math.max(20, +res.kg || 200), m = (v.mass || (C0.hullKg + C0.rigKg + 90 + engKg)), Wt = m * g;
-    const pitchIn = jet ? 0 : clamp(+v.pitch || C0.pitch[2], C0.pitch[0], C0.pitch[1]), Pm = pitchIn * 0.0254;
-    const Kq = jet ? 0 : C0.Kq0 * Math.pow(pitchIn / C0.pitch[2], 2), Kt = jet ? 0 : 1.955 * 2 * Math.PI * Kq / Pm;
-    const imp = BOAT_IMP[clamp(Math.round(+v.imp) || 0, 0, 3)], cj = imp[2], A = C0.A || 0.0042;
-    const Tc0 = C0.Tc0 * Wt, vc = 12;
-    const opt = HU.opt, tr = boatTrimRange();
-    const st = { t: 0, x: 0, v: 0, rpm: v.idle, n: 0, thr: 0, foot: 0, trim: clamp(+v.trim || 0, tr[0], tr[1]), trimCmd: 0, phase: "line", done: false, finished: false,
-      rt: null, et: null, mph: null, marks: [], slip: 0, blown: false, blowN: 0, blowT: 0, T: 0, R: 0, spool: 0, pl: 0, bow: 0, alpha: 0, Lr: 0, LrMax: 0, porp: 0, porpT: 0, walk: 0, walkT: 0,
-      air: 0, airT: 0, hops: 0, kick: 0, hopV: 0, cool: 58, coolPeak: 58, debris: null, dnf: null, broke: null, failKind: null, limT: 0, peakRpm: 0, maxV: 0, trace: [], blowAt: [], humpT: null, planeT: null, vy: 0, lastTr: -1, acc: 0, doneT: null };
-    let failAt = Infinity, failKind = null, loadT = 0, nextHop = 0, airLeft = 0, lrT = 0;
-    if (!v.noFail && res.fails && res.fails.length) { const t0 = (res.tests || []).find(x => x.name === res.fails[0]); failKind = t0 ? t0.id : "rod_tension"; failAt = 0.5 + rng() * 4.5; }
-
-    const hz = (res.tests || []).filter(t => !t.slow).map(t => ({ id: t.id, h: Math.max(0, (t.util || 0) - 0.8) * 0.025 })).filter(q => q.h > 0), hzTot = hz.reduce((a, q) => a + q.h, 0);
-    const hzR = pullRng(((v.seed >>> 0) ^ 0x7A11ED) >>> 0); let hzAcc = 0; const hzRoll = -Math.log(Math.max(1e-9, hzR()));
-    const limTrip = 0.9 + rng() * 0.9;
-    const deb = !v.noFail && rng() < 0.035 ? { x: 40 + rng() * 230, kind: jet ? "grate" : "weed" } : null;
-    const hopR = pullRng(((v.seed >>> 0) ^ 0x5EA5) >>> 0); nextHop = 0.4 + hopR() * 1.2;
-
-    function hullRW(u, deg, lr) {
-      const f = u / HU.vh, hump = f < 1 ? HU.H * f * f : HU.H * Math.exp(-Math.pow((f - 1) / 0.75, 2));
-      const pl = boatSm(0.6, 1.6, f), ride = HU.pr ? 1 - 0.6 * boatSm(HU.pr * 0.7, HU.pr * 1.25, u) : 1;
-      const tOpt = boatLerp(-2, opt, boatSm(0.8, 2.2, f)), off = deg - tOpt;
-      const trimK = 1 + (f < 1.4 ? 0.06 * Math.max(0, deg + 2) : 0) + 0.035 * off * off * pl;
-      return (hump * (1 + 0.05 * (deg + 2)) + pl * (HU.p0 + HU.cw * u * u * ride) * trimK * (1 - 0.3 * Math.min(1, lr))) * (1 + 0.25 * st.porp + 0.15 * st.walk);
-    }
-    function sub(dt) {
-      st.foot += (st.thr > st.foot ? 1 / 0.12 : -1 / 0.08) * dt; st.foot = clamp(st.foot, 0, 1);
-      const live = !st.done && !st.dnf && !st.broke, thr = live ? st.foot : 0;
-      st.trim = clamp(st.trim + st.trimCmd * 3.2 * dt, tr[0], tr[1]);
-      st.t += dt;
-      if (st.phase === "line" && thr > 0.15) { st.phase = "run"; st.rt = st.t; }
-      const run = st.phase !== "line";
-
-      let full = torqueAt(st.rpm);
-      if (turbo) { st.spool += (thr * clamp(st.rpm / pkRpm, 0.2, 1.1) - st.spool) * Math.min(1, dt / 0.7); const na = interp(res.naTorque, st.rpm); full = na + (full - na) * clamp(st.spool, 0, 1); }
-      let Te = thr * full - (1 - thr) * Tfric * clamp(st.rpm / v.redline, 0.3, 1);
-      if (st.rpm > v.redline) Te = Math.min(Te, thr * full * clamp((lim - st.rpm) / (lim - v.redline), 0, 1));
-      if (st.broke) Te = -Tfric * 3;
-      const n = st.rpm / 60 / Gr; st.n = n;
-
-      if (run && st.v > 10 && W0.chop > 0.02 && st.t >= nextHop) { const k = W0.chop * (0.3 + 0.7 * hopR()); nextHop = st.t + (0.25 + hopR() * 1.4) / (W0.chop * (0.5 + st.v / 25));
-        st.kick = Math.max(st.kick, 2.6 * k); st.hopV = Math.max(st.hopV, k * (0.4 + st.v / 60)); if (k > 0.22) { airLeft = Math.max(airLeft, 0.05 + 0.25 * k); st.hops++; } }
-      st.kick *= Math.exp(-dt / 0.25); st.hopV *= Math.exp(-dt / 0.3);
-      if (airLeft > 0) { airLeft -= dt; st.airT += dt; } st.air = airLeft > 0 ? 1 : 0;
-      const dbr = st.debris && !st.debris.cleared ? (jet ? 0.78 : 0.9) : 1;
-
-      const Tcav = Tc0 * (1 + Math.pow(st.v / vc, 2)) * (1 - 0.05 * Math.max(0, st.trim)) * (st.air ? 0.08 : 1) * (1 - 0.35 * st.porp * (0.5 + 0.5 * Math.sin(st.t * 9))) * (st.debris && jet ? 0.6 : 1);
-      let Tp, Qp;
-      if (jet) { const Vj = cj * n; Tp = rho * A * Vj * Math.max(0, Vj - st.v); Qp = n > 0.1 ? 0.5 * rho * A * Vj * Math.max(0, Vj * Vj - 0.6 * st.v * st.v) / 0.85 / (2 * Math.PI * n) : 0; st.slip = Vj > 0.5 ? clamp(1 - st.v / Vj, -0.5, 1) : 1; }
-      else { const Vth = Pm * n, s = Vth > 0.2 ? clamp(1 - st.v / Vth, -0.3, 1) : 1; st.slip = s; Tp = Kt * n * n * Math.max(0, s); Qp = Kq * n * n * (0.45 + 0.55 * Math.max(0, s)); }
-      const ratio = Tp / Math.max(1, Tcav);
-      if (!st.blown && ratio > 1.0 && run) { st.blown = true; st.blowN++; if (st.blowAt.length < 12) st.blowAt.push(+st.x.toFixed(1)); }
-      else if (st.blown && (ratio < 0.86 || !run)) st.blown = false;
-      if (st.blown) { const keep = Tcav * (0.62 - 0.12 * clamp(ratio - 1, 0, 1)) / Math.max(1, Tp); Tp *= keep; Qp *= Math.pow(keep, 0.85); st.blowT += dt; }
-      Tp *= dbr; st.T = Tp;
-      const Qc = Qp / Gr / 0.95;
-      st.rpm += (Te - Qc) / Ie * dt * 60 / (2 * Math.PI);
-      if (st.rpm < v.idle * 0.85 && !st.broke) st.rpm = v.idle * 0.85; if (st.rpm < 0) st.rpm = 0;
-      if (st.rpm > v.redline * 1.005 && (st.air || st.blown)) st.limT += dt;
-      st.peakRpm = Math.max(st.peakRpm, st.rpm);
-
-      const f = st.v / HU.vh; st.pl = boatSm(0.6, 1.6, f);
-      const tOpt = boatLerp(-2, opt, boatSm(0.8, 2.2, f)), vAir = Math.max(0, st.v + W0.wind);
-      st.alpha = Math.max(0, (st.trim - opt) + 2.5 + st.kick + 2 * st.porp * Math.sin(st.t * 8));
-      st.Lr = st.pl * 0.6 * vAir * vAir * HU.Sl * st.alpha / (6 * Wt); st.LrMax = Math.max(st.LrMax, st.Lr);
-      const pT = tOpt + 1.6 - 0.006 * Math.max(0, st.v - 20);
-      st.porp = clamp(st.porp + dt * (st.pl > 0.7 ? 1.3 * (st.trim - pT) + 0.6 * st.kick * 0.2 : -2) - dt * 1.1 * st.porp, 0, 1.4); if (st.porp > 0.35) st.porpT += dt;
-      if (HU.walk) { const over = st.trim - (tOpt + 0.8), sp = st.v / HU.walk; st.walk = clamp(st.walk + dt * ((sp > 1 ? 0.9 * over * sp + 0.25 * W0.chop * sp : -1.5) - 0.8 * st.walk - 1.2 * (1 - thr) * st.walk), 0, 1.6); if (st.walk > 0.3) st.walkT += dt; }
-      const R = Wt * hullRW(st.v, st.trim, st.Lr) + 0.6 * HU.cdA * vAir * Math.abs(vAir) * (1 + 0.1 * st.walk);
-      st.R = R + (st.dnf && st.dnf !== "time" ? 2.5 * Wt : 0);
-      const acc = run || st.v > 0 ? (Tp - st.R) / (m * 1.05) : 0;
-      const xPrev = st.x, vPrev = st.v, tPrev = st.t - dt;
-      st.v = Math.max(0, st.v + acc * dt); st.x += st.v * dt; st.acc = acc; st.maxV = Math.max(st.maxV, st.v);
-      if (st.humpT == null && f > 1) st.humpT = st.t - (st.rt || 0); if (st.planeT == null && st.pl > 0.95) st.planeT = st.t - (st.rt || 0);
-      st.bow = (f < 1 ? 7.5 * Math.pow(f, 1.4) : 7.5 * Math.exp(-Math.pow((f - 1) / 0.8, 2))) * (1 - 0.06 * Math.max(0, -st.trim)) + st.pl * st.alpha * 0.55;
-      st.vy = st.hopV;
-
-      st.cool += dt * ((50 + 22 * thr - st.cool) * (st.debris && !jet ? 0.02 : 0.8) + (st.debris && !jet ? 7 * thr : 0)); st.coolPeak = Math.max(st.coolPeak, st.cool);
-      if (thr > 0.6) loadT += dt;
-
-      if (deb && !st.debris && st.x >= deb.x) st.debris = { x: +st.x.toFixed(1), kind: deb.kind };
-
-      if (run && st.marks.length < 4 && st.x >= BOAT_SPLITS[st.marks.length][0]) for (const [d, nm] of BOAT_SPLITS) if (xPrev < d && st.x >= d) { const fr = (d - xPrev) / Math.max(1e-6, st.x - xPrev), tt = tPrev + fr * dt - st.rt, vv = vPrev + fr * (st.v - vPrev); st.marks.push({ n: nm, t: +tt.toFixed(3), mph: +(vv * 2.23694).toFixed(1) }); if (nm === "1000 ft" && !st.dnf && !st.broke) { st.et = +tt.toFixed(3); st.mph = +(vv * 2.23694).toFixed(1); st.finished = true; } }
-
-      if (live) {
-        if (st.Lr > 1) { if ((lrT += dt) > 0.12) { st.dnf = "blowover"; } } else lrT = Math.max(0, lrT - dt);
-        if (st.walk > 1.35) st.dnf = "hooked";
-        if (st.v > 25 && st.trim < opt - 4.5 && st.kick > 1.2) st.dnf = "stuffed";
-        if (!v.noFail && !st.broke) {
-          if (failKind && loadT >= failAt) st.broke = failKind;
-          else if (v.wornAt && loadT >= v.wornAt) st.broke = "worn";
-          else if (st.limT > limTrip) st.broke = "valve_float";
-          else if (st.cool > 124) st.broke = "head_lift";
-          else if (hzTot > 0 && thr > 0.6 && (hzAcc += hzTot * dt) > hzRoll) { const pick = hzR() * hzTot; let c = 0; st.broke = hz[0].id; for (const q of hz) { c += q.h; if (pick <= c) { st.broke = q.id; break; } } }
-          if (st.broke) st.failKind = st.broke;
-        }
-      }
-      if (st.t - st.lastTr >= 0.05) { st.lastTr = st.t; st.trace.push({ t: +st.t.toFixed(2), x: +st.x.toFixed(2), v: +st.v.toFixed(2), rpm: Math.round(st.rpm), slip: +st.slip.toFixed(3), thr: +thr.toFixed(2), trim: +st.trim.toFixed(2), lr: +st.Lr.toFixed(2), b: st.blown ? 1 : 0, bow: +st.bow.toFixed(1), air: +st.air.toFixed(2) }); }
-      if (!st.done && (st.finished || st.dnf || st.broke)) { st.done = true; st.doneT = st.t; }
-      if (!st.done && st.t > 25) { st.done = true; st.doneT = st.t; st.dnf = st.dnf || "time"; }
-    }
-    function step(dt, throttle, trimCmd) { if (throttle != null) st.thr = clamp(+throttle || 0, 0, 1); if (trimCmd != null) st.trimCmd = clamp(+trimCmd || 0, -1, 1); dt = Math.min(0.25, Math.max(0, dt)); while (dt > 1e-9) { const h = Math.min(0.005, dt); dt -= h; sub(h); } return st; }
-
-
-
-
-    function auto(skill) {
-      const k = skill == null ? 1 : skill;
-      if (st.done) return { thr: 0, trim: 0 };
-      if (st.phase === "line") return { thr: st.t >= (v.rt != null ? v.rt : 0.08) ? 1 : 0, trim: 0 };
-      const f = st.v / HU.vh, tOpt = boatLerp(-2, opt, boatSm(0.8, 2.2, f)), aim = tOpt - 0.9 + 0.25 * Math.min(1, st.v / 60) + 0.7 * (1 - k);
-      let thr = st.foot;
-      if (st.blown) thr = Math.max(0.3, thr - 0.08 * (0.6 + k)); else if (st.air) thr = Math.max(0.5, thr - 0.08 * k); else thr = Math.min(1, thr + 0.04 + 0.16 * k * k * k);
-      if (st.t - st.rt < 0.05) thr = 1;
-      if (st.rpm > v.redline * 1.01) thr = Math.min(thr, 0.85);
-      if (st.Lr > 0.82 || st.walk > 0.9) thr = Math.min(thr, 0.7);
-      let tc = clamp((aim - st.trim) * 2, -1, 1);
-      if (st.porp > 0.25 || st.walk > 0.3 || st.Lr > 0.7 - 0.1 * (1 - k)) tc = -1;
-      return { thr, trim: tc };
-    }
-    function result() {
-      const reasons = [], dist = +Math.min(BOAT_FT, st.x).toFixed(1);
-      const why = { blowover: "Blew over: the bow got light, air got under it and it went over backwards. Less trim at the top end, or a headwind is the time to back off.", hooked: "Hooked: the chine walk built until the hull caught a chine and spun. Trim in when it starts to rock side to side.", stuffed: "Stuffed it: trimmed all the way in at speed, the bow caught a wave and buried. Trim out once you're on plane.", time: "Never got going: stuck on the hump." };
-      if (st.broke) reasons.push(st.broke === "valve_float" && st.limT <= limTrip ? `The valves floated ${Math.round(dist * 3.28084)} ft down the course: the springs can't hold this redline under load. The dyno's reliability list shows it.` : st.broke === "valve_float" ? `${st.limT.toFixed(1)} s bouncing off the limiter: every hop let the prop unload and the valves floated. Feather the throttle over the chop.` : st.broke === "head_lift" ? `Water hit ${Math.round(st.coolPeak)} °C with the raw-water pickup choked by weed: it lifted the head.` : st.broke === "worn" ? "Something tired let go: the engine was overdue a freshen." : `The ${(res.tests || []).find(q => q.id === st.broke) ? (res.tests.find(q => q.id === st.broke).name || "").toLowerCase() || "weakest part" : "weakest part"} let go ${Math.round(dist * 3.28084)} ft down the course: a boat holds full load the whole way, with no coasting. The dyno's reliability list shows the part to strengthen, or run a safer map.`);
-      if (st.dnf && why[st.dnf]) reasons.push(why[st.dnf]);
-      if (st.et != null) reasons.push(`${st.et.toFixed(3)} s at ${st.mph.toFixed(1)} mph over 1,000 ft.`);
-      if (st.blowN) reasons.push(`The prop blew out ${st.blowN}× (${st.blowT.toFixed(1)} s loose)${st.blowAt[0] != null && st.blowAt[0] < 60 ? " off the line: feather it until the hull gets moving" : ""}.`);
-      if (st.humpT != null) reasons.push(`Over the hump in ${st.humpT.toFixed(2)} s${st.planeT != null ? `, on plane at ${st.planeT.toFixed(2)} s` : ""}.`);
-      if (st.porpT > 0.3) reasons.push(`Porpoised ${st.porpT.toFixed(1)} s: trimmed out past what the hull would carry.`);
-      if (st.walkT > 0.3) reasons.push(`Chine-walked ${st.walkT.toFixed(1)} s.`);
-      if (st.LrMax > 0.75 && st.dnf !== "blowover") reasons.push(`The nose got light: ${Math.round(st.LrMax * 100)}% of the way to a blowover.`);
-      if (st.hops) reasons.push(`${st.hops} hop${st.hops === 1 ? "" : "s"} off the ${W0.name} water${st.limT > 0.2 ? ` · ${st.limT.toFixed(1)} s on the limiter` : ""}.`);
-      if (st.debris) reasons.push(st.debris.kind === "grate" ? `Picked up a stick in the intake grate at ${Math.round(st.debris.x * 3.28)} ft: the pump cavitated the rest of the way.` : `Picked up weed at ${Math.round(st.debris.x * 3.28)} ft: it fouled the prop and choked the raw-water pickup (water ${Math.round(st.coolPeak)} °C).`);
-      const fin = st.marks.find(q => q.n === "1000 ft");
-      return { et: st.et, mph: st.mph, rt: st.rt != null ? +st.rt.toFixed(3) : null, marks: st.marks, dist, distFt: Math.round(dist * 3.28084), dnf: st.dnf, broke: st.broke, failKind: st.broke ? st.failKind : null,
-        blowN: st.blowN, blowT: +st.blowT.toFixed(2), blowAt: st.blowAt, humpT: st.humpT != null ? +st.humpT.toFixed(2) : null, planeT: st.planeT != null ? +st.planeT.toFixed(2) : null, porpT: +st.porpT.toFixed(2), walkT: +st.walkT.toFixed(2), LrMax: +st.LrMax.toFixed(2),
-        hops: st.hops, airT: +st.airT.toFixed(2), limT: +st.limT.toFixed(2), peakRpm: Math.round(st.peakRpm), coolPeak: Math.round(st.coolPeak), debris: st.debris, water: W0, maxMph: +(st.maxV * 2.23694).toFixed(1), slipEnd: fin ? +st.slip.toFixed(3) : null,
-        trace: st.trace, reasons, cls: v.cls, hull: C0.hull, drive: C0.drive, mass: Math.round(m), gear: +Gr.toFixed(2), pitch: pitchIn, imp: jet ? imp[0] : null, trim0: +(+v.trim || 0).toFixed(1), veh: { cls: v.cls, pitch: pitchIn, imp: v.imp, gear: Gr, trim: v.trim } };
-    }
-    return { st, step, auto, result, water: W0, mass: m, Gr, jet, opt, hull: C0.hull, Tc0 };
-  }
-  function boatSm(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-  function boatLerp(a, b, t) { return a + (b - a) * t; }
-
-
-  function boatGuess(res, cls) {
-    const C0 = BOAT_CLASSES[cls] || BOAT_CLASSES.outboard, F = C0.field, vEst = F.mph * 0.44704 * Math.pow(Math.max(50, res.peakHp || F.hp) / F.hp, 1 / 3), pk = res.peakHpRpm || 5000;
-    if (C0.drive === "jet") { const cj = BOAT_IMP[2][2]; return { imp: 2, gear: +clamp(pk / 60 * cj / (1.35 * vEst), C0.gear[0], C0.gear[1]).toFixed(2) }; }
-    const g = C0.gear[2]; return { pitch: Math.round(clamp(vEst / (pk / 60 / g * 0.85) / 0.0254, C0.pitch[0], C0.pitch[1])), gear: g };
-  }
-  function boatPrep(cfg, env, res) { return dragPrep(cfg, env, res); }
-  
-  function boatPass(res, veh, skill) { const p = boatRun(res, veh); let n = 0; while (!p.st.done && n++ < 5000) { const a = p.auto(skill); p.step(0.02, a.thr, a.trim); } return p.result(); }
-
-
-  function boatTune(res, cls, base, quick) {
-    const C0 = BOAT_CLASSES[cls] || BOAT_CLASSES.outboard, calm = { seed: 1, wind: 0, chop: 0, name: "glassy" }, b = Object.assign({ cls: C0.id, noFail: true, water: calm, seed: 7 }, base || {});
-    let best = null; const tryIt = o => { const q = boatPass(res, Object.assign({}, b, o), 1); const sc = q.et != null ? q.et : 99 + (BOAT_FT - q.dist) / 10; if (!best || sc < best.sc) best = Object.assign({ sc, et: q.et, mph: q.mph }, o); };
-    const G = C0.gear, gs = k => +(G[0] + (G[1] - G[0]) * k).toFixed(2);
-    if (C0.drive === "jet") { for (let i = 0; i < 4; i++) for (let gx = 0; gx <= (quick ? 3 : 5); gx++) tryIt({ imp: i, gear: gs(gx / (quick ? 3 : 5)) }); }
-    else if (quick) { for (let p = C0.pitch[0]; p <= C0.pitch[1]; p += 4) tryIt({ pitch: p, gear: G[2] }); }
-    else { for (let gx = 0; gx <= 2; gx++) for (let p = C0.pitch[0]; p <= C0.pitch[1]; p += 4) tryIt({ pitch: p, gear: gs(gx / 2) });
-      const b0 = best; for (const d of [-2, 2]) if (b0.pitch + d >= C0.pitch[0] && b0.pitch + d <= C0.pitch[1]) tryIt({ pitch: b0.pitch + d, gear: b0.gear });
-      const b1 = best; for (const d of [-0.15, 0.15]) { const gg = +(b1.gear + d).toFixed(2); if (gg >= G[0] && gg <= G[1]) tryIt({ pitch: b1.pitch, gear: gg }); } }
-    return best;
-  }
-
-
-
-
-
-
-
-
-
-
-
-  const HILL_PR = { small: 2.7, medium: 3.0, large: 3.3, s66: 4.4, huge: 3.6, f88: 3.9, f98: 4.1 };
-  const hillWrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  
-  function hillMix(mix, r) {
-    const U = (a, b) => a + (b - a) * r();
-    const hp = () => [U(13, 21), U(150, 178), 1], fst = () => [U(200, 480), U(10, 38), 0], med = () => [U(80, 190), U(22, 70), 0], tight = () => [U(32, 65), U(45, 100), 0];
-    const q = r();
-    if (mix === "forest") return q < 0.06 ? hp() : q < 0.26 ? tight() : q < 0.75 ? med() : fst();
-    if (mix === "mixed") return q < 0.12 ? hp() : q < 0.32 ? tight() : q < 0.75 ? med() : fst();
-    if (mix === "hairpins") return q < 0.55 ? hp() : q < 0.7 ? tight() : med();
-    if (mix === "fast") return q < 0.5 ? fst() : q < 0.9 ? med() : tight();
-    if (mix === "edge") return q < 0.18 ? hp() : q < 0.48 ? tight() : med();
-    if (mix === "tech") return q < 0.12 ? hp() : q < 0.57 ? tight() : med();
-    return q < 0.3 ? hp() : q < 0.7 ? tight() : med();
-  }
-  const HILL_COURSE = {};
-
-
-  function hillCourse(id) {
-    id = hillId(id);
-    if (HILL_COURSE[id]) return HILL_COURSE[id];
-    const HD = HILL_HILLS[id], SECS = HD.secs;
-    const r = pullRng(HD.seed), segs = [], corners = [];
-    let h = SECS[0].bear, ci = 0;
-    SECS.forEach((S, si) => {
-      const L = S.km * 1000, items = [], nm = {}, nR = {};
-      S.names.forEach(q => { nm[q[0]] = q[1]; if (q[2]) nR[q[0]] = q[2]; });
-      for (let k = 0; k < S.cor; k++) {
-        let [R, deg, hp] = hillMix(S.mix, r), dev = hillWrap(h - S.bear), d;
-        if (hp && Math.abs(dev) > 0.6) {
-
-          const to = -Math.sign(dev) * (1.15 + 0.5 * r()), s0 = -Math.sign(dev);
-          d = s0 * (Math.abs(dev) + Math.abs(to));
-        } else {
-          if (hp) { R = 18 + 14 * r(); deg = 80 + 40 * r(); }
-          let s = Math.abs(dev) > 0.45 && r() < 0.82 ? -Math.sign(dev) : (r() < 0.5 ? 1 : -1);
-          d = s * deg * Math.PI / 180;
-          if (Math.abs(hillWrap(h + d - S.bear)) > 1.75) { s = -s; d = -d; }
-          if (Math.abs(hillWrap(h + d - S.bear)) > 1.75) { const tgt = S.bear + Math.sign(hillWrap(h + d - S.bear)) * (0.6 + 0.6 * r()); d = hillWrap(tgt - h); }
-          if (Math.abs(d) < 0.2) d = Math.sign(d || 1) * 0.2;
-        }
-        h += d; if (nR[k]) R = nR[k];
-        items.push({ R: R, d: d, name: nm[k] || "", si: si, hp: Math.abs(d) > 2.4 });
-      }
-
-      const arc = items.reduce((a, c) => a + c.R * Math.abs(c.d), 0), w = items.map(c => (c.hp ? 0.7 : 1) * (0.25 + Math.pow(r(), 1.6) * (S.mix === "fast" ? 2.2 : 1.4)));
-      let room = L - arc; if (room < 20 * items.length) { const k2 = (L - 20 * items.length) / arc; items.forEach(c => { c.R *= k2; }); room = 20 * items.length; }
-      const ws = w.reduce((a, b) => a + b, 0);
-      items.forEach((c, k) => { segs.push(["s", room * w[k] / ws, si]); segs.push(["c", c.R, c.d, si, c, ci++]); });
-    });
-
-    const X = [], Y = [], H = [], K = [], SEC = [], COR = [];
-    let x = 0, y = 0, hh = SECS[0].bear, carry = 0, s0 = 0;
-    const secEnd = [];
-    segs.forEach(sg => {
-      const isC = sg[0] === "c", Lg = isC ? sg[1] * Math.abs(sg[2]) : sg[1], k = isC ? Math.sign(sg[2]) / sg[1] : 0;
-      if (isC) { const c = sg[4]; corners.push({ i: sg[5], s0: s0, s1: s0 + Lg, R: +sg[1].toFixed(1), deg: Math.round(sg[2] * 180 / Math.PI), name: c.name, sec: sg[3], hp: c.hp }); }
-      let u = carry;
-      while (u < Lg - 1e-9) {
-        let px, py, ph;
-        if (!isC) { px = x + Math.cos(hh) * u; py = y + Math.sin(hh) * u; ph = hh; }
-        else { const R = sg[1], sgn = Math.sign(k), cx = x - Math.sin(hh) * R * sgn, cy = y + Math.cos(hh) * R * sgn; ph = hh + u * k; px = cx + Math.sin(ph) * R * sgn; py = cy - Math.cos(ph) * R * sgn; }
-        X.push(px); Y.push(py); H.push(ph); K.push(k); SEC.push(sg[isC ? 3 : 2]); COR.push(isC ? sg[5] : -1); u += HILL_DS;
-      }
-      carry = u - Lg;
-      if (!isC) { x += Math.cos(hh) * Lg; y += Math.sin(hh) * Lg; } else { const R = sg[1], sgn = Math.sign(k), cx = x - Math.sin(hh) * R * sgn, cy = y + Math.cos(hh) * R * sgn; hh += Lg * k; x = cx + Math.sin(hh) * R * sgn; y = cy - Math.cos(hh) * R * sgn; }
-      s0 += Lg; secEnd[sg[isC ? 3 : 2]] = s0;
-    });
-    const N = X.length, len = N * HILL_DS;
-
-    const Z = new Float64Array(N), G = new Float32Array(N);
-    let a0 = HD.alt0, i0 = 0;
-    SECS.forEach((S, si) => {
-      let i1 = i0; while (i1 < N && SEC[i1] === si) i1++;
-      const n = Math.max(1, i1 - i0), ph = r() * 6.28, wv = [];
-      let tot = 0; for (let i = 0; i < n; i++) { const q = 1 + 0.3 * Math.sin(ph + i * HILL_DS / 420) + 0.12 * Math.sin(ph * 2 + i * HILL_DS / 130); wv.push(q); tot += q; }
-      let z = a0; for (let i = 0; i < n; i++) { Z[i0 + i] = z; z += (S.alt - a0) * wv[i] / tot; }
-      a0 = S.alt; i0 = i1;
-    });
-    for (let i = 0; i < N; i++) G[i] = i < N - 1 ? (Z[i + 1] - Z[i]) / HILL_DS : G[i - 1];
-
-    corners.forEach(c => {
-      c.i0 = Math.floor(c.s0 / HILL_DS); c.i1 = Math.min(N - 1, Math.ceil(c.s1 / HILL_DS)); c.iA = Math.min(N - 1, Math.round((c.i0 + c.i1) / 2));
-      const S = SECS[c.sec], q = r(), named = !!c.name && HD.edge.indexOf(c.name) >= 0;
-      c.drop = named || q < S.drop; c.rail = c.drop && !named && r() < (c.hp ? 0.7 : 0.5); c.alt = Z[c.iA]; c.side = c.deg > 0 ? 1 : -1;
-    });
-    let mx = Infinity, Mx = -Infinity, my = Infinity, My = -Infinity; for (let i = 0; i < N; i++) { mx = Math.min(mx, X[i]); Mx = Math.max(Mx, X[i]); my = Math.min(my, Y[i]); My = Math.max(My, Y[i]); }
-    const sections = SECS.map((S, si) => ({ id: S.id, n: S.n, s0: si ? secEnd[si - 1] : 0, s1: secEnd[si], alt0: si ? SECS[si - 1].alt : HD.alt0, alt1: S.alt, cor: S.cor }));
-    HILL_COURSE[id] = { id: id, n: HD.n, len: len, ds: HILL_DS, N: N, x: Float64Array.from(X), y: Float64Array.from(Y), h: Float64Array.from(H), k: Float64Array.from(K), z: Z, grade: G,
-      sec: Uint8Array.from(SEC), cor: Int16Array.from(COR), corners: corners, sections: sections, box: [mx, my, Mx, My], tree: HD.tree, alts: hillAlts(id) };
-    return HILL_COURSE[id];
-  }
-
-
-  function hillPrep(cfg, env, id, wx) {
-    cfg = Object.assign({}, DEFAULT_CFG, cfg || {});
-    const dT = wx && +wx.dT || 0, alts = hillAlts(id);
-    const asp = OPT.asp[cfg.asp] || OPT.asp.na, kind = asp.kind, base = Object.assign({}, DEFAULT_ENV, env || {}, { testType: "pull", humidity: wx && wx.h != null ? +wx.h : 30 });
-    const shopEnv = Object.assign({}, base, { altitudeM: 500, ambientC: 20, humidity: 40 }), shop = ambient(shopEnv);
-    const ref = simulate(cfg, shopEnv), comp = (ref.tests || []).find(t => t.id === "compressor_map"), cool = (ref.tests || []).find(t => t.id === "cooling");
-    const carb = !isDiesel(cfg) && (isTwoStroke(cfg) ? cfg.tsFuel === "carb" : cfg.intake === "carb");
-    const prCap = (HILL_PR[cfg.turboSize] || 3.0) * (asp.compound ? 1.55 : 1), pT = shop.p + (+cfg.boost || 0) * 1e5;
-    const pts = alts.map(alt => {
-      const envA = Object.assign({}, base, { altitudeM: alt, ambientC: hillAmbC(alt) + dT }), air = ambient(envA), c2 = Object.assign({}, cfg);
-      let lim = "";
-      if (kind === "turbo") {
-
-        let pm = pT; const u = (comp ? comp.util : 0.5) * shop.p / air.p;
-        if (pm > prCap * air.p) { pm = prCap * air.p; lim = "ratio"; }
-        if (u > 1.0 && pm > pT / Math.pow(u, 0.85)) { pm = pT / Math.pow(u, 0.85); lim = "flow"; }
-        c2.boost = Math.max(0, (pm - air.p) / 1e5);
-      } else if (kind !== "na") c2.boost = (+cfg.boost || 0) * Math.pow(air.p / shop.p, 0.6);
-      if (carb) c2.lambda = +(cfg.lambda * Math.sqrt(air.rho / shop.rho)).toFixed(3);
-      const res = simulate(c2, envA);
-      return { alt: alt, rho: air.rho, p: air.p, T: air.T, ambC: envA.ambientC, boost: kind === "na" ? 0 : c2.boost, lambda: c2.lambda, hp: res.peakHp, tq: res.peakTq, lim: lim, res: res, prep: roadPrep(c2, res) };
-    });
-    const Qt = ref.peakHp * 0.7457 * 0.82 * 0.62;
-    return { hill: hillId(id), dT: dT, cfg: cfg, kind: kind, carb: carb, efi: !carb, ref: { hp: ref.peakHp, rho: shop.rho, p: shop.p, boost: kind === "na" ? 0 : +cfg.boost || 0, lambda: cfg.lambda },
-      pts: pts, refRes: ref, coolQ: Qt / 0.62, radKw: Qt / Math.max(0.05, cool ? cool.util : 0.5), VdL: Math.max(0.3, (ref.Vd || 2000) / 1000), kg: ref.kg, fails: ref.fails || [], redline: cfg.redline };
-  }
-
-
-
-  const HILL_BUMP = 0.6;
-  const hillVTop = vPow => vPow <= 100 ? Math.min(vPow, 57) : 57 + 20 * (1 - Math.exp(-(vPow - 100) / 60));
-  
-  function hillCar(prep, opt) {
-    opt = opt || {};
-    const cls = HILL_CLASSES[opt.cls] || HILL_CLASSES.open, a = HILL_AERO[opt.aero] || HILL_AERO.none, ty = HILL_TYRES[opt.tyre] || HILL_TYRES.sport;
-    const r0 = prep.pts[0].prep, car = roadCar(r0, { ch: opt.ch, tyre: opt.tyre in ROAD_TYRES ? opt.tyre : "semi" });
-    car.m = (car.m - 75) * cls.massK + 75; car.crr = car.C.rr * car.m * ROAD_G;
-    const mu = ty.mu * roadWetMu(opt.tyre in HILL_TYRES ? opt.tyre : "sport", opt.wet);
-    car.mu = mu; car.muLat = mu * car.kBal * car.kLoad * 0.97; car.muLong = mu * car.kLoad * 1.12;
-    car.clA = car.C.clA + a.clA; car.cdA = car.C.cdA + a.cdA; car.tyre = opt.tyre in HILL_TYRES ? opt.tyre : "sport"; car.aero = opt.aero in HILL_AERO ? opt.aero : "none"; car.cls = opt.cls in HILL_CLASSES ? opt.cls : "open";
-
-    const pkR = Math.min(r0.peakHpRpm || car.redline * 0.85, car.redline), top = car.gears[car.gears.length - 1], vTop = hillVTop(car.vPow);
-    car.fdAuto = clamp((pkR * 2 * Math.PI / 60) * car.rw / (vTop * top), 0.9, 7.5); car.fd = clamp(car.fdAuto * clamp(+opt.finalK || 1, 0.6, 1.6), 0.7, 9);
-    return roadSetup(car, opt.setup, HILL_BUMP);
-  }
-  const hDrag = (car, v, rho) => 0.5 * rho * car.cdA * v * v + car.crr;
-  function hTrac(car, v, lat, rho) {
-    const DF = 0.5 * rho * car.clA * v * v, mg = car.m * ROAD_G, mu = car.muLong * Math.sqrt(Math.max(0, 1 - lat * lat)) * (car.tK ? 1 - car.tK * lat : 1) * (car.kD ? 1 + car.kD * lat : 1), hw = car.h / car.wb;
-    if (car.drive === "awd") return mu * (mg + DF) * 0.98;
-    if (car.drive === "fwd") return mu * (mg * car.front + DF * 0.45) / (1 + mu * hw);
-    return mu * (mg * (1 - car.front) + DF * 0.55) / Math.max(0.3, 1 - mu * hw);
-  }
-  const hBrake = (car, v, lat, rho) => { const DF = 0.5 * rho * car.clA * v * v, mg = car.m * ROAD_G; return Math.min(car.brake * mg, car.muLong * (mg + Math.max(0, DF))) * Math.sqrt(Math.max(0, 1 - lat * lat)) * (car.kB || 1); };
-
-  
-  function hillCalls(seed, id) {
-    const T = hillCourse(id), r = pullRng((seed ^ 0x5EED) >>> 0);
-    return T.corners.map(c => { const q = r(), hi = c.alt > T.tree; const call = q < (hi ? 0.22 : 0.15) ? "dusty" : q < 0.78 ? "clean" : "grippy";
-      const g = Math.sqrt(-2 * Math.log(Math.max(1e-6, r()))) * Math.cos(2 * Math.PI * r());
-      return { call: call, gk: 1 + HILL_CALL[call] + 0.008 * clamp(g, -2.4, 2.4) }; });
-  }
-
-
-
-
-  function hillPlan(calls, skill, seed, id) {
-    const T = hillCourse(id), r = pullRng((seed ^ 0xA770) >>> 0), sk = clamp(skill == null ? 0.8 : skill, 0, 1), f = clamp((sk - 0.8) / 0.2, 0, 1);
-    return T.corners.map((c, k) => { const cl = calls[k].call; let v = cl === "grippy" ? 1.03 + 0.005 * f : cl === "dusty" ? 0.962 - 0.002 * f : 1.0;
-      const wob = sk <= 0.8 ? 1.4 - sk : 0.6 * (1 - f);
-      v += (sk - 0.8) * 0.02 + 0.0065 * f - (c.drop && !c.rail ? 0.012 - 0.009 * f : 0) + 0.007 * (r() - 0.5) * 2 * wob; return +v.toFixed(4); });
-  }
-
-
-
-
-  function hillNew(prep, opt) {
-    const hid = hillId(opt.hill || prep.hill), T = hillCourse(hid), N = T.N, ds = T.ds, car = hillCar(prep, opt), m = car.m, P = prep.pts, nP = P.length;
-    const E = P.map(p => roadEngine(p.prep, car)), seed = (opt.seed >>> 0) || 1, dT = +prep.dT || 0;
-    const calls = opt.calls || hillCalls(seed, hid), plan = opt.plan || hillPlan(calls, 0.8, seed, hid), rnd = pullRng((seed ^ 0x0FF) >>> 0);
-
-    let qi = 0, qf = 0;
-    const A0 = P[0].alt, A1 = P[nP - 1].alt;
-    const pIdx = alt => { const f = clamp((alt - A0) / (A1 - A0) * (nP - 1), 0, nP - 1.0001); qi = f | 0; qf = f - qi; };
-    const rhoAt = alt => { pIdx(alt); return P[qi].rho + (P[qi + 1].rho - P[qi].rho) * qf; };
-    const rhoS = new Float32Array(N); for (let i = 0; i < N; i++) rhoS[i] = rhoAt(T.z[i]);
-
-    const vc = new Float32Array(N);
-    for (let i = 0; i < N; i++) { const k = Math.abs(T.k[i]); if (k < 1e-6) { vc[i] = 95; continue; } const den = k - car.muLat * 0.5 * rhoS[i] * car.clA / m; vc[i] = den <= 0 ? 95 : Math.min(95, Math.sqrt(car.muLat * ROAD_G / den)); }
-    const cc = plan.slice(), locked = new Uint8Array(T.corners.length);
-    const vb = new Float32Array(N); let vbFrom = -1, vbTo = -1, vbKey = "";
-    const WIN = 520;
-    const envelope = (i0) => {
-      const i1 = Math.min(N - 1, i0 + WIN);
-      for (let i = i1; i >= i0; i--) {
-        const ck = T.cor[i], cap = ck >= 0 ? vc[i] * cc[ck] : vc[i];
-        if (i === i1) { vb[i] = cap; continue; }
-        const vj = vb[i + 1], kj = Math.abs(T.k[i + 1]), rho = rhoS[i + 1], ay = car.muLat * (ROAD_G + 0.5 * rho * car.clA * vj * vj / m), lat = Math.min(0.98, vj * vj * kj / Math.max(0.1, ay));
-        const dec = (hBrake(car, vj, lat, rho) + hDrag(car, vj, rho)) / m + ROAD_G * T.grade[i];
-        vb[i] = Math.min(cap, Math.sqrt(vj * vj + 2 * Math.max(0.5, dec) * ds));
-      }
-      vbFrom = i0; vbTo = i1;
-    };
-    const st = { t: 0, s: 0, v: 0, g: 0, shiftLeft: 0, b: new Float64Array(nP), cool: 88, coolPeak: 88, derate: 1, derateT: 0, thr: 0, brk: 0, rpm: car.idle, alt: T.z[0], lat: 0, latUse: 0,
-      off: null, kChk: 0, d: 0, dTgt: 0, k: 0, sec: 0, splits: [], offs: [], moments: 0, dnf: null, done: false, vmax: 0, hpNow: P[0].hp, pf: 1, dmg: 0, trace: [], nextTr: 0, e: 0, ev: null, launch: 0 };
-    const out = { car: car, T: T, calls: calls, plan: cc, st: st, E: E, prep: prep };
-    const KC = T.corners;
-    const torque = (rpm) => {
-      const a = E[qi].tq(rpm, st.b[qi]), b = E[qi + 1].tq(rpm, st.b[qi + 1]);
-      return a + (b - a) * qf;
-    };
-    out.step = function (dt, ctl) {
-      if (st.done) return;
-      const i = Math.min(N - 2, Math.floor(st.s / ds)), alt = hillZ(T, st.s), rho = rhoAt(alt), E0 = E[qi];
-      st.alt = alt;
-
-      if (ctl && ctl.c != null) { let ch = false; for (let k = st.k; k < KC.length && KC[k].s0 < st.s + WIN * ds; k++) if (!locked[k] && Math.abs(cc[k] - ctl.c) > 1e-4) { cc[k] = ctl.c; ch = true; } if (ch) vbFrom = -1; }
-      while (st.k < KC.length && st.s >= KC[st.k].s0 - 2) { locked[st.k] = 1; if (st.s < KC[st.k].s1) break; st.k++; }
-      if (vbFrom < 0 || i < vbFrom || i > vbFrom + WIN / 3) envelope(i);
-
-      if (st.off) {
-        const o = st.off; o.t -= dt; st.thr = 0.2; st.brk = 0; st.v = Math.max(o.t > o.T * 0.5 ? 0 : 3, st.v - 9 * dt); st.dTgt = o.side * (o.t > 1 ? 7.5 : 0);
-        st.s += st.v * dt * 0.5; st.t += dt; st.d += (st.dTgt - st.d) * Math.min(1, dt * 1.6);
-        if (o.t <= 0) { st.off = null; st.dTgt = 0; st.g = 0; }
-        return;
-      }
-      const v = st.v, k = Math.abs(T.k[i]), ay = car.muLat * (ROAD_G + 0.5 * rho * car.clA * v * v / m), lat = Math.min(0.995, v * v * k / Math.max(0.1, ay));
-      st.latUse = lat;
-      let rpm = Math.max(rpmOf(car, v, st.g), car.idle);
-      if (st.shiftLeft <= 0) {
-        const bg = bestGear(car, E0, v), bd = bestGear(car, E0, v, 0.9);
-        if (bg > st.g && v > 1) st.shiftLeft = car.shift;
-        else if (bd < st.g && gearPull(car, E0, v, bd) > 1.12 * gearPull(car, E0, v, st.g)) { st.g = bd; rpm = Math.max(rpmOf(car, v, st.g), car.idle); }
-      }
-
-      if (st.g === 0 && v < 8) rpm = Math.max(rpm, Math.min(car.redline * 0.8, Math.max(car.idle + 1500, (P[0].prep.peakTqRpm || 3500) * 0.8)));
-      const pf = st.derate * (1 - st.dmg);
-      const Fe = st.shiftLeft > 0 ? 0 : torque(rpm) * car.gears[st.g] * car.fd * car.eta / car.rw * pf, Ft = hTrac(car, v, lat, rho), Fd = hDrag(car, v, rho), Fg = m * ROAD_G * T.grade[i];
-      const me = m * mEff(car, st.g), sAhead = st.s + Math.max(0.5, v) * dt, ja = Math.min(N - 1, Math.floor(sAhead / ds)), jb = Math.min(N - 1, ja + 1), fa = sAhead / ds - ja;
-      const vT = vb[ja] + (vb[jb] - vb[ja]) * clamp(fa, 0, 1);
-      let thr = st.shiftLeft > 0 ? 0 : 1, brk = 0, a = (Math.min(Fe, Ft) - Fd - Fg) / me;
-      if (v + a * dt > vT) {
-        const aNeed = (vT - v) / dt, Fneed = aNeed * me + Fd + Fg;
-        if (Fneed >= 0) { thr = Fe > 0 ? clamp(Fneed / Fe, 0, 1) : 0; a = aNeed; }
-        else { const aMin = -(hBrake(car, v, lat * 0.98, rho) + Fd + Fg) / m; brk = clamp(-Fneed / Math.max(1, hBrake(car, v, 0, rho)), 0, 1); thr = 0; a = Math.max(aNeed, aMin); }
-      }
-      const v1 = Math.max(0, v + a * dt);
-      st.s += (v + v1) / 2 * dt; st.t += dt; st.v = v1; st.thr = thr; st.brk = brk; st.rpm = rpm; st.vmax = Math.max(st.vmax, v1);
-      if (st.shiftLeft > 0) { st.shiftLeft -= dt; if (st.shiftLeft <= 0) st.g = Math.min(car.gears.length - 1, st.g + 1); }
-      for (let j = 0; j < nP; j++) st.b[j] = E[j].boost(st.b[j], dt, rpm, st.shiftLeft > 0 ? 0.7 : thr);
-
-      const Pnow = torque(rpm) * rpm * 2 * Math.PI / 60 / 1000 * pf;
-      st.hpNow = (P[qi].hp + (P[qi + 1].hp - P[qi].hp) * qf) * pf;
-
-      const amb = hillAmbC(alt) + dT, qIn = prep.coolQ * clamp(Pnow * thr / Math.max(1, prep.ref.hp * 0.7457), 0, 1.6);
-      const qOut = prep.radKw * Math.max(0, st.cool - amb) / 85 * Math.pow(rho / prep.ref.rho, 0.8) * clamp(0.3 + 0.7 * v / 30, 0.3, 1.2) * (st.cool < 86 ? 0.15 : st.cool < 92 ? 0.15 + 0.85 * (st.cool - 86) / 6 : 1);
-      st.cool += (qIn + 0.03 * prep.coolQ - qOut) * dt / (30 + 25 * prep.VdL); st.coolPeak = Math.max(st.coolPeak, st.cool);
-      st.derate = st.cool > 110 ? clamp(1 - 0.025 * (st.cool - 110), 0.65, 1) : 1; if (st.derate < 0.999) st.derateT += dt;
-      if (st.cool > 127) { st.dnf = { kind: "boil", s: st.s, t: st.t, name: T.sections[T.sec[i]].n }; st.done = true; }
-
-      st.stuckT = st.v < 0.5 ? (st.stuckT || 0) + dt : 0;
-      if (st.stuckT > 20 || st.t > 1800) { st.dnf = { kind: st.stuckT > 20 ? "stall" : "time", s: st.s, t: st.t, name: T.sections[T.sec[i]].n }; st.done = true; }
-
-      const c = KC[st.kChk];
-      if (c && st.s >= c.s0 + (c.s1 - c.s0) * 0.5) {
-        st.kChk++; const vTrue = vc[c.iA] * calls[c.i].gk, e = st.v / vTrue - 1; st.e = e; st.ev = null;
-        if (e > 0.012 && e <= 0.03) { st.moments++; st.v *= 1 - 2.2 * e; st.ev = { kind: "moment", k: c.i, t: st.t }; }
-        else if (e > 0.03) {
-          const big = e > 0.065, kind = big ? (c.drop ? (c.rail ? "rail" : "edge") : "bank") : "gravel";
-          if (kind === "edge") { st.dnf = { kind: "edge", s: st.s, t: st.t, name: c.name || T.sections[c.sec].n, k: c.i }; st.ev = { kind: kind, k: c.i, t: st.t }; st.done = true; }
-          else { const T0 = kind === "gravel" ? 2.2 + 70 * (e - 0.03) : kind === "rail" ? 9 + 6 * rnd() : 7 + 4 * rnd(); st.off = { kind: kind, T: T0, t: T0, side: -c.side, k: c.i, t0: st.t };
-            st.offs.push({ kind: kind, k: c.i, name: c.name, sec: c.sec, loss: +T0.toFixed(1), at: Math.round(st.s) }); st.ev = { kind: kind, k: c.i, t: st.t }; if (kind === "rail") st.dmg = Math.min(0.15, st.dmg + 0.04); }
-        }
-        st.lastK = c.i;
-      }
-      if (st.sec < T.sections.length && st.s >= T.sections[st.sec].s1 - 1e-6) { st.splits.push(+st.t.toFixed(3)); st.sec++; }
-      if (st.s >= st.nextTr) { st.trace.push([Math.round(st.s), +(st.v * 3.6).toFixed(1), Math.round(alt), +st.cool.toFixed(1), +thr.toFixed(2), +brk.toFixed(2), st.g + 1, Math.round(st.hpNow)]); st.nextTr += 50; }
-      if (st.s >= T.len - ds) { st.s = T.len; st.done = true; while (st.splits.length < T.sections.length) st.splits.push(+st.t.toFixed(3)); }
-    };
-    out.result = function () {
-      const r = { time: st.dnf ? null : +st.t.toFixed(3), dnf: st.dnf, splits: st.splits.slice(), offs: st.offs.slice(), moments: st.moments, vmax: +(st.vmax * 3.6).toFixed(1),
-        avgKmh: st.dnf ? null : +(T.len / st.t * 3.6).toFixed(1), coolPeak: Math.round(st.coolPeak), derateT: +st.derateT.toFixed(1), dmg: st.dmg, trace: st.trace, len: T.len,
-        hp: P.map(p => ({ alt: p.alt, hp: Math.round(p.hp), boost: +p.boost.toFixed(2), lambda: p.lambda, lim: p.lim })), refHp: Math.round(prep.ref.hp), kind: prep.kind, carb: prep.carb,
-        m: Math.round(car.m), fd: +car.fd.toFixed(2), fdAuto: +car.fdAuto.toFixed(2), cls: car.cls, tyre: car.tyre, aero: car.aero, ch: car.ch, drive: car.drive };
-      return r;
-    };
-    return out;
-  }
-  
-  function hillPass(prep, opt) { const p = hillNew(prep, opt); let n = 0; const dt = opt.dt || 0.02; while (!p.st.done && n++ < 120000) p.step(dt, null); return Object.assign(p.result(), { calls: p.calls }); }
-
-
-  function hillAiPrep(hp, turbo, seed, id, wx) {
-    const base = bogAiRes(hp, false, seed), r = pullRng((seed ^ 0x77) >>> 0), refRho = ambient({ altitudeM: 500, ambientC: 20, humidity: 40 }).rho;
-    const dT = wx && +wx.dT || 0, hum = wx && wx.h != null ? +wx.h : 30;
-    const pts = hillAlts(id).map(alt => { const air = ambient({ altitudeM: alt, ambientC: hillAmbC(alt) + dT, humidity: hum }), dr = air.rho / refRho;
-      const k = turbo ? (alt < 3700 ? 0.97 : 0.97 - 0.22 * (alt - 3700) / 600) : Math.pow(dr, 1.12);
-      const res = Object.assign({}, base, { torque: base.torque.map(t => t * k), peakHp: base.peakHp * k, peakTq: base.peakTq * k, kg: 160 + hp * 0.12, aspKind: "na" });
-      return { alt: alt, rho: air.rho, p: air.p, hp: res.peakHp, boost: 0, lim: "", res: res, prep: roadPrep({ asp: "na", redline: base.redline, cam: 40 }, res) }; });
-    return { hill: hillId(id), dT: dT, kind: turbo ? "turbo" : "na", ref: { hp: hp, rho: refRho }, pts: pts, coolQ: hp * 0.7457 * 0.82, radKw: hp * 0.7457 * 0.82 * 0.62 / (0.3 + 0.25 * r()), VdL: 3 + 3 * r(), redline: base.redline };
-  }
-
-
-
-
-
-
-
-  function ovalGaussian(r) { return Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(2 * Math.PI * r()); }
-  
-  function ovalVlim(mu, track) { const TR = ovalTrack(track), tb = Math.tan(TR.bank); return Math.sqrt(TR.R * OVAL_G * (tb + mu) / (1 - mu * tb)); }
-  
-  function ovalPrep(cfg, env, res) { return dragPrep(cfg, env, res); }
-
-
-
-
-  function ovalNew(res, veh) {
-    const C0 = OVAL_CLASSES[veh && veh.cls] || OVAL_CLASSES.street, CV = C0.veh;
-    const v = Object.assign({ cls: C0.id, track: "clay", tyre: "med", grille: "mid", finalK: 1, redline: 6500, idle: 850, seed: 1, noFail: false, laps: 25, off: 0, night: null, moist: 0.5, lap0: 0, skill: 0.88 }, veh || {});
-    const TR = ovalTrack(v.track), N0 = v.night || ovalNight(v.seed, TR), L = TR.len, R = TR.R, Ls = TR.ls, PR = Math.PI * R, clayT = TR.surf === "clay", amb = N0.amb != null ? N0.amb : 30;
-    const rpms = res.rpms, tq = res.torque, NR = rpms.length, rng = pullRng(v.seed), rngLap = pullRng(((v.seed >>> 0) ^ 0x7A11) >>> 0);
-    const interp = (arr, r) => { if (r <= rpms[0]) return arr[0]; if (r >= rpms[NR - 1]) return arr[NR - 1]; let i = 1; while (rpms[i] < r) i++; const f = (r - rpms[i - 1]) / (rpms[i] - rpms[i - 1]); return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-    const TY = OVAL_TYRES[v.tyre] || OVAL_TYRES.med, GR = OVAL_GRILLES[v.grille] || OVAL_GRILLES.mid;
-    const VdL = Math.max(0.5, (res.VdEq || res.Vd || 2000) / 1000), kg = +res.kg || CV.engRef;
-    const m = CV.mass + 0.35 * (kg - CV.engRef), rf = CV.rf - 0.0002 * (kg - CV.engRef), rw = CV.tyreDia * 0.0254 / 2;
-    const G = (v.redline * 2 * Math.PI / 60) * rw / (CV.vTop * TR.vTopK) / clamp(+v.finalK || 1, 0.6, 1.6), eta = 0.9, red = v.redline, lim = red * 1.03;
-    const Tfric = 0.10 * (res.peakTq || 300), pkTq = Math.max.apply(null, tq), tqLow = interp(tq, 0.45 * red) / Math.max(1, pkTq);
-    const tauEng = 0.05 + 0.3 * Math.pow(clamp(1 - tqLow, 0, 1), 1.5);
-    const cdA = CV.cdA * GR.cd, crr = TR.crr, cgwb = 0.2;
-    const kind = res.aspKind || "na", bT = +res.boostTarget || 0;
-    let trans = kind !== "na" && bT > 0 && Array.isArray(res.naTorque) && res.naTorque.length === NR && Array.isArray(res.boostCurve) && res.boostCurve.length === NR, gpb = null;
-    if (trans) { gpb = new Array(NR); const valid = [];
-      for (let i = 0; i < NR; i++) { const b = res.boostCurve[i]; if (b > Math.max(0.10, 0.15 * bT)) { gpb[i] = Math.max(0, tq[i] - res.naTorque[i]) / b; valid.push(i); } else gpb[i] = null; }
-      if (!valid.length) trans = false;
-      else for (let i = 0; i < NR; i++) if (gpb[i] == null) { let j = valid[0]; for (const k of valid) if (Math.abs(k - i) < Math.abs(j - i)) j = k; gpb[i] = gpb[j] * Math.max(0, res.naTorque[i]) / Math.max(1, res.naTorque[j]); } }
-    const isTurbo = trans && kind === "turbo", tqCap = pkTq * 1.06, mmT = res.turboMm || 54;
-    const tauBase = (0.25 + 1.0 * clamp((mmT - 46) / 52, 0, 1.2)) * (res.turboUnits === 2 && !res.compound ? 0.78 : 1) * clamp(Math.pow(2.5 / VdL, 0.3), 0.55, 1.5) * (res.vgt ? 0.72 : 1);
-    const pkRpm = res.peakHpRpm || red * 0.85, bssAt = r => trans ? Math.max(0, interp(res.boostCurve, r)) : 0;
-    const torqueAt = r => r <= rpms[0] ? tq[0] * Math.max(0.3, r / rpms[0]) : interp(tq, r);
-    function fullTq(r) { if (!trans) return torqueAt(r); const full = torqueAt(r), d = st.boost - bssAt(r), gb = interp(gpb, r);
-      return d >= 0 ? Math.min(full + gb * d, Math.max(tqCap, full)) : Math.max(interp(res.naTorque, r), full + gb * d); }
-    function boostStep(dt, r, load) { if (!trans) { st.boost = 0; return; }
-      const tgt = Math.min(bT, bssAt(r) * Math.pow(clamp(load, 0, 1), isTurbo ? 1.5 : 1)); let tau = 0.05;
-      if (isTurbo) { tau = tgt > st.boost ? tauBase / Math.pow(clamp(r * Math.max(0.15, load) / pkRpm, 0.08, 1.3), 0.75) : 0.35; if (res.compound && tgt > st.boost) tau *= st.boost > 0.5 * bT ? 1.35 : 0.7; }
-      st.boost = clamp(st.boost + (tgt - st.boost) * (1 - Math.exp(-dt / Math.max(0.03, tau))), 0, bT); }
-    const hasEgt = Array.isArray(res.egtCurve) && res.egtCurve.length === NR, egtLimit = res.egtLimitC || (res.diesel ? 900 : 960);
-    const tU = id => { const t = (res.tests || []).find(x => x.id === id); return t ? t.util : 0; };
-    const Cth = (7 + 2.6 * VdL) * 1000, UA = CV.kw * 1000 * 0.5 / 62 * 0.36 * GR.ua / clamp(0.55 + 1.0 * tU("cooling"), 0.7, 1.6), hFrac = res.diesel ? 0.42 : 0.52;
-
-    const hz = (res.tests || []).filter(t => !t.slow).map(t => ({ id: t.id, h: Math.max(0, (t.util || 0) - 0.85) * 0.0012 })).filter(q => q.h > 0), hzTot = hz.reduce((a, q) => a + q.h, 0);
-    const st = { t: 0, s: -Math.max(0, +v.off || 0), v: Math.min(CV.vTop * 0.45, 20), rpm: v.idle * 3, thr: 0, tf: 0, foot: 0, boost: 0, c: 0.98, cool: 84 + 6 * clamp(tU("cooling"), 0, 1.2), coolPeak: 0, hotT: 0, radPack: 0, egt: 420, egtPeak: 420, egtDose: 0,
-      wear: 0, lap: 0, laps: [], lapT0: 0, cid: 0, xi: 1, aim: 0.98, over: 0, slideK: 0, vlimE: 25, slideT: 0, slides: 0, spinT: 0, wot: 0, loadT: 0, maxV: 0, broke: null, failKind: null, failAt: Infinity, done: false, finish: null,
-      mu: 0.7, vlim: 25, vc: 25, dirty: 0, derate: 1, derT: 0, trace: [], bestLap: Infinity, last: 0, spin: 0, lugT: 0, thrN: 0, thrT: 0, stopWhy: null, rpmCorner: 0, rpmExit: 0 };
-    st.coolPeak = st.cool;
-    if (!v.noFail && res.fails && res.fails.length) { const t0 = (res.tests || []).find(x => x.name === res.fails[0]); st.failKind = t0 ? t0.id : "rod_tension"; st.failAt = (v.laps * TR.lapRef) * (0.12 + 0.55 * rng()); }
-    const egtTrip = 25 + rng() * 55;
-    let hzRoll = rng() * 1, hzAcc = 0, lastTrace = -1, cornerRho = 0, cornerN = 0, loadT = 0;
-    const ab = CV.brake * TR.brakeK * OVAL_G, feel = clamp(v.skill, 0.2, 1);
-    function lapNoise(k) { return rngLapAt(k); }
-    const noiseCache = {}; function rngLapAt(k) { if (noiseCache[k] == null) noiseCache[k] = ovalGaussian(rngLap); return noiseCache[k]; }
-    function sub(dt) {
-      st.t += dt;
-
-      const laps = (v.lap0 || 0) + Math.max(0, st.s) / L, tack = clamp(v.moist * N0.wet * 1.2, 0, 1) * Math.exp(-laps / (6 + 8 * N0.fast));
-      const wearK = 1 - TR.wearMu * Math.pow(clamp(st.wear, 0, 1.3), 1.3);
-      st.mu = N0.mu * CV.mu / 0.7 * (1 + 0.10 * tack) * TY.mu * wearK;
-      if (!clayT) st.mu *= 1 - 0.05 * N0.grease * (1 - Math.exp(-laps / 12));
-      st.vlim = ovalVlim(st.mu, TR);
-
-
-      const muxE = st.mu * (1 + 0.05 * clamp(v.moist * N0.wet * 1.2, 0, 1) * Math.exp(-laps / (6 + 8 * N0.fast))), FtrE = muxE * m * OVAL_G * rf / (1 - muxE * cgwb), Frr0 = crr * m * OVAL_G;
-      let rs = 0.96; for (let it = 0; it < 3; it++) { const v1 = rs * st.vlim, F = 0.5 * 1.15 * cdA * v1 * v1 + Frr0 + m * (v1 * v1 / R) * TR.scrub; rs = Math.pow(Math.max(0.02, 1 - Math.pow(Math.min(0.999, F / FtrE), 2)), 0.25); }
-      st.vlimE = st.vlim * rs;
-
-      const sl = ((st.s % L) + L) % L, sp = (sl + Ls / 2) % L;
-      let inC = false, dEnt = 0, cid = 0;
-      if (sp >= Ls && sp < Ls + PR) { inC = true; cid = 1; } else if (sp >= 2 * Ls + PR) { inC = true; cid = 2; } else dEnt = sp < Ls ? Ls - sp : 2 * Ls + PR - sp;
-
-      const lapNow = Math.max(0, Math.floor(st.s / L));
-      if (st.cid !== cid) { st.cid = cid; if (cid) { st.xi = 1 + 0.02 * ovalGaussian(rng); const aim = st.c * (1 + ((1 - feel) * 0.028 + 0.004 * clamp((st.c - 0.97) / 0.03, 0, 1)) * ovalGaussian(rng)); st.aim = Math.min(aim, 1); st.over = Math.max(0, aim - 1); if (st.over > 0.003) { st.slides++; st.slideT = 0.9; st.slideK = clamp(st.over / 0.012, 0.15, 1); st.slideEv = { t: st.t, lap: lapNow + 1, over: st.over }; } cornerRho = 0; cornerN = 0; } }
-      const gap = v.gap ? v.gap(st.s, st.t) : Infinity;
-      st.dirty += ((gap < 18 ? clamp(1 - gap / 18, 0, 1) : 0) - st.dirty) * Math.min(1, dt * 2);
-      const hold = st.xi * st.aim * (1 - 2.2 * (st.over > 0.003 ? st.over : 0)) * (1 - TR.dirtyK * st.dirty);
-      st.vc = st.vlimE * hold;
-      const vt = inC ? st.vc : Math.sqrt(st.vc * st.vc + 2 * ab * Math.max(0, dEnt - 4));
-
-      const sp0 = Math.max(0, st.v), rpmW = sp0 * G / rw * 60 / (2 * Math.PI);
-      st.rpm = Math.max(rpmW, v.idle * 1.4);
-      const rpm = st.rpm, cool = st.cool;
-      boostStep(dt, rpm, st.tf);
-      const derate = cool > 112 ? clamp(1 - 0.04 * (cool - 112), 0.5, 1) : 1; st.derate = derate;
-      const Tfull = fullTq(rpm) * derate * (rpm > red ? clamp((lim - rpm) / (lim - red), 0, 1) : 1);
-      const Fe_full = Math.max(1, Tfull * G * eta / rw);
-
-      const aLat = inC ? sp0 * sp0 / R : 0, Fair = 0.5 * 1.15 * cdA * sp0 * sp0, Frr = crr * m * OVAL_G, Fscrub = inC ? m * aLat * (TR.scrub + (st.slideT > 0 ? 0.12 * st.slideK : 0)) : 0;
-      const Fres = Fair + Frr + Fscrub;
-
-      const mux = st.mu * (1 + 0.05 * tack), Ftr0 = mux * m * OVAL_G * rf / (1 - mux * cgwb), rho = inC ? clamp(sp0 / st.vlim, 0, 1.2) : 0;
-      let Ftr = inC ? Ftr0 * Math.sqrt(Math.max(0, 1 - Math.pow(rho, 4))) : Ftr0;
-      if (st.slideT > 0) { Ftr *= 1 - clamp(6 * st.over, 0, 0.5) * Math.min(1, st.slideT / 0.5); st.slideT -= dt; }
-
-      let thrCmd, brake = 0;
-      const dv = vt - sp0;
-      if (dv < -0.12) { thrCmd = 0; brake = Math.min(ab * m, m * (-dv) / Math.max(dt, 0.15) * 0.9); }
-      else thrCmd = clamp((Fres + m * dv / 0.35) / Fe_full, 0, 1);
-      const thrTr = (Ftr * (1.01 + (1 - feel) * 0.12)) / Fe_full;
-      st.thrN += 1; if (thrCmd > thrTr) st.thrT += dt;
-      st.thr = Math.min(thrCmd, thrTr);
-
-      const up = dt / (tauEng + 0.12), dn = dt / 0.06;
-      st.tf = st.thr > st.tf ? Math.min(st.thr, st.tf + up) : Math.max(st.thr, st.tf - dn);
-      let Te = st.tf * Tfull - (1 - st.tf) * Tfric * clamp(rpm / red, 0.3, 1);
-      if (rpm > red) Te = Math.min(Te, 0);
-      const Fe = Te * G * eta / rw;
-      let Fd = Fe, spin = 0;
-      if (Fe > Ftr) { spin = Fe / Math.max(1, Ftr); Fd = Ftr * (0.86 + 0.14 / spin); st.spinT += dt * clamp(spin - 1, 0, 1); }
-      st.spin = spin;
-      let acc = (Fd - Fres - brake) / m; if (st.v <= 0 && acc < 0) acc = 0;
-      st.v = Math.max(1, st.v + acc * dt); st.s += st.v * dt; st.acc = acc;
-      st.maxV = Math.max(st.maxV, st.v);
-      if (inC) { cornerRho += rho; cornerN++; if (cornerN > 5) st.rpmCorner = rpm; } else st.rpmExit = Math.max(st.rpmExit, rpm);
-      if (rpm < v.idle * 2 && st.tf > 0.6) st.lugT += dt;
-
-      st.wear += dt * TY.wear * 0.45 * (0.0005 + 0.0021 * Math.pow(rho, 4) + (st.slideT > 0 ? 0.004 * st.slideK : 0) + 0.0018 * clamp(spin - 1, 0, 1) + 0.0004 * (1 - tack));
-
-      const Pk = Math.max(0, Te) * rpm * 2 * Math.PI / 60, air = 0.28 + 0.72 * clamp(st.v / 16, 0, 1);
-      st.radPack = clamp(st.radPack + dt * (st.dirty * 0.0034 * GR.pk * TR.dust + 0.0003 * GR.pk * TR.dust - (gap > 30 ? 0.004 : 0.0006) * (0.4 + st.radPack)), 0, 0.85);
-      st.cool += dt * (hFrac * Pk - UA * (st.cool - amb) * air * clamp((st.cool - 78) / 14, 0.15, 1) * (1 - 0.6 * st.radPack)) / Cth;
-      st.coolPeak = Math.max(st.coolPeak, st.cool); if (st.cool > 122) st.hotT += dt; else st.hotT = Math.max(0, st.hotT - dt * 0.5);
-      if (st.cool > 112) st.derT += dt;
-      const egtT = (hasEgt ? interp(res.egtCurve, rpm) : (res.diesel ? 720 : 800)) * (0.4 + 0.6 * st.tf);
-      st.egt += (egtT - st.egt) * (1 - Math.exp(-dt / 6)); st.egtPeak = Math.max(st.egtPeak, st.egt);
-      if (st.egt > egtLimit) st.egtDose += dt * (st.egt - egtLimit) / 60;
-      if (st.tf > 0.5) loadT += dt;
-      st.loadT = loadT;
-
-      const lapK = Math.floor(st.s / L);
-      if (lapK > st.lap) { const lt = st.t - st.lapT0; st.laps.push(+lt.toFixed(3)); st.lapT0 = st.t; st.lap = lapK; st.last = lt; if (st.lap > 1 || (v.off || 0) === 0) st.bestLap = Math.min(st.bestLap, lt);
-        if (st.lap >= v.laps) { st.done = true; st.finish = st.t; st.stopWhy = "flag"; } }
-
-      if (!v.noFail && !st.broke) {
-        hzAcc += hzTot * dt * (st.tf > 0.3 ? 1 : 0.3);
-        if (st.failKind && loadT >= st.failAt) st.broke = st.failKind;
-        else if (v.wornAt && st.lap >= v.wornAt) st.broke = "worn";
-        else if (st.hotT > 2.2) st.broke = "head_lift";
-        else if (st.egtDose > egtTrip) st.broke = isTurbo && (res.egtLimitC || 0) <= st.egt ? "turbo" : res.diesel ? "piston" : "crown_temp";
-        else if (hzTot > 0 && hzAcc > hzRoll * 1.0 + 0.0) { const pick = rng() * hzTot; let a = 0, id = hz[0].id; for (const q of hz) { a += q.h; if (pick <= a) { id = q.id; break; } } st.broke = id; hzRoll = 9; }
-        if (st.broke) { st.failKind = st.broke; st.stopWhy = "broke"; st.done = true; st.finish = null; }
-      }
-      if (st.t - lastTrace >= 0.25) { lastTrace = st.t; st.trace.push([+st.t.toFixed(2), +st.s.toFixed(1), +st.v.toFixed(1), Math.round(st.rpm), Math.round(st.cool), +st.mu.toFixed(3), +st.wear.toFixed(3)]); }
-    }
-    function step(dt, ctl) {
-      if (ctl && ctl.c != null) st.c = clamp(+ctl.c, 0.8, 1.08);
-      else st.c = auto(v.skill);
-      dt = Math.min(0.25, Math.max(0, dt)); let n = Math.max(1, Math.ceil(dt / 0.02)); const h = dt / n;
-      while (n-- > 0 && !st.done) sub(h);
-      return st;
-    }
-
-
-
-
-    function auto(skill) {
-      const k = skill == null ? 0.88 : skill, lapNow = Math.max(0, Math.floor(st.s / L));
-      const e = (1 - clamp(k, 0.2, 1)) * 0.028, f = clamp((k - 0.75) / 0.15, 0, 1), hot = 106 + 11 * f;
-      let c = 1 - 1.2 * e - 0.006 + 0.004 * f + lapNoise(lapNow) * e * 0.5;
-      if (st.cool > hot) c -= 0.006 * (1 - f) + (0.0016 + 0.0044 * f) * (st.cool - hot); if (st.wear > 0.8) c -= 0.006;
-      return clamp(c, 0.9, 1.04);
-    }
-    function result() {
-      const reasons = [], laps = st.laps, best = laps.length ? Math.min.apply(null, laps) : null;
-      if (st.broke) reasons.push(st.broke === "head_lift" ? clayT ? `The water hit ${Math.round(st.coolPeak)} °C with the radiator ${Math.round(st.radPack * 100)}% clogged with clay: it lifted the head. A more open grille, or less time in the car ahead's dust.` : `The water hit ${Math.round(st.coolPeak)} °C: a lap of mostly full throttle at these speeds gives it little rest, and it lifted the head. A more open grille, or SAVE on the straights.` : st.broke === "turbo" ? `The turbine inlet sat at ${Math.round(st.egtPeak)} °C: the hot side let go.` : st.broke === "piston" || st.broke === "crown_temp" ? `The exhaust ran at ${Math.round(st.egtPeak)} °C: it burned a piston.` : "A part gave up under load.");
-      if (st.derT > 4) reasons.push(`${st.derT.toFixed(0)} s above 112 °C with the engine pulling power to save itself.`);
-      if (st.spinT > 3) reasons.push(`${st.spinT.toFixed(1)} s of wheelspin: more torque than the ${clayT ? "clay" : "asphalt"} would take at that gearing.`);
-      if (st.lugT > 3) reasons.push(`${st.lugT.toFixed(1)} s lugging under ${Math.round(v.idle * 2).toLocaleString()} rpm. A shorter gear would keep it on the cam.`);
-      if (st.slides > 0) reasons.push(`${st.slides} slide${st.slides === 1 ? "" : "s"}: pace past what the corner held.`);
-      return { laps: laps, lapN: laps.length, best: best, time: st.finish, finished: st.done && !st.broke, broke: st.broke, failKind: st.broke ? st.failKind : null, coolPeak: Math.round(st.coolPeak), radPack: +st.radPack.toFixed(2), wear: +st.wear.toFixed(2),
-        peakEgt: Math.round(st.egtPeak), maxKmh: Math.round(st.maxV * 3.6), slides: st.slides, spinT: +st.spinT.toFixed(1), derT: +st.derT.toFixed(1), lugT: +st.lugT.toFixed(1), mu: +st.mu.toFixed(3), reasons: reasons,
-        ratio: +G.toFixed(2), mass: Math.round(m), tyre: TY.n, grille: GR.n, cls: v.cls, track: TR.id, rpmCorner: Math.round(st.rpmCorner), rpmExit: Math.round(st.rpmExit), trace: st.trace };
-    }
-    return { st: st, step: step, auto: auto, result: result, night: N0, G: G, mass: m, vc0: ovalVlim(N0.mu * CV.mu / 0.7 * TY.mu, TR), track: TR };
-  }
-  
-  function ovalAiRes(hp, seed) {
-    const r = bogAiRes(hp, false, seed); r.VdEq = 5400 + Math.round(pullRng(seed ^ 0x77)() * 2000); r.kg = 190; return r;
-  }
-  
-  function ovalPass(res, veh, skill, dt) { const p = ovalNew(res, Object.assign({}, veh, { skill: skill == null ? 0.88 : skill })); let n = 0; while (!p.st.done && n++ < 200000) p.step(dt || 0.04, null); return p; }
-  
-  function ovalSetup(res, veh) {
-    const C0 = OVAL_CLASSES[veh.cls] || OVAL_CLASSES.street, CV = C0.veh, red = veh.redline || 6500, rw = CV.tyreDia * 0.0254 / 2, TR = ovalTrack(veh.track);
-    const G = red * 2 * Math.PI / 60 * rw / (CV.vTop * TR.vTopK) / clamp(+veh.finalK || 1, 0.6, 1.6), N0 = ovalNight(veh.seed || 1, TR), TY = OVAL_TYRES[veh.tyre] || OVAL_TYRES.med;
-    const vc = ovalVlim(N0.mu * CV.mu / 0.7 * TY.mu, TR), rpmC = vc * G / rw * 60 / (2 * Math.PI), rpmE = clamp(rpmC * 1.15, 0, red), top = red * 2 * Math.PI / 60 * rw / G;
-    const rp = res.rpms, tq = res.torque, at = r => { if (r <= rp[0]) return tq[0]; if (r >= rp[rp.length - 1]) return tq[tq.length - 1]; let i = 1; while (rp[i] < r) i++; return tq[i - 1] + (tq[i] - tq[i - 1]) * (r - rp[i - 1]) / (rp[i] - rp[i - 1]); };
-    return { ratio: G, vc: vc, rpmC: rpmC, rpmE: rpmE, tqC: at(rpmC), tqE: at(rpmE), topKmh: top * 3.6, topMs: top, redline: red, vTop: CV.vTop * TR.vTopK };
-  }
-
-;({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup})
+/*pew-simlate 1.76.240.0*/
+const dtShiftK=t=>drivetrain(t).shift/DRIVETRAIN.stock.shift,dtEtaK=t=>drivetrain(t).eta/DRIVETRAIN.stock.eta
+const dtStress=(t,e,a)=>{if(e<=1.3)return false
+t.dtO=Math.max(t.dtO||0,e)
+t.dtS=(t.dtS||0)+(e-1.3)*a
+return t.dtS>.12}
+const DRAG_MARKS=[[18.288,"60 ft"],[100.584,"330 ft"],[201.168,"1/8 mi"],[304.8,"1000 ft"],[402.336,"1/4 mi"]]
+const BURN_BOX_X=-8
+function dragRun(t,e){const a=Object.assign({mass:1400,rearBias:.55,wheelbase:2.7,cgH:.5,tyre:"street",tyreDia:27,gears:4,first:2.9,top:1,final:3.7,launchRpm:3500,shiftRpm:0,auto:true,redline:7e3,idle:900,body:"street",chute:false,launchCtl:"none",twoStepRpm:0,launchRetard:0,transBrake:"none",burnout:false,tyreTemp:0,soakC:0,noFail:false},e||{})
+const n=(TYRES[a.tyre]||TYRES.street).psi||16,o=a.tyrePsi>0?clamp((a.tyrePsi-n)/n,-.6,.6):0
+const r=a.shocks==="soft"?1:a.shocks==="firm"?-1:0,i=1+.035*o
+const s=o<0?Math.min(.07,-o*.25):-o*.18,l=clamp((-o-.25)/.25,0,1)
+const h=t=>(1+s)*(1+.05*r*Math.exp(-t/.9)),c=t=>1+.22*r*Math.exp(-t/1.2)
+const u=t.rpms,p=t.torque,d=u.length
+const f=(t,e)=>{if(e<=u[0])return t[0]
+if(e>=u[d-1])return t[d-1]
+let a=1
+while(u[a]<e)a++
+const n=(e-u[a-1])/(u[a]-u[a-1])
+return t[a-1]+n*(t[a]-t[a-1])}
+const m=t=>{if(t<=u[0])return p[0]*Math.max(.3,t/u[0])
+if(t>=u[d-1])return p[d-1]
+let e=1
+while(u[e]<t)e++
+const a=(t-u[e-1])/(u[e]-u[e-1])
+return p[e-1]+a*(p[e]-p[e-1])}
+const g=gearRatios(a)
+const M=drivetrain(a.dtId),b=a.shiftTime>0?+a.shiftTime:M.shift
+const k=a.tyreDia*.0254/2*i,x=9.81,w=a.eta>0?+a.eta:M.eta,T=TYRES[a.tyre]||TYRES.street
+let v=T.mu
+if(e&&e.body&&!(e.wheelbase>0))a.wheelbase=(AERO[e.body]||AERO.street).wb
+if(e&&e.body&&!(e.cgH>0)&&AERO[e.body]&&AERO[e.body].cgH)a.cgH=AERO[e.body].cgH
+const y=clamp(+a.rideH||0,-60,100)
+if(y)a.cgH=clamp(a.cgH+y/1e3,.2,.9)
+const A=t.peakTq,F=A*1.8
+const S=DRAG_SPIN.eng0+DRAG_SPIN.engL*((t.VdEq||t.Vd)/1e3),R=DRAG_SPIN.wheel*Math.pow(a.tyreDia/27,4)
+const L=(a.drive==="awd"?4:2)*R,P=a.mass+(a.drive==="awd"?0:2*DRAG_SPIN.wheel*(a.body==="street"||a.drive==="fwd"?1:.45))/(k*k)
+const _=T.slip||TYRES.street.slip
+const C=t=>{const e=t/_.at
+if(e<=1)return e*(2-e)
+const a=(t-_.at)/_.fall
+return _.gone+(1-_.gone)/(1+a*a)}
+const E=AERO[a.body]||AERO.street,O=(a.cdA>0?a.cdA:E.cdA)*(1+.002*y),$=E.bite,D=.014,I=1.2,K=a.redline*1.02,H=a.shiftRpm||a.redline-200
+const q=OPT.launchCtl[a.launchCtl]?a.launchCtl:"none",G=OPT.transBrake[a.transBrake]?a.transBrake:"none"
+const N=q!=="none",B=q==="two_step_retard",V=G==="trans_brake",W=G==="line_lock"
+const U=B?clamp(+a.launchRetard||0,0,35):0
+const j=N&&a.twoStepRpm>0?Math.min(a.redline,a.twoStepRpm):a.launchRpm,Y=.96
+const z=t.als&&t.als!=="off"&&OPT.als[t.als]&&t.aspKind==="turbo"?OPT.als[t.als]:null
+const X=z?Math.max(2200,.35*a.redline):0
+const Q=N||V||!!z
+const J=a.n2o&&t.nitrous&&Array.isArray(t.n2oTq)&&t.n2oTq.length===d?t.nitrous:null
+const Z=J?a.n2o.act||"window":"window"
+const tt=J?clamp(+a.n2o.psi||950,300,1100):950
+const et=clamp(Math.pow(tt/950,.85),.3,1.1)
+const at=t.aspKind||"na",nt=+t.boostTarget||0
+let ot=at!=="na"&&nt>0&&Array.isArray(t.naTorque)&&t.naTorque.length===d&&Array.isArray(t.boostCurve)&&t.boostCurve.length===d
+let rt=null
+if(ot){rt=new Array(d)
+const e=[]
+for(let a=0;a<d;a++){const n=t.boostCurve[a]
+if(n>Math.max(.1,.15*nt)){rt[a]=Math.max(0,p[a]-t.naTorque[a])/n
+e.push(a)}else rt[a]=null}if(!e.length)ot=false
+else for(let a=0;a<d;a++)if(rt[a]==null){let n=e[0]
+for(const t of e)if(Math.abs(t-a)<Math.abs(n-a))n=t
+rt[a]=rt[n]*Math.max(0,t.naTorque[a])/Math.max(1,t.naTorque[n])}}const it=ot&&at==="turbo"
+const st=Math.max.apply(null,p)*1.06
+const lt=e=>ot?Math.max(0,f(t.boostCurve,e)):0
+function ht(e){if(!ot)return m(e)
+const a=m(e),n=lt(e),o=f(rt,e),r=vt.boost-n
+if(r>=0)return Math.min(a+o*r,Math.max(st,a))
+return Math.max(f(t.naTorque,e),a+o*r)}const ct=t.turboMm||54,ut=Math.max(.3,(t.VdEq||t.Vd||2e3)/1e3)
+const pt=(.2+1*clamp((ct-46)/52,0,1.2))*(t.turboUnits===2&&!t.compound?.78:1)*clamp(Math.pow(2.5/ut,.3),.55,1.5)*(t.vgt?.72:1)
+const dt=t.peakHpRpm||a.redline*.85
+const ft=clamp(1-.7*(ct-46)/52,.25,1)*(t.turboUnits===2&&!t.compound?1.15:t.compound?1.1:1)*(t.vgt?1.2:1)
+const mt=clamp(Math.pow(ut/2.5,.35),.75,1.5)
+const gt=Math.pow(U/35,.85)
+function Mt(t){if(!it)return null
+const e=clamp(t/4500,.6,1.25)
+let a=(N?.1+.75*gt:0)*ft*mt*e
+if(V)a+=lt(t)/nt*(1+.2*gt)
+if(z)a+=z.line*ft*mt*e
+return nt*clamp(a,0,1)}function bt(){return clamp((N?.35:.2)+.8*gt+(V?.5:0)+(z?z.energy*.5:0),.2,z?1.6:1.3)}function kt(e,a,n,o){if(!ot){vt.boost=0
+return}if(!it){const t=lt(a)*(vt.shiftT>0?1:clamp(n,0,1))
+vt.boost+=(t-vt.boost)*(1-Math.exp(-e/.05))
+return}let r=o!=null?o:lt(a)*Math.pow(clamp(n,0,1),1.5)
+const i=z&&o==null&&n<.5&&a>X&&vt.phase!=="burnout"?nt*z.hold*clamp(a/(.7*dt),.4,1):0
+if(i>r)r=i
+r=Math.min(r,nt)
+let s
+if(r>vt.boost){const e=o!=null?bt():i>=r&&i>0?z.energy:clamp(a*Math.max(.15,n)/dt,.08,1.3)
+s=pt/Math.pow(e,.75)
+if(t.compound)s*=vt.boost>.5*nt?1.35:.7}else s=i>0?.9:.35
+vt.boost+=(r-vt.boost)*(1-Math.exp(-e/Math.max(.03,s)))
+vt.boost=clamp(vt.boost,0,nt)}const xt=it?t.egtLimitC||950:0
+const wt=MANIFOLD_HEAT[t.exhaust]||null
+const Tt=Array.isArray(t.egtCurve)&&t.egtCurve.length===d
+const vt={t:0,clk:0,ro:null,thr:1,lifting:false,lifts:0,liftT:0,slip:0,grease:0,ww:0,N:0,x:a.burnout?BURN_BOX_X:0,v:0,rpm:a.burnout?1400:a.launchRpm,gear:1,phase:a.burnout?"burnout":"staged",spin:false,slipping:true,shiftT:0,load:a.burnout?.1:.25,done:false,wSpin:0,bite:0,marks:[],spinTime:0,limiterTime:0,overrev:0,shifts:[],bog:false,minRpm:a.launchRpm,trace:[],chuteOut:false,shutFt:0,trap:0,boost:0,boostTarget:nt,tyreTemp:clamp(+a.tyreTemp||0,0,1),burning:false,burnT:0,overcook:0,rolled:!a.burnout,rollIn:0,launch:{armed:false,twoStep:N,transBrake:V,held:0,retard:U,pops:0},armedT:0,egt:420+(+a.soakC||0),egtPeak:0,egtLine:0,turbDose:0,manDose:0,lineHeat:0,launchBoost:0,launchRpmAct:0,lift:0,liftMax:0,onBars:false,wheelieT:0,conv:false,failKind:null,failAt:Infinity,broke:null,risk:null,gripGain:0,boost0T:null,care:0,grip:Infinity}
+vt.egtPeak=vt.egt
+vt.tMetal=vt.egt
+vt.mMetal=vt.egt
+vt.als=0
+vt.alsT=0
+vt.alsDose=0
+vt.alsBangs=0
+function yt(e,a,n){if(!z)return false
+const o=a?t.als==="air"?1:.8:0
+vt.als+=(o-vt.als)*(1-Math.exp(-e/(a?.03:.12)))
+if(!a)return false
+if(n){vt.alsT+=e
+vt.alsDose+=e*z.dose*clamp(vt.egt/Math.max(700,xt),.6,1.4)}if(Math.random()<e*(t.als==="air"?14:10)){vt.launch.pops=Math.max(vt.launch.pops,(t.als==="air"?.75:.6)+.25*Math.random())
+vt.alsBangs++}return true}vt.n2oS=J?{line:clamp(a.n2o.line==null?.15:+a.n2o.line,0,1),psi:tt,on:false,onT:null,onMph:0,onGear:0,onX:0,frac:0,stage2:false,purging:false,purged:0,puff:0,event:null,cut:false,lineAtOn:0,popT:0}:null
+vt.n2o=0
+let At=0,Ft=0,St=0
+function Rt(t,e,a){vt.launch.pops*=Math.exp(-t/.06)
+St-=t
+if(e>0&&St<=0){St=(.4+Math.random()*1.2)/e
+vt.launch.pops=Math.max(vt.launch.pops,a*(.6+Math.random()*.4))}}function Lt(e,a,n){vt.egt+=(a-vt.egt)*(1-Math.exp(-e/n))
+vt.egtPeak=Math.max(vt.egtPeak,vt.egt)
+if(vt.phase==="run"||vt.phase==="shutdown")return
+vt.egtLine=Math.max(vt.egtLine,vt.egt)
+vt.tMetal+=(vt.egt-vt.tMetal)*(1-Math.exp(-e/(t.turbineMat==="inconel"?2.6:.7)))
+if(it&&vt.tMetal>xt)vt.turbDose+=e*(vt.tMetal-xt)/50
+vt.mMetal+=(vt.egt-vt.mMetal)*(1-Math.exp(-e/(wt&&wt.cast?2.2:1.4)))
+if(wt&&vt.mMetal>wt.crackC)vt.manDose+=e*(vt.mMetal-wt.crackC)/60*(wt.cast?1.3:1)
+if(vt.egt>850)vt.lineHeat+=e*(vt.egt-850)/100}function Pt(){if(vt.phase!=="run"||vt.gear>=a.gears||vt.shiftT>0)return
+vt.shifts.push({rpm:Math.round(vt.rpm),gear:vt.gear,x:vt.x,t:vt.t,boost:+vt.boost.toFixed(2)})
+vt.gear++
+vt.shiftT=b
+if(it)vt.launch.pops=Math.max(vt.launch.pops,.35*clamp(vt.boost/1.2,.3,1))}function _t(t){t=Math.min(1,t)
+while(t>1e-9&&!vt.done){const e=Math.min(vt.phase==="run"?.002:.004,t)
+t-=e
+Ct(e)}return vt}function Ct(e){if(vt.done)return vt
+if(J)Ht(e)
+else if(t.nitrous&&Array.isArray(t.n2oTq)&&t.n2oTq.length===d)vt.n2o=vt.phase==="run"&&vt.shiftT<=0&&f(t.n2oTq,vt.rpm)>1?1:0
+if(vt.phase==="shutdown"){vt.t+=e
+const t=vt.chuteOut?O+9.2:O
+const n=.62*T.mu*a.mass*x
+const o=.5*I*t*vt.v*vt.v+D*a.mass*x+n
+vt.v=Math.max(0,vt.v-o/a.mass*e)
+vt.x+=vt.v*e
+vt.shutFt=(vt.x-402.336)*3.28084
+vt.rpm=Math.max(a.idle,vt.rpm-2600*e)
+vt.load=0
+kt(e,vt.rpm,0,null)
+Lt(e,520,3)
+Rt(e,0,0)
+yt(e,!!z&&vt.rpm>X&&vt.t-(vt.trapT||0)<2.5,false)
+if(vt.v<8||vt.t>40){vt.done=true
+vt.phase="done"}return vt}if(vt.phase==="burnout"){if(vt.burning){vt.burnT+=e
+vt.rpm+=(.62*a.redline+Math.sin(vt.burnT*23)*160-vt.rpm)*(1-Math.exp(-e/.15))
+vt.load=.55
+vt.spin=true
+vt.tyreTemp=Math.min(1,vt.tyreTemp+e/3*(W?1:.6))
+if(vt.burnT>4)vt.overcook=Math.min(.06,(vt.burnT-4)*.03)
+if(!W){vt.v=Math.min(1.2,vt.v+e*.8)
+vt.x=Math.min(-3,vt.x+vt.v*e)}Lt(e,780,2)}else{vt.rpm+=(1300-vt.rpm)*(1-Math.exp(-e/.3))
+vt.load=.1
+vt.spin=false
+vt.v=Math.max(0,vt.v-e*3)
+vt.x+=vt.v*e
+Lt(e,560,3)}kt(e,vt.rpm,vt.load,null)
+Rt(e,0,0)
+vt.lift=0
+return vt}const n=g[vt.gear-1]*a.final
+if(vt.phase==="staged"){vt.t+=e
+vt.spin=false
+if(vt.rollIn>0){const t=Math.min(1,e/vt.rollIn)
+vt.rollIn-=e
+vt.x+=(0-vt.x)*t
+vt.v=0
+if(vt.rollIn<=0){vt.x=0
+vt.rolled=true}}vt.tyreTemp=Math.max(0,vt.tyreTemp-e/120)
+if(vt.launch.armed){vt.launch.held+=e
+vt.armedT+=e
+const t=N?(Math.random()-.5)*240:Math.sin(vt.t*9)*150
+vt.rpm+=(j+t-vt.rpm)*(1-Math.exp(-e/.04))
+vt.load=V?1:B?.45:.3
+kt(e,j,vt.load,Mt(j))
+Lt(e,690+(B?11.5*U:N?40:0)+(V?80:0)+(z?1.2*z.egtAdd:0),V?.9:1.1)
+Rt(e,N?6+12*U/35:0,N?.45+.55*U/35:0)
+yt(e,true,true)}else{vt.rpm=a.launchRpm+Math.sin(vt.t*60)*90
+vt.load=.35
+kt(e,vt.rpm,vt.load,null)
+Lt(e,620,2.5)
+Rt(e,0,0)
+yt(e,false)}return vt}vt.t+=e
+const o=60/(2*Math.PI),r=vt.v/k*o*n
+const i=vt.shiftT>0
+if(i){vt.shiftT-=e
+if(vt.shiftT<=0&&!vt.conv){vt.slipping=true
+vt.bite=DRAG_FOOT.shiftBite
+vt.biteT=.35}}const s=DRAG_FOOT.pump*A*vt.rpm/a.redline
+const u=t=>clamp((t*vt.grip*k/(n*w)+s)/Math.max(1,ht(vt.rpm)+s),DRAG_FOOT.min,1)
+if(vt.lifting){vt.thr=Math.max(Math.min(vt.thr,u(DRAG_FOOT.hook),.9),vt.thr-DRAG_FOOT.down*e)
+vt.liftT+=e}else{const t=1-vt.care*(1-u(DRAG_FOOT.squeeze))
+vt.thr=Math.max(Math.min(t,vt.thr+(vt.lifts?DRAG_FOOT.up+DRAG_FOOT.grow*vt.thr:vt.roll)*e),vt.thr-DRAG_FOOT.down*e)}const p=vt.thr
+vt.load=i?0:p
+kt(e,vt.rpm,vt.load,null)
+const m=!!z&&(i||p<.5)&&vt.rpm>X
+Lt(e,(Tt?f(t.egtCurve,vt.rpm):850)+(m?z.egtAdd*1.6:0),m?.5:1.5)
+Rt(e,0,0)
+yt(e,m,true)
+if(ot&&vt.boost0T==null&&vt.boost>=.75*nt)vt.boost0T=vt.t
+if(vt.failKind&&vt.t>=vt.failAt){vt.broke=vt.failKind
+vt.phase="done"
+vt.done=true
+vt.load=0
+return vt}let M=i?0:ht(vt.rpm)
+if(J&&!i&&vt.n2oS.frac<1)M-=(1-vt.n2oS.frac)*f(t.n2oTq,vt.rpm)
+if(!i&&p<1)M=M*p-(1-p)*s
+const b=vt.ww*n*o
+if(vt.rpm>=K){vt.limiterTime+=e
+M=(vt.conv?b/Y:!vt.slipping?b:0)>=K*.995?Math.min(0,M):M*.15}let y,R=false
+if(i)y=0
+else if(vt.conv){const t=clamp(b/Math.max(1,vt.rpm),0,1)
+y=M*(t>=.85?1:Math.min(2.1,1+1.1*(1-t/.85)))*.97
+R=b/Y>=vt.rpm-1}else{vt.bite=Math.min(1,vt.bite+e/vt.biteT)
+const t=vt.gear===1?vt.floor:a.idle*1.4
+if(vt.slipping&&vt.rpm<=b+15)vt.slipping=false
+else if(!vt.slipping&&vt.rpm<t)vt.slipping=true
+if(vt.slipping){y=Math.min(vt.bite*F,vt.care>0?vt.grip*k/(n*w)+(1-vt.care)*F:Infinity)
+if(vt.rpm<t)y=Math.min(y,Math.max(0,M)*.96)}else{y=M
+R=true}}if(a.dlCap>0&&!a.noFail&&!vt.failKind&&!i&&M>a.dlCap){vt.dlOver=(vt.dlOver||0)+e
+if(vt.dlOver>.05){vt.failKind="driveline"
+vt.failAt=vt.t}}if(a.dtCap>0&&!i){if(y>a.dtCap)y=a.dtCap
+if(!a.noFail&&!vt.failKind&&dtStress(vt,M/a.dtCap,e)){vt.failKind="driveline"
+vt.failAt=vt.t
+vt.dtMsg=dtPart(vt.dtO)}}const q=v*(1+vt.gripGain)*h(vt.t)*(1-_.grease*vt.grease),G=a.mass*x
+const Q=vt.F||0,Z=a.drive==="awd"?G*.98:a.drive==="fwd"?Math.max(.1*G,G*(1-a.rearBias)-Q*a.cgH/a.wheelbase):Math.min(G,G*a.rearBias+Q*a.cgH/a.wheelbase)
+if(!vt.N)vt.N=a.drive==="awd"?G*.98:G*(a.drive==="fwd"?1-a.rearBias:a.rearBias)
+vt.N+=(Z-vt.N)*(1-Math.exp(-e/DRAG_SPIN.squat))
+const tt=vt.grip=$*q*vt.N
+const et=L+(R?S*n*n*w:0),at=y*n*(y>0?w:1/w)
+const rt=t=>{const e=t*k-vt.v
+return e/Math.max(Math.abs(t)*k,vt.v,2.5)}
+let it=rt(vt.ww),st=Math.sign(it)*tt*C(Math.min(1,Math.abs(it)))
+{const t=.001,a=Math.min(1,Math.abs(it)+t),n=Math.max(0,tt*(C(a)-C(Math.min(1,Math.abs(it))))/t)*k/Math.max(Math.abs(vt.ww)*k,vt.v,2.5)
+const o=e*(at-st*k)/(et+e*n*k)
+vt.ww=Math.max(0,vt.ww+o)
+st+=n*o
+st=clamp(st,-tt,tt)
+it=rt(vt.ww)}vt.F=st
+vt.slip=Math.max(0,it)
+vt.grease=vt.slip>_.at*1.6?Math.min(1,vt.grease+e*Math.max(0,vt.ww*k-vt.v)/DRAG_SPIN.smear):Math.max(0,vt.grease-e/1.5)
+vt.spin=!i&&vt.slip>_.at*1.6&&vt.ww*k-vt.v>1
+if(vt.spin)vt.spinTime+=e
+if(l>0&&vt.v>6&&vt.v<45&&st>.5*tt){vt.shakeT=(vt.shakeT||0)+e*l
+st*=1-.38*l*(.5+.5*Math.sin(vt.t*60))}const lt=st*a.cgH/(a.mass*x*a.wheelbase*Math.max(.05,1-a.rearBias))*c(vt.t)
+vt.lift=clamp(lt,0,vt.v<60?2:1)
+vt.liftMax=Math.max(vt.liftMax,lt)
+vt.onBars=false
+if(lt>=1&&vt.v<60){if(E.bars||a.wbar)vt.onBars=true
+else{vt.wheelieT+=e
+st*=1-Math.min(.3,.1+.25*(lt-1))}}const ct=.5*I*O*vt.v*vt.v+D*a.mass*x,ut=vt.x
+At=(st-ct)/P
+vt.v=Math.max(0,vt.v+At*e)
+vt.x+=vt.v*e
+const pt=vt.ww*n*o
+if(vt.conv){const t=clamp(pt/Math.max(1,vt.rpm),0,1)
+vt.rpm=Math.max(Math.min(j*(i?.85:1.06+.18*t),H*.97),pt/Y)
+vt.slipping=false}else if(i)vt.rpm=Math.max(a.idle,vt.rpm-1500*e)
+else if(vt.slipping){vt.rpm+=(M-y)/S*e*o
+if(vt.rpm<pt){vt.rpm=pt
+vt.slipping=false}}else vt.rpm=Math.max(a.idle,pt)
+vt.rpm=Math.max(a.idle*.6,vt.rpm)
+if(vt.rpm>K+40)vt.rpm=Math.min(vt.rpm,K+300)
+if(vt.rpm>a.redline*1.06)vt.overrev=Math.max(vt.overrev,vt.rpm/a.redline)
+if(!i&&vt.rpm<vt.minRpm&&vt.t<1){vt.minRpm=vt.rpm
+if(vt.rpm<a.launchRpm*.45&&vt.rpm<.3*a.redline)vt.bog=true}const dt=t=>vt.t-e*clamp((vt.x-t)/Math.max(1e-6,vt.x-ut),0,1)
+if(vt.ro==null){if(vt.x>=DRAG_ROLL)vt.ro=dt(DRAG_ROLL)}vt.clk=vt.ro==null?0:vt.t-vt.ro
+if(a.auto&&!i&&vt.rpm>=H&&vt.gear<a.gears&&(!vt.slipping||pt>=H*.85)&&!(vt.spin&&vt.v/k*o*g[vt.gear]*a.final<.35*a.redline))Pt()
+for(const t of vt.shifts)if(t.min==null||vt.t-t.t<.7)t.min=Math.min(t.min==null?99:t.min,vt.boost)
+for(const t of[201.168,402.336])if(ut<t-DRAG_TRAP&&vt.x>=t-DRAG_TRAP)vt.trapT0=dt(t-DRAG_TRAP)
+for(const[t,e]of DRAG_MARKS)if(vt.x>=t&&ut<t){const a=dt(t)
+vt.marks.push({n:e,d:t,t:+(a-vt.ro).toFixed(3),mph:+((e==="1/8 mi"||e==="1/4 mi"?DRAG_TRAP/(a-vt.trapT0):vt.v)*2.23694).toFixed(1)})}if(vt.t-Ft>=.05){Ft=vt.t
+vt.trace.push([+vt.t.toFixed(2),Math.round(vt.x),+(vt.v*2.23694).toFixed(1),Math.round(vt.rpm),vt.gear,vt.spin?1:0,+vt.boost.toFixed(2),+(vt.ww*k*2.23694).toFixed(1),Math.round(vt.egt),i?0:+p.toFixed(2),+(vt.n2o||0).toFixed(2),+vt.lift.toFixed(2)])}if(vt.x>=402.336){vt.trap=vt.v*2.23694
+vt.trapRpm=vt.rpm
+vt.trapGear=vt.gear
+vt.trapT=vt.t
+vt.lifting=false
+vt.phase="shutdown"
+vt.chuteOut=!!a.chute
+vt.load=0}else if(vt.t>40){vt.done=true
+vt.phase="done"
+vt.load=.1}return vt}function Et(t){if(vt.phase!=="burnout")return
+vt.burning=!!t
+if(!t)vt.spin=false}function Ot(){if(vt.phase!=="burnout")return
+vt.burning=false
+vt.spin=false
+vt.phase="staged"
+vt.t=0
+vt.v=0
+vt.rollIn=Math.max(.3,Math.min(1.4,-vt.x*.16))
+if(vt.x>=-.01){vt.rollIn=0
+vt.rolled=true
+vt.x=0}}function $t(){if(vt.phase!=="staged"||!Q||vt.launch.armed)return false
+vt.launch.armed=true
+return true}function Dt(t){if(vt.phase!=="run"){vt.lifting=false
+return false}if(t&&!vt.lifting)vt.lifts++
+vt.lifting=!!t
+return true}function It(){if(vt.phase!=="staged")return
+vt.launch.armed=false}function Kt(){const t=J.dry?clamp((J.leanRisk||0)*clamp(1+4*(et-1),.3,1.6)+(et>1.02?.04:0),0,.8):0
+const e=clamp((J.backfire||0)*(vt.n2oS.line<.5?1.4:1)*(et<.9?1.2:1),0,.6)
+return{lean:+t.toFixed(3),backfire:+e.toFixed(3)}}function Ht(e){const a=vt.n2oS
+if(a.purging&&(vt.phase==="burnout"||vt.phase==="staged")){a.line=Math.min(1,a.line+e/.7)
+a.purged+=e
+a.psi=Math.max(300,a.psi-e*3)
+a.puff=1}else{a.purging=false
+a.puff=Math.max(0,a.puff-e/.3)
+if(!a.on)a.line=Math.max(.15,a.line-e/45)}if(vt.phase!=="run"||a.cut){a.frac=0
+vt.n2o=0
+return}const n=vt.v*2.23694
+const o=Z==="mph40"?n>=40:Z==="mph60"?n>=60:Z==="shift2"?vt.gear>=2&&vt.shiftT<=0:vt.rpm>=(J.winRpm||0)
+if(o&&!a.on){a.on=true
+a.onT=vt.t
+a.onMph=n
+a.onGear=vt.gear
+a.onX=vt.x
+a.lineAtOn=a.line
+a.shifts0=vt.shifts.length
+if(a.event==="lean"||a.event==="backfire"){vt.failKind=a.event
+vt.failAt=vt.t+(a.event==="lean"?.35+Math.random()*.5:.04+Math.random()*.2)}else if(a.event==="panel")a.panelAt=vt.t+.05+Math.random()*.25}if(!a.on){a.frac=0
+vt.n2o=0
+return}if(a.panelAt!=null&&vt.t>=a.panelAt){a.cut=true
+a.frac=0
+vt.n2o=0
+a.panelAt=null
+vt.launch.pops=1
+return}const r=vt.t-a.onT
+a.line=Math.min(1,a.line+e/.5)
+let i=et*(.35+.65*a.line)
+if(Z!=="window"&&J.prog)i*=clamp(r/1,.25,1)
+if(J.stageHp&&Z!=="window"){if(!a.stage2&&(vt.shifts.length>a.shifts0||r>1.2))a.stage2=true
+if(!a.stage2)i*=J.stageHp[0]/J.shotHp}a.frac=i
+vt.n2o=+(i*(f(t.n2oTq,vt.rpm)>1?1:0)).toFixed(3)}function qt(t){if(!J||vt.phase!=="burnout"&&vt.phase!=="staged")return false
+vt.n2oS.purging=!!t
+return true}function Gt(){if(vt.phase!=="staged")return
+if(vt.rollIn>0){vt.rollIn=0
+vt.x=0
+vt.rolled=true}const t=vt.launch.armed
+vt.launchBoost=vt.boost
+vt.launchRpmAct=Math.round(vt.rpm)
+vt.gripGain=T.heat*vt.tyreTemp*(W||!a.burnout?1:.6)-vt.overcook
+vt.phase="run"
+vt.slipping=true
+vt.bite=0
+vt.dump=false
+vt.t=0
+vt.v=0
+vt.ww=0
+vt.F=0
+vt.N=0
+vt.grip=Infinity
+vt.grease=0
+vt.shiftT=0
+const e=clamp((vt.rpm-DRAG_FOOT.softRpm)/Math.max(500,DRAG_FOOT.hardAt*a.redline-DRAG_FOOT.softRpm),0,1)
+vt.thr=V?1:DRAG_FOOT.soft+(1-DRAG_FOOT.soft)*e
+vt.roll=(1-DRAG_FOOT.soft)/DRAG_FOOT.roll
+vt.biteT=DRAG_FOOT.clutch-(DRAG_FOOT.clutch-.3)*e
+vt.launch.armed=false
+vt.launch.pops=0
+if(V){vt.conv=true
+vt.slipping=false}if(t&&N){vt.rpm=j
+if(!V){vt.dump=true
+vt.bite=.35
+vt.biteT=.2}}vt.care=V||vt.dump?0:1-e
+vt.floor=vt.dump?.85*j:Math.max(1.25*a.idle,.62*vt.rpm)
+const n=it?clamp((vt.turbDose-.3)/1.8,0,.9):0
+const o=wt?clamp((vt.manDose-.5)/2.5,0,.9):0
+vt.risk={turbo:+n.toFixed(2),manifold:+o.toFixed(2)}
+if(!a.noFail){const t=typeof a.rng==="function"?a.rng:Math.random
+if(t()<n)vt.failKind="turbo"
+else if(t()<o)vt.failKind="manifold"
+if(vt.failKind)vt.failAt=.15+t()*.6}if(J){const t=Kt()
+vt.risk.lean=t.lean
+vt.risk.backfire=t.backfire
+if(!a.noFail&&!vt.failKind){const e=typeof a.rng==="function"?a.rng:Math.random
+if(e()<t.lean)vt.n2oS.event="lean"
+else if(e()<t.backfire)vt.n2oS.event=e()<.5?"panel":"backfire"}}}function Nt(){const e=vt.marks.find(t=>t.n==="1/4 mi"),o=vt.marks.find(t=>t.n==="1/8 mi"),r=vt.marks.find(t=>t.n==="60 ft")
+const i=[]
+const s=t=>Math.round(t).toLocaleString("en-CA")
+if(vt.broke||vt.risk&&(vt.risk.turbo>0||vt.risk.manifold>0)||vt.lineHeat>.8){const e=vt.armedT,a=`Held the ${B?"two-step":N?"two-step":V?"trans-brake":"anti-lag"} for ${e.toFixed(1)} s${B?" at "+Math.round(U)+"°":""}${V&&N?" on the trans-brake":""}`
+const n=Math.round(Math.max(vt.egtLine,0)/5)*5,o=`turbine inlet hit ${s(n)} °C`
+if(vt.broke==="manifold")i.push(`${a}: ${wt&&it?o:"the exhaust hit "+s(n)+" °C"}; the ${wt?wt.n+" cracked "+wt.where:"manifold cracked"}. About a second on the limiter is plenty: every one after that is heat the ${wt?wt.n:"manifold"} has to swallow.`)
+else if(vt.broke==="turbo")i.push(`${a}: ${o}, past the ${(OPT.turbineMat[t.turbineMat]||OPT.turbineMat.cast_iron).name}'s ${s(xt)} °C limit. The turbine wheel let go the moment it saw full load. Less retard, a shorter hold, or an Inconel hot side.`)
+else if(vt.risk&&(vt.risk.turbo>.02||vt.risk.manifold>.02))i.push(`${a}: ${it?o:"exhaust hit "+s(n)+" °C"}. It lived: but the odds of ${vt.risk.turbo>=vt.risk.manifold?"cooking the turbine":"cracking the "+(wt?wt.n:"manifold")} were ${Math.round(100*Math.max(vt.risk.turbo,vt.risk.manifold))}%, and the heat is wear either way.`)
+else if(vt.lineHeat>.8)i.push(`${a}: the exhaust ran up to ${s(n)} °C on the line. Inside the limits, but that heat is wear.`)}if(it&&e&&!vt.broke){const e=vt.launchBoost,a=vt.boost0T
+const n=t.turboUnits===2&&!t.compound?ct>=88?"pair of "+ct+" mm frames":"twin turbos":t.compound?"compound pair":ct>=88?ct+" mm frame":(t.turboSize||"")+" turbo"
+if(e<.35*nt&&(a==null||a>.6)){const t=a!=null?` and took ${a.toFixed(1)} s to come on`:" and never came fully on"
+if(!N&&!V)i.push(`Left the line on ${e.toFixed(1)} of ${nt.toFixed(1)} bar: the ${n} was asleep${t}. A two-step with launch retard, or a trans-brake, builds boost before the green.`)
+else if(N&&!B&&!V)i.push(`Left on ${e.toFixed(1)} of ${nt.toFixed(1)} bar. A plain two-step holds the rpm but makes very little heat: launch retard is what lights a turbo on the line.`)
+else i.push(`Held ${vt.armedT.toFixed(1)} s and still left on only ${e.toFixed(1)} of ${nt.toFixed(1)} bar: the ${n} is a lot of wheel to spin up at ${s(j)} rpm. More retard, a higher hold rpm, or a smaller frame.`)}const o=vt.shifts.filter(t=>t.boost>.3&&t.min!=null).map(t=>t.boost-t.min)
+if(z&&vt.shifts.length)i.push(`${z.name} kept ${Bt()!=null?Bt().toFixed(1):"—"} of ${nt.toFixed(1)} bar through the shifts and fired for ${vt.alsT.toFixed(1)} s: the turbine paid for it with ${vt.alsDose.toFixed(1)} pass${vt.alsDose>=1.05?"es":""} of extra wear.`)
+if(o.length&&o.reduce((t,e)=>t+e,0)/o.length>.3*nt)i.push(`Each shift dumped about ${(o.reduce((t,e)=>t+e,0)/o.length).toFixed(1)} bar and the ${n} had to build it again: that lag between gears is the price of a big frame.`)}if(a.burnout&&(a.tyre==="radial"||a.tyre==="slick")){if(vt.tyreTemp<.25&&vt.burnT<.5)i.push(`No burnout: cold ${T.n.toLowerCase()}s give away about ${Math.round(T.heat*100)}% of their grip. Hold the button in the water box for two or three seconds.`)
+else if(vt.overcook>.01)i.push(`Burned out for ${vt.burnT.toFixed(1)} s: past about four seconds the rubber goes greasy and loses what the heat gave it.`)
+else if(!W&&vt.burnT>1)i.push(`Without a line lock the burnout only half-worked: the car crept out of the box and the fronts took some of it.`)}if(vt.spinTime>.25)i.push(`Wheelspin for ${vt.spinTime.toFixed(1)} s: ${T.n.toLowerCase()}s can only plant about ${Math.round(Vt()/1e3)} kN. ${vt.lifts?"Leave":"Lift for a moment and they catch again: hold LIFT until the spin stops, then let go. Or leave"} at a lower rpm, on a stickier tyre, a taller first gear or more rear weight.`)
+if(vt.lifts)i.push(`Pedalled it ${vt.lifts===1?"once":vt.lifts===2?"twice":vt.lifts+" times"}: ${vt.liftT.toFixed(1)} s off the throttle in all.`)
+if((vt.shakeT||0)>.1)i.push(`Tyre shake for ${vt.shakeT.toFixed(1)} s: ${a.tyrePsi} psi is too soft for ${T.n.toLowerCase()}s (they're set up around ${n}); the sidewall winds up and lets go. A pound or two more.`)
+if(vt.bog)i.push(`Bogged off the line: rpm fell to ${Math.round(vt.minRpm)}. Launch higher or shorten first gear.`)
+if(vt.wheelieT>.15)i.push(`The front wheels were off the ground for ${vt.wheelieT.toFixed(1)} s: ${a.body==="gasser"?"a gasser has no wheelie bars":"a street shell has no wheelie bars"}, so the driver had to pedal it straight. Bolt on wheelie bars in the drag setup (about 10 kg), take some rear weight bias off, or pick a body with bars.`)
+if(vt.limiterTime>.3)i.push(`${vt.limiterTime.toFixed(1)} s on the rev limiter. Shift sooner or lengthen the gearing.`)
+if(vt.overrev>1.06)i.push(`Over-revved to ${Math.round(vt.overrev*a.redline).toLocaleString()} rpm on a shift.`)
+const l=vt.shifts.filter(e=>e.rpm<t.peakHpRpm*.92)
+if(l.length)i.push(`${l.length} shift${l.length>1?"s":""} well below peak power (${t.peakHpRpm.toLocaleString()} rpm): hold the gears longer.`)
+if(e&&(vt.trapGear||vt.gear)<a.gears&&!l.length)i.push(`Crossed the line in ${vt.trapGear||vt.gear}${(vt.trapGear||vt.gear)===1?"st":(vt.trapGear||vt.gear)===2?"nd":(vt.trapGear||vt.gear)===3?"rd":"th"} of ${a.gears}: top gear never used; a shorter final drive would work the engine harder.`)
+if(e&&vt.trapRpm&&vt.trapRpm<t.peakHpRpm*.85&&vt.trapGear===a.gears)i.push(`Ran out of gear: only ${Math.round(vt.trapRpm).toLocaleString()} rpm at the stripe. Lower (numerically higher) final drive.`)
+if(!e&&!vt.broke)i.push("Did not reach the 1/4-mile mark.")
+if(vt.broke==="driveline"&&vt.dtMsg)i.unshift(`${vt.dtMsg} at ${Math.round(vt.x)} m: the ${drivetrain(a.dtId).n} drivetrain is rated for ${Math.round(a.dtCap)} N·m and the engine put ${Math.round(vt.dtO*a.dtCap)} through it. The engine is fine. Fit a stronger drivetrain, or use less torque off the line.`)
+else if(vt.broke==="driveline")i.unshift(`The driveline let go at ${Math.round(vt.x)} m: it is rated for ${Math.round(a.dlCap)} N·m and the engine put more than that through it. The engine is fine. A stronger gearbox and axle (Build → Swap), or less torque.`)
+if(e&&e.mph>150&&!a.chute)i.push(`Trapped ${Math.round(e.mph)} mph with no parachute. Anything over 150 gets black-flagged at tech, and it took ${Math.round(vt.shutFt)} ft of brakes alone to pull up.`)
+else if(vt.shutFt>1800)i.push(`Used ${Math.round(vt.shutFt)} ft of shutdown: more road than most strips give you.`)
+if(e&&a.body==="street"&&e.mph>160)i.push("A full street body is its own parachute at this speed: a slicker shell is worth several mph of trap.")
+if(J){const t=vt.n2oS,e=J.shotHp,a=t=>Math.round(t).toLocaleString("en-CA")
+if(vt.broke==="lean")i.unshift(`The ${e} shot came in lean${tt>980?`: the bottle was at ${a(tt)} psi, more nitrous than the fuel table was written for`:""}. ${J.dry?"A dry kit is only as rich as the injectors and the pump behind it: ":""}a cylinder went lean on the bottle and melted the crown.`)
+else if(vt.broke==="backfire")i.unshift(`Intake backfire: the ${J.plate?"plate":"nozzle"} had the intake full of fuel and nitrous, and a misfire lit it. It split the intake. Plates hate long runners, lean mixtures and a line full of gas.`)
+else if(t.cut)i.push(`Intake backfire on the hit: the burst panel blew and the controller killed the shot. The pass was finished on the motor alone.`)
+if(!t.on&&!vt.broke)i.push(Z==="window"?`The nitrous never came on: the window switch arms at ${a(J.winRpm)} rpm.`:`The nitrous never came on: it was set for ${Z==="shift2"?"after the 1-2 shift":Z==="mph40"?"40 mph":"60 mph"}.`)
+else if(t.on&&t.lineAtOn<.5&&!vt.broke)i.push(`The line was not purged: the first of the shot was gas, not liquid, so the hit came in soft. Hold PURGE on the line until it spits white.`)
+if(tt<880&&t.on)i.push(`Bottle at ${a(tt)} psi: a cool bottle flows ${Math.round((1-et)*100)}% less shot, and a different amount every pass. A heater blanket holds it near 950.`)
+if(t.on&&Z!=="window"&&vt.spinTime<.1&&t.onGear<=1&&t.onMph<45)i.push(`The shot came on at ${Math.round(t.onMph)} mph and the tyres held it.`)
+if(t.on&&vt.spinTime>.25&&t.onGear===1&&Z==="window")i.push(`The shot came on in first gear and spun the tyres: set it to come on after the 1-2 shift, or at 40 mph.`)}const h=vt.marks.find(t=>t.n==="1000 ft"),c=vt.marks.find(t=>t.n==="330 ft")
+return{et:e?e.t:null,mph:e?e.mph:null,eighth:o||null,sixty:r||null,ft330:c||null,ft1000:h||null,marks:vt.marks,trace:vt.trace,shifts:vt.shifts,spinTime:+vt.spinTime.toFixed(2),limiterTime:+vt.limiterTime.toFixed(2),overrev:+vt.overrev.toFixed(3),bog:vt.bog,shutFt:Math.round(vt.shutFt),chute:!!a.chute,body:a.body,reasons:i,veh:a,ratios:g.map(t=>+t.toFixed(2)),ro:vt.ro!=null?+vt.ro.toFixed(3):null,lifts:vt.lifts,liftT:+vt.liftT.toFixed(2),launch:{ctl:q,brake:G,holdRpm:N?j:0,retard:U,held:+vt.armedT.toFixed(2),boost:+vt.launchBoost.toFixed(2),boostTarget:nt,rpm:vt.launchRpmAct,tyreTemp:+vt.tyreTemp.toFixed(2),burnT:+vt.burnT.toFixed(1),grip:+(vt.gripGain*100).toFixed(1),egtPeak:Math.round(vt.egtPeak),egtLine:Math.round(vt.egtLine),boostT:vt.boost0T!=null?+vt.boost0T.toFixed(2):null},heat:{egtPeak:Math.round(vt.egtPeak),egtLine:Math.round(vt.egtLine),turbDose:+vt.turbDose.toFixed(2),manDose:+vt.manDose.toFixed(2),risk:vt.risk,lineHeat:+vt.lineHeat.toFixed(2),abuse:+clamp(vt.lineHeat*.5+vt.alsDose,0,2.5).toFixed(2),limitC:xt||null,manifold:wt?wt.n:null},n2o:J?{kit:J.kind,shotHp:J.shotHp,act:Z,psi:Math.round(vt.n2oS.psi),psiK:+et.toFixed(3),on:vt.n2oS.on,onT:vt.n2oS.on?+vt.n2oS.onT.toFixed(2):null,onMph:Math.round(vt.n2oS.onMph),onGear:vt.n2oS.onGear,onFt:Math.round(vt.n2oS.onX*3.28084),purged:+vt.n2oS.purged.toFixed(1),lineAtOn:+vt.n2oS.lineAtOn.toFixed(2),cut:vt.n2oS.cut,risk:vt.risk?{lean:vt.risk.lean,backfire:vt.risk.backfire}:null}:null,broke:vt.broke,dtMsg:vt.dtMsg||undefined,liftMax:+vt.liftMax.toFixed(2),wheelieT:+vt.wheelieT.toFixed(2),als:z?{type:t.als,fired:+vt.alsT.toFixed(2),dose:+vt.alsDose.toFixed(2),bangs:vt.alsBangs,shiftMin:Bt()}:null}}function Bt(){const t=vt.shifts.filter(t=>t.min!=null).map(t=>t.min)
+return t.length?+(t.reduce((t,e)=>t+e,0)/t.length).toFixed(2):null}function Vt(){const t=v*(1+vt.gripGain)*h(.3)
+return $*t*a.mass*x*a.rearBias/Math.max(.3,1-t*a.cgH/a.wheelbase)}return{st:vt,step:_t,launch:Gt,shift:Pt,result:Nt,ratios:g,burn:Et,stage:Ot,arm:$t,disarm:It,pedal:Dt,slip:_,rw:k,canArm:Q,holdRpm:j,purge:qt,n2o:J}}function dragPass(t,e){if(e&&(e.driver||e.drive==="auto"))return dragAutoPass(t,e)
+const a=dragRun(t,Object.assign({auto:true},e||{}))
+if(a.st.phase==="burnout")a.stage()
+while(a.st.phase==="staged"&&a.st.rollIn>0)a.step(.01)
+if(a.canArm){const t=e&&e.holdTime!=null?+e.holdTime:1.2
+if(t>0&&a.arm()){let e=0
+while(e<t){a.step(.01)
+e+=.01}}}if(a.n2o&&e.n2o.purge>0){a.purge(true)
+let t=0
+while(t<e.n2o.purge){a.step(.01)
+t+=.01}a.purge(false)}a.launch()
+while(!a.st.done)a.step(DRAG_TICK)
+return a.result()}function dragFoot(t,e){const a=t.st,n=t.slip.at,o=e>0?e:.13
+let r=0,i=false
+return e=>{if(a.phase!=="run")return null
+const s=a.lifting?a.slip>n*1.6:a.slip>n*1.7&&a.ww*t.rw-a.v>1&&a.shiftT<=0
+if(s===i){r=0
+return null}r+=e
+if(r<(i?o*.5:o))return null
+i=s
+r=0
+return s}}function dragDriver(t,e,a){const n=pullRng((t>>>0^760913463)>>>0)
+const o=()=>{let t=0
+while(!t)t=n()
+return Math.sqrt(-2*Math.log(t))*Math.cos(6.283185307*n())}
+const r=Object.assign({tyre:"street",gears:4,first:2.9,top:1,final:3.7,redline:7e3,auto:true,tyreDia:27,transBrake:"none"},a||{})
+const i=r.tyre==="radial"||r.tyre==="slick",s=r.transBrake==="line_lock",l=r.redline
+const h=clamp(.032+.006*o(),.02,.045)
+const c={wait:.3+.4*n(),burn:i?(s?3.3:3.85)+.1*n():.9+.2*n(),settle:.5+.5*n(),purgeAt:.25+.3*n(),purge:.7+.1*n(),beat:.6+.6*n(),hold:1+.4*n(),rt:+h.toFixed(4),shift:[],ideal:[]}
+c.react=.11+.05*n()
+const u=Math.max(1,r.gears|0),p=gearRatios(r),d=Math.round(l)
+const f=e&&e.rpms,m=e&&e.torque,g=f?f.length:0
+const M=t=>{if(!g)return 1
+if(t<=f[0])return m[0]
+if(t>=f[g-1])return m[g-1]
+let e=1
+while(f[e]<t)e++
+return m[e-1]+(t-f[e-1])/(f[e]-f[e-1])*(m[e]-m[e-1])}
+for(let t=0;t<u-1;t++){const e=p[t+1]/p[t]
+let a=d
+for(let n=Math.round(.55*l);n<=d;n+=25)if(M(n)*p[t]<=M(n*e)*p[t+1]){a=n
+break}const n=Math.round(a+.4*(d-a))
+c.ideal.push(n)
+c.shift.push(n)}let b=null,k=0,x=null,w=null,T=null,v=false,y=0
+function A(t,e){if(e===null)return T==null?Infinity:T+c.beat+(t.canArm?c.hold:0)-k
+return e!==e?Infinity:c.rt-e}function F(t,e,a){const n=t.st
+k+=e
+if(n.phase==="burnout"){if(n.burning){if(n.burnT>=c.burn){x=k
+return"unburn"}return null}if(n.burnT>0)return x==null||k-x>=c.settle?"stage":null
+return k>=c.wait?"burn":null}if(n.phase==="staged"){if(!n.rolled)return null
+if(w==null)w=k
+const e=n.n2oS
+if(e&&!v){if(!e.purging){if(k-w>=c.purgeAt)return"purge"
+return null}if(e.purged>=c.purge||A(t,a)<=c.hold+.1){v=true
+return"unpurge"}return null}if(T==null)T=k
+const o=A(t,a)
+if(o<=0)return"go"
+if(t.canArm&&!n.launch.armed&&o<=c.hold)return"arm"
+return null}if(n.phase==="run"){if(!b)b=dragFoot(t,c.react)
+const a=b(e)
+if(a!=null)return a?"lift":"unlift"
+if(n.lifting)return null
+if(r.auto||n.gear>=u||n.shiftT>0)return null
+const o=c.shift[n.gear-1],i=Math.max(0,n.rpm-(y||n.rpm))
+y=n.rpm
+if(n.rpm+i<o)return null
+if(n.slipping&&!n.conv&&n.v/(Math.PI*r.tyreDia*.0254)*60*p[n.gear-1]*r.final<.85*o)return null
+if(n.spin&&n.v/(Math.PI*r.tyreDia*.0254)*60*p[n.gear]*r.final<.35*l)return null
+return"shift"}return null}function S(t,e){const a=t.st,n=a.n2oS
+if(a.phase==="burnout")return a.burning?"burnout":a.burnT>0?"staging":"into the box"
+if(a.phase==="staged"){if(!a.rolled)return"staging"
+if(n&&n.purging)return"purging"
+if(a.launch.armed)return a.launch.twoStep?"two-step "+Math.round(t.holdRpm):a.launch.transBrake?"on the trans-brake":"anti-lag armed"
+return e===null?"staged":"waiting on the tree"}if(a.phase==="run"){const t=a.shifts[a.shifts.length-1]
+if(t&&a.t-t.t<.6)return"shift "+t.gear+"→"+(t.gear+1)
+if(n&&n.on&&!n.cut&&a.t-n.onT<.8)return"nitrous on"
+if(a.t<.7&&!a.lifting)return"launch "+a.launchRpmAct
+return a.lifting?"pedalling it":a.spin?"wheelspin":"flat out"}if(a.phase==="shutdown")return a.chuteOut?"chute out":"on the brakes"
+return""}return{plan:c,tick:F,say:S}}function dragAutoPass(t,e){const a=dragRun(t,Object.assign({auto:true,burnout:true},e)),n=DRAG_TICK
+const o=e.driver||dragDriver(e.seed,t,e),r=pullRng((e.seed>>>0^32485)>>>0)
+let i=0,s=null,l=null,h=false
+while(!a.st.done&&i<120){const t=a.st
+if(e.tree&&s==null&&t.phase==="staged"&&t.rolled)s=i+1.2+1.8*r()+1.5
+const c=!e.tree?null:s==null||i<s-1.5?NaN:i-s
+const u=o.tick(a,n,c)
+if(u==="burn")a.burn(true)
+else if(u==="unburn")a.burn(false)
+else if(u==="stage")a.stage()
+else if(u==="purge")a.purge(true)
+else if(u==="unpurge")a.purge(false)
+else if(u==="arm")a.arm()
+else if(u==="shift")a.shift()
+else if(u==="lift")a.pedal(true)
+else if(u==="unlift")a.pedal(false)
+else if(u==="go"){if(e.tree){l=i-s
+if(l<0)h=true
+else if(e.transBrake==="trans_brake")l=Math.max(.001,l-.02)
+l=+l.toFixed(3)}a.launch()}a.step(n)
+i+=n}const c=a.result()
+c.auto={rt:l,foul:h,plan:o.plan}
+return c}function pullTrackK(t){if(!t)return{mu:1,sp:0,crr:1,sled:1,cut:0,dig:1}
+const e=clamp(+t.moist,0,1)-.5,a=clamp(+t.cut||0,0,1)
+return{mu:1+.17*e,sp:-.09*e,crr:1+1.2*e,sled:1+.1*e,cut:a,dig:1+a}}function pullRun(t,e){const a=PULL_CLASSES[e&&e.cls]||PULL_CLASSES.street,n=a.veh
+const o=Object.assign({cls:a.id,mass:n.mass,ballast:0,wb:n.wb,cgH:n.cgH,front:n.front,hitch:n.hitchMax-2,tyre:n.tyres[0],tyreDia:n.tyreDia,gear:1,trans:"conv",drive:n.drive,kind:n.kind,redline:3200,idle:750,sled:a.sled,sledK:1,seed:1,noFail:false,flyK:n.flyK,ballPos:0,thrMax:1},e||{})
+const r=pullPsi(o.kind),i=o.psi!=null&&isFinite(+o.psi)?clamp(+o.psi,r.min,r.max):r.def,s=(r.def-i)/r.def
+const l=clamp(+o.thrMax||1,.4,1)
+const h=t.rpms,c=t.torque,u=h.length,p=pullRng(o.seed)
+const d=(t,e)=>{if(e<=h[0])return t[0]
+if(e>=h[u-1])return t[u-1]
+let a=1
+while(h[a]<e)a++
+const n=(e-h[a-1])/(h[a]-h[a-1])
+return t[a-1]+n*(t[a]-t[a-1])}
+const f=t=>t<=h[0]?c[0]*Math.max(.35,t/h[0]):d(c,t)
+const m=PULL_TYRES[o.tyre]||PULL_TYRES.dot,g=9.81,M=o.tyreDia*.0254/2
+const b=pullTrackK(o.track),k=m.sp+b.sp
+const x=a.gears||(o.kind==="tractor"?PULL_TRACTOR_GEARS:PULL_TRUCK_GEARS)
+const w=o.mph||(x[clamp(Math.round(o.gear),0,x.length-1)]||x[1])[1]
+const T=o.redline*2*Math.PI/60/(w*.44704/M)
+const v=o.trans!=="clutch",y=Math.min(.99,(v?.91:.95)*dtEtaK(o.dtId))
+const A=Math.max(.5,(t.VdEq||t.Vd||2e3)/1e3)
+const F=(.12+.07*A)*(o.flyK||1),S=(o.kind==="tractor"?2*260:4*32)*M*M*.6
+const R=o.mass+o.ballast,L=.03*b.crr,P=.75-clamp(+o.ballPos||0,0,1)*(.75+o.wb)
+const _=o.hitch*.0254
+const C=(o.mass*g*o.front*o.wb+o.ballast*g*(o.wb+P))/o.wb
+const E=v?clamp(.5*(t.peakTqRpm||o.redline*.55)+.25*o.redline,o.idle+300,o.redline*.8):clamp(.62*o.redline,o.idle+400,o.redline*.85)
+const O=o.redline*1.04,$=.1*(t.peakTq||300)
+const D=Object.assign({},o.sled),I=+o.sledK||1
+const K=t.aspKind||"na",H=+t.boostTarget||0
+let q=K!=="na"&&H>0&&Array.isArray(t.naTorque)&&t.naTorque.length===u&&Array.isArray(t.boostCurve)&&t.boostCurve.length===u
+let G=null
+if(q){G=new Array(u)
+const e=[]
+for(let a=0;a<u;a++){const n=t.boostCurve[a]
+if(n>Math.max(.1,.15*H)){G[a]=Math.max(0,c[a]-t.naTorque[a])/n
+e.push(a)}else G[a]=null}if(!e.length)q=false
+else for(let a=0;a<u;a++)if(G[a]==null){let n=e[0]
+for(const t of e)if(Math.abs(t-a)<Math.abs(n-a))n=t
+G[a]=G[n]*Math.max(0,t.naTorque[a])/Math.max(1,t.naTorque[n])}}const N=q&&K==="turbo",B=Math.max.apply(null,c)*1.06
+const V=t.turboMm||54
+const W=(.25+1*clamp((V-46)/52,0,1.2))*(t.turboUnits===2&&!t.compound?.78:1)*clamp(Math.pow(2.5/A,.3),.55,1.5)*(t.vgt?.72:1)
+const U=t.peakHpRpm||o.redline*.85
+const j=e=>q?Math.max(0,d(t.boostCurve,e)):0
+function Y(e){if(!q)return f(e)
+const a=f(e),n=et.boost-j(e),o=d(G,e)
+return n>=0?Math.min(a+o*n,Math.max(B,a)):Math.max(d(t.naTorque,e),a+o*n)}function z(e,a,n){if(!q){et.boost=0
+return}const o=Math.min(H,j(a)*Math.pow(clamp(n,0,1),N?1.5:1))
+let r=.05
+if(N){r=o>et.boost?W/Math.pow(clamp(a*Math.max(.15,n)/U,.08,1.3),.75):.35
+if(t.compound&&o>et.boost)r*=et.boost>.5*H?1.35:.7}et.boost=clamp(et.boost+(o-et.boost)*(1-Math.exp(-e/Math.max(.03,r))),0,H)}function X(t,e){let a=e*Y(t)-(1-e)*$*clamp(t/o.redline,.3,1)
+if(t>o.redline)a=Math.min(a,e*Y(o.redline)*clamp((O-t)/(O-o.redline),0,1))
+if(et.raOn&&!et.killed)a=Y(Math.min(t,o.redline))*(1+.9*et.ra)*clamp((o.redline*(1.08+.5*et.ra)-t)/(.05*o.redline),0,1)
+return a}function Q(t){const e=Math.abs(t)
+const a=e<k?Math.pow(Math.sin(Math.PI/2*e/k),.7):1-m.fall*Math.pow((e-k)/(1-k),.8)
+return m.mu*b.mu*(1+.1*s)*a*(1-.25*et.dig*m.dig)*Math.sign(t||1)*(b.cut?1-.18*b.cut*clamp(et.x/D.travel,0,1):1)}const J=Array.isArray(t.egtCurve)&&t.egtCurve.length===u
+const Z=Array.isArray(t.smokeCurve)&&t.smokeCurve.length===u
+const tt=t.egtLimitC||(t.diesel?900:0)
+const et={t:0,x:0,v:0,w:0,rpm:o.idle,thr:0,foot:0,slip:0,boxFrac:0,hop:0,hopAmp:0,lift:0,Nf:C,Nr:R*g-C,phase:"stage",full:false,done:false,boost:0,egt:430,egtPeak:430,smoke:0,smokeMax:0,dig:0,fSled:0,fTrac:0,maxV:0,peakSlip:0,stopT:0,spinT:0,sweetT:0,bogT:0,hopT:0,frontUpT:0,slipT:0,egtDose:0,broke:null,failKind:null,failAt:Infinity,stopWhy:null,trace:[],marks:[],markT:0,coupled:false,Twheel:0,sweet:[Math.max(.05,k-.08),k+.08],dist:0,distFt:0,raAt:Infinity,raOn:false,ra:0,raT:0,raWin:2,raX:null,killed:false,killT:null,killX:null}
+if(!o.noFail&&t.fails&&t.fails.length){const e=(t.tests||[]).find(e=>e.name===t.fails[0])
+et.failKind=e?e.id:"rod_tension"
+et.failAt=1.5+p()*5}const at=1.2+p()*2.2
+const nt=o.runaway||null,ot=pullRng((o.seed>>>0^625341585)>>>0)
+if(nt&&!o.noFail&&t.diesel){if(nt.at!=null)et.raAt=+nt.at
+else if(ot()<(+nt.p||0))et.raAt=2+ot()*7
+et.raWin=nt.win||clamp(2.4-1.2*(+nt.p||0),1.5,2.4)}if(nt&&!o.noFail&&t.diesel&&/^(compressor_map|turbine_temp)$/.test(et.failKind||"")){et.raAt=Math.min(et.raAt,et.failAt)
+et.failKind=null
+et.failAt=Infinity}let rt=-1,it=0,st=0
+function lt(e){et.foot+=(clamp(et.thr,0,1)>et.foot?1/.45:-1/.25)*e
+et.foot=clamp(et.foot,0,1)
+const a=et.killed?0:et.raOn?1:Math.min(et.foot,l)
+if(et.phase==="stage"){et.t=0
+et.rpm+=(o.idle+250*et.foot-et.rpm)*Math.min(1,e*4)
+z(e,et.rpm,.05)
+if(et.thr>.05)et.phase="pull"
+return}et.t+=e
+const n=et.killed?0:o.idle+(E-o.idle)*a
+const r=et.w*T*60/(2*Math.PI)
+et.coupled=r>=n
+let i=et.coupled?r:et.rpm+(n-et.rpm)*Math.min(1,e/.25)
+z(e,i,a)
+let h=X(i,a),c
+if(et.coupled)c=h*T*y
+else{const t=clamp(r/Math.max(1,i),0,1)
+const e=v?1+1.1*clamp(1-t/.85,0,1):1
+c=Math.max(0,h)*e*T*(v?.86:.93)}if(o.dtCap>0&&c>0){const t=o.dtCap*T*y
+if(c>t){if(!o.noFail&&dtStress(et,c/t,e))et.dtMsg=dtPart(et.dtO)
+c=t}}if(et.killed){c=0
+et.coupled=false
+i=et.rpm*Math.max(0,1-e*2.5)}et.rpm=i
+et.boxFrac=Math.pow(clamp(et.x/D.travel,0,1),D.ramp||1.15)
+const u=g*D.mu*I*(D.base+D.box*et.boxFrac)*(1+.01*et.v)*b.sled
+et.fSled=u
+const p=et.acc||0
+let f=(o.mass*g*o.front*o.wb+o.ballast*g*(o.wb+P)-2.2*u*_-R*p*o.cgH)/o.wb
+const m=(c-st)/Math.max(e,1e-4)
+st=c
+et.lift=clamp(1-f/Math.max(1,C),0,1.5)
+const k=clamp((et.lift-.55+.25*s)/.3,0,1)+clamp(m/(T*(t.peakTq||500)*6),0,.6)*(et.lift>.5?1:.3)
+et.hopAmp+=(Math.min(1,k)-et.hopAmp)*Math.min(1,e*(k>et.hopAmp?6:1.5))
+et.hop=et.hopAmp*Math.abs(Math.sin(et.t*2*Math.PI*(o.kind==="tractor"?1.6:2.3)))
+f=Math.max(0,f*(1-.8*et.hop))
+if(f<=1)et.frontUpT+=e
+const x=R*g-f
+et.Nf=f
+et.Nr=x
+const w=et.w*M,A=Math.max(Math.abs(w),Math.abs(et.v),1.2)
+const O=(w-et.v)/A
+et.slip=clamp(O,0,1)
+const $=o.drive==="4x4"?x+.75*f:x
+const K=Q(O)*$*(1-.4*et.hop)
+et.fTrac=K
+const G=S+(et.coupled?F*T*T:0)
+et.w+=(c-K*M)/G*e
+if(et.w<0)et.w=0
+if(!et.coupled&&et.w*T*60/(2*Math.PI)>n)et.w=Math.min(et.w,n*2*Math.PI/60/T*1.001)
+const B=L*R*g+u
+let V=(K-B)/R
+if(et.v<=0&&V<0)V=0
+et.v=Math.max(0,et.v+V*e)
+et.x+=et.v*e
+et.acc=V
+et.maxV=Math.max(et.maxV,et.v)
+et.peakSlip=Math.max(et.peakSlip,et.slip)
+if(et.slip>et.sweet[1]+.12)et.spinT+=e
+else if(et.slip>=et.sweet[0]&&et.slip<=et.sweet[1])et.sweetT+=e
+et.slipT+=e
+if(et.slip>.5)et.dig=Math.min(1,et.dig+e*(et.slip-.5)*.6*b.dig*(1-.6*s))
+else et.dig=Math.max(0,et.dig-e*et.v*.12)
+if(et.hop>.3)et.hopT+=e
+const W=(J?d(t.egtCurve,et.rpm):800)*(.5+.5*a)+40*a*clamp(et.t/12,0,1)
+et.egt+=(W-et.egt)*(1-Math.exp(-e/4.5))
+et.egtPeak=Math.max(et.egtPeak,et.egt)
+if(tt&&et.egt>tt)et.egtDose+=e*(et.egt-tt)/60
+et.smoke=Z?clamp(d(t.smokeCurve,et.rpm)*a*(q?1+.6*clamp(1-et.boost/Math.max(.1,H),0,1):1),0,1):0
+et.smokeMax=Math.max(et.smokeMax,et.smoke)
+if(a>.6)it+=e
+if(et.rpm<E*.95&&a>.8&&et.v<.6&&et.t>1)et.bogT+=e
+if(!et.raOn&&!et.killed&&it>=et.raAt){et.raOn=true
+et.raX=et.x}if(et.raOn&&!et.killed){et.raT+=e
+et.ra=clamp(et.raT/et.raWin,0,1)
+if(et.raT>=et.raWin&&!et.broke){et.broke="runaway"
+et.failKind="runaway"
+et.stopWhy="broke"}}if(!o.noFail&&!et.broke){if(et.failKind&&it>=et.failAt)et.broke=et.failKind
+else if(et.dtMsg)et.broke="driveline"
+else if(o.wornAt&&it>=o.wornAt)et.broke="worn"
+else if(et.egtDose>at)et.broke=N&&(t.egtLimitC||0)<=et.egt?"turbo":"piston"
+if(et.broke){et.failKind=et.broke
+et.stopWhy="broke"}}if(et.t-rt>=.1){rt=et.t
+et.trace.push({t:+et.t.toFixed(1),x:+et.x.toFixed(2),v:+et.v.toFixed(2),rpm:Math.round(et.rpm),slip:+et.slip.toFixed(3),boxFrac:+et.boxFrac.toFixed(3),throttle:+a.toFixed(2),egt:Math.round(et.egt),boost:+(et.boost||0).toFixed(2),hop:+et.hop.toFixed(2)})
+if(et.raOn)et.trace[et.trace.length-1].ra=+et.ra.toFixed(2)}et.thrNow=a
+if(et.x>=PULL_FULL){et.x=PULL_FULL
+et.full=true
+et.stopWhy="full"
+ht()
+return}if(et.broke){ht()
+return}if(et.killed&&et.v<.05&&et.t-et.killT>.3){et.stopWhy="killed"
+ht()
+return}if(et.t-et.markT>=.5){et.marks.push(et.x)
+et.markT=et.t
+if(et.marks.length>7)et.marks.shift()}if(!(et.raOn&&!et.killed)&&(et.v<.05&&et.t>1.5&&(et.stopT+=e)>1.2||et.t>4&&et.marks.length>=7&&et.x-et.marks[0]<.5)){et.stopWhy=et.slip>.4?"spun":a<.2?"lifted":"bogged"
+ht()
+return}if(et.v>=.05)et.stopT=0
+if(et.t>90){et.stopWhy="time"
+ht()}}function ht(){et.done=true
+et.phase="done"
+et.dist=et.x
+et.distFt=et.x*3.28084}function ct(){if(et.done||et.killed||et.phase==="stage")return false
+et.killed=true
+et.killT=et.t
+et.killX=et.x
+et.killRpm=Math.round(et.rpm)
+return true}function ut(t,e){if(e!=null)et.thr=clamp(+e||0,0,1)
+t=Math.min(.25,Math.max(0,t))
+while(t>1e-9&&!et.done){const e=Math.min(.001,t)
+t-=e
+lt(e)}et.distFt=et.x*3.28084
+return et}function pt(){const t=Math.round(et.x*3.28084*10)/10,e=[]
+const a=et.sweet,n=m.n.toLowerCase()
+if(et.broke)e.push(et.broke==="runaway"?`It ran away on its own oil ${Math.round(et.raX*3.28084)} ft out and nobody pulled the kill switch: ${et.raWin.toFixed(1)} s later it went past ${Math.round(et.rpm).toLocaleString()} rpm and came apart. Disqualified.`:et.broke==="turbo"?`The turbine inlet sat at ${Math.round(et.egtPeak)} °C: past what the hot side takes for that long. It let go under the sled.`:et.broke==="piston"?`Exhaust held ${Math.round(et.egtPeak)} °C for seconds on end: a diesel crown can't shed that. A piston melted. Less fuel, more air (bigger turbo, intercooler), or shorter bursts.`:et.broke==="driveline"?`${et.dtMsg} ${Math.round(t)} ft down the track: the ${drivetrain(o.dtId).n} drivetrain is rated for ${Math.round(o.dtCap)} N·m and the sled asked for ${Math.round(et.dtO*o.dtCap)}. The engine is fine. Fit a stronger drivetrain, or feather the pedal.`:et.broke==="worn"?`Something tired let go ${Math.round(t)} ft down the track: the build was past its pass budget. Freshen it before the next hook.`:`The engine let go under load ${Math.round(t)} ft down the track: the dyno sheet already said it was past a limit.`)
+if(et.full)e.push("Full pull: the box was still moving at 300 ft.")
+if(et.killed&&et.raOn)e.push(`Ran away ${Math.round(et.raX*3.28084)} ft out: killed it ${et.raT.toFixed(1)} s later at ${et.killRpm.toLocaleString()} rpm. Good kill: the engine lives. Scored where it stopped.`)
+else if(et.killed)e.push(`Killed it at ${Math.round(et.killX*3.28084)} ft: scored where it stopped.`)
+if(o.track)e.push(`Track: ${pullTrackName(o.track)} (moisture ${Math.round(o.track.moist*100)}%, cut ${Math.round((o.track.cut||0)*100)}%).`)
+if(et.spinT>1.5)e.push(`Spun the tyres for ${et.spinT.toFixed(1)} s past ${Math.round(100*(a[1]+.12))}% slip: ${n}s dig instead of bite. Feather the pedal to hold ${Math.round(a[0]*100)}–${Math.round(a[1]*100)}% slip, or a taller gear.`)
+if(et.dig>.5)e.push("Dug in: the hole under the tyres cost grip for the rest of the pull.")
+if(et.hopT>1)e.push(`Hopped for ${et.hopT.toFixed(1)} s: the ${o.hitch}" hitch lifts the front faster than ${Math.round(o.ballast)} kg of ${o.ballPos>.5?"ballast set back":"front weight"} holds it. Lower the hitch${o.ballPos>.2?", move the weight forward":" or hang more weight on the bracket"}${s>.15?`, or air the tyres up from ${i} psi: a soft sidewall winds up and bounces`:""}.`)
+else if(et.frontUpT>.8)e.push(`Front wheels off the dirt for ${et.frontUpT.toFixed(1)} s: the chain is lifting the nose. More front ballast.`)
+if(!et.full&&!et.broke&&et.stopWhy==="bogged")e.push(`Bogged to a stop at ${Math.round(et.rpm).toLocaleString()} rpm with the pedal down: the sled outweighed the engine. ${et.slip<.1?"The tyres still had grip: more torque, a lower gear, or a converter for the multiplication.":""}`)
+if(!et.full&&et.stopWhy==="spun")e.push("Stopped with the tyres still turning: out of traction. More weight on the driven tyres, a hitch that plants them harder, or a bitier tyre.")
+if(!et.full&&et.stopWhy==="lifted")e.push("Lifted with the truck nearly stopped: the sled won. Keep some pedal in to the end.")
+if(et.sweetT>4&&!et.full)e.push(`${et.sweetT.toFixed(1)} s in the slip sweet spot: the tyres were working.`)
+if(N&&q&&et.maxV>0){const t=et.trace.findIndex(t=>t.t>0)
+if(t>=0&&et.boost<.6*H&&!et.broke)e.push(`Only ${et.boost.toFixed(1)} of ${H.toFixed(1)} bar at the stop: the turbo was falling off with the rpm.`)}if(l<1&&et.bogT>1.5&&!et.full&&!et.broke)e.push(`The throttle stop held it to ${Math.round(l*100)}% while it bogged: open the stop up if the tyres had grip to spare.`)
+if(et.smokeMax>.7)e.push("Black smoke all the way: more fuel than air. It looks the part; it is also heat in the pistons.")
+return{distM:+et.x.toFixed(2),distFt:t,full:et.full,maxMph:+(et.maxV*2.23694).toFixed(1),peakSlip:+et.peakSlip.toFixed(3),peakEgt:Math.round(et.egtPeak),broke:et.broke,failKind:et.broke?et.failKind:null,trace:et.trace,smokeMax:+et.smokeMax.toFixed(2),time:+et.t.toFixed(1),stopWhy:et.stopWhy,spinT:+et.spinT.toFixed(1),sweetT:+et.sweetT.toFixed(1),hopT:+et.hopT.toFixed(1),frontUpT:+et.frontUpT.toFixed(1),dig:+et.dig.toFixed(2),boxFrac:+et.boxFrac.toFixed(3),psi:i,thrMax:l,endRpm:Math.round(et.rpm),ratio:+T.toFixed(1),mphGear:w,sweet:a,reasons:e,cls:o.cls,dtMsg:et.dtMsg||undefined,veh:o,tyre:m.n,sledK:I,runaway:et.raOn?{ftAt:Math.round(et.raX*3.28084*10)/10,killed:et.killed,react:et.killed?+et.raT.toFixed(2):null,win:+et.raWin.toFixed(2),grenade:et.broke==="runaway"}:null,killed:et.killed,track:o.track||null}}return{st:et,step:ut,result:pt,kill:ct,ratio:T,sweet:et.sweet,full:PULL_FULL}}function pullPass(t,e,a){const n=pullRun(t,e)
+let o=1
+if(a==="auto"){const t=pullDriver(e&&e.seed)
+while(!n.st.done){if(t.kill(n.st))n.kill()
+n.step(.02,t.foot(n.st))}return n.result()}while(!n.st.done){if(a==="feather"){const t=n.st.slip,e=n.st.sweet
+o=t>e[1]+.04?Math.max(0,o-.08):t<e[1]?Math.min(1,o+.05):o}n.step(.02,o)}return n.result()}function pullDriver(t,e){const a=pullRng((t>>>0^1540483477)>>>0),n=clamp(e==null?1:+e,0,1),o=(t,e)=>t+(e-t)*n
+const r=o(.1+.12*a(),.45),i=o(.9+.2*a(),2),s=a(),l=o(.6+.4*s,.6+.2*s),h=a(),c=.5+.9*a()
+const u=o(.4,.6),p=o(.3,.6)
+let d=0,f=null
+function m(t){if(t.done||t.raOn||t.killed)return 0
+if(t.phase==="stage"){d=.55
+return d}const e=t.slip,a=t.sweet,n=a[0]+r*(a[1]-a[0])
+if(e>a[1]+.03)d-=(.05+.5*(e-a[1]))*i
+else if(e>n&&t.v>.4)d-=.012*i
+else d+=(t.t<1.2?.035:.025)*i
+if(t.hop>.3||t.lift>.95)d-=.03
+d=clamp(d,t.t>1?p:u,1)
+return d}function g(t){if(!t.raOn||t.killed||t.done)return false
+if(f==null)f=l+(h<(1-n)*(.06+.24*clamp((2.1-t.raWin)/.6,0,1))?c:0)
+return t.raT>=f}return{foot:m,kill:g,react:()=>f}}function bogRun(t,e){const a=BOG_CLASSES[e&&e.cls]||BOG_CLASSES.street,n=a.veh
+const o=Object.assign({cls:a.id,gear:1,tyre:n.tyres[n.tyres.length-1],redline:3200,idle:750,seed:1,noFail:false,night:null},e||{})
+const r=o.night||bogNight(o.seed),i=r.len,s=r.cons,l=n.pitK||1
+const h=t.rpms,c=t.torque,u=h.length,p=pullRng(o.seed)
+const d=(t,e)=>{if(e<=h[0])return t[0]
+if(e>=h[u-1])return t[u-1]
+let a=1
+while(h[a]<e)a++
+const n=(e-h[a-1])/(h[a]-h[a-1])
+return t[a-1]+n*(t[a]-t[a-1])}
+const f=t=>t<=h[0]?c[0]*Math.max(.3,t/h[0]):d(c,t)
+const m=BOG_TYRES[o.tyre]||BOG_TYRES.mt,g=9.81,M=n.tyreDia*.0254/2,b=a.gears
+const k=clamp(Math.round(+o.gear||0),0,b.length-1),x=b[k][1]
+const w=o.redline*2*Math.PI/60/(x*.44704/M)
+const T=n.trans!=="clutch",v=T?.88:.93
+const y=Math.max(.5,(t.VdEq||t.Vd||2e3)/1e3)
+const A=.12+.07*y,F=4*(18+30*M)*M*M*.6
+const S=n.mass+230*Math.min(1.6,y/5)
+const R=t.peakTqRpm||o.redline*.55
+const L=T?clamp(.45*R+.22*o.redline,o.idle+350,o.redline*.75):clamp(.5*o.redline,o.idle+500,o.redline*.8)
+const P=clamp(Math.max(o.idle+450,.55*R),o.idle+300,o.redline*.7),_=o.idle*.62
+const C=o.redline*1.03,E=.1*(t.peakTq||300)
+const O=t.aspKind||"na",$=+t.boostTarget||0
+let D=O!=="na"&&$>0&&Array.isArray(t.naTorque)&&t.naTorque.length===u&&Array.isArray(t.boostCurve)&&t.boostCurve.length===u
+let I=null
+if(D){I=new Array(u)
+const e=[]
+for(let a=0;a<u;a++){const n=t.boostCurve[a]
+if(n>Math.max(.1,.15*$)){I[a]=Math.max(0,c[a]-t.naTorque[a])/n
+e.push(a)}else I[a]=null}if(!e.length)D=false
+else for(let a=0;a<u;a++)if(I[a]==null){let n=e[0]
+for(const t of e)if(Math.abs(t-a)<Math.abs(n-a))n=t
+I[a]=I[n]*Math.max(0,t.naTorque[a])/Math.max(1,t.naTorque[n])}}const K=D&&O==="turbo",H=Math.max.apply(null,c)*1.06,q=t.turboMm||54
+const G=(.25+1*clamp((q-46)/52,0,1.2))*(t.turboUnits===2&&!t.compound?.78:1)*clamp(Math.pow(2.5/y,.3),.55,1.5)*(t.vgt?.72:1)
+const N=t.peakHpRpm||o.redline*.85,B=e=>D?Math.max(0,d(t.boostCurve,e)):0
+function V(e){if(!D)return f(e)
+const a=f(e),n=ot.boost-B(e),o=d(I,e)
+return n>=0?Math.min(a+o*n,Math.max(H,a)):Math.max(d(t.naTorque,e),a+o*n)}function W(e,a,n){if(!D){ot.boost=0
+return}const o=Math.min($,B(a)*Math.pow(clamp(n,0,1),K?1.5:1))
+let r=.05
+if(K){r=o>ot.boost?G/Math.pow(clamp(a*Math.max(.15,n)/N,.08,1.3),.75):.35
+if(t.compound&&o>ot.boost)r*=ot.boost>.5*$?1.35:.7}ot.boost=clamp(ot.boost+(o-ot.boost)*(1-Math.exp(-e/Math.max(.03,r))),0,$)}const U=t=>t>=P?1:clamp(.5+.5*(t-_)/Math.max(1,P-_),.25,1)
+function j(t,e){let a=e*V(t)*U(t)-(1-e)*E*clamp(t/o.redline,.3,1)
+if(t>o.redline)a=Math.min(a,e*V(o.redline)*clamp((C-t)/(C-o.redline),0,1))
+return a}function Y(t,e,a,n){const o=Math.abs(t)
+return Math.sign(t||1)*e*(o<a?Math.pow(Math.sin(Math.PI/2*o/a),.7):1-n*Math.pow(clamp((o-a)/(1-a),0,1),.8))}const z=Array.isArray(t.egtCurve)&&t.egtCurve.length===u
+const X=t.egtLimitC||(t.diesel?900:960)
+const Q=e=>{const a=(t.tests||[]).find(t=>t.id===e)
+return a?a.util:0}
+const J=Math.max(60,Math.min(t.peakHp||250,a.field.hp*1.4)*.7457),Z=(7+2.6*y)*1e3,tt=J*1e3*.5/62
+const et=t.diesel?.42:.52
+const at=[Math.max(.05,m.sp-.06),m.sp+.1],nt=m.sp+.28+.1*m.paddle
+const ot={t:0,tPit:null,tOut:null,x:-n.runup,v:0,w:0,rpm:o.idle,thr:0,foot:0,slip:0,phase:"stage",done:false,cleared:false,boost:0,egt:420,egtPeak:420,egtDose:0,cool:88+9*clamp(Q("cooling"),0,1.2),coolPeak:0,hotT:0,radPack:0,pack:0,dig:0,sink:0,depth:0,mudKg:0,y:0,vy:0,air:false,airT:0,belly:0,hz:-1,hzHit:[],slaps:0,slapK:0,bogT:0,spinT:0,sweetT:0,packT:0,stuckT:0,limT:0,maxV:0,entryV:null,peakSlip:0,broke:null,failKind:null,failAt:Infinity,stopWhy:null,stalled:false,trace:[],Ft:0,Fd:0,ai:.6,coupled:false,sweet:at,bogBand:[Math.round(_),Math.round(P)]}
+ot.coolPeak=ot.cool
+if(!o.noFail&&t.fails&&t.fails.length){const e=(t.tests||[]).find(e=>e.name===t.fails[0])
+ot.failKind=e?e.id:"rod_tension"
+ot.failAt=1.2+p()*4.5}const rt=1+p()*2
+const it=.95+.1*pullRng((o.seed>>>0^5370035)>>>0)()
+let st=-1,lt=0,ht=0
+function ct(t){for(let e=0;e<r.hz.length;e++){const a=r.hz[e]
+if(Math.abs(t-a.x)<a.w/2)return e}return-1}function ut(e){ot.foot+=(clamp(ot.thr,0,1)>ot.foot?1/.3:-1/.2)*e
+ot.foot=clamp(ot.foot,0,1)
+const a=ot.stalled?0:ot.foot
+if(ot.phase==="stage"){ot.t=0
+ot.rpm+=(o.idle+300*ot.foot-ot.rpm)*Math.min(1,e*4)
+W(e,ot.rpm,.05)
+if(ot.thr>.05)ot.phase="runup"
+return}ot.t+=e
+ht+=e
+const h=ot.x>=0&&ot.x<i
+if(ot.x>=0&&ot.phase==="runup"){ot.phase="pit"
+ot.tPit=ot.t
+ot.entryV=ot.v
+ot.slapK=1+ot.v/6}const c=h?ct(ot.x):-1,u=c>=0?r.hz[c]:null
+let p=h?bogDepth(r,ot.x)*l:0
+if(u&&u.kind==="rut")p+=u.h
+ot.depth=p
+if(c>=0&&ot.hzHit.indexOf(c)<0){ot.hzHit.push(c)
+ot.hz=c
+if(u.kind==="bump"){if(ot.v>2.5){ot.vy=Math.max(ot.vy,u.h*ot.v*.75)
+ot.slapK=Math.max(ot.slapK,.6)}}else{ot.vy-=Math.min(1.2,.08*ot.v)
+ot.slapK=Math.max(ot.slapK,.5+ot.v/10)}}const f=h?p*(.5+.38*(1-s))*(1-.3*clamp(ot.v/16,0,1))+ot.dig*.32*M:0
+ot.sink+=(f-ot.sink)*Math.min(1,e*(f>ot.sink?7:3))
+const b=clamp(ot.sink/M,0,1.6)
+ot.vy-=g*e
+ot.y+=ot.vy*e
+if(ot.y<=0){if(ot.vy<-1.4){ot.slapK=Math.max(ot.slapK,Math.min(1.5,-ot.vy/3))
+ot.slaps++}ot.y=0
+ot.vy=ot.vy<-.5?-ot.vy*.22:0}ot.air=ot.y>.04
+if(ot.air)ot.airT+=e
+const k=n.clear-(u&&u.kind==="rut"?u.h*.9:0)-(u&&u.kind==="bump"&&ot.v<3?u.h*1.5:0)-ot.dig*.42*M
+ot.belly=h?clamp(-k/.12,0,.9):0
+ot.wade=h?clamp((ot.sink-n.clear)/.3,0,1):0
+const x=S+ot.mudKg,y=x*g
+const R=ot.w*w*60/(2*Math.PI)
+if(!T&&!ot.locked&&R>=Math.max(o.idle+600,.38*o.redline))ot.locked=true
+let C=T?o.idle+(L-o.idle)*a:!ot.locked?o.idle+(L-o.idle)*Math.max(a,.3):0
+if(ot.stalled)C=0
+ot.coupled=R>=C
+let E=ot.coupled?R:ot.rpm+(C-ot.rpm)*Math.min(1,e/.2)
+W(e,E,a)
+let O=ot.stalled?0:j(E,a),$
+if(ot.coupled)$=O*w*v
+else{const t=clamp(R/Math.max(1,E),0,1),e=T?1+1*clamp(1-t/.85,0,1):1
+$=Math.max(0,O)*e*w*(T?.84:.92)}ot.rpm=E
+if(!T&&ot.coupled&&!ot.stalled&&ot.rpm<_&&ot.t>1){ot.stalled=true}if(ot.rpm>o.redline*1.005)ot.limT+=e
+const D=ot.w*M,I=Math.max(Math.abs(D),Math.abs(ot.v),1),H=(D-ot.v)/I
+ot.slip=clamp(H,0,1)
+const q=ot.air?0:y*(1-ot.belly)*(1+clamp(-ot.vy,0,2)*.15),G=q*(1-n.front+n.front*n.drive)
+let N,B=0
+if(h){const t=(.84+.3*s)*clamp(1.15-.25*b,.7,1.1)
+const e=Y(H,m.mu*t,m.sp,m.fall)*(1-.55*ot.pack)*(1-.32*ot.dig*m.dig)
+const a=Math.max(0,D-ot.v)
+B=m.paddle*170*(n.width/2)*clamp(b,.15,1.1)*Math.pow(a,1.55)*(ot.air?0:1)*(1-.4*ot.pack)
+B=Math.min(B,G*.9)
+N=(e*G+B)*it}else N=Y(H,.78,.13,.3)*G
+ot.Ft=N
+const V=h?130*b*(.5+s)*Math.min(25,Math.abs(D))*(n.width/2):0
+const U=F+(ot.coupled&&!ot.stalled?A*w*w:0)
+ot.w+=($-(N+V)*M)/U*e
+if(ot.w<0)ot.w=0
+if(!ot.coupled&&ot.w*w*60/(2*Math.PI)>C)ot.w=Math.min(ot.w,C*2*Math.PI/60/w*1.001)
+if(ot.stalled)ot.w=Math.min(ot.w,ot.v/M)
+const Q=h?.06+.42*b*(.5+.9*s):.03
+const J=h?95*n.width*(ot.sink+.5*ot.wade*n.clear)*ot.v*ot.v*(.7+.6*s):0
+const ut=(ot.air?.3:1)*Q*y+J+.62*y*ot.belly+.6*ot.v*ot.v
+ot.Fd=ut
+let dt=(N-ut)/x
+if(ot.v<=0&&dt<0)dt=0
+ot.v=Math.max(0,ot.v+dt*e)
+ot.x+=ot.v*e
+ot.acc=dt
+ot.maxV=Math.max(ot.maxV,ot.v)
+if(h)ot.peakSlip=Math.max(ot.peakSlip,ot.slip)
+if(h){const t=D*D/M
+ot.pack+=e*((1-ot.pack)*s*.9*(1-m.clean*.6)*(t<120?1:.35)-ot.pack*clamp((t-60)/220,0,2)*(.35+m.clean)*1.6)
+ot.pack=clamp(ot.pack,0,1)
+if(ot.pack>.45)ot.packT+=e
+if(ot.slip>nt)ot.dig=Math.min(1,ot.dig+e*(ot.slip-nt)*1.5*m.dig*(.6+s))
+else ot.dig=Math.max(0,ot.dig-e*ot.v*.09)
+if(ot.slip>nt)ot.spinT+=e
+else if(ot.slip>=at[0]&&ot.slip<=at[1]+.06)ot.sweetT+=e
+ot.mudKg=Math.min(260,ot.mudKg+e*(6+14*s)*b*Math.min(2,Math.abs(D)/6))
+ot.radPack=clamp(ot.radPack+e*(.015+.1*clamp(b,0,1.2)*clamp(Math.abs(D)/10,0,1.6))*(.5+s),0,1)}const ft=Math.max(0,O)*ot.rpm*2*Math.PI/60
+const mt=.28+.72*clamp(ot.v/14,0,1)
+ot.cool+=e*(et*ft-tt*(ot.cool-30)*mt*(1-.78*ot.radPack))/Z
+ot.coolPeak=Math.max(ot.coolPeak,ot.cool)
+if(ot.cool>122)ot.hotT+=e
+else ot.hotT=Math.max(0,ot.hotT-e*.5)
+const gt=(z?d(t.egtCurve,ot.rpm):t.diesel?720:800)*(.5+.5*a)+(ot.rpm<P&&a>.7?70:0)
+ot.egt+=(gt-ot.egt)*(1-Math.exp(-e/3.5))
+ot.egtPeak=Math.max(ot.egtPeak,ot.egt)
+if(ot.egt>X)ot.egtDose+=e*(ot.egt-X)/60
+if(a>.6)lt+=e
+if(h&&ot.rpm<P&&a>.7)ot.bogT+=e
+if(!o.noFail&&!ot.broke){if(ot.failKind&&lt>=ot.failAt)ot.broke=ot.failKind
+else if(o.wornAt&&lt>=o.wornAt)ot.broke="worn"
+else if(ot.hotT>1.4)ot.broke="head_lift"
+else if(ot.egtDose>rt)ot.broke=K&&(t.egtLimitC||0)<=ot.egt?"turbo":t.diesel?"piston":"crown_temp"
+if(ot.broke){ot.failKind=ot.broke
+ot.stopWhy="broke"}}if(ot.t-st>=.1){st=ot.t
+ot.trace.push({t:+ot.t.toFixed(1),x:+ot.x.toFixed(2),v:+ot.v.toFixed(2),rpm:Math.round(ot.rpm),slip:+ot.slip.toFixed(3),throttle:+a.toFixed(2),d:+ot.depth.toFixed(2),cool:Math.round(ot.cool),egt:Math.round(ot.egt),pack:+ot.pack.toFixed(2),dig:+ot.dig.toFixed(2),sink:+ot.sink.toFixed(2),y:+ot.y.toFixed(2),w:+ot.w.toFixed(1)})}ot.thrNow=a
+if(ot.x>=i){ot.cleared=true
+ot.tOut=ot.t
+ot.stopWhy="cleared"
+pt()
+return}if(ot.broke){pt()
+return}if(ot.stalled&&ot.v<.1){ot.stopWhy="stalled"
+pt()
+return}if(ot.phase==="pit"&&ot.v<.12){if((ot.stuckT+=e)>1.5){ot.stopWhy=ot.belly>.45?"highcentre":ot.dig>.45?"dug":ot.rpm<P&&a>.6?"bogged":a<.25?"lifted":ot.pack>.6?"packed":"stuck"
+pt()
+return}}else ot.stuckT=0
+if(ot.phase==="runup"&&ot.t>25){ot.stopWhy="time"
+pt()
+return}if(ot.t>60){ot.stopWhy="time"
+pt()}}function pt(){ot.done=true
+ot.phase="done"
+ot.distM=clamp(ot.x,0,i)}function dt(t,e){if(e!=null)ot.thr=clamp(+e||0,0,1)
+t=Math.min(.25,Math.max(0,t))
+while(t>1e-9&&!ot.done){const e=Math.min(.002,t)
+t-=e
+ut(e)}return ot}function ft(t){const e=t==null?1:t
+if(ot.phase==="stage")return 1
+if(ot.phase==="runup"){ot.ai=ot.slip>.22?Math.max(.5,ot.ai-.04):Math.min(1,ot.ai+.05)
+return ot.ai}const a=at[1]+.04+.12*(1-e),n=ot.rpm<P*(1+.18*(1-e))
+if(ot.slip>nt-.04*(1-e)&&!n)ot.ai=Math.max(.35,ot.ai-.05*(.5+e))
+else if(n||ot.slip<a)ot.ai=Math.min(1,ot.ai+.06)
+return ot.ai}function mt(){const t=[],e=m.n.toLowerCase(),a=ot.cleared?+(ot.tOut-ot.tPit).toFixed(2):null
+const l=+clamp(ot.x,0,i).toFixed(2)
+if(ot.broke)t.push(ot.broke==="head_lift"?`The water hit ${Math.round(ot.coolPeak)} °C with the radiator ${Math.round(ot.radPack*100)}% packed with mud: it lifted the head. A bigger radiator margin, or less time spinning in the deep end.`:ot.broke==="turbo"?`The turbine inlet sat at ${Math.round(ot.egtPeak)} °C, lugging in the mud: the hot side let go.`:ot.broke==="piston"||ot.broke==="crown_temp"?`Exhaust held ${Math.round(ot.egtPeak)} °C, loaded down in the mud below its band: a piston crown gave up.`:ot.broke==="worn"?`Something tired let go ${Math.round(l)} m into the pit: the build was past its pass budget.`:`The engine let go under load ${Math.round(l)} m into the pit: the dyno sheet already said it was past a limit.`)
+if(ot.cleared)t.push(`Through the pit in ${a.toFixed(2)} s: ${i} m of ${r.name} mud.`)
+if(ot.stopWhy==="bogged")t.push(`Bogged down at ${Math.round(ot.rpm).toLocaleString()} rpm: under the ${ot.bogBand[1].toLocaleString()} rpm band the engine can't hold its torque. A shorter gear keeps it up on the cam; more wheel speed in the deep end.`)
+if(ot.stopWhy==="stalled")t.push(`Stalled: the clutch truck dragged the engine under ${Math.round(_)} rpm. Keep the wheels turning: let it spin rather than lug.`)
+if(ot.stopWhy==="highcentre")t.push(`High-centred: the frame sat down on the mud with ${Math.round(n.clear*100)} cm of clearance and the tyres lost their load. Carry speed over the ridges and through the ruts.`)
+if(ot.stopWhy==="dug")t.push(`Dug in: ${ot.spinT.toFixed(1)} s spinning past ${Math.round(nt*100)}% slip. The ${e}s dug a hole instead of driving; feather it to keep them on top.`)
+if(ot.stopWhy==="packed")t.push(`The ${e}s packed solid with mud: too slow to throw it out. Some wheel speed cleans the lugs.`)
+if(ot.stopWhy==="lifted")t.push("Lifted in the pit: the mud stopped it dead. In a bog you stay in it.")
+if(ot.stopWhy==="stuck"&&!ot.broke)t.push(`Ran out of momentum ${l.toFixed(1)} m in: the mud's drag beat what the tyres could put down.`)
+if(ot.entryV!=null)t.push(`Hit the mud at ${(ot.entryV*2.23694).toFixed(0)} mph after a ${n.runup} m run-up${ot.entryV<6?": not much momentum to carry":""}.`)
+if(ot.packT>1.5&&ot.stopWhy!=="packed")t.push(`Lugs packed for ${ot.packT.toFixed(1)} s: ${s>.6?"sticky clay grabs a slow tyre":"slow wheels fill up"}.`)
+if(ot.radPack>.6&&ot.broke!=="head_lift")t.push(`Radiator ${Math.round(ot.radPack*100)}% packed by the end · water ${Math.round(ot.coolPeak)} °C peak.`)
+if(ot.airT>.3)t.push(`Airborne ${ot.airT.toFixed(1)} s off the ridges${ot.limT>.3?": on the limiter while the wheels were in the air":""}.`)
+if(ot.sweetT>2&&!ot.cleared)t.push(`${ot.sweetT.toFixed(1)} s with the slip in the ${Math.round(at[0]*100)}–${Math.round(at[1]*100)}% band.`)
+return{cleared:ot.cleared,pitT:a,distM:l,distFt:+(l*3.28084).toFixed(1),len:i,mud:r.name,cons:s,night:{len:i,cons:s,name:r.name,d0:r.d0,seed:r.seed,hz:r.hz},entryMph:ot.entryV!=null?+(ot.entryV*2.23694).toFixed(1):0,maxMph:+(ot.maxV*2.23694).toFixed(1),avgMph:ot.cleared?+(i/a*2.23694).toFixed(1):null,peakSlip:+ot.peakSlip.toFixed(3),peakEgt:Math.round(ot.egtPeak),coolPeak:Math.round(ot.coolPeak),radPack:+ot.radPack.toFixed(2),pack:+ot.pack.toFixed(2),dig:+ot.dig.toFixed(2),mudKg:Math.round(ot.mudKg),broke:ot.broke,failKind:ot.broke?ot.failKind:null,stopWhy:ot.stopWhy,time:+ot.t.toFixed(1),spinT:+ot.spinT.toFixed(1),sweetT:+ot.sweetT.toFixed(1),bogT:+ot.bogT.toFixed(1),airT:+ot.airT.toFixed(1),slaps:ot.slaps,trace:ot.trace,sweet:at,digS:+nt.toFixed(2),bogBand:ot.bogBand,ratio:+w.toFixed(1),mphGear:x,gearName:b[k][0],tyre:m.n,cls:o.cls,reasons:t,veh:{cls:o.cls,gear:k,tyre:o.tyre}}}return{st:ot,step:dt,auto:ft,result:mt,ratio:w,night:r,len:i,sweet:at,digS:nt,bogBand:ot.bogBand,runup:n.runup}}function bogPrep(t,e,a){return dragPrep(t,e,a)}function bogPass(t,e,a){const n=bogRun(t,e)
+let o=0
+while(!n.st.done&&o++<2e4)n.step(.02,n.auto(a))
+return n.result()}function bogAiRes(t,e,a){const n=pullRng(a),o=e?3e3+Math.round(n()*6)*100:5600+Math.round(n()*14)*100,r=o*(e?.6:.64)*(.9+.2*n())
+const i=[],s=[]
+for(let t=1e3;t<=o+1;t+=250){i.push(t)
+s.push(Math.max(.35,1-.95*Math.pow((t-r)/o,2)))}let l=0,h=0
+for(let t=0;t<i.length;t++)if(s[t]*i[t]>l){l=s[t]*i[t]
+h=t}const c=t*7121/l,u=s.map(t=>t*c)
+return{rpms:i,torque:u,peakTq:c,peakTqRpm:Math.round(r),peakHp:t,peakHpRpm:i[h],redline:o,diesel:!!e,VdEq:e?6600:5700,fails:[],tests:[],aspKind:"na"}}function roadPrep(t,e){t=Object.assign({},DEFAULT_CFG,t||{})
+const a=Object.assign({},e)
+const n=OPT.asp[t.asp]||OPT.asp.na
+a.aspKind=n.kind
+a.compound=!!n.compound
+a.turboUnits=n.kind==="turbo"?n.units||1:0
+a.turboMm=n.kind==="turbo"||n.kind==="centrifugal"?TURBO_MM[t.turboSize]||54:0
+a.boostTarget=n.kind==="na"?0:t.boost
+if(!Array.isArray(a.naTorque)||a.naTorque.length!==a.rpms.length)a.naTorque=n.kind==="na"?a.torque.slice():a.torque.map((t,e)=>t*1.013/(1.013+Math.max(0,(a.boostCurve||[])[e]||0)))
+a.redline=t.redline
+a.idle=isDiesel(t)?700:t.cam>60?1100:850
+return a}function roadCar(t,e){e=e||{}
+const a=e.car&&e.car.swap?e.car:null
+const n=a||CHASSIS[e.ch]||CHASSIS.coupe,o=ROAD_TYRES[e.tyre]||ROAD_TYRES[n.tyre]
+const r=clamp(+t.kg||n.eng,a?5:40,a?9e3:900),i=r-n.eng
+const s=n.mass+i+75
+const l=clamp((n.front*n.mass+i*n.xE+75*.45)/s,a?.1:.3,a?.9:.75),h=l-n.front
+const c=clamp(1-1.2*Math.abs(h),.82,1),u=Math.pow(s/(n.mass+75),-.12)
+const p=n.tyreDia*.0254/2,d=a?n.drive==="awd"?.9:n.drive==="fwd"?.94:.93:n.drive==="awd"?.8:.85,f=n.ratios.slice()
+const m=t.redline||7e3
+const g=(t.peakHp||100)*745.7*d,M=n.rr*s*ROAD_G
+let b=5,k=250
+for(let t=0;t<50;t++){const t=(b+k)/2
+if(.5*ROAD_RHO*n.cdA*t*t*t+M*t>g)k=t
+else b=t}const x=b,w=Math.min(t.peakHpRpm||m*.85,m)
+const T=f[f.length-1]
+let v=(a?Math.max(w,m*1.05):w)*2*Math.PI/60*p/(x*T)
+v=clamp(v,.9,6.5)
+const y=v
+v=clamp(v*clamp(+e.finalK||1,.6,1.6),.7,8)
+const A=e.tyre in ROAD_TYRES?e.tyre:n.tyre,F=o.mu*roadWetMu(A,e.wet)
+const S={sw:!!a,ch:e.ch in CHASSIS?e.ch:"coupe",C:n,tyre:A,mu:F,wet:clamp(+e.wet||0,0,1),m:s,front:l,dFront:h,kBal:c,kLoad:u,muLat:F*c*u*.97,muLong:F*u*1.12,rw:p,eta:d,gears:f,fd:v,fdAuto:y,redline:m,idle:t.idle||850,cdA:n.cdA,clA:n.clA,crr:M,h:n.cgH,wb:n.wb,drive:n.drive,brake:n.brake,shift:n.shift*(a?.6:1)*dtShiftK(e.dtId),engKg:r,vPow:x,bal:h>.025?"under":h<-.025?"over":"neutral"}
+if(+e.dtCap>0)S.dtCap=+e.dtCap
+return roadSetup(S,e.setup,+e.bump||0)}const WK={bal:.05,a:2.6,b:.3,d:.4}
+const SU_K={bbBase:-.25,bbW:4,bbCl:.08,bbF:.18,bbR:.12,psStock:32,psSo:.45,psM:2500,psK:.05,psRr:.2,dfBal:.2,dfX:{rwd:.3,fwd:.25,awd:.12},rhCl:.25,rhH:.06,rhBot:.3,rhBump:.1,rhHi:.02}
+function roadSetup(t,e,a){const n=clamp(t.dFront*8,-.6,.6)
+t.bias=n
+t.su=null
+t.bi=n
+const o=setupNorm(e)
+if(!o)return t
+const r=.6+.8*o.st/100,i=o.sp/100*r+WK.bal*o.wg/100,s=i+n+SU_K.dfBal*o.df/100
+const l=1-125e-7*(Math.pow(o.st-65,2)-225)
+t.muLat*=l*(1-.1*(Math.abs(s)-Math.abs(n)))
+const h=o.wg/100*(WK.a+WK.b*Math.min(2,Math.max(0,t.clA)))
+const c=Math.max(t.clA+h,Math.min(t.clA,-.1))
+t.cdA=Math.max(.3,t.cdA+WK.d*(c-t.clA))
+t.clA=c
+if(i<0&&t.drive!=="fwd")t.tK=.1*Math.min(1,-i)
+else if(i>0&&t.drive==="fwd")t.tK=.08*Math.min(1,i)
+const u=SU_K
+if(o.rh){const e=o.rh/100,n=Math.max(0,-e),r=Math.max(0,n-u.rhBot)/(1-u.rhBot)
+t.clA+=-e*u.rhCl*(1+Math.min(2,Math.max(0,t.clA)))
+t.h*=1+u.rhH*e
+t.muLat*=(1-u.rhBump*clamp(a||0,0,1)*r*r)*(1-u.rhHi*Math.max(0,e))}if(o.bb){const e=clamp(u.bbBase+t.dFront*u.bbW-u.bbCl*clamp(t.clA,0,2),-.6,.2),a=t=>u.bbF*t*t+(t<0?u.bbR*t*t:0)
+t.kB=1-(a(o.bb/100-e)-a(-e))}if(o.ps!==u.psStock){const e=(u.psStock-o.ps)/8,a=clamp(u.psSo-(t.m-1400)/u.psM,-.2,.7),n=1-u.psK*(Math.pow(e-a,2)-a*a)
+t.muLat*=n
+t.muLong*=n
+t.crr*=1+u.psRr*e}if(o.df)t.kD=(u.dfX[t.drive]||u.dfX.rwd)*o.df/100
+t.su=o
+t.bi=clamp(s,-1,1)
+return t}function roadEngine(t,e){const a=t.rpms,n=t.torque,o=a.length
+const r=(t,e)=>{if(e<=a[0])return t[0]
+if(e>=a[o-1])return t[o-1]
+let n=0,r=o-1
+while(r-n>1){const t=n+r>>1
+if(a[t]<=e)n=t
+else r=t}const i=(e-a[n])/(a[r]-a[n])
+return t[n]+i*(t[r]-t[n])}
+const i=t=>t<=a[0]?n[0]*Math.max(.35,t/a[0]):r(n,t)
+const s=10,l=Math.ceil(e.redline*1.02/s)+2,h=new Float64Array(l)
+for(let t=0;t<l;t++)h[t]=i(t*s)
+const c=t=>{const e=t/s,a=e|0
+if(a>=l-1)return i(t)
+const n=e-a
+return h[a]+(h[a+1]-h[a])*n}
+const u=t.aspKind||"na",p=+t.boostTarget||0
+let d=u!=="na"&&p>0&&Array.isArray(t.naTorque)&&t.naTorque.length===o&&Array.isArray(t.boostCurve)&&t.boostCurve.length===o
+let f=null
+if(d){f=new Array(o)
+const e=[]
+for(let a=0;a<o;a++){const o=t.boostCurve[a]
+if(o>Math.max(.1,.15*p)){f[a]=Math.max(0,n[a]-t.naTorque[a])/o
+e.push(a)}else f[a]=null}if(!e.length)d=false
+else for(let a=0;a<o;a++)if(f[a]==null){let n=e[0]
+for(const t of e)if(Math.abs(t-a)<Math.abs(n-a))n=t
+f[a]=f[n]*Math.max(0,t.naTorque[a])/Math.max(1,t.naTorque[n])}}const m=d&&u==="turbo",g=Math.max.apply(null,n)*1.06,M=t.turboMm||54,b=Math.max(.5,(t.Vd||2e3)/1e3)
+const k=(.25+1*clamp((M-46)/52,0,1.2))*(t.turboUnits===2&&!t.compound?.78:1)*clamp(Math.pow(2.5/b,.3),.55,1.5)
+const x=t.peakHpRpm||e.redline*.85
+const w=t=>{const e=new Float64Array(l)
+for(let a=0;a<l;a++)e[a]=t(a*s)
+return a=>{const n=a/s,o=n|0
+if(o>=l-1)return t(a)
+if(o<0)return e[0]
+const r=n-o
+return e[o]+(e[o+1]-e[o])*r}}
+const T=d?w(e=>Math.max(0,r(t.boostCurve,e))):()=>0,v=d?w(t=>r(f,t)):null,y=d?w(e=>r(t.naTorque,e)):null
+const A={trans:d,bss:T,tq:(t,a)=>{if(t>e.redline*1.005)return 0
+if(!d)return c(t)
+const n=c(t),o=a-T(t),r=v(t)
+return o>=0?Math.min(n+r*o,Math.max(g,n)):Math.max(y(t),n+r*o)},steadyTq:t=>t>e.redline*1.005?0:c(t),boost:(e,a,n,o)=>{if(!d)return 0
+const r=Math.min(p,T(n)*Math.pow(clamp(o,0,1),m?1.5:1))
+let i=.05
+if(m){i=r>e?k/Math.pow(clamp(n*Math.max(.15,o)/x,.08,1.3),.75):.35
+if(t.compound&&r>e)i*=e>.5*p?1.35:.7}return clamp(e+(r-e)*(1-Math.exp(-a/Math.max(.03,i))),0,p)}}
+if(e.dtCap>0){const t=A.tq,a=A.steadyTq
+A.tq=(a,n)=>Math.min(t(a,n),e.dtCap)
+A.steadyTq=t=>Math.min(a(t),e.dtCap)}return A}const rpmOf=(t,e,a)=>e/t.rw*t.gears[a]*t.fd*60/(2*Math.PI)
+function bestGear(t,e,a,n){let o=t.gears.length-1,r=-1
+const i=t.sw?tractionF(t,a,0)*t.rw/(t.fd*t.eta):0
+for(let s=0;s<t.gears.length;s++){const l=rpmOf(t,a,s)
+if(l>t.redline*(n||.995))continue
+let h=e.steadyTq(Math.max(l,t.idle))*t.gears[s]
+if(t.sw&&h>i)h=i
+if(t.sw?h>=r:h>r){r=h
+o=s}}return o}const gearPull=(t,e,a,n)=>{const o=rpmOf(t,a,n)
+return o>t.redline?0:e.steadyTq(Math.max(o,t.idle))*t.gears[n]}
+function tractionF(t,e,a){const n=.5*ROAD_RHO*t.clA*e*e,o=t.m*ROAD_G,r=t.muLong*Math.sqrt(Math.max(0,1-a*a))*(t.tK?1-t.tK*a:1)*(t.kD?1+t.kD*a:1),i=t.h/t.wb
+if(t.drive==="awd")return r*(o+n)*.98
+if(t.drive==="fwd")return r*(o*t.front+n*.45)/(1+r*i)
+return r*(o*(1-t.front)+n*.55)/Math.max(.3,1-r*i)}function brakeF(t,e,a){const n=.5*ROAD_RHO*t.clA*e*e,o=t.m*ROAD_G
+return Math.min(t.brake*o,t.muLong*(o+Math.max(0,n)))*Math.sqrt(Math.max(0,1-a*a))*(t.kB||1)}const mEff=(t,e)=>{const a=t.gears[e]*t.fd
+return 1.04+(t.sw?6e-4:8e-4)*a*a}
+const dragF=(t,e)=>.5*ROAD_RHO*t.cdA*e*e+t.crr
+function roadRun(t,e){const a=roadCar(t,e),n=roadEngine(t,a),o=a.m
+const r={car:a}
+const i=clamp(Math.max(a.idle+1200,(t.peakTqRpm||3e3)*.75),a.idle+600,a.redline*.8)
+let s=0,l=0,h=0,c=0,u=0,p=n.bss(i)*.35,d=0,f=null,m=null,g=null,M=null,b=null
+const k=.01
+while(h<60&&(M==null||g==null&&h<40)){let t=0,e
+const r=rpmOf(a,s,c)
+if(u>0){u-=k
+e=r
+if(u<=0)c++}else{const o=bestGear(a,n,s)
+if(o>c&&s>1){u=a.shift}e=Math.max(r,c===0?i:a.idle)
+t=n.tq(e,p)*a.gears[c]*a.fd*a.eta/a.rw
+const l=tractionF(a,s,0)
+if(t>l){const e=t/l-1,n=a.sw?.12+.035*s:0
+if(e>n){d+=k
+t=a.sw?l*(1-.08*Math.min(1,(e-n)/.6)):l}else t=l}}p=n.boost(p,k,e,u>0?.7:1)
+const x=(t-dragF(a,s))/(o*mEff(a,c))
+s=Math.max(0,s+x*k)
+l+=s*k
+h+=k
+if(f==null&&s>=26.8224)f=h
+if(m==null&&s>=27.7778)m=h
+if(g==null&&s>=55.5556)g=h
+if(b==null&&l>=201.168)b={t:h,kmh:s*3.6}
+if(M==null&&l>=402.336)M={t:h,kmh:s*3.6,mph:s*2.23694}}r.zero60=f
+r.zero100=m
+r.zero200=g
+r.quarter=M
+r.eighth=b
+r.spinT=+d.toFixed(2)
+let x=0,w=a.gears.length-1,T="drag"
+for(let t=5;t<250;t+=.1){let e=false,o=-1
+for(let r=0;r<a.gears.length;r++){const i=rpmOf(a,t,r)
+if(i>a.redline)continue
+const s=n.steadyTq(Math.max(i,a.idle))*a.gears[r]*a.fd*a.eta/a.rw
+if(s>dragF(a,t)){e=true
+o=r}}if(!e)break
+x=t
+w=o}if(rpmOf(a,x+.15,w)>a.redline&&w===a.gears.length-1)T="redline"
+r.top={kmh:+(x*3.6).toFixed(1),mph:+(x*2.23694).toFixed(1),gear:w+1,limit:T}
+s=80/3.6
+h=0
+c=bestGear(a,n,s)
+p=n.bss(rpmOf(a,s,c))*.15
+u=0
+while(s<120/3.6&&h<40){let t=0
+const e=rpmOf(a,s,c)
+if(u>0){u-=k
+if(u<=0)c++}else{if(bestGear(a,n,s)>c)u=a.shift
+t=Math.min(n.tq(e,p)*a.gears[c]*a.fd*a.eta/a.rw,tractionF(a,s,0))}p=n.boost(p,k,e,u>0?.7:1)
+s+=(t-dragF(a,s))/(o*mEff(a,c))*k
+h+=k}r.roll80120=s>=120/3.6?+h.toFixed(2):null
+s=100/3.6
+l=0
+while(s>0){const t=(brakeF(a,s,0)+dragF(a,s))/o
+l+=s*.002
+s-=t*.002}r.brake100=+l.toFixed(1)
+return r}function lapSim(t,e,a){const n=roadTrack(a),o=n.N,r=n.ds,i=roadCar(t,n.bump?Object.assign({},e,{bump:n.bump}):e),s=roadEngine(t,i),l=i.m
+const h=new Float64Array(o)
+let c=0
+const u=.5*ROAD_RHO*i.clA/l
+for(let t=0;t<o;t++){const e=Math.abs(n.k[t])
+if(e<1e-6){h[t]=150
+continue}const a=e-i.muLat*u
+h[t]=a<=0?150:Math.min(150,Math.sqrt(i.muLat*ROAD_G/a))
+if(h[t]<h[c])c=t}const p=t=>i.muLat*(ROAD_G+u*t*t)
+const d=(t,e)=>Math.min(1,e*e*Math.abs(n.k[t])/p(e))
+const f=Float64Array.from(h)
+for(let t=0;t<2*o;t++){const e=((c-t)%o+o)%o,a=(e+1)%o
+const n=f[a],s=d(a,n),h=(brakeF(i,n,s*.98)+dragF(i,n))/l
+const u=Math.sqrt(n*n+2*h*r)
+if(u<f[e])f[e]=u}const m={v:new Float32Array(o),g:new Uint8Array(o),rpm:new Float32Array(o),thr:new Float32Array(o),brk:new Float32Array(o),bst:new Float32Array(o),t:new Float64Array(o+1),ax:new Float32Array(o),ay:new Float32Array(o),lim:new Uint8Array(o)}
+let g=f[c],M=bestGear(i,s,g),b=0,k=0,x=0,w=0
+const T=(t,e)=>2*r/Math.max(.5,t+e)
+for(let t=0;t<2*o;t++){const e=(c+t)%o,a=(e+1)%o,h=t>=o
+const u=d(e,g),p=tractionF(i,g,Math.min(.995,u))
+let v=Math.max(rpmOf(i,g,M),i.idle),y=0
+if(b<=0){const t=bestGear(i,s,g),e=bestGear(i,s,g,.9)
+if(t>M){b=i.shift
+if(h)x++}else if(e<M&&gearPull(i,s,g,e)>1.12*gearPull(i,s,g,M)){M=e
+v=Math.max(rpmOf(i,g,M),i.idle)}}if(b<=0)y=s.tq(v,k)*i.gears[M]*i.fd*i.eta/i.rw
+const A=dragF(i,g)
+let F=Math.min(y,p),S=Math.sqrt(Math.max(.25,g*g+2*(F-A)/(l*mEff(i,M))*r)),R=b>0?0:1,L=0
+const P=F<y&&F===p
+if(P&&h)w+=T(g,S)
+if(S>f[a]){const t=l*mEff(i,M)*(f[a]*f[a]-g*g)/(2*r)+A
+S=f[a]
+if(t>=0)R=y>0?clamp(t/y,0,1):0
+else{R=0
+L=clamp(-t/Math.max(1,brakeF(i,g,0)),0,1)}}const _=T(g,S)
+if(b>0){b-=_
+if(b<=0)M=Math.min(i.gears.length-1,M+1)}k=s.boost(k,_,v,b>0?.7:R)
+if(h){m.v[e]=g
+m.g[e]=M+1
+m.rpm[e]=v
+m.thr[e]=R
+m.brk[e]=L
+m.bst[e]=k
+m.ax[e]=(S-g)/_/ROAD_G
+m.ay[e]=g*g*n.k[e]/ROAD_G
+m.t[e]=_
+m.lim[e]=P&&S<=f[a]+1e-9&&R>.5?1:0}g=S}let v=0
+for(let t=0;t<o;t++){const e=m.t[t]
+m.t[t]=v
+v+=e}m.t[o]=v
+const y=v
+const A=n.sec.map(t=>m.t[Math.round(t*o)])
+const F=[A[0],A[1]-A[0],y-A[1]]
+let S=0,R=0
+for(let t=0;t<o;t++)if(m.v[t]>S){S=m.v[t]
+R=t*r}const L=n.corners.filter(t=>t.name).map(t=>{let e=999,a=t.s0
+const i=Math.floor(t.s0/r),s=Math.ceil((t.s1<t.s0?t.s1+n.len:t.s1)/r)
+for(let t=i;t<=s;t++){const n=t%o
+if(m.v[n]<e){e=m.v[n]
+a=n*r}}return{name:t.name,kmh:+(e*3.6).toFixed(1),s:a}})
+let P=999
+for(let t=0;t<o;t++)P=Math.min(P,m.v[t])
+let _=0,C=0,E=0
+for(let t=0;t<o;t++){_=Math.max(_,Math.abs(m.ay[t]))
+C=Math.min(C,m.ax[t])
+if(m.thr[t]>.98)E+=m.t[t+1]-m.t[t]}return{track:n.id,trackName:n.n,len:n.len,time:y,sectors:F,vmax:S*3.6,vmaxAt:R,vmin:P*3.6,apex:L,shifts:x,tractionT:+w.toFixed(2),fullPct:Math.round(100*E/y),ayPk:+_.toFixed(2),brakePk:+(-C).toFixed(2),trace:m,car:i,N:o,ds:r}}function roadTest(t,e,a){const n=roadRun(t,e)
+n.lap=lapSim(t,e,a)
+return n}const E24_THERM={cooling:1,crown_temp:1,valve_temp:1,turbine_temp:1,preignition_egt:1,detonation:1,compressor_map:1,als_heat:1,coolant_seal:1,head_lift:1,gasket_shear:1,oil_starvation:1,hot_clearance:1,vgt_vanes:1,carbon_seals:1}
+const E24_WET={k:3,floor:.04}
+const E24_TEAMS=["Coulee Racing","Big Sky Motorsport","Red Deer Autosport","Moose Jaw Speed","Brandon Garage","Medicine Hat Racing","Swift Current GT","Yorkton Engineering","Lethbridge Lightning","Prince Albert Racing","Estevan Oilpatch","Grain Belt Motorsport","Chinook Racing","Badlands Competition","Canola Speedworks","Saskatoon Sports Cars","Regina Rapid","Drumheller Racing","Wheatland Works","Qu'Appelle Valley","Cypress Hills GT","Battleford Bros","Kindersley Kustom","Weyburn Wheels"]
+const E24_DRIVERS=["A. Lindqvist","J. Kowalchuk","M. Bélanger","R. Okafor","T. Nakamura","C. Running Rabbit","E. Petrenko","S. MacLeod","L. Dubois","K. Singh","B. Halvorsen","N. Wiebe"]
+const e24Rng=t=>{let e=t>>>0
+return()=>{e=e+1831565813>>>0
+let t=e
+t=Math.imul(t^t>>>15,t|1)
+t^=t+Math.imul(t^t>>>7,t|61)
+return((t^t>>>14)>>>0)/4294967296}}
+const e24Gauss=t=>{let e=0
+while(!e)e=t()
+return Math.sqrt(-2*Math.log(e))*Math.cos(6.283185307*t())}
+const e24Sm=(t,e,a)=>{const n=clamp((a-t)/(e-t),0,1)
+return n*n*(3-2*n)}
+function e24Amb(t){return 21+9*Math.cos(2*Math.PI*(e24Hour(t)-16)/24)}function e24Sky(t){const e=e24Hour(t),a=e>=12?e24Sm(21,22.4,e):1-e24Sm(4.4,5.9,e)
+return{n:a,warm:Math.max(0,1-Math.abs(e-21.4)/1.1,1-Math.abs(e-5.3)/1),h:e,amb:e24Amb(t)}}const E24_CACHE={}
+function enduroPrep(t,e,a,n,o){t=Object.assign({},DEFAULT_CFG,t||{})
+const r=Object.assign({},DEFAULT_ENV,e||{})
+const i=simulate(t,Object.assign({},r,{testType:"pull"}))
+const s=roadPrep(t,i),l={ch:a&&a.ch||"coupe",tyre:"semi",finalK:a&&a.finalK||1}
+if(a&&a.car)l.car=a.car
+const h=t=>t===1?s:Object.assign({},s,{torque:s.torque.map(e=>e*t),naTorque:s.naTorque.map(e=>e*t)})
+const c=i.rpms,u=i.fuel&&i.fuel.lph||c.map(()=>i.peakHp*.33),p=c.length
+const d=t=>{if(t<=c[0])return u[0]*Math.max(.3,t/c[0])
+if(t>=c[p-1])return u[p-1]
+let e=0,a=p-1
+while(a-e>1){const n=e+a>>1
+if(c[n]<=t)e=n
+else a=n}return u[e]+(u[a]-u[e])*(t-c[e])/(c[a]-c[e])}
+const f=(t,e)=>{const a=t.trace
+let n=0
+for(let o=0;o<t.N;o++){const t=a.t[o+1]-a.t[o],r=a.thr[o]
+n+=(r*e+.05*(1-r))*d(a.rpm[o])*t}return n/3600}
+const m={}
+let g=null
+for(const t of o?["race"]:["push","race","save"]){const e=E24_MODES[t],a=lapSim(h(e.tq),l,n)
+m[t]={lap:a.time,fuel:f(a,e.tq)*e.fuel}
+if(t==="race")g=a}if(o){m.push={lap:m.race.lap*.988,fuel:m.race.fuel*1.09}
+m.save={lap:m.race.lap*1.024,fuel:m.race.fuel*.88}}const M=lapSim(h(E24_MODES.race.tq),Object.assign({},l,{tyre:"sport"}),n)
+const b=clamp(.8*g.ayPk,.6,1.35),k=e=>simulate(t,Object.assign({},r,{testType:"endurance",loadProfile:"track",hours:24,ambientC:e,gLat:b}))
+const x=k(31),w=k(11)
+const T=Math.min(-1,(M.time-m.race.lap)/(ROAD_TYRES.sport.mu-ROAD_TYRES.semi.mu))
+const v=x.tests.map(t=>{const e=w.tests.find(e=>e.id===t.id)||t
+return{id:t.id,name:t.name,sub:t.sub,uH:t.wearU||t.util,uC:e.wearU||e.util,th:!!E24_THERM[t.id]}})
+if(a&&a.cool>1)v.forEach(t=>{if(t.id==="cooling"){t.uH=Math.max(t.uH,1.4*a.cool)
+t.uC=Math.max(t.uC,1.25*a.cool)}})
+if(a&&a.dl>0){const t=a.dl<=1?.75*a.dl:1.5*a.dl
+v.push({id:"swap_driveline",name:"Gearbox & axle",sub:"swap driveline",uH:t,uC:t,th:false})}const y={cfg:t,ch:l.ch,track:n,len:g.len,modes:m,slope:T,tests:v,fails:i.fails.slice(),crit:x.fails.length>0,hp:i.peakHp,kg:i.kg,redline:t.redline,lifeHours:i.lifeHours,raceSpec:i.raceSpec,racePasses:i.racePasses,rel:i.rel,cost:i.cost,wet:!t.oilSystem||t.oilSystem==="wet",egtH:x.thermals.egtPeakC,egtC:w.thermals.egtPeakC,oilH:x.thermals.oilC,oilC:w.thermals.oilC,mass:g.car.m,vmax:g.vmax,gLat:b,critN:x.fails.slice()}
+if(!o){y.lap=g
+y.res=i}return y}function e24Rates(t,e,a){const n=E24_MODES[a]||E24_MODES.race,o=clamp((e-11)/20,-.6,1.6),r=new Array(t.tests.length)
+let i=0,s=0,l=-1
+for(let e=0;e<t.tests.length;e++){const a=t.tests[e],h=Math.max(0,a.uC+(a.uH-a.uC)*o)*(a.th?n.therm:n.mech)
+r[e]=clamp(Math.pow(h*1.06/.82,7)/5e3,0,3)
+if(a.id==="oil_starvation"&&t.wet)r[e]=Math.max(r[e]*E24_WET.k,E24_WET.floor*(a.th?n.therm:n.mech))
+i+=r[e]
+if(r[e]>s){s=r[e]
+l=e}}return{r:r,sum:i,top:l,haz:E24_K*i}}function e24Ai(t,e,a){const n=t+"|"+e+"|"+a
+if(E24_CACHE[n])return E24_CACHE[n]
+const o=PRESETS.find(e=>e.id===t)
+if(!o)return null
+const r=Object.assign({},o.cfg)
+if(!r.oilSystem||r.oilSystem==="wet")r.oilSystem="baffled"
+const i=enduroPrep(r,null,{ch:E24_CLASSES[e].ch},a,true)
+i.name=o.name
+i.id=t
+if(i.crit||i.fails.length)return null
+return E24_CACHE[n]=i}function enduroClasses(t){const e="cls|"+t
+if(E24_CACHE[e])return E24_CACHE[e]
+const a={}
+for(const e of E24_CLS_ORDER){const n=E24_CLASSES[e].pool.map(a=>e24Ai(a,e,t)).filter(Boolean).map(t=>t.modes.race.lap).sort((t,e)=>t-e)
+const o=E24_CLASSES[e].k
+a[e]={n:E24_CLASSES[e].n,med:(n[n.length>>1]||120)*o,best:(n[0]||110)*o,slow:(n[n.length-1]||130)*o}}return E24_CACHE[e]=a}function enduroClassOf(t,e){const a=enduroClasses(e),n=t.modes.race.lap
+let o="stock",r=1e9
+for(const t of E24_CLS_ORDER){const e=Math.abs(Math.log(n/a[t].med))
+if(e<r){r=e
+o=t}}return o}function enduroNew(t){const e=e24Rng(t.seed>>>0),a=t.track,n=roadTrack(a),o=enduroClassOf(t.me,a)
+const r={v:1,track:a,len:n.len,t:0,dur:E24_DUR,seed:t.seed>>>0,r:e,scOn:t.sc!==false,sc:null,scN:0,cars:[],feed:[],seq:0,timed:[],done:false,lane:a==="gp"?31:25,myCls:o,plan:Object.assign({mode:"race",stint:0,fuel:"full",tyre:"medium",chg:"every",scPit:true},t.plan||{}),hourMark:1,lastSky:"day"}
+const i=E24_TEAMS.slice(),s=t=>t.splice(Math.floor(e()*t.length),1)[0],l=new Set([55])
+const h=t=>{let a
+do{a=t==="proto"?1+Math.floor(e()*19):t==="gt"?20+Math.floor(e()*59):80+Math.floor(e()*19)}while(l.has(a))
+l.add(a)
+return a}
+const c=()=>{const t=E24_DRIVERS.slice()
+return[s(t),s(t),s(t)]}
+const u=(t,e,a,n)=>Object.assign({i:r.cars.length,P:t,cls:e,me:!!a,laps:0,tLast:0,tNext:0,lapDur:0,fuel:E24_TANK,tyre:{c:"medium",km:0,cold:false,stops:0},mode:"race",dmg:t.tests.map(()=>0),out:false,fin:false,pits:0,pitT:0,fuelUsed:0,best:null,bestLap:0,last:null,drv:c(),drvI:0,drvT:0,drvPace:[1,1.003,1.006],stintT0:0,stintLaps:0,stintF:0,pace:1,traf:E24_CLS_ORDER.indexOf(e)===0?1:E24_CLS_ORDER.indexOf(e)===1?.6:.3,pend:null,pitIn:null,hist:[]},n||{})
+const p=u(t.me,o,true,{no:t.number||55,team:t.name||"Prairie Engine Works",mode:r.plan.mode,drvPace:[1,1.0025,1.0065],pace:E24_CLASSES[o].k})
+p.tyre.c=r.plan.tyre
+p.fuel=r.plan.fuel==="full"?E24_TANK:null
+p.stints=[]
+p.lapLog=[]
+p.posLog=[]
+r.cars.push(p)
+for(const t of E24_CLS_ORDER){const n=E24_CLASSES[t].pool.slice(),l=E24_FIELD[t]-(t===o?1:0)
+for(let o=0;o<l&&n.length;o++){let o=null
+while(!o&&n.length)o=e24Ai(s(n),t,a)
+if(!o)break
+const l=u(o,t,false,{no:h(t),team:s(i)||"Privateer",pace:E24_CLASSES[t].k*(1+clamp(e24Gauss(e)*.006,-.012,.014))})
+l.aggr=e()<.25
+l.mode=l.aggr?"push":"race"
+l.dbl=t==="stock"&&e()<.5
+l.tyre.c=t==="proto"&&e()<.4?"soft":"medium"
+r.cars.push(l)}}const d=r.cars.map(t=>({c:t,t:t.P.modes.push.lap*t.pace*(1+Math.abs(e24Gauss(e))*.004)})).sort((t,e)=>t.t-e.t)
+d.forEach((t,e)=>{const a=t.c
+a.grid=e+1
+a.tLast=-((d.length-e)*.9)})
+if(!p.fuel)p.fuel=Math.min(E24_TANK,e24Need(r,p))
+r.cars.forEach(t=>{t.tNext=t.tLast+e24Lap(r,t,0)*1.03
+t.lapDur=t.tNext-t.tLast})
+if(r.scOn){let t=1800+e()*3600
+while(t<E24_DUR-1800){r.timed.push({t:t,k:"sc"})
+t+=-Math.log(1-e()*.999)*3600/E24_SC_RATE+900}}for(let t=1;t<24;t++)r.timed.push({t:t*3600,k:"hour",h:t})
+const f=t=>(t-E24_START+24)%24*3600
+r.timed.push({t:f(21.4),k:"sky",s:"sunset"},{t:f(22.3),k:"sky",s:"night"},{t:f(4.8),k:"sky",s:"dawn"},{t:f(5.45),k:"sky",s:"sunrise"})
+r.timed.sort((t,e)=>t.t-e.t)
+e24Feed(r,0,"start",`Green flag: ${r.cars.length} cars, ${p.no} starts P${p.grid} (${E24_CLASSES[o].n} P${r.cars.filter(t=>t.cls===o&&t.grid<p.grid).length+1})`,true,true)
+p.stints.push({drv:p.drv[0],c:p.tyre.c,t0:0,laps:0,fuel:0,modeT:{push:0,race:0,save:0}})
+r.prevPos=e24Pos(r,p)
+if(r.plan.auto){e24Chief(r,p,0)
+p.tyre.c=r.plan.tyre
+p.stints[0].c=p.tyre.c}return r}function e24Feed(t,e,a,n,o,r){t.feed.push({t:e,k:a,txt:n,me:!!o,n:++t.seq})
+if(r)t.stopN=t.seq
+if(t.feed.length>500)t.feed.splice(0,t.feed.length-500)}function e24Need(t,e){const a=e.P,n=a.modes[e.mode].fuel,o=a.modes[e.mode].lap*e.pace,r=t.plan
+const i=Math.max(0,t.dur-e.tLast),s=r.stint>0?Math.min(r.stint*60,i+o):i+o
+return Math.min(E24_TANK,(Math.ceil(s/o)+1.5)*n)}function e24Lap(t,e,a){const n=e.P,o=E24_MODES[e.mode],r=e24Sky(a),i=E24_TYRES[e.tyre.c]
+const s=i.km*clamp(1-.012*(r.amb-20),.7,1.25)/o.tyre,l=e.tyre.km/s
+const h=l<=1?1-.035*l:Math.max(.8,.965-.12*(l-1))
+let c=n.modes[e.mode].lap+n.slope*(ROAD_TYRES.semi.mu*i.mu*h-ROAD_TYRES.semi.mu)
+c*=(1+3e-4*e.fuel*.75)*(1+.008*r.n)*e.pace*e.drvPace[e.drvI%3]*(1+e24Gauss(t.r)*.0022)
+c+=c*t.r()*.012*e.traf*(e.me?1:.9)
+if(e.tyre.cold)c*=1.012
+return c}function e24Order(t,e){return t.cars.filter(t=>!e||t.cls===e).sort((t,e)=>t.out-e.out||e.laps-t.laps||t.tLast-e.tLast)}function e24Pos(t,e){const a=e24Order(t),n=e24Order(t,e.cls)
+return{all:a.indexOf(e)+1,cls:n.indexOf(e)+1,ahead:n[n.indexOf(e)-1]||null,behind:n[n.indexOf(e)+1]||null}}const e24Name=t=>`#${t.no} ${t.team}`
+function e24Cross(t,e){const a=e.tNext,n=e.lapDur,o=e.P,r=e.me,i=e.pitIn,s=e.scLap
+e.laps++
+e.tLast=a
+const l=!i&&!s&&!e.slow
+if(l&&!e.tyre.cold&&(e.best==null||n<e.best)){e.best=n
+e.bestLap=e.laps}e.last=n
+e.slow=false
+e.wasPit=!!i
+e.scLap=false
+e.tyre.cold=false
+e.pitIn=null
+const h=t.sc?.55:1,c=o.modes[e.mode].fuel*h
+e.fuel=Math.max(0,e.fuel-c)
+e.fuelUsed+=c
+e.tyre.km+=t.len/1e3*(t.sc?.5:1)
+const u=e24Sky(a),p=e24Rates(o,u.amb,e.mode),d=n/3600
+for(let t=0;t<p.r.length;t++)e.dmg[t]+=p.r[t]*d*h
+e.drvT+=n
+e.stintLaps++
+if(r){const o=e.stints[e.stints.length-1]
+o.laps++
+o.fuel+=c
+o.modeT[e.mode]+=n
+e.lapLog.push([Math.round(a),+n.toFixed(2),i?1:s||t.sc?2:0])}if(a>=t.dur){e.fin=true
+e.tNext=Infinity
+if(r)e24Feed(t,a,"flag",`Chequered flag: ${e.laps} laps`,true,true)
+e24Check(t,e)
+return}let f=null
+for(let t=0;t<e.dmg.length;t++)if(e.dmg[t]>=1){f=t
+break}if(f==null&&t.r()<1-Math.exp(-p.haz*d*h)){let e=t.r()*p.sum
+f=0
+while(f<p.r.length-1&&(e-=p.r[f])>0)f++}if(f!=null){const n=o.tests[f],i=E24_FIX[n.id],s=i?i[0]*clamp(1-e.dmg[f],0,1):.04
+if(t.r()<s){const o=i?i[1]:12
+e.pend={why:"fix",id:n.id,mins:o*(.8+.4*t.r()),what:i?i[2]:"it was found and fixed"}
+e.dmg[f]=0
+e.slow=true
+e24Feed(t,a,r?"fail":"ai",r?`${n.name}: limping to the pits (${e.pend.what})`:`${e24Name(e)} (${E24_CLASSES[e.cls].n}) crawls to the pits: ${n.name.toLowerCase()}`,r,r||e.cls===t.myCls)}else{e.out=true
+e.tNext=Infinity
+e.dnf={t:a,id:n.id,name:n.name,sub:n.sub,h:a/3600}
+e24Feed(t,a,r?"dnf":"ai",r?`RETIRED: ${n.name.toLowerCase()} let go after ${e.laps} laps`:`${e24Name(e)} (${E24_CLASSES[e.cls].n}) is out: ${n.name.toLowerCase()}`,r,true)
+if(!r&&t.scOn&&!t.sc&&t.r()<.25)e24ScGo(t,a,"oil down at "+(t.r()<.5?"the hairpin":"turn "+(2+Math.floor(t.r()*6))))
+e24Check(t,e)
+return}}if(!e.pend){const n=u.n,o=E24_MODES[e.mode].err,i=e.tyre.km/(E24_TYRES[e.tyre.c].km/E24_MODES[e.mode].tyre)
+const s=1-Math.exp(-(.022*(i>1?4:1))*d),l=1-Math.exp(-.02*o*(1+n)*d),h=1-Math.exp(-.007*o*(1+.5*n)*d),c=t.r()
+if(c<s){e.pend={why:"punct",mins:0}
+e.slow=true
+e24Feed(t,a,r?"inc":"ai",r?"Puncture: three-wheeling back to the pits":`${e24Name(e)}: puncture`,r,r)}else if(c<s+l){const o=8+t.r()*30
+e.offT=o
+e24Feed(t,a,r?"inc":"ai",r?`${e.drv[e.drvI%3]} runs wide${n>.5?" in the dark":""}: ${Math.round(o)} s in the gravel`:`${e24Name(e)} off at ${t.r()<.5?"the hairpin":"the sweeper"}`,r,false)
+if(t.scOn&&!t.sc&&o>30&&t.r()<.35)e24ScGo(t,a,"a car beached in the gravel")}else if(c<s+l+h){e.pend={why:"fix",mins:3+t.r()*7,what:"bodywork after contact"}
+e24Feed(t,a,r?"inc":"ai",r?"Contact in traffic: the nose is hanging off":`${e24Name(e)}: contact, pitting for a nose`,r,r)}}if(r&&t.plan.auto)e24Chief(t,e,a)
+let m=!!e.pend
+const g=o.modes[e.mode].fuel,M=t.dur-a,b=o.modes[e.mode].lap*e.pace
+const k=e.fuel>=(M/b+1)*g
+if(g>E24_TANK){e.out=true
+e.tNext=Infinity
+e.dnf={t:a,id:null,name:"Out of fuel",sub:"a lap burns more than a full tank",h:a/3600}
+e24Feed(t,a,r?"dnf":"ai",r?`RETIRED: it burns more than a ${E24_TANK} L tank in one lap`:`${e24Name(e)} is out: dry tank`,r,true)
+e24Check(t,e)
+return}if(e.fuel<g*1.25)m=true
+if(r){const n=t.plan
+if(n.box)m=true
+if(!k&&n.stint>0&&a-e.stintT0>=n.stint*60-b*.5)m=true
+if(!k&&t.sc&&n.scPit&&e.fuel<E24_TANK*.5&&a-e.stintT0>900)m=true}else if(!k&&t.sc&&e.fuel<E24_TANK*.45&&a-e.stintT0>900)m=true
+let x=e24Lap(t,e,a)
+if(e.offT){x+=e.offT
+e.offT=0}if(m)x+=e24Stop(t,e,a)
+if(t.sc&&a<t.sc.until){const n=t.cars.reduce((t,n)=>n!==e&&!n.out&&!n.fin&&n.tLast<=a&&(!t||n.tLast>t.tLast)?n:t,null),o=n?a-n.tLast:99
+x=Math.max(x,t.sc.lapT-Math.min(t.sc.lapT*.6,.8*Math.max(0,o-1.4)))
+e.scLap=true}e.lapDur=x
+e.tNext=a+x
+if(r)e24Check(t,e)}function e24Chief(t,e,a){const n=e.P,o=t.plan,r=E24_CHIEF,i=e24Sky(a),s=Math.max(0,t.dur-a),l=s/3600,h=n.modes
+const c={push:e24Rates(n,i.amb,"push"),race:e24Rates(n,i.amb,"race"),save:e24Rates(n,i.amb,"save")}
+const u=t=>{for(let a=0;a<c[t].r.length;a++)if(e.dmg[a]+c[t].r[a]*l>=r.wear)return false
+return true}
+let p="race",d="race",f=""
+if(t.sc){p="save"
+d="sc"
+f="conserve behind the safety car"}else{const a=e24Pos(t,e),n=s/(h.race.lap*e.pace),o=(t,a)=>(t.laps-a.laps)*h.race.lap*e.pace+(a.tLast-t.tLast)
+const i=t=>t&&!t.out&&!t.fin,l=i(a.ahead)?o(a.ahead,e):Infinity,m=i(a.behind)?o(e,a.behind):Infinity
+const g=(h.save.lap-h.race.lap)*e.pace*n,M=(h.race.lap-h.push.lap)*e.pace*n
+const b=(g*r.cruise+r.margin)*(e.chiefWhy==="cruise"?.6:1),k=r.margin*(e.chiefWhy==="push"?1.5:1)
+if(!u("race")){p="save"
+d="wear"
+f="conserve, nursing a worn part to the flag"}else if(c.race.haz-c.save.haz>r.dSave){p="save"
+d="hot"
+f="conserve, it is running too close to the edge"}else if(m>b&&l>b){p="save"
+d="cruise"
+f="conserve, nobody close enough to race"}else if(u("push")&&c.push.haz-c.race.haz<r.dPush&&(l<M*r.reach+k||m<k)){p="push"
+d="push"
+f=m<k&&!(l<m)?"push, #"+a.behind.no+" is right behind":"push, #"+a.ahead.no+" is in reach"}else f="back to race pace"}if(d!==e.chiefWhy){if(e.chiefWhy!=null&&a>0)e24Feed(t,a,"chief","Crew chief: "+f,true,false)
+e.chiefWhy=d}o.mode=p
+e.mode=p
+const m=h[p].fuel,g=Math.max(1,Math.floor(E24_TANK/m-1.25)),M=g*t.len/1e3,b=clamp(1-.012*(i.amb-20),.7,1.25)/E24_MODES[p].tyre
+const k=t=>t<=1?1-.0175*t:(.9825+(t-1)*.965-.06*(t-1)*(t-1))/t
+let x=null
+for(const t in E24_TYRES)for(const a of["every","double"]){const o=E24_TYRES[t],i=a==="double"?2:1,s=M*i/(o.km*b)
+if(a==="double"&&M/o.km>.8)continue
+const l=h[p].lap*e.pace,c=Math.max(0,s-1)/s*g*i*l/3600
+const u=(n.slope*ROAD_TYRES.semi.mu*(o.mu*k(s)-1)*g*i+22+.066*c*r.punct)/(g*i)
+if(!x||u<x.cost)x={cost:u,ty:t,chg:a}}if(x){o.tyre=x.ty
+o.chg=x.chg}o.stint=0
+o.fuel="full"
+o.scPit=true}function e24Stop(t,e,a){const n=e.me,o=t.plan,r=e.pend,i=[]
+let s=0
+if(r&&r.why==="fix"){s=r.mins*60
+i.push(r.what)}const l=r&&r.why==="punct"||(n?o.chg==="every"||e.tyre.stops>=1:!e.dbl||e.tyre.stops>=1)||e.tyre.km/E24_TYRES[e.tyre.c].km>.8
+const h=n?o.tyre:e.tyre.c
+const c=n?o.fuel==="full"?E24_TANK:e24Need(t,e):E24_TANK
+const u=e.P.modes[e.mode].fuel,p=Math.max(0,(t.dur-a)/(e.P.modes[e.mode].lap*e.pace)+1.5)*u
+const d=Math.max(0,Math.min(E24_TANK,c,p+2)-e.fuel)
+const f=e.drvT>=100*60||n&&o.box&&o.swap
+const m=r&&r.why!=="box"?e.P.modes[e.mode].lap*e.pace*.45:0
+const g=(Math.max(d/2.6,f?14:0,s)+(l?22:0)+4)*(n&&t.pitK?t.pitK:1),M=t.lane+g+m
+e.fuel+=d
+e.pits++
+e.pitT+=M
+e.tyre.stops++
+if(l){e.tyre={c:h,km:0,cold:true,stops:0}
+i.push(`${E24_TYRES[h].n.toLowerCase()} tyres`)}else i.push("tyres stay on")
+if(d>.5)i.push(`${Math.round(d)} L`)
+if(f){e.drvI++
+e.drvT=0
+i.push(`${e.drv[e.drvI%3]} in`)}e.pitIn={t:a,stat:g,total:M,fix:s>0}
+e.pend=null
+if(n){o.box=false
+o.swap=false
+e.stints[e.stints.length-1].t1=a
+e.stints.push({drv:e.drv[e.drvI%3],c:e.tyre.c,t0:a+M,laps:0,fuel:0,modeT:{push:0,race:0,save:0}})
+e24Feed(t,a,"pit",`Pit stop ${e.pits}: ${i.join(", ")} · ${Math.round(g)} s stationary`,true,true)}e.stintT0=a+M
+e.stintLaps=0
+return M}function e24ScGo(t,e,a){if(t.sc||e>t.dur-1200)return
+const n=e24Order(t)[0]
+t.sc={t0:e,until:e+(360+t.r()*540),lapT:(n?n.P.modes.race.lap:110)*1.45}
+t.scN++
+e24Feed(t,e,"sc",`SAFETY CAR: ${a}`,false,true)}function e24Check(t,e){if(!e.me)return
+const a=e24Pos(t,e),n=t.prevPos
+if(n&&!e.out&&a.cls!==n.cls){const o=a.cls<n.cls,r=o?a.behind:a.ahead
+if(!e.wasPit&&!(r&&(r.pitIn||r.wasPit)))e24Feed(t,e.tLast,"pass",o?`Up to P${a.cls} in ${E24_CLASSES[e.cls].n}${r?": past "+e24Name(r):""}`:`Down to P${a.cls} in ${E24_CLASSES[e.cls].n}${r?": "+e24Name(r)+" gets by":""}`,true,false)}e.posLog.push([Math.round(e.tLast),a.all,a.cls])
+t.prevPos=a}function e24Timed(t,e){const a=e.t
+if(e.k==="sc"){if(t.scOn)e24ScGo(t,a,["debris on the back straight","a stranded car at the hairpin","oil at the esses","a crash in the sweeper","a deer on the track"][Math.floor(t.r()*5)])}else if(e.k==="scEnd"){if(t.sc){t.sc=null
+e24Feed(t,a,"sc","Green flag: safety car in",false,true)}}else if(e.k==="hour"){const n=t.cars[0],o=e24Pos(t,n)
+e24Feed(t,a,"hour",`Hour ${e.h}: ${n.out?"out":"P"+o.all+" overall, P"+o.cls+" in "+E24_CLASSES[n.cls].n+", "+n.laps+" laps"}`,false,false)}else if(e.k==="sky")e24Feed(t,a,"sky",{sunset:"Sunset: the sky goes orange over the canola",night:"Night: headlights on, the pits lit up",dawn:"First light in the east",sunrise:"Sunrise: the track rubbers back in"}[e.s],false,true)}function enduroStep(t,e,a,n){let o=0
+const r=t.stopN||0
+e=Math.min(e,t.dur+4*3600)
+while(o<(a||1e9)&&!t.done){let a=null
+for(const e of t.cars)if(!e.out&&!e.fin&&(!a||e.tNext<a.tNext))a=e
+const i=t.sc&&t.sc.until,s=t.timed[0],l=a?a.tNext:Infinity,h=s?s.t:Infinity,c=i||Infinity
+const u=Math.min(l,h,c)
+if(!isFinite(u)){t.done=true
+break}if(u>e){t.t=Math.max(t.t,e)
+break}t.t=u
+o++
+if(c===u)e24Timed(t,{t:u,k:"scEnd"})
+else if(h===u)e24Timed(t,t.timed.shift())
+else e24Cross(t,a)
+if(!t.cars.some(t=>!t.out&&!t.fin)){t.done=true
+break}if(n&&(t.stopN||0)>r)break}return o}function enduroWhere(t,e){return t.cars.map(a=>{if(a.out)return{out:true,i:a.i}
+if(a.fin)return{f:0,pit:false,i:a.i,fin:true}
+const n=Math.max(.001,a.tNext-a.tLast),o=clamp((e-a.tLast)/n,0,1)
+if(a.pitIn){const o=t.lane,r=a.pitIn.stat,i=e-a.tLast
+if(i<r+o)return{f:0,pit:true,inLane:i<r?0:(i-r)/o,i:a.i,fix:a.pitIn.fix}
+return{f:clamp((i-r-o)/Math.max(1,n-r-o),0,1),i:a.i}}return{f:o,i:a.i}})}function enduroResult(t){const e=e24Order(t),a=e.map((e,a)=>({i:e.i,no:e.no,team:e.team,cls:e.cls,eng:e.me?"":e.P.name||"",laps:e.laps,km:Math.round(e.laps*t.len/100)/10,best:e.best,pits:e.pits,out:e.out,dnf:e.dnf?{h:+e.dnf.h.toFixed(1),name:e.dnf.name}:null,me:e.me,pos:a+1}))
+for(const t of E24_CLS_ORDER){const e=a.filter(e=>e.cls===t),n=e[0]
+let o=0
+for(const t of e){t.classified=!t.out&&n&&t.laps>=.7*n.laps
+t.posCls=++o}}return a}function lsrFoot(){let t=1
+return function(e,a){if(e.phase!=="run")return 1
+const n=clamp((a||.02)/.02,0,12.5),o=.08
+if(e.slip>o||t<1)t+=.6*(o-e.slip)*n
+else t+=.05*n
+if(e.light<.5)t-=.05*n
+if(e.loose>.3)t*=Math.pow(e.loose>.5?.75:.88,n)
+t=clamp(t,.04,1)
+return t}}function boatRun(t,e){const a=BOAT_CLASSES[e&&e.cls]||BOAT_CLASSES.outboard,n=BOAT_HULLS[a.hull],o=a.drive==="jet"
+const r=Object.assign({cls:a.id,pitch:a.pitch?a.pitch[2]:0,imp:a.imp||1,gear:a.gear[2],trim:0,redline:6e3,idle:800,seed:1,noFail:false,water:null},e||{})
+const i=r.water||boatWater(r.seed),s=pullRng(r.seed),l=9.81,h=1e3
+const c=t.rpms,u=t.torque,p=c.length
+const d=(t,e)=>{if(e<=c[0])return t[0]
+if(e>=c[p-1])return t[p-1]
+let a=1
+while(c[a]<e)a++
+const n=(e-c[a-1])/(c[a]-c[a-1])
+return t[a-1]+n*(t[a]-t[a-1])}
+const f=t=>t<=c[0]?u[0]*Math.max(.3,t/c[0]):d(u,t)
+const m=t.aspKind==="turbo"&&Array.isArray(t.naTorque)&&t.naTorque.length===p
+const g=t.peakHpRpm||r.redline*.85,M=Math.max(.2,(t.VdEq||t.Vd||2e3)/1e3)
+const b=clamp(+r.gear||a.gear[2],.3,4),k=r.redline*1.03,x=.1*(t.peakTq||300)
+const w=.1+.07*M+.03/(b*b)
+const T=Math.max(20,+t.kg||200),v=r.mass||a.hullKg+a.rigKg+90+T,y=v*l
+const A=o?0:clamp(+r.pitch||a.pitch[2],a.pitch[0],a.pitch[1]),F=A*.0254
+const S=o?0:a.Kq0*Math.pow(A/a.pitch[2],2),R=o?0:1.955*2*Math.PI*S/F
+const L=BOAT_IMP[clamp(Math.round(+r.imp)||0,0,3)],P=L[2],_=a.A||.0042
+const C=a.Tc0*y,E=12
+const O=n.opt,$=boatTrimRange()
+const D={t:0,x:0,v:0,rpm:r.idle,n:0,thr:0,foot:0,trim:clamp(+r.trim||0,$[0],$[1]),trimCmd:0,phase:"line",done:false,finished:false,rt:null,et:null,mph:null,marks:[],slip:0,blown:false,blowN:0,blowT:0,T:0,R:0,spool:0,pl:0,bow:0,alpha:0,Lr:0,LrMax:0,porp:0,porpT:0,walk:0,walkT:0,air:0,airT:0,hops:0,kick:0,hopV:0,cool:58,coolPeak:58,debris:null,dnf:null,broke:null,failKind:null,limT:0,peakRpm:0,maxV:0,trace:[],blowAt:[],humpT:null,planeT:null,vy:0,lastTr:-1,acc:0,doneT:null}
+let I=Infinity,K=null,H=0,q=0,G=0,N=0
+if(!r.noFail&&t.fails&&t.fails.length){const e=(t.tests||[]).find(e=>e.name===t.fails[0])
+K=e?e.id:"rod_tension"
+I=.5+s()*4.5}const B=(t.tests||[]).filter(t=>!t.slow).map(t=>({id:t.id,h:Math.max(0,(t.util||0)-.8)*.025})).filter(t=>t.h>0),V=B.reduce((t,e)=>t+e.h,0)
+const W=pullRng((r.seed>>>0^7999981)>>>0)
+let U=0
+const j=-Math.log(Math.max(1e-9,W()))
+const Y=.9+s()*.9
+const z=!r.noFail&&s()<.035?{x:40+s()*230,kind:o?"grate":"weed"}:null
+const X=pullRng((r.seed>>>0^24229)>>>0)
+q=.4+X()*1.2
+function Q(t,e,a){const o=t/n.vh,r=o<1?n.H*o*o:n.H*Math.exp(-Math.pow((o-1)/.75,2))
+const i=boatSm(.6,1.6,o),s=n.pr?1-.6*boatSm(n.pr*.7,n.pr*1.25,t):1
+const l=boatLerp(-2,O,boatSm(.8,2.2,o)),h=e-l
+const c=1+(o<1.4?.06*Math.max(0,e+2):0)+.035*h*h*i
+return(r*(1+.05*(e+2))+i*(n.p0+n.cw*t*t*s)*c*(1-.3*Math.min(1,a)))*(1+.25*D.porp+.15*D.walk)}function J(e){D.foot+=(D.thr>D.foot?1/.12:-1/.08)*e
+D.foot=clamp(D.foot,0,1)
+const a=!D.done&&!D.dnf&&!D.broke,s=a?D.foot:0
+D.trim=clamp(D.trim+D.trimCmd*3.2*e,$[0],$[1])
+D.t+=e
+if(D.phase==="line"&&s>.15){D.phase="run"
+D.rt=D.t}const l=D.phase!=="line"
+let c=f(D.rpm)
+if(m){D.spool+=(s*clamp(D.rpm/g,.2,1.1)-D.spool)*Math.min(1,e/.7)
+const a=d(t.naTorque,D.rpm)
+c=a+(c-a)*clamp(D.spool,0,1)}let u=s*c-(1-s)*x*clamp(D.rpm/r.redline,.3,1)
+if(D.rpm>r.redline)u=Math.min(u,s*c*clamp((k-D.rpm)/(k-r.redline),0,1))
+if(D.broke)u=-x*3
+const p=D.rpm/60/b
+D.n=p
+if(l&&D.v>10&&i.chop>.02&&D.t>=q){const t=i.chop*(.3+.7*X())
+q=D.t+(.25+X()*1.4)/(i.chop*(.5+D.v/25))
+D.kick=Math.max(D.kick,2.6*t)
+D.hopV=Math.max(D.hopV,t*(.4+D.v/60))
+if(t>.22){G=Math.max(G,.05+.25*t)
+D.hops++}}D.kick*=Math.exp(-e/.25)
+D.hopV*=Math.exp(-e/.3)
+if(G>0){G-=e
+D.airT+=e}D.air=G>0?1:0
+const M=D.debris&&!D.debris.cleared?o?.78:.9:1
+const T=C*(1+Math.pow(D.v/E,2))*(1-.05*Math.max(0,D.trim))*(D.air?.08:1)*(1-.35*D.porp*(.5+.5*Math.sin(D.t*9)))*(D.debris&&o?.6:1)
+let A,L
+if(o){const t=P*p
+A=h*_*t*Math.max(0,t-D.v)
+L=p>.1?.5*h*_*t*Math.max(0,t*t-.6*D.v*D.v)/.85/(2*Math.PI*p):0
+D.slip=t>.5?clamp(1-D.v/t,-.5,1):1}else{const t=F*p,e=t>.2?clamp(1-D.v/t,-.3,1):1
+D.slip=e
+A=R*p*p*Math.max(0,e)
+L=S*p*p*(.45+.55*Math.max(0,e))}const J=A/Math.max(1,T)
+if(!D.blown&&J>1&&l){D.blown=true
+D.blowN++
+if(D.blowAt.length<12)D.blowAt.push(+D.x.toFixed(1))}else if(D.blown&&(J<.86||!l))D.blown=false
+if(D.blown){const t=T*(.62-.12*clamp(J-1,0,1))/Math.max(1,A)
+A*=t
+L*=Math.pow(t,.85)
+D.blowT+=e}A*=M
+D.T=A
+const Z=L/b/.95
+D.rpm+=(u-Z)/w*e*60/(2*Math.PI)
+if(D.rpm<r.idle*.85&&!D.broke)D.rpm=r.idle*.85
+if(D.rpm<0)D.rpm=0
+if(D.rpm>r.redline*1.005&&(D.air||D.blown))D.limT+=e
+D.peakRpm=Math.max(D.peakRpm,D.rpm)
+const tt=D.v/n.vh
+D.pl=boatSm(.6,1.6,tt)
+const et=boatLerp(-2,O,boatSm(.8,2.2,tt)),at=Math.max(0,D.v+i.wind)
+D.alpha=Math.max(0,D.trim-O+2.5+D.kick+2*D.porp*Math.sin(D.t*8))
+D.Lr=D.pl*.6*at*at*n.Sl*D.alpha/(6*y)
+D.LrMax=Math.max(D.LrMax,D.Lr)
+const nt=et+1.6-.006*Math.max(0,D.v-20)
+D.porp=clamp(D.porp+e*(D.pl>.7?1.3*(D.trim-nt)+.6*D.kick*.2:-2)-e*1.1*D.porp,0,1.4)
+if(D.porp>.35)D.porpT+=e
+if(n.walk){const t=D.trim-(et+.8),a=D.v/n.walk
+D.walk=clamp(D.walk+e*((a>1?.9*t*a+.25*i.chop*a:-1.5)-.8*D.walk-1.2*(1-s)*D.walk),0,1.6)
+if(D.walk>.3)D.walkT+=e}const ot=y*Q(D.v,D.trim,D.Lr)+.6*n.cdA*at*Math.abs(at)*(1+.1*D.walk)
+D.R=ot+(D.dnf&&D.dnf!=="time"?2.5*y:0)
+const rt=l||D.v>0?(A-D.R)/(v*1.05):0
+const it=D.x,st=D.v,lt=D.t-e
+D.v=Math.max(0,D.v+rt*e)
+D.x+=D.v*e
+D.acc=rt
+D.maxV=Math.max(D.maxV,D.v)
+if(D.humpT==null&&tt>1)D.humpT=D.t-(D.rt||0)
+if(D.planeT==null&&D.pl>.95)D.planeT=D.t-(D.rt||0)
+D.bow=(tt<1?7.5*Math.pow(tt,1.4):7.5*Math.exp(-Math.pow((tt-1)/.8,2)))*(1-.06*Math.max(0,-D.trim))+D.pl*D.alpha*.55
+D.vy=D.hopV
+D.cool+=e*((50+22*s-D.cool)*(D.debris&&!o?.02:.8)+(D.debris&&!o?7*s:0))
+D.coolPeak=Math.max(D.coolPeak,D.cool)
+if(s>.6)H+=e
+if(z&&!D.debris&&D.x>=z.x)D.debris={x:+D.x.toFixed(1),kind:z.kind}
+if(l&&D.marks.length<4&&D.x>=BOAT_SPLITS[D.marks.length][0])for(const[t,a]of BOAT_SPLITS)if(it<t&&D.x>=t){const n=(t-it)/Math.max(1e-6,D.x-it),o=lt+n*e-D.rt,r=st+n*(D.v-st)
+D.marks.push({n:a,t:+o.toFixed(3),mph:+(r*2.23694).toFixed(1)})
+if(a==="1000 ft"&&!D.dnf&&!D.broke){D.et=+o.toFixed(3)
+D.mph=+(r*2.23694).toFixed(1)
+D.finished=true}}if(a){if(D.Lr>1){if((N+=e)>.12){D.dnf="blowover"}}else N=Math.max(0,N-e)
+if(D.walk>1.35)D.dnf="hooked"
+if(D.v>25&&D.trim<O-4.5&&D.kick>1.2)D.dnf="stuffed"
+if(!r.noFail&&!D.broke){if(K&&H>=I)D.broke=K
+else if(r.wornAt&&H>=r.wornAt)D.broke="worn"
+else if(D.limT>Y)D.broke="valve_float"
+else if(D.cool>124)D.broke="head_lift"
+else if(V>0&&s>.6&&(U+=V*e)>j){const t=W()*V
+let e=0
+D.broke=B[0].id
+for(const a of B){e+=a.h
+if(t<=e){D.broke=a.id
+break}}}if(D.broke)D.failKind=D.broke}}if(D.t-D.lastTr>=.05){D.lastTr=D.t
+D.trace.push({t:+D.t.toFixed(2),x:+D.x.toFixed(2),v:+D.v.toFixed(2),rpm:Math.round(D.rpm),slip:+D.slip.toFixed(3),thr:+s.toFixed(2),trim:+D.trim.toFixed(2),lr:+D.Lr.toFixed(2),b:D.blown?1:0,bow:+D.bow.toFixed(1),air:+D.air.toFixed(2)})}if(!D.done&&(D.finished||D.dnf||D.broke)){D.done=true
+D.doneT=D.t}if(!D.done&&D.t>25){D.done=true
+D.doneT=D.t
+D.dnf=D.dnf||"time"}}function Z(t,e,a){if(e!=null)D.thr=clamp(+e||0,0,1)
+if(a!=null)D.trimCmd=clamp(+a||0,-1,1)
+t=Math.min(.25,Math.max(0,t))
+while(t>1e-9){const e=Math.min(.005,t)
+t-=e
+J(e)}return D}function tt(t){const e=t==null?1:t
+if(D.done)return{thr:0,trim:0}
+if(D.phase==="line")return{thr:D.t>=(r.rt!=null?r.rt:.08)?1:0,trim:0}
+const a=D.v/n.vh,o=boatLerp(-2,O,boatSm(.8,2.2,a)),i=o-.9+.25*Math.min(1,D.v/60)+.7*(1-e)
+let s=D.foot
+if(D.blown)s=Math.max(.3,s-.08*(.6+e))
+else if(D.air)s=Math.max(.5,s-.08*e)
+else s=Math.min(1,s+.04+.16*e*e*e)
+if(D.t-D.rt<.05)s=1
+if(D.rpm>r.redline*1.01)s=Math.min(s,.85)
+if(D.Lr>.82||D.walk>.9)s=Math.min(s,.7)
+let l=clamp((i-D.trim)*2,-1,1)
+if(D.porp>.25||D.walk>.3||D.Lr>.7-.1*(1-e))l=-1
+return{thr:s,trim:l}}function et(){const e=[],n=+Math.min(BOAT_FT,D.x).toFixed(1)
+const s={blowover:"Blew over: the bow got light, air got under it and it went over backwards. Less trim at the top end, or a headwind is the time to back off.",hooked:"Hooked: the chine walk built until the hull caught a chine and spun. Trim in when it starts to rock side to side.",stuffed:"Stuffed it: trimmed all the way in at speed, the bow caught a wave and buried. Trim out once you're on plane.",time:"Never got going: stuck on the hump."}
+if(D.broke)e.push(D.broke==="valve_float"&&D.limT<=Y?`The valves floated ${Math.round(n*3.28084)} ft down the course: the springs can't hold this redline under load. The dyno's reliability list shows it.`:D.broke==="valve_float"?`${D.limT.toFixed(1)} s bouncing off the limiter: every hop let the prop unload and the valves floated. Feather the throttle over the chop.`:D.broke==="head_lift"?`Water hit ${Math.round(D.coolPeak)} °C with the raw-water pickup choked by weed: it lifted the head.`:D.broke==="worn"?"Something tired let go: the engine was overdue a freshen.":`The ${(t.tests||[]).find(t=>t.id===D.broke)?(t.tests.find(t=>t.id===D.broke).name||"").toLowerCase()||"weakest part":"weakest part"} let go ${Math.round(n*3.28084)} ft down the course: a boat holds full load the whole way, with no coasting. The dyno's reliability list shows the part to strengthen, or run a safer map.`)
+if(D.dnf&&s[D.dnf])e.push(s[D.dnf])
+if(D.et!=null)e.push(`${D.et.toFixed(3)} s at ${D.mph.toFixed(1)} mph over 1,000 ft.`)
+if(D.blowN)e.push(`The prop blew out ${D.blowN}× (${D.blowT.toFixed(1)} s loose)${D.blowAt[0]!=null&&D.blowAt[0]<60?" off the line: feather it until the hull gets moving":""}.`)
+if(D.humpT!=null)e.push(`Over the hump in ${D.humpT.toFixed(2)} s${D.planeT!=null?`, on plane at ${D.planeT.toFixed(2)} s`:""}.`)
+if(D.porpT>.3)e.push(`Porpoised ${D.porpT.toFixed(1)} s: trimmed out past what the hull would carry.`)
+if(D.walkT>.3)e.push(`Chine-walked ${D.walkT.toFixed(1)} s.`)
+if(D.LrMax>.75&&D.dnf!=="blowover")e.push(`The nose got light: ${Math.round(D.LrMax*100)}% of the way to a blowover.`)
+if(D.hops)e.push(`${D.hops} hop${D.hops===1?"":"s"} off the ${i.name} water${D.limT>.2?` · ${D.limT.toFixed(1)} s on the limiter`:""}.`)
+if(D.debris)e.push(D.debris.kind==="grate"?`Picked up a stick in the intake grate at ${Math.round(D.debris.x*3.28)} ft: the pump cavitated the rest of the way.`:`Picked up weed at ${Math.round(D.debris.x*3.28)} ft: it fouled the prop and choked the raw-water pickup (water ${Math.round(D.coolPeak)} °C).`)
+const l=D.marks.find(t=>t.n==="1000 ft")
+return{et:D.et,mph:D.mph,rt:D.rt!=null?+D.rt.toFixed(3):null,marks:D.marks,dist:n,distFt:Math.round(n*3.28084),dnf:D.dnf,broke:D.broke,failKind:D.broke?D.failKind:null,blowN:D.blowN,blowT:+D.blowT.toFixed(2),blowAt:D.blowAt,humpT:D.humpT!=null?+D.humpT.toFixed(2):null,planeT:D.planeT!=null?+D.planeT.toFixed(2):null,porpT:+D.porpT.toFixed(2),walkT:+D.walkT.toFixed(2),LrMax:+D.LrMax.toFixed(2),hops:D.hops,airT:+D.airT.toFixed(2),limT:+D.limT.toFixed(2),peakRpm:Math.round(D.peakRpm),coolPeak:Math.round(D.coolPeak),debris:D.debris,water:i,maxMph:+(D.maxV*2.23694).toFixed(1),slipEnd:l?+D.slip.toFixed(3):null,trace:D.trace,reasons:e,cls:r.cls,hull:a.hull,drive:a.drive,mass:Math.round(v),gear:+b.toFixed(2),pitch:A,imp:o?L[0]:null,trim0:+(+r.trim||0).toFixed(1),veh:{cls:r.cls,pitch:A,imp:r.imp,gear:b,trim:r.trim}}}return{st:D,step:Z,auto:tt,result:et,water:i,mass:v,Gr:b,jet:o,opt:O,hull:a.hull,Tc0:C}}function boatSm(t,e,a){const n=clamp((a-t)/(e-t),0,1)
+return n*n*(3-2*n)}function boatLerp(t,e,a){return t+(e-t)*a}function boatGuess(t,e){const a=BOAT_CLASSES[e]||BOAT_CLASSES.outboard,n=a.field,o=n.mph*.44704*Math.pow(Math.max(50,t.peakHp||n.hp)/n.hp,1/3),r=t.peakHpRpm||5e3
+if(a.drive==="jet"){const t=BOAT_IMP[2][2]
+return{imp:2,gear:+clamp(r/60*t/(1.35*o),a.gear[0],a.gear[1]).toFixed(2)}}const i=a.gear[2]
+return{pitch:Math.round(clamp(o/(r/60/i*.85)/.0254,a.pitch[0],a.pitch[1])),gear:i}}function boatPrep(t,e,a){return dragPrep(t,e,a)}function boatPass(t,e,a){const n=boatRun(t,e)
+let o=0
+while(!n.st.done&&o++<5e3){const t=n.auto(a)
+n.step(.02,t.thr,t.trim)}return n.result()}function boatTune(t,e,a,n){const o=BOAT_CLASSES[e]||BOAT_CLASSES.outboard,r={seed:1,wind:0,chop:0,name:"glassy"},i=Object.assign({cls:o.id,noFail:true,water:r,seed:7},a||{})
+let s=null
+const l=e=>{const a=boatPass(t,Object.assign({},i,e),1)
+const n=a.et!=null?a.et:99+(BOAT_FT-a.dist)/10
+if(!s||n<s.sc)s=Object.assign({sc:n,et:a.et,mph:a.mph},e)}
+const h=o.gear,c=t=>+(h[0]+(h[1]-h[0])*t).toFixed(2)
+if(o.drive==="jet"){for(let t=0;t<4;t++)for(let e=0;e<=(n?3:5);e++)l({imp:t,gear:c(e/(n?3:5))})}else if(n){for(let t=o.pitch[0];t<=o.pitch[1];t+=4)l({pitch:t,gear:h[2]})}else{for(let t=0;t<=2;t++)for(let e=o.pitch[0];e<=o.pitch[1];e+=4)l({pitch:e,gear:c(t/2)})
+const t=s
+for(const e of[-2,2])if(t.pitch+e>=o.pitch[0]&&t.pitch+e<=o.pitch[1])l({pitch:t.pitch+e,gear:t.gear})
+const e=s
+for(const t of[-.15,.15]){const a=+(e.gear+t).toFixed(2)
+if(a>=h[0]&&a<=h[1])l({pitch:e.pitch,gear:a})}}return s}const HILL_PR={small:2.7,medium:3,large:3.3,s66:4.4,huge:3.6,f88:3.9,f98:4.1}
+const hillWrap=t=>{while(t>Math.PI)t-=2*Math.PI
+while(t<-Math.PI)t+=2*Math.PI
+return t}
+function hillMix(t,e){const a=(t,a)=>t+(a-t)*e()
+const n=()=>[a(13,21),a(150,178),1],o=()=>[a(200,480),a(10,38),0],r=()=>[a(80,190),a(22,70),0],i=()=>[a(32,65),a(45,100),0]
+const s=e()
+if(t==="forest")return s<.06?n():s<.26?i():s<.75?r():o()
+if(t==="mixed")return s<.12?n():s<.32?i():s<.75?r():o()
+if(t==="hairpins")return s<.55?n():s<.7?i():r()
+if(t==="fast")return s<.5?o():s<.9?r():i()
+if(t==="edge")return s<.18?n():s<.48?i():r()
+if(t==="tech")return s<.12?n():s<.57?i():r()
+return s<.3?n():s<.7?i():r()}const HILL_COURSE={}
+function hillCourse(t){t=hillId(t)
+if(HILL_COURSE[t])return HILL_COURSE[t]
+const e=HILL_HILLS[t],a=e.secs
+const n=pullRng(e.seed),o=[],r=[]
+let i=a[0].bear,s=0
+a.forEach((t,e)=>{const a=t.km*1e3,r=[],l={},h={}
+t.names.forEach(t=>{l[t[0]]=t[1]
+if(t[2])h[t[0]]=t[2]})
+for(let a=0;a<t.cor;a++){let[o,s,c]=hillMix(t.mix,n),u=hillWrap(i-t.bear),p
+if(c&&Math.abs(u)>.6){const t=-Math.sign(u)*(1.15+.5*n()),e=-Math.sign(u)
+p=e*(Math.abs(u)+Math.abs(t))}else{if(c){o=18+14*n()
+s=80+40*n()}let e=Math.abs(u)>.45&&n()<.82?-Math.sign(u):n()<.5?1:-1
+p=e*s*Math.PI/180
+if(Math.abs(hillWrap(i+p-t.bear))>1.75){e=-e
+p=-p}if(Math.abs(hillWrap(i+p-t.bear))>1.75){const e=t.bear+Math.sign(hillWrap(i+p-t.bear))*(.6+.6*n())
+p=hillWrap(e-i)}if(Math.abs(p)<.2)p=Math.sign(p||1)*.2}i+=p
+if(h[a])o=h[a]
+r.push({R:o,d:p,name:l[a]||"",si:e,hp:Math.abs(p)>2.4})}const c=r.reduce((t,e)=>t+e.R*Math.abs(e.d),0),u=r.map(e=>(e.hp?.7:1)*(.25+Math.pow(n(),1.6)*(t.mix==="fast"?2.2:1.4)))
+let p=a-c
+if(p<20*r.length){const t=(a-20*r.length)/c
+r.forEach(e=>{e.R*=t})
+p=20*r.length}const d=u.reduce((t,e)=>t+e,0)
+r.forEach((t,a)=>{o.push(["s",p*u[a]/d,e])
+o.push(["c",t.R,t.d,e,t,s++])})})
+const l=[],h=[],c=[],u=[],p=[],d=[]
+let f=0,m=0,g=a[0].bear,M=0,b=0
+const k=[]
+o.forEach(t=>{const e=t[0]==="c",a=e?t[1]*Math.abs(t[2]):t[1],n=e?Math.sign(t[2])/t[1]:0
+if(e){const e=t[4]
+r.push({i:t[5],s0:b,s1:b+a,R:+t[1].toFixed(1),deg:Math.round(t[2]*180/Math.PI),name:e.name,sec:t[3],hp:e.hp})}let o=M
+while(o<a-1e-9){let a,r,i
+if(!e){a=f+Math.cos(g)*o
+r=m+Math.sin(g)*o
+i=g}else{const e=t[1],s=Math.sign(n),l=f-Math.sin(g)*e*s,h=m+Math.cos(g)*e*s
+i=g+o*n
+a=l+Math.sin(i)*e*s
+r=h-Math.cos(i)*e*s}l.push(a)
+h.push(r)
+c.push(i)
+u.push(n)
+p.push(t[e?3:2])
+d.push(e?t[5]:-1)
+o+=HILL_DS}M=o-a
+if(!e){f+=Math.cos(g)*a
+m+=Math.sin(g)*a}else{const e=t[1],o=Math.sign(n),r=f-Math.sin(g)*e*o,i=m+Math.cos(g)*e*o
+g+=a*n
+f=r+Math.sin(g)*e*o
+m=i-Math.cos(g)*e*o}b+=a
+k[t[e?3:2]]=b})
+const x=l.length,w=x*HILL_DS
+const T=new Float64Array(x),v=new Float32Array(x)
+let y=e.alt0,A=0
+a.forEach((t,e)=>{let a=A
+while(a<x&&p[a]===e)a++
+const o=Math.max(1,a-A),r=n()*6.28,i=[]
+let s=0
+for(let t=0;t<o;t++){const e=1+.3*Math.sin(r+t*HILL_DS/420)+.12*Math.sin(r*2+t*HILL_DS/130)
+i.push(e)
+s+=e}let l=y
+for(let e=0;e<o;e++){T[A+e]=l
+l+=(t.alt-y)*i[e]/s}y=t.alt
+A=a})
+for(let t=0;t<x;t++)v[t]=t<x-1?(T[t+1]-T[t])/HILL_DS:v[t-1]
+r.forEach(t=>{t.i0=Math.floor(t.s0/HILL_DS)
+t.i1=Math.min(x-1,Math.ceil(t.s1/HILL_DS))
+t.iA=Math.min(x-1,Math.round((t.i0+t.i1)/2))
+const o=a[t.sec],r=n(),i=!!t.name&&e.edge.indexOf(t.name)>=0
+t.drop=i||r<o.drop
+t.rail=t.drop&&!i&&n()<(t.hp?.7:.5)
+t.alt=T[t.iA]
+t.side=t.deg>0?1:-1})
+let F=Infinity,S=-Infinity,R=Infinity,L=-Infinity
+for(let t=0;t<x;t++){F=Math.min(F,l[t])
+S=Math.max(S,l[t])
+R=Math.min(R,h[t])
+L=Math.max(L,h[t])}const P=a.map((t,n)=>({id:t.id,n:t.n,s0:n?k[n-1]:0,s1:k[n],alt0:n?a[n-1].alt:e.alt0,alt1:t.alt,cor:t.cor}))
+HILL_COURSE[t]={id:t,n:e.n,len:w,ds:HILL_DS,N:x,x:Float64Array.from(l),y:Float64Array.from(h),h:Float64Array.from(c),k:Float64Array.from(u),z:T,grade:v,sec:Uint8Array.from(p),cor:Int16Array.from(d),corners:r,sections:P,box:[F,R,S,L],tree:e.tree,alts:hillAlts(t)}
+return HILL_COURSE[t]}function hillPrep(t,e,a,n){t=Object.assign({},DEFAULT_CFG,t||{})
+const o=n&&+n.dT||0,r=hillAlts(a)
+const i=OPT.asp[t.asp]||OPT.asp.na,s=i.kind,l=Object.assign({},DEFAULT_ENV,e||{},{testType:"pull",humidity:n&&n.h!=null?+n.h:30})
+const h=Object.assign({},l,{altitudeM:500,ambientC:20,humidity:40}),c=ambient(h)
+const u=simulate(t,h),p=(u.tests||[]).find(t=>t.id==="compressor_map"),d=(u.tests||[]).find(t=>t.id==="cooling")
+const f=!isDiesel(t)&&(isTwoStroke(t)?t.tsFuel==="carb":t.intake==="carb")
+const m=(HILL_PR[t.turboSize]||3)*(i.compound?1.55:1),g=c.p+(+t.boost||0)*1e5
+const M=r.map(e=>{const a=Object.assign({},l,{altitudeM:e,ambientC:hillAmbC(e)+o}),n=ambient(a),r=Object.assign({},t)
+let i=""
+if(s==="turbo"){let t=g
+const e=(p?p.util:.5)*c.p/n.p
+if(t>m*n.p){t=m*n.p
+i="ratio"}if(e>1&&t>g/Math.pow(e,.85)){t=g/Math.pow(e,.85)
+i="flow"}r.boost=Math.max(0,(t-n.p)/1e5)}else if(s!=="na")r.boost=(+t.boost||0)*Math.pow(n.p/c.p,.6)
+if(f)r.lambda=+(t.lambda*Math.sqrt(n.rho/c.rho)).toFixed(3)
+const h=simulate(r,a)
+return{alt:e,rho:n.rho,p:n.p,T:n.T,ambC:a.ambientC,boost:s==="na"?0:r.boost,lambda:r.lambda,hp:h.peakHp,tq:h.peakTq,lim:i,res:h,prep:roadPrep(r,h)}})
+const b=u.peakHp*.7457*.82*.62
+return{hill:hillId(a),dT:o,cfg:t,kind:s,carb:f,efi:!f,ref:{hp:u.peakHp,rho:c.rho,p:c.p,boost:s==="na"?0:+t.boost||0,lambda:t.lambda},pts:M,refRes:u,coolQ:b/.62,radKw:b/Math.max(.05,d?d.util:.5),VdL:Math.max(.3,(u.Vd||2e3)/1e3),kg:u.kg,fails:u.fails||[],redline:t.redline}}const HILL_BUMP=.6
+const hillVTop=t=>t<=100?Math.min(t,57):57+20*(1-Math.exp(-(t-100)/60))
+function hillCar(t,e){e=e||{}
+const a=HILL_CLASSES[e.cls]||HILL_CLASSES.open,n=HILL_AERO[e.aero]||HILL_AERO.none,o=HILL_TYRES[e.tyre]||HILL_TYRES.sport
+const r=t.pts[0].prep,i=roadCar(r,{ch:e.ch,tyre:e.tyre in ROAD_TYRES?e.tyre:"semi"})
+i.m=(i.m-75)*a.massK+75
+i.crr=i.C.rr*i.m*ROAD_G
+const s=o.mu*roadWetMu(e.tyre in HILL_TYRES?e.tyre:"sport",e.wet)
+i.mu=s
+i.muLat=s*i.kBal*i.kLoad*.97
+i.muLong=s*i.kLoad*1.12
+i.clA=i.C.clA+n.clA
+i.cdA=i.C.cdA+n.cdA
+i.tyre=e.tyre in HILL_TYRES?e.tyre:"sport"
+i.aero=e.aero in HILL_AERO?e.aero:"none"
+i.cls=e.cls in HILL_CLASSES?e.cls:"open"
+const l=Math.min(r.peakHpRpm||i.redline*.85,i.redline),h=i.gears[i.gears.length-1],c=hillVTop(i.vPow)
+i.fdAuto=clamp(l*2*Math.PI/60*i.rw/(c*h),.9,7.5)
+i.fd=clamp(i.fdAuto*clamp(+e.finalK||1,.6,1.6),.7,9)
+return roadSetup(i,e.setup,HILL_BUMP)}const hDrag=(t,e,a)=>.5*a*t.cdA*e*e+t.crr
+function hTrac(t,e,a,n){const o=.5*n*t.clA*e*e,r=t.m*ROAD_G,i=t.muLong*Math.sqrt(Math.max(0,1-a*a))*(t.tK?1-t.tK*a:1)*(t.kD?1+t.kD*a:1),s=t.h/t.wb
+if(t.drive==="awd")return i*(r+o)*.98
+if(t.drive==="fwd")return i*(r*t.front+o*.45)/(1+i*s)
+return i*(r*(1-t.front)+o*.55)/Math.max(.3,1-i*s)}const hBrake=(t,e,a,n)=>{const o=.5*n*t.clA*e*e,r=t.m*ROAD_G
+return Math.min(t.brake*r,t.muLong*(r+Math.max(0,o)))*Math.sqrt(Math.max(0,1-a*a))*(t.kB||1)}
+function hillCalls(t,e){const a=hillCourse(e),n=pullRng((t^24301)>>>0)
+return a.corners.map(t=>{const e=n(),o=t.alt>a.tree
+const r=e<(o?.22:.15)?"dusty":e<.78?"clean":"grippy"
+const i=Math.sqrt(-2*Math.log(Math.max(1e-6,n())))*Math.cos(2*Math.PI*n())
+return{call:r,gk:1+HILL_CALL[r]+.008*clamp(i,-2.4,2.4)}})}function hillPlan(t,e,a,n){const o=hillCourse(n),r=pullRng((a^42864)>>>0),i=clamp(e==null?.8:e,0,1),s=clamp((i-.8)/.2,0,1)
+return o.corners.map((e,a)=>{const n=t[a].call
+let o=n==="grippy"?1.03+.005*s:n==="dusty"?.962-.002*s:1
+const l=i<=.8?1.4-i:.6*(1-s)
+o+=(i-.8)*.02+.0065*s-(e.drop&&!e.rail?.012-.009*s:0)+.007*(r()-.5)*2*l
+return+o.toFixed(4)})}function hillNew(t,e){const a=hillId(e.hill||t.hill),n=hillCourse(a),o=n.N,r=n.ds,i=hillCar(t,e),s=i.m,l=t.pts,h=l.length
+const c=l.map(t=>roadEngine(t.prep,i)),u=e.seed>>>0||1,p=+t.dT||0
+const d=e.calls||hillCalls(u,a),f=e.plan||hillPlan(d,.8,u,a),m=pullRng((u^255)>>>0)
+let g=0,M=0
+const b=l[0].alt,k=l[h-1].alt
+const x=t=>{const e=clamp((t-b)/(k-b)*(h-1),0,h-1.0001)
+g=e|0
+M=e-g}
+const w=t=>{x(t)
+return l[g].rho+(l[g+1].rho-l[g].rho)*M}
+const T=new Float32Array(o)
+for(let t=0;t<o;t++)T[t]=w(n.z[t])
+const v=new Float32Array(o)
+for(let t=0;t<o;t++){const e=Math.abs(n.k[t])
+if(e<1e-6){v[t]=95
+continue}const a=e-i.muLat*.5*T[t]*i.clA/s
+v[t]=a<=0?95:Math.min(95,Math.sqrt(i.muLat*ROAD_G/a))}const y=f.slice(),A=new Uint8Array(n.corners.length)
+const F=new Float32Array(o)
+let S=-1,R=-1,L=""
+const P=520
+const _=t=>{const e=Math.min(o-1,t+P)
+for(let a=e;a>=t;a--){const t=n.cor[a],o=t>=0?v[a]*y[t]:v[a]
+if(a===e){F[a]=o
+continue}const l=F[a+1],h=Math.abs(n.k[a+1]),c=T[a+1],u=i.muLat*(ROAD_G+.5*c*i.clA*l*l/s),p=Math.min(.98,l*l*h/Math.max(.1,u))
+const d=(hBrake(i,l,p,c)+hDrag(i,l,c))/s+ROAD_G*n.grade[a]
+F[a]=Math.min(o,Math.sqrt(l*l+2*Math.max(.5,d)*r))}S=t
+R=e}
+const C={t:0,s:0,v:0,g:0,shiftLeft:0,b:new Float64Array(h),cool:88,coolPeak:88,derate:1,derateT:0,thr:0,brk:0,rpm:i.idle,alt:n.z[0],lat:0,latUse:0,off:null,kChk:0,d:0,dTgt:0,k:0,sec:0,splits:[],offs:[],moments:0,dnf:null,done:false,vmax:0,hpNow:l[0].hp,pf:1,dmg:0,trace:[],nextTr:0,e:0,ev:null,launch:0}
+const E={car:i,T:n,calls:d,plan:y,st:C,E:c,prep:t}
+const O=n.corners
+const $=t=>{const e=c[g].tq(t,C.b[g]),a=c[g+1].tq(t,C.b[g+1])
+return e+(a-e)*M}
+E.step=function(e,a){if(C.done)return
+const u=Math.min(o-2,Math.floor(C.s/r)),f=hillZ(n,C.s),b=w(f),k=c[g]
+C.alt=f
+if(a&&a.c!=null){let t=false
+for(let e=C.k;e<O.length&&O[e].s0<C.s+P*r;e++)if(!A[e]&&Math.abs(y[e]-a.c)>1e-4){y[e]=a.c
+t=true}if(t)S=-1}while(C.k<O.length&&C.s>=O[C.k].s0-2){A[C.k]=1
+if(C.s<O[C.k].s1)break
+C.k++}if(S<0||u<S||u>S+P/3)_(u)
+if(C.off){const t=C.off
+t.t-=e
+C.thr=.2
+C.brk=0
+C.v=Math.max(t.t>t.T*.5?0:3,C.v-9*e)
+C.dTgt=t.side*(t.t>1?7.5:0)
+C.s+=C.v*e*.5
+C.t+=e
+C.d+=(C.dTgt-C.d)*Math.min(1,e*1.6)
+if(t.t<=0){C.off=null
+C.dTgt=0
+C.g=0}return}const x=C.v,T=Math.abs(n.k[u]),R=i.muLat*(ROAD_G+.5*b*i.clA*x*x/s),L=Math.min(.995,x*x*T/Math.max(.1,R))
+C.latUse=L
+let E=Math.max(rpmOf(i,x,C.g),i.idle)
+if(C.shiftLeft<=0){const t=bestGear(i,k,x),e=bestGear(i,k,x,.9)
+if(t>C.g&&x>1)C.shiftLeft=i.shift
+else if(e<C.g&&gearPull(i,k,x,e)>1.12*gearPull(i,k,x,C.g)){C.g=e
+E=Math.max(rpmOf(i,x,C.g),i.idle)}}if(C.g===0&&x<8)E=Math.max(E,Math.min(i.redline*.8,Math.max(i.idle+1500,(l[0].prep.peakTqRpm||3500)*.8)))
+const D=C.derate*(1-C.dmg)
+const I=C.shiftLeft>0?0:$(E)*i.gears[C.g]*i.fd*i.eta/i.rw*D,K=hTrac(i,x,L,b),H=hDrag(i,x,b),q=s*ROAD_G*n.grade[u]
+const G=s*mEff(i,C.g),N=C.s+Math.max(.5,x)*e,B=Math.min(o-1,Math.floor(N/r)),V=Math.min(o-1,B+1),W=N/r-B
+const U=F[B]+(F[V]-F[B])*clamp(W,0,1)
+let j=C.shiftLeft>0?0:1,Y=0,z=(Math.min(I,K)-H-q)/G
+if(x+z*e>U){const t=(U-x)/e,a=t*G+H+q
+if(a>=0){j=I>0?clamp(a/I,0,1):0
+z=t}else{const e=-(hBrake(i,x,L*.98,b)+H+q)/s
+Y=clamp(-a/Math.max(1,hBrake(i,x,0,b)),0,1)
+j=0
+z=Math.max(t,e)}}const X=Math.max(0,x+z*e)
+C.s+=(x+X)/2*e
+C.t+=e
+C.v=X
+C.thr=j
+C.brk=Y
+C.rpm=E
+C.vmax=Math.max(C.vmax,X)
+if(C.shiftLeft>0){C.shiftLeft-=e
+if(C.shiftLeft<=0)C.g=Math.min(i.gears.length-1,C.g+1)}for(let t=0;t<h;t++)C.b[t]=c[t].boost(C.b[t],e,E,C.shiftLeft>0?.7:j)
+const Q=$(E)*E*2*Math.PI/60/1e3*D
+C.hpNow=(l[g].hp+(l[g+1].hp-l[g].hp)*M)*D
+const J=hillAmbC(f)+p,Z=t.coolQ*clamp(Q*j/Math.max(1,t.ref.hp*.7457),0,1.6)
+const tt=t.radKw*Math.max(0,C.cool-J)/85*Math.pow(b/t.ref.rho,.8)*clamp(.3+.7*x/30,.3,1.2)*(C.cool<86?.15:C.cool<92?.15+.85*(C.cool-86)/6:1)
+C.cool+=(Z+.03*t.coolQ-tt)*e/(30+25*t.VdL)
+C.coolPeak=Math.max(C.coolPeak,C.cool)
+C.derate=C.cool>110?clamp(1-.025*(C.cool-110),.65,1):1
+if(C.derate<.999)C.derateT+=e
+if(C.cool>127){C.dnf={kind:"boil",s:C.s,t:C.t,name:n.sections[n.sec[u]].n}
+C.done=true}C.stuckT=C.v<.5?(C.stuckT||0)+e:0
+if(C.stuckT>20||C.t>1800){C.dnf={kind:C.stuckT>20?"stall":"time",s:C.s,t:C.t,name:n.sections[n.sec[u]].n}
+C.done=true}const et=O[C.kChk]
+if(et&&C.s>=et.s0+(et.s1-et.s0)*.5){C.kChk++
+const t=v[et.iA]*d[et.i].gk,e=C.v/t-1
+C.e=e
+C.ev=null
+if(e>.012&&e<=.03){C.moments++
+C.v*=1-2.2*e
+C.ev={kind:"moment",k:et.i,t:C.t}}else if(e>.03){const t=e>.065,a=t?et.drop?et.rail?"rail":"edge":"bank":"gravel"
+if(a==="edge"){C.dnf={kind:"edge",s:C.s,t:C.t,name:et.name||n.sections[et.sec].n,k:et.i}
+C.ev={kind:a,k:et.i,t:C.t}
+C.done=true}else{const t=a==="gravel"?2.2+70*(e-.03):a==="rail"?9+6*m():7+4*m()
+C.off={kind:a,T:t,t:t,side:-et.side,k:et.i,t0:C.t}
+C.offs.push({kind:a,k:et.i,name:et.name,sec:et.sec,loss:+t.toFixed(1),at:Math.round(C.s)})
+C.ev={kind:a,k:et.i,t:C.t}
+if(a==="rail")C.dmg=Math.min(.15,C.dmg+.04)}}C.lastK=et.i}if(C.sec<n.sections.length&&C.s>=n.sections[C.sec].s1-1e-6){C.splits.push(+C.t.toFixed(3))
+C.sec++}if(C.s>=C.nextTr){C.trace.push([Math.round(C.s),+(C.v*3.6).toFixed(1),Math.round(f),+C.cool.toFixed(1),+j.toFixed(2),+Y.toFixed(2),C.g+1,Math.round(C.hpNow)])
+C.nextTr+=50}if(C.s>=n.len-r){C.s=n.len
+C.done=true
+while(C.splits.length<n.sections.length)C.splits.push(+C.t.toFixed(3))}}
+E.result=function(){const e={time:C.dnf?null:+C.t.toFixed(3),dnf:C.dnf,splits:C.splits.slice(),offs:C.offs.slice(),moments:C.moments,vmax:+(C.vmax*3.6).toFixed(1),avgKmh:C.dnf?null:+(n.len/C.t*3.6).toFixed(1),coolPeak:Math.round(C.coolPeak),derateT:+C.derateT.toFixed(1),dmg:C.dmg,trace:C.trace,len:n.len,hp:l.map(t=>({alt:t.alt,hp:Math.round(t.hp),boost:+t.boost.toFixed(2),lambda:t.lambda,lim:t.lim})),refHp:Math.round(t.ref.hp),kind:t.kind,carb:t.carb,m:Math.round(i.m),fd:+i.fd.toFixed(2),fdAuto:+i.fdAuto.toFixed(2),cls:i.cls,tyre:i.tyre,aero:i.aero,ch:i.ch,drive:i.drive}
+return e}
+return E}function hillPass(t,e){const a=hillNew(t,e)
+let n=0
+const o=e.dt||.02
+while(!a.st.done&&n++<12e4)a.step(o,null)
+return Object.assign(a.result(),{calls:a.calls})}function hillAiPrep(t,e,a,n,o){const r=bogAiRes(t,false,a),i=pullRng((a^119)>>>0),s=ambient({altitudeM:500,ambientC:20,humidity:40}).rho
+const l=o&&+o.dT||0,h=o&&o.h!=null?+o.h:30
+const c=hillAlts(n).map(a=>{const n=ambient({altitudeM:a,ambientC:hillAmbC(a)+l,humidity:h}),o=n.rho/s
+const i=e?a<3700?.97:.97-.22*(a-3700)/600:Math.pow(o,1.12)
+const c=Object.assign({},r,{torque:r.torque.map(t=>t*i),peakHp:r.peakHp*i,peakTq:r.peakTq*i,kg:160+t*.12,aspKind:"na"})
+return{alt:a,rho:n.rho,p:n.p,hp:c.peakHp,boost:0,lim:"",res:c,prep:roadPrep({asp:"na",redline:r.redline,cam:40},c)}})
+return{hill:hillId(n),dT:l,kind:e?"turbo":"na",ref:{hp:t,rho:s},pts:c,coolQ:t*.7457*.82,radKw:t*.7457*.82*.62/(.3+.25*i()),VdL:3+3*i(),redline:r.redline}}function ovalGaussian(t){return Math.sqrt(-2*Math.log(Math.max(1e-9,t())))*Math.cos(2*Math.PI*t())}function ovalVlim(t,e){const a=ovalTrack(e),n=Math.tan(a.bank)
+return Math.sqrt(a.R*OVAL_G*(n+t)/(1-t*n))}function ovalPrep(t,e,a){return dragPrep(t,e,a)}function ovalNew(t,e){const a=OVAL_CLASSES[e&&e.cls]||OVAL_CLASSES.street,n=a.veh
+const o=Object.assign({cls:a.id,track:"clay",tyre:"med",grille:"mid",finalK:1,redline:6500,idle:850,seed:1,noFail:false,laps:25,off:0,night:null,moist:.5,lap0:0,skill:.88},e||{})
+const r=ovalTrack(o.track),i=o.night||ovalNight(o.seed,r),s=r.len,l=r.R,h=r.ls,c=Math.PI*l,u=r.surf==="clay",p=i.amb!=null?i.amb:30
+const d=t.rpms,f=t.torque,m=d.length,g=pullRng(o.seed),M=pullRng((o.seed>>>0^31249)>>>0)
+const b=(t,e)=>{if(e<=d[0])return t[0]
+if(e>=d[m-1])return t[m-1]
+let a=1
+while(d[a]<e)a++
+const n=(e-d[a-1])/(d[a]-d[a-1])
+return t[a-1]+n*(t[a]-t[a-1])}
+const k=OVAL_TYRES[o.tyre]||OVAL_TYRES.med,x=OVAL_GRILLES[o.grille]||OVAL_GRILLES.mid
+const w=Math.max(.5,(t.VdEq||t.Vd||2e3)/1e3),T=+t.kg||n.engRef
+const v=n.mass+.35*(T-n.engRef),y=n.rf-2e-4*(T-n.engRef),A=n.tyreDia*.0254/2
+const F=o.redline*2*Math.PI/60*A/(n.vTop*r.vTopK)/clamp(+o.finalK||1,.6,1.6),S=.9,R=o.redline,L=R*1.03
+const P=.1*(t.peakTq||300),_=Math.max.apply(null,f),C=b(f,.45*R)/Math.max(1,_)
+const E=.05+.3*Math.pow(clamp(1-C,0,1),1.5)
+const O=n.cdA*x.cd,$=r.crr,D=.2
+const I=t.aspKind||"na",K=+t.boostTarget||0
+let H=I!=="na"&&K>0&&Array.isArray(t.naTorque)&&t.naTorque.length===m&&Array.isArray(t.boostCurve)&&t.boostCurve.length===m,q=null
+if(H){q=new Array(m)
+const e=[]
+for(let a=0;a<m;a++){const n=t.boostCurve[a]
+if(n>Math.max(.1,.15*K)){q[a]=Math.max(0,f[a]-t.naTorque[a])/n
+e.push(a)}else q[a]=null}if(!e.length)H=false
+else for(let a=0;a<m;a++)if(q[a]==null){let n=e[0]
+for(const t of e)if(Math.abs(t-a)<Math.abs(n-a))n=t
+q[a]=q[n]*Math.max(0,t.naTorque[a])/Math.max(1,t.naTorque[n])}}const G=H&&I==="turbo",N=_*1.06,B=t.turboMm||54
+const V=(.25+1*clamp((B-46)/52,0,1.2))*(t.turboUnits===2&&!t.compound?.78:1)*clamp(Math.pow(2.5/w,.3),.55,1.5)*(t.vgt?.72:1)
+const W=t.peakHpRpm||R*.85,U=e=>H?Math.max(0,b(t.boostCurve,e)):0
+const j=t=>t<=d[0]?f[0]*Math.max(.3,t/d[0]):b(f,t)
+function Y(e){if(!H)return j(e)
+const a=j(e),n=ot.boost-U(e),o=b(q,e)
+return n>=0?Math.min(a+o*n,Math.max(N,a)):Math.max(b(t.naTorque,e),a+o*n)}function z(e,a,n){if(!H){ot.boost=0
+return}const o=Math.min(K,U(a)*Math.pow(clamp(n,0,1),G?1.5:1))
+let r=.05
+if(G){r=o>ot.boost?V/Math.pow(clamp(a*Math.max(.15,n)/W,.08,1.3),.75):.35
+if(t.compound&&o>ot.boost)r*=ot.boost>.5*K?1.35:.7}ot.boost=clamp(ot.boost+(o-ot.boost)*(1-Math.exp(-e/Math.max(.03,r))),0,K)}const X=Array.isArray(t.egtCurve)&&t.egtCurve.length===m,Q=t.egtLimitC||(t.diesel?900:960)
+const J=e=>{const a=(t.tests||[]).find(t=>t.id===e)
+return a?a.util:0}
+const Z=(7+2.6*w)*1e3,tt=n.kw*1e3*.5/62*.36*x.ua/clamp(.55+1*J("cooling"),.7,1.6),et=t.diesel?.42:.52
+const at=(t.tests||[]).filter(t=>!t.slow).map(t=>({id:t.id,h:Math.max(0,(t.util||0)-.85)*.0012})).filter(t=>t.h>0),nt=at.reduce((t,e)=>t+e.h,0)
+const ot={t:0,s:-Math.max(0,+o.off||0),v:Math.min(n.vTop*.45,20),rpm:o.idle*3,thr:0,tf:0,foot:0,boost:0,c:.98,cool:84+6*clamp(J("cooling"),0,1.2),coolPeak:0,hotT:0,radPack:0,egt:420,egtPeak:420,egtDose:0,wear:0,lap:0,laps:[],lapT0:0,cid:0,xi:1,aim:.98,over:0,slideK:0,vlimE:25,slideT:0,slides:0,spinT:0,wot:0,loadT:0,maxV:0,broke:null,failKind:null,failAt:Infinity,done:false,finish:null,mu:.7,vlim:25,vc:25,dirty:0,derate:1,derT:0,trace:[],bestLap:Infinity,last:0,spin:0,lugT:0,thrN:0,thrT:0,stopWhy:null,rpmCorner:0,rpmExit:0}
+ot.coolPeak=ot.cool
+if(!o.noFail&&t.fails&&t.fails.length){const e=(t.tests||[]).find(e=>e.name===t.fails[0])
+ot.failKind=e?e.id:"rod_tension"
+ot.failAt=o.laps*r.lapRef*(.12+.55*g())}const rt=25+g()*55
+let it=g()*1,st=0,lt=-1,ht=0,ct=0,ut=0
+const pt=n.brake*r.brakeK*OVAL_G,dt=clamp(o.skill,.2,1)
+function ft(t){return gt(t)}const mt={}
+function gt(t){if(mt[t]==null)mt[t]=ovalGaussian(M)
+return mt[t]}function Mt(e){ot.t+=e
+const a=(o.lap0||0)+Math.max(0,ot.s)/s,d=clamp(o.moist*i.wet*1.2,0,1)*Math.exp(-a/(6+8*i.fast))
+const f=1-r.wearMu*Math.pow(clamp(ot.wear,0,1.3),1.3)
+ot.mu=i.mu*n.mu/.7*(1+.1*d)*k.mu*f
+if(!u)ot.mu*=1-.05*i.grease*(1-Math.exp(-a/12))
+ot.vlim=ovalVlim(ot.mu,r)
+const m=ot.mu*(1+.05*clamp(o.moist*i.wet*1.2,0,1)*Math.exp(-a/(6+8*i.fast))),M=m*v*OVAL_G*y/(1-m*D),w=$*v*OVAL_G
+let T=.96
+for(let t=0;t<3;t++){const t=T*ot.vlim,e=.5*1.15*O*t*t+w+v*(t*t/l)*r.scrub
+T=Math.pow(Math.max(.02,1-Math.pow(Math.min(.999,e/M),2)),.25)}ot.vlimE=ot.vlim*T
+const _=(ot.s%s+s)%s,C=(_+h/2)%s
+let I=false,K=0,H=0
+if(C>=h&&C<h+c){I=true
+H=1}else if(C>=2*h+c){I=true
+H=2}else K=C<h?h-C:2*h+c-C
+const q=Math.max(0,Math.floor(ot.s/s))
+if(ot.cid!==H){ot.cid=H
+if(H){ot.xi=1+.02*ovalGaussian(g)
+const t=ot.c*(1+((1-dt)*.028+.004*clamp((ot.c-.97)/.03,0,1))*ovalGaussian(g))
+ot.aim=Math.min(t,1)
+ot.over=Math.max(0,t-1)
+if(ot.over>.003){ot.slides++
+ot.slideT=.9
+ot.slideK=clamp(ot.over/.012,.15,1)
+ot.slideEv={t:ot.t,lap:q+1,over:ot.over}}ht=0
+ct=0}}const N=o.gap?o.gap(ot.s,ot.t):Infinity
+ot.dirty+=((N<18?clamp(1-N/18,0,1):0)-ot.dirty)*Math.min(1,e*2)
+const B=ot.xi*ot.aim*(1-2.2*(ot.over>.003?ot.over:0))*(1-r.dirtyK*ot.dirty)
+ot.vc=ot.vlimE*B
+const V=I?ot.vc:Math.sqrt(ot.vc*ot.vc+2*pt*Math.max(0,K-4))
+const W=Math.max(0,ot.v),U=W*F/A*60/(2*Math.PI)
+ot.rpm=Math.max(U,o.idle*1.4)
+const j=ot.rpm,J=ot.cool
+z(e,j,ot.tf)
+const ft=J>112?clamp(1-.04*(J-112),.5,1):1
+ot.derate=ft
+const mt=Y(j)*ft*(j>R?clamp((L-j)/(L-R),0,1):1)
+const gt=Math.max(1,mt*F*S/A)
+const Mt=I?W*W/l:0,bt=.5*1.15*O*W*W,kt=$*v*OVAL_G,xt=I?v*Mt*(r.scrub+(ot.slideT>0?.12*ot.slideK:0)):0
+const wt=bt+kt+xt
+const Tt=ot.mu*(1+.05*d),vt=Tt*v*OVAL_G*y/(1-Tt*D),yt=I?clamp(W/ot.vlim,0,1.2):0
+let At=I?vt*Math.sqrt(Math.max(0,1-Math.pow(yt,4))):vt
+if(ot.slideT>0){At*=1-clamp(6*ot.over,0,.5)*Math.min(1,ot.slideT/.5)
+ot.slideT-=e}let Ft,St=0
+const Rt=V-W
+if(Rt<-.12){Ft=0
+St=Math.min(pt*v,v*-Rt/Math.max(e,.15)*.9)}else Ft=clamp((wt+v*Rt/.35)/gt,0,1)
+const Lt=At*(1.01+(1-dt)*.12)/gt
+ot.thrN+=1
+if(Ft>Lt)ot.thrT+=e
+ot.thr=Math.min(Ft,Lt)
+const Pt=e/(E+.12),_t=e/.06
+ot.tf=ot.thr>ot.tf?Math.min(ot.thr,ot.tf+Pt):Math.max(ot.thr,ot.tf-_t)
+let Ct=ot.tf*mt-(1-ot.tf)*P*clamp(j/R,.3,1)
+if(j>R)Ct=Math.min(Ct,0)
+const Et=Ct*F*S/A
+let Ot=Et,$t=0
+if(Et>At){$t=Et/Math.max(1,At)
+Ot=At*(.86+.14/$t)
+ot.spinT+=e*clamp($t-1,0,1)}ot.spin=$t
+let Dt=(Ot-wt-St)/v
+if(ot.v<=0&&Dt<0)Dt=0
+ot.v=Math.max(1,ot.v+Dt*e)
+ot.s+=ot.v*e
+ot.acc=Dt
+ot.maxV=Math.max(ot.maxV,ot.v)
+if(I){ht+=yt
+ct++
+if(ct>5)ot.rpmCorner=j}else ot.rpmExit=Math.max(ot.rpmExit,j)
+if(j<o.idle*2&&ot.tf>.6)ot.lugT+=e
+ot.wear+=e*k.wear*.45*(5e-4+.0021*Math.pow(yt,4)+(ot.slideT>0?.004*ot.slideK:0)+.0018*clamp($t-1,0,1)+4e-4*(1-d))
+const It=Math.max(0,Ct)*j*2*Math.PI/60,Kt=.28+.72*clamp(ot.v/16,0,1)
+ot.radPack=clamp(ot.radPack+e*(ot.dirty*.0034*x.pk*r.dust+3e-4*x.pk*r.dust-(N>30?.004:6e-4)*(.4+ot.radPack)),0,.85)
+ot.cool+=e*(et*It-tt*(ot.cool-p)*Kt*clamp((ot.cool-78)/14,.15,1)*(1-.6*ot.radPack))/Z
+ot.coolPeak=Math.max(ot.coolPeak,ot.cool)
+if(ot.cool>122)ot.hotT+=e
+else ot.hotT=Math.max(0,ot.hotT-e*.5)
+if(ot.cool>112)ot.derT+=e
+const Ht=(X?b(t.egtCurve,j):t.diesel?720:800)*(.4+.6*ot.tf)
+ot.egt+=(Ht-ot.egt)*(1-Math.exp(-e/6))
+ot.egtPeak=Math.max(ot.egtPeak,ot.egt)
+if(ot.egt>Q)ot.egtDose+=e*(ot.egt-Q)/60
+if(ot.tf>.5)ut+=e
+ot.loadT=ut
+const qt=Math.floor(ot.s/s)
+if(qt>ot.lap){const t=ot.t-ot.lapT0
+ot.laps.push(+t.toFixed(3))
+ot.lapT0=ot.t
+ot.lap=qt
+ot.last=t
+if(ot.lap>1||(o.off||0)===0)ot.bestLap=Math.min(ot.bestLap,t)
+if(ot.lap>=o.laps){ot.done=true
+ot.finish=ot.t
+ot.stopWhy="flag"}}if(!o.noFail&&!ot.broke){st+=nt*e*(ot.tf>.3?1:.3)
+if(ot.failKind&&ut>=ot.failAt)ot.broke=ot.failKind
+else if(o.wornAt&&ot.lap>=o.wornAt)ot.broke="worn"
+else if(ot.hotT>2.2)ot.broke="head_lift"
+else if(ot.egtDose>rt)ot.broke=G&&(t.egtLimitC||0)<=ot.egt?"turbo":t.diesel?"piston":"crown_temp"
+else if(nt>0&&st>it*1+0){const t=g()*nt
+let e=0,a=at[0].id
+for(const n of at){e+=n.h
+if(t<=e){a=n.id
+break}}ot.broke=a
+it=9}if(ot.broke){ot.failKind=ot.broke
+ot.stopWhy="broke"
+ot.done=true
+ot.finish=null}}if(ot.t-lt>=.25){lt=ot.t
+ot.trace.push([+ot.t.toFixed(2),+ot.s.toFixed(1),+ot.v.toFixed(1),Math.round(ot.rpm),Math.round(ot.cool),+ot.mu.toFixed(3),+ot.wear.toFixed(3)])}}function bt(t,e){if(e&&e.c!=null)ot.c=clamp(+e.c,.8,1.08)
+else ot.c=kt(o.skill)
+t=Math.min(.25,Math.max(0,t))
+let a=Math.max(1,Math.ceil(t/.02))
+const n=t/a
+while(a-- >0&&!ot.done)Mt(n)
+return ot}function kt(t){const e=t==null?.88:t,a=Math.max(0,Math.floor(ot.s/s))
+const n=(1-clamp(e,.2,1))*.028,o=clamp((e-.75)/.15,0,1),r=106+11*o
+let i=1-1.2*n-.006+.004*o+ft(a)*n*.5
+if(ot.cool>r)i-=.006*(1-o)+(.0016+.0044*o)*(ot.cool-r)
+if(ot.wear>.8)i-=.006
+return clamp(i,.9,1.04)}function xt(){const t=[],e=ot.laps,a=e.length?Math.min.apply(null,e):null
+if(ot.broke)t.push(ot.broke==="head_lift"?u?`The water hit ${Math.round(ot.coolPeak)} °C with the radiator ${Math.round(ot.radPack*100)}% clogged with clay: it lifted the head. A more open grille, or less time in the car ahead's dust.`:`The water hit ${Math.round(ot.coolPeak)} °C: a lap of mostly full throttle at these speeds gives it little rest, and it lifted the head. A more open grille, or SAVE on the straights.`:ot.broke==="turbo"?`The turbine inlet sat at ${Math.round(ot.egtPeak)} °C: the hot side let go.`:ot.broke==="piston"||ot.broke==="crown_temp"?`The exhaust ran at ${Math.round(ot.egtPeak)} °C: it burned a piston.`:"A part gave up under load.")
+if(ot.derT>4)t.push(`${ot.derT.toFixed(0)} s above 112 °C with the engine pulling power to save itself.`)
+if(ot.spinT>3)t.push(`${ot.spinT.toFixed(1)} s of wheelspin: more torque than the ${u?"clay":"asphalt"} would take at that gearing.`)
+if(ot.lugT>3)t.push(`${ot.lugT.toFixed(1)} s lugging under ${Math.round(o.idle*2).toLocaleString()} rpm. A shorter gear would keep it on the cam.`)
+if(ot.slides>0)t.push(`${ot.slides} slide${ot.slides===1?"":"s"}: pace past what the corner held.`)
+return{laps:e,lapN:e.length,best:a,time:ot.finish,finished:ot.done&&!ot.broke,broke:ot.broke,failKind:ot.broke?ot.failKind:null,coolPeak:Math.round(ot.coolPeak),radPack:+ot.radPack.toFixed(2),wear:+ot.wear.toFixed(2),peakEgt:Math.round(ot.egtPeak),maxKmh:Math.round(ot.maxV*3.6),slides:ot.slides,spinT:+ot.spinT.toFixed(1),derT:+ot.derT.toFixed(1),lugT:+ot.lugT.toFixed(1),mu:+ot.mu.toFixed(3),reasons:t,ratio:+F.toFixed(2),mass:Math.round(v),tyre:k.n,grille:x.n,cls:o.cls,track:r.id,rpmCorner:Math.round(ot.rpmCorner),rpmExit:Math.round(ot.rpmExit),trace:ot.trace}}return{st:ot,step:bt,auto:kt,result:xt,night:i,G:F,mass:v,vc0:ovalVlim(i.mu*n.mu/.7*k.mu,r),track:r}}function ovalAiRes(t,e){const a=bogAiRes(t,false,e)
+a.VdEq=5400+Math.round(pullRng(e^119)()*2e3)
+a.kg=190
+return a}function ovalPass(t,e,a,n){const o=ovalNew(t,Object.assign({},e,{skill:a==null?.88:a}))
+let r=0
+while(!o.st.done&&r++<2e5)o.step(n||.04,null)
+return o}function ovalSetup(t,e){const a=OVAL_CLASSES[e.cls]||OVAL_CLASSES.street,n=a.veh,o=e.redline||6500,r=n.tyreDia*.0254/2,i=ovalTrack(e.track)
+const s=o*2*Math.PI/60*r/(n.vTop*i.vTopK)/clamp(+e.finalK||1,.6,1.6),l=ovalNight(e.seed||1,i),h=OVAL_TYRES[e.tyre]||OVAL_TYRES.med
+const c=ovalVlim(l.mu*n.mu/.7*h.mu,i),u=c*s/r*60/(2*Math.PI),p=clamp(u*1.15,0,o),d=o*2*Math.PI/60*r/s
+const f=t.rpms,m=t.torque,g=t=>{if(t<=f[0])return m[0]
+if(t>=f[f.length-1])return m[m.length-1]
+let e=1
+while(f[e]<t)e++
+return m[e-1]+(m[e]-m[e-1])*(t-f[e-1])/(f[e]-f[e-1])}
+return{ratio:s,vc:c,rpmC:u,rpmE:p,tqC:g(u),tqE:g(p),topKmh:d*3.6,topMs:d,redline:o,vTop:n.vTop*i.vTopK}}({e24Amb:e24Amb,e24Sky:e24Sky,enduroPrep:enduroPrep,e24Rates:e24Rates,e24AiPrep:e24Ai,enduroClasses:enduroClasses,enduroClassOf:enduroClassOf,enduroNew:enduroNew,e24Need:e24Need,e24Lap:e24Lap,e24Order:e24Order,e24Pos:e24Pos,enduroStep:enduroStep,enduroWhere:enduroWhere,enduroResult:enduroResult,hillCourse:hillCourse,hillPrep:hillPrep,hillCar:hillCar,hillCalls:hillCalls,hillPlan:hillPlan,hillNew:hillNew,hillPass:hillPass,hillAiPrep:hillAiPrep,dragRun:dragRun,dragPass:dragPass,dragDriver:dragDriver,pullTrackK:pullTrackK,pullRun:pullRun,pullPass:pullPass,pullDriver:pullDriver,bogRun:bogRun,bogPrep:bogPrep,bogPass:bogPass,bogAiRes:bogAiRes,roadPrep:roadPrep,roadCar:roadCar,roadRun:roadRun,lapSim:lapSim,roadTest:roadTest,lsrFoot:lsrFoot,boatRun:boatRun,boatGuess:boatGuess,boatPrep:boatPrep,boatPass:boatPass,boatTune:boatTune,ovalVlim:ovalVlim,ovalPrep:ovalPrep,ovalNew:ovalNew,ovalAiRes:ovalAiRes,ovalPass:ovalPass,ovalSetup:ovalSetup})
 //# sourceURL=sim-late.js
