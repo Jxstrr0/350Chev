@@ -49,8 +49,9 @@ function boatEnvHtml(sl){const e=S.env,k=boatEnvFix(),C0=SIM.BOAT_CLASSES[k],HU=
   else h+=`<div class="envgrid">${sl("boatPitch","Prop pitch",C0.pitch[0],C0.pitch[1],1,'"',e.boatPitch)}</div>`;
   h+=`<div class="envgrid">${sl("boatGear",C0.drive==="jet"?"Drive ratio":C0.id==="outboard"?"Lower-unit gear":"V-drive box",C0.gear[0],C0.gear[1],0.05,":1",e.boatGear)}${sl("boatTrim","Trim at the start",SIM.boatTrimRange()[0],SIM.boatTrimRange()[1],0.5,"°",e.boatTrim)}</div>`;
   const sh=boatShopC.get(k+"|"+cfgHash(S.cfg));
-  h+=`<p class="hint">Boat drags: ${C0.n} · ${HU.n.toLowerCase()} · ${(C0.hullKg+C0.rigKg+90).toLocaleString("en-CA")} kg plus the engine. ${C0.drive==="jet"?"The pump's impeller cut sets how hard it loads the engine: a light cut revs and leaves hard, a heavy one pulls at the top end. The drive ratio steps the impeller up or down.":"Pitch is how far one turn of the prop would move the boat with no slip: more pitch, more top speed: and more load, so the engine revs lower and the prop slips more off the line."} Trim in (negative) for the hump, out once it's planing: this hull likes about ${HU.opt>0?"+":""}${HU.opt}°.${C0.maxL?` ${C0.maxL} L and under.`:""}${lk?` <b>Opens at ${lk} rep.</b>`:""}${!live&&boatRanWk(k)?` <b>Run this week: the next night is week ${C().week+1}.</b>`:""}
-    <button class="chip" data-boatshop>${sh?"Prop shop: "+boatShopTxt(sh,C0)+" · fit it":"Ask the prop shop"}</button></p>`;
+  h+=`<div class="row"><button class="chip" data-boatshop>${sh?"Prop shop: "+boatShopTxt(sh,C0)+" · fit it":"Ask the prop shop"}</button></div>`;
+  h+=`<p class="hint" data-nofold data-evadv="Boat">Trim in (negative) for the hump, out once it's planing: this hull likes about ${HU.opt>0?"+":""}${HU.opt}°.</p>`;
+  h+=`<p class="hint">${C0.n} · ${HU.n.toLowerCase()} · ${(C0.hullKg+C0.rigKg+90).toLocaleString("en-CA")} kg plus the engine.${C0.maxL?` ${C0.maxL} L and under.`:""}${lk?` <b>Opens at ${lk} rep.</b>`:""}${!live&&boatRanWk(k)?` <b>Run this week: the next night is week ${C().week+1}.</b>`:""}</p>`;
   return h;}
 /* the run sheet's trace: speed and prop slip against distance, the trim under them */
 function drawBoatTrace(r){const css=getComputedStyle(document.documentElement),INK=css.getPropertyValue("--ink").trim()||"#edeae1";const soft=INK.startsWith("#1")?"rgba(19,21,25,.45)":"rgba(237,234,225,.45)";

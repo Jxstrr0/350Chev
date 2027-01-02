@@ -70,7 +70,6 @@ function railRender(){const rail=$("rail");if(!rail||!S||!quick)return;pinsSync(
   if(col||RL.open)$("rlK").innerHTML=rlTeam();   // phones: the team list is the dear part and sits behind the closed peek sheet; railOpen schedules a render, so it fills on the way up
   $("rlD").innerHTML=rlDrag();pwUpd();
   const cv=$("rlChart");if(cv.offsetParent&&cv.clientWidth>0){try{drawChart(res,null,cv);}catch(e){}}
-  toastPlace();
 }
 /* Run: the same run Test arms. An event type opens Events first (its launch control lives there). */
 function railDynoT(){return DYNO_T.includes(S.testPick)?S.testPick:"pull";}

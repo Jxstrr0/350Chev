@@ -542,7 +542,7 @@ function cloudWorld() {
   W.phone = (name, disk = W.disk()) => {
     const c = loadCloud(disk), ctx = c.ctx, P = { name, disk, c, ctx, toasts: [], timer: null, n: { GET: 0, PUT: 0 }, before() {}, answer() {} };
     Object.assign(ctx, { S: { mode: "career" }, savStale: false, buCode: d => bu.buCode(d), buRead: t => bu.buRead(t), buWhat: s => "week " + s.career.week, snapshot: () => make(P.at).save, fmt$: String,
-      confirm: () => true, toast: t => P.toasts.push(t), clearTimeout: () => { P.timer = null; }, setTimeout: (f, ms) => { P.timer = { f, ms }; return 1; },
+      confirm: () => true, sure: () => true, toast: t => P.toasts.push(t), clearTimeout: () => { P.timer = null; }, setTimeout: (f, ms) => { P.timer = { f, ms }; return 1; },
       fetch: async (u, o) => { const what = o.method || "GET", n = ++P.n[what]; W.log.push(name + " " + what);
         await P.before(what, n); if (what === "PUT") W.bodies.push(JSON.parse(o.body));
         const r = await W.service(u, o), b = await r.json(); await P.answer(what, n);

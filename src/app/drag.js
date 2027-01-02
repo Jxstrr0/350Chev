@@ -266,7 +266,7 @@ function rnBuildWarn(){const f=$("buildForm");if(!f)return;let w=$("rnBuildWarn"
    Asked once per build (playtest, Nov 2026: the refusal only came at Stage, after paying for the pull). */
 let rnPullAsked=null;
 function rnPullGate(cost){const N=rnLive();if(!N||!career())return true;const h=cfgHash(S.cfg);if(h===N.hash||rnPullAsked===h)return true;
-  if(!confirm(`You're entered in tonight's race night with a different engine. This one can't stage there until you put the changes back.\n\nThe pull costs ${fmt$(cost)}. Pull anyway?`))return false;
+  if(!sure(`You're entered in tonight's race night with a different engine. This one can't stage there until you put the changes back.\n\nThe pull costs ${fmt$(cost)}. Pull anyway?`,"Pull anyway"))return false;
   rnPullAsked=h;return true;}
 /* runTest on the drag tab: true when the race night took the click */
 function rnGate(){const N=rnCur();
@@ -436,7 +436,7 @@ function dragGearFill(){const e=S.env,r=SIM.gearRatios(e);DRAG_MID_G.forEach(k=>
 const DRAG_ENDS={launchRpm:["soft hit, slow to roll","hard hit, may spin"],twoStepRpm:["soft hit, slow to roll","hard hit, may spin"],launchRetard:["more power on the line","softer on the line"],
   rideH:["nose down, less drag","nose lifts more"],rearBias:["nose stays down","more bite, nose lifts"],tyrePsi:["more bite, may shake","less bite"],tyreDia:["quicker off the line","more top speed"],
   final:["more top speed","quicker off the line"],first:["softer off the line","harder off the line"],top:["more top speed","pulls harder up top"],gears:["fewer shifts","closer gears"],shiftRpm:["shifts early","shifts at redline"],mass:["quicker","slower"]};
-function dragEnds(k){const d=DRAG_ENDS[k];return d?`<div class="ends"><span>${d[0]}</span><span>${d[1]}</span></div>`:"";}
+function dragEnds(k){const d=DRAG_ENDS[k]||EV_ENDS[k];return d?`<div class="ends"><span>${d[0]}</span><span>${d[1]}</span></div>`:"";}
 /* a labelled row of buttons that write S.env[key] */
 function dragSeg(lbl,key,cur,opts,cls){return`<div class="lbl"><span>${lbl}</span></div><div class="seg n${opts.length}${cls?" "+cls:""}">${opts.map(([k,n,d])=>`<button data-lp="${k}" data-ek="${key}" class="${cur===k?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;}
 /* the box at a glance: each gear's ratio and the road speed where it runs out (the shift; redline in top) */
@@ -459,7 +459,7 @@ function dragSetupHtml(sl){const e=S.env,c=S.cfg,dyb=dyOn(),stOnly=dragStreetOnl
     +sl("rideH","Ride height",-50,75,5," mm",+e.rideH||0)
     +(dyb?"":sl("rearBias","Weight on the rear tyres",0.4,e.body==="rail"?0.85:0.7,0.01,"",e.rearBias))
     +(body.bars?"":dragSeg("Wheelie bars","wbar",e.wbar||"no",[["no","None","the nose is free to lift"],["yes","Bolt-on",career()?`+10 kg · ${wbarOwned()?"owned":fmt$(WBAR_COST)}`:"holds the nose, +10 kg"]]))
-    +`<div class="dgfix" data-nofold><p><b>Tyres spin</b>Lower launch rpm, softer shocks, less tyre pressure. Mid-pass, hold to lift until they catch.</p><p><b>Nose too high</b>Firmer shocks, less rear weight, a lower car, or bars.</p><p><b>Bogs</b>More launch rpm or a shorter 1st gear.</p></div>
+    +`${fixHtml([["Tyres spin","Lower launch rpm, softer shocks, less tyre pressure. Mid-pass, hold to lift until they catch."],["Nose too high","Firmer shocks, less rear weight, a lower car, or bars."],["Bogs","More launch rpm or a shorter 1st gear."]])}
     <p class="hint">${fit?`<b>Launch parts</b> · ${fit}. Change them in Build › Launch control.`:"A two-step, line lock or trans-brake goes on in Build › Launch control."}</p>`],
    ["Tyres",
     (dyb?"":stOnly?`<p class="hint" data-nofold><b>Street radials</b> until the ${shop} opens drag radials and slicks.</p>`:dragSeg("Tyre","tyre",e.tyre,Object.entries(SIM.TYRES).map(([k,v])=>[k,v.n,"grip "+v.mu])))
@@ -475,7 +475,7 @@ function dragSetupHtml(sl){const e=S.env,c=S.cfg,dyb=dyOn(),stOnly=dragStreetOnl
   if(n2oKit())secs.push(["N2O",n2oEnvHtml()]);
   secs.push(["Tunes",dragTuneHtml()]);
   const nm=secs.map(x=>x[0]),cur=advSecCur(nm);
-  return`<div class="acc advf open" data-adv="drag"><div class="accb"><div class="advchips seg" role="tablist" aria-label="Car setup">${nm.map(x=>`<button role="tab" data-as="${x}" class="${x===cur?"on":""}" aria-selected="${x===cur}">${x}</button>`).join("")}</div>${secs.map(([x,h])=>`<div class="advsec${x===cur?" on":""}" data-sec="${x}">${h}</div>`).join("")}</div></div>`;}
+  return`<div class="acc advf open" data-adv="drag"><div class="accb">${advChips(nm,cur)}${secs.map(([x,h])=>`<div class="advsec${x===cur?" on":""}" data-sec="${x}">${h}</div>`).join("")}</div></div>`;}
 /* the Gears section: the box at a glance, the ratios, then how it shifts */
 function dragGearHtml(sl){const e=S.env,n=e.gears|0,cus=e.gearSet==="custom",red=S.cfg.redline,def=red-200,lo=Math.min(def,Math.max(2000,Math.round(red*0.5/50)*50));
   let h=`<div class="lbl"><span>Top speed in each gear, ${uL("mph")}</span></div><div class="dggears" id="dgGears">${dragGearRow()}</div>`

@@ -192,11 +192,10 @@ html:not(.desk) .rlrun{min-width:88px;min-height:46px;font-size:17px}
 :root[data-theme=light] :is(#sheet,#setPane,#tourBox,#ffBox,#lesBox)::before{background:var(--edge)}
 #sheet h2,#setPane h2{font-size:20px}
 html.desk #sheet,html.desk #setPane{border-radius:16px}
-#toast{width:max-content;max-width:min(330px,88%)}
+#toast{width:max-content}
 #toast,:root[data-theme=light] #toast{background:#262b31;border-radius:10px;font-weight:500}
 /* a toast you can act on: Undo (toast() in app/state.js) */
-#toast.act{display:flex;align-items:center;gap:14px;width:calc(100% - 32px);max-width:420px;text-align:left;padding:6px 6px 6px 16px}
-#toast.act.on{pointer-events:auto}
+#toast.act{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:6px 6px 6px 16px}
 #toast.act span{flex:1;min-width:0;line-height:1.35}
 #toast small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:rgba(240,236,226,.66);font-size:13px;font-weight:400}
 #toast button{flex:none;min-height:44px;min-width:64px;padding:0 10px;background:none;border:0;color:#ff8f4d;font:600 16px var(--display)}

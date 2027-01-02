@@ -114,6 +114,7 @@ One place: `src/app/state.js`, `const VERSION="x.y.z.w";` (major.minor.feature.h
 | `vis/teardown.js` | teardown/exploded view after a failure, `window.ENGINE_VIS=`, IIFE close, `</script>` |
 | **app** | |
 | `app/state.js` | `<script>`, SIM aliases, `$`, career tables (UPGRADES, STAFF, RND, PRESTIGE, GOALS, loans), `S` state, **VERSION**, `save`/`hydrate`/`fuelMigrate`/save slots, `C()`/`career()`, env helpers, `cfgHash` (+HASH_SKIP), live compute (`recompute`, `hud`), engine card |
+| `app/ask.js` | the "are you sure" card: `sure` in place of `confirm`, which card is on top (`modalTop`), Tab kept inside it |
 | `app/units.js` | the Units and Pressure units switches: what a player reads in US or metric (`uV`, `uL`, `uCtx`, `uText`), over a game that keeps its own units |
 | `app/tach.js` | the round tach over the 3D view during any run: the dial (`tachFace`), the needle and shift light (`tachTick`, called from `tick` in `boot.js`), the figure in it (`tachNum`, called by each run), `html.revs` while it is up |
 | `app/pics.js` | the pictures of the 96 base engines and of the parts you can see: which is where on the two sheets (`picOf`); written by `tools/engine-pics.js` |
@@ -212,6 +213,7 @@ Files added after the map above was written (their place in the order is in `man
 | `css/ui-tray.css` | Build, Test and Analysis on an upright phone: the big engine and its short panel; the labels on the engine (every layout) |
 | `css/ui-stage.css` | event setup: the tall view with the car at the track, the event's name over the sky, the list of rows |
 | `css/ui-side.css` | a phone held sideways (`html.side`, set by `applyLayout` in `boot.js`): tabs down the left, the 3D view and results bar in the middle, the panel on the right; sheets, start screen and results card to match |
+| `css/ui-pops.css` | the one stack for pop-ups (`#pops`), the question and pause cards, the pause button, the controller's focus ring |
 | `css/ui-glass.css` | Shop Glass: glass tokens and the `.glass` class, blur by tier, the off switch (`html.noglass`), ambient backdrop, the panel on the 3D view, the floating tab bar and its bead, HUD buttons and tray; build rows, cards, option and race buttons, the rail, engine card, popups, toasts and sliders; the rev glow, failure crack overlay and venue tint styling; the gestures (grabber, compare card); the results card and holo sheen. Last CSS file, so it overrides the rest |
 | `vis/ultra.js` | everything Ultra adds over Full in the event scenes (`ULT()` checks) |
 | `vis/pins.js` | where each part of the engine is on the screen, for Build's labels (`ENGINE_VIS.partPins`, `onPins`) |
@@ -224,6 +226,8 @@ Files added after the map above was written (their place in the order is in `man
 | `app/boat.js` | boat drags, what the page reads (BT): eight-boat ladder night tables, the setup screen, records, the verdict and sheet |
 | `app/boat-run.js` | (`app-late.js`) the night as it is run: rivals, `boatStart`, hold button and trim, live card, `boatFinish`, the boat shop |
 | `app/runview.js` | the run view: `html.onevent`, the big 3D view and HUD band during every event |
+| `app/pause.js` | pausing a run: the one game clock (`NOW0`, `RAF0` are the real ones), `PZ_RUN`, the pause card, Restart and Leave |
+| `app/pad.js` | game controllers: a run's keys, moving between buttons; L on the keyboard for the hill and oval |
 | `app/swap.js` | Build > Swap: pick a car, read the fit, buy the fixes |
 | `app/rivals.js` | the three rival shops, the reputation board, head-to-head challenges |
 | `app/legacy.js` | Legacy: sell the shop at Legend rep, points and perks under `pew2-legacy` |

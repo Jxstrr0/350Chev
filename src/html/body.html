@@ -101,6 +101,9 @@
         <div class="seg n2" id="abPlay"><button data-abplay="A">Play A</button><button data-abplay="B">Play B</button></div>
         <button class="btn sm ghost" id="abStop" style="width:100%;margin-top:8px">Stop</button>
         <p class="hint" id="abHint">Capture a build into A, change something, capture it into B.</p>
+        <div class="lbl" style="margin-top:16px"><span>Listen to one part of the sound</span><b id="sdPeak">—</b></div>
+        <div class="seg n4" id="soloSeg"><button data-solo="all" class="on">All</button><button data-solo="exhaust">Exhaust</button><button data-solo="intake">Intake</button><button data-solo="sub">Sub</button><button data-solo="mech">Mech</button><button data-solo="raw">Raw exhaust</button><button data-solo="nolimiter">No limiter</button><button data-solo="rebuild">Rebuild</button></div>
+        <p class="hint">Start the engine, then pick a part to hear it alone. The readout is the loudest note right now. If a tone gets stuck, Rebuild starts the sound afresh.</p>
       </div></div>
 
       <div class="dockslot" id="testDock"><div class="row" id="runDock">
@@ -232,9 +235,6 @@
         <div class="lbl"><span>Drag announcer</span></div>
         <div class="seg n2" id="annSeg"><button data-ann="1" class="on">On<small>Ed calls the strip</small></button><button data-ann="0">Off<small>engines only</small></button></div>
         <button class="btn sm ghost" id="sndCredBtn" style="margin:0 0 10px">Sound credits</button>
-        <div class="lbl"><span>Sound diagnostics</span><b id="sdPeak">—</b></div>
-        <div class="seg n4" id="soloSeg"><button data-solo="all" class="on">All</button><button data-solo="exhaust">Exhaust</button><button data-solo="intake">Intake</button><button data-solo="sub">Sub</button><button data-solo="mech">Mech</button><button data-solo="raw">Raw exhaust</button><button data-solo="nolimiter">No limiter</button><button data-solo="rebuild">Rebuild</button></div>
-        <p class="hint">If you hear a stuck tone: turn sound on, start the idle or a pull, then solo layers until it disappears. The readout shows the loudest frequency the mix is producing right now.</p>
 </div></details>
 <details class="sfold setfold" id="set-display" data-fold="display"><summary>Display <span class="cnt" id="setSumDisplay"></span></summary><div class="sfb">
 <div class="lbl"><span>Theme</span></div>
@@ -265,7 +265,7 @@
         <div class="seg n2" id="hapSeg"><button data-hap="1">On<small>slider ticks, bangs</small></button><button data-hap="0">Off</button></div>
         <div class="lbl"><span>Camera follows edits</span></div>
         <div class="seg n2" id="camSeg"><button data-cam="1">On<small>flies to the part you touch</small></button><button data-cam="0">Off</button></div>
-        <div id="kbBox"><button class="btn sm ghost" id="kbHelpBtn" style="margin:0 0 10px">Keyboard shortcuts · ?</button></div>
+        <div id="kbBox"><button class="btn sm ghost" id="kbHelpBtn" style="margin:0 0 10px">Keyboard and controller · ?</button></div>
 </div></details>
 <details class="sfold setfold" id="set-game" data-fold="game"><summary>Game <span class="cnt" id="setSumGame"></span></summary><div class="sfb">
 <div class="lbl"><span>Mode</span></div>
@@ -346,8 +346,7 @@
   <div id="troom" hidden><div class="trtop"><button class="btn sm ghost" id="trBack" aria-label="Leave the trophy room">&larr; Back</button><div class="trtt"><b>Trophy room</b><small id="trSub"></small></div><button class="btn sm ghost" id="trListBtn" aria-pressed="false">List</button><button class="btn sm ghost" id="trPhoto">Photo</button></div>
     <p id="trNote" hidden></p><div id="trList" hidden></div><div id="trCard" role="dialog" aria-label="Plaque" aria-live="polite" hidden></div></div>
   <div id="rcard" hidden role="dialog" aria-modal="true" aria-labelledby="rcHero"><div id="rcBox"></div></div>
-  <div id="toast"></div>
-  <div id="achToast"></div>
+  <div id="pops"><div id="toast" role="status"></div><div id="achToast" role="status"></div></div>
 
   <div id="intro">
     <button type="button" id="introRev" aria-label="Rev the engine"><span>Tap the engine to rev it</span></button>

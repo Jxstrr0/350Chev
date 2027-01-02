@@ -82,7 +82,7 @@ document.addEventListener("click",e=>{const s=e.target.closest("[data-e24s]"),a=
   else if(k==="cam"){const ids=E24_CAMS.map(c=>c[0]);ER.cam=ids[(ids.indexOf(ER.cam)+1)%ids.length];S.env.e24Cam=ER.cam;e24SpdRender();save();}
   else if(k==="box"){R.plan.box=!R.plan.box;R.plan.swap=false;e24StratRender();}
   else if(k==="swap"){R.plan.box=true;R.plan.swap=true;e24StratRender();toast("Driver change at the next stop");}
-  else if(k==="retire"){if(!confirm("Retire the car? The engine comes home in one piece, but there is no prize money."))return;const me=R.cars[0];if(me.out||me.fin)return;me.out=true;me.tNext=Infinity;me.dnf={t:R.t,id:null,name:"Retired by the team",h:R.t/3600};
+  else if(k==="retire"){if(!sure("Retire the car? The engine comes home in one piece, but there is no prize money.","Retire"))return;const me=R.cars[0];if(me.out||me.fin)return;me.out=true;me.tNext=Infinity;me.dnf={t:R.t,id:null,name:"Retired by the team",h:R.t/3600};
     R.feed.push({t:R.t,k:"dnf",txt:`Retired by the team after ${me.laps} laps`,me:true,n:++R.seq});e24StratRender();}
   else if(k==="end"){ER.toEnd=performance.now();e24SpdRender();}
   buzz(6);});

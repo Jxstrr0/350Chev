@@ -25,6 +25,7 @@ css/ui-steel.css
 css/ui-stage.css
 css/ui-tray.css
 css/ui-side.css
+css/ui-pops.css
 html/body.html
 html/ld-libs.html
 sim/opt.js
@@ -141,6 +142,7 @@ vis/photo.js
 vis/teardown.js
 html/ld-vis.html
 app/state.js
+app/ask.js
 app/units.js
 app/tach.js
 app/analytics.js
@@ -175,6 +177,7 @@ app-late.js: app/oval-run.js
 app/boat.js
 app-late.js: app/boat-run.js
 app/runview.js
+app/pause.js
 app/results.js
 app/swap.js
 app/career.js
@@ -216,5 +219,6 @@ app/perf.js
 app/warm.js
 app/stage.js
 app/evrows.js
+app/pad.js
 app/boot.js
 html/end.html

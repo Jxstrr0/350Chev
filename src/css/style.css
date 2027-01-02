@@ -209,17 +209,16 @@ html:not(.desk) .seg.segbody button small{display:none}
 .accb{display:none;padding:2px 12px 10px;border-top:1px solid var(--rule)}
 .acc.open .accb{display:block}
 .envgrid{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:4px}   /* a slider to a row, so there is track enough to set it with a thumb (1.76.219.0; two shared a row before) */
-.su-grid .nud{flex-basis:44px;height:44px}.su-grid input[type=range]{height:44px}
-.lbl .su-rst{min-height:44px;padding:0 14px;font-size:12px}
+.su-rst{min-height:44px}.su-aero{font-style:normal}.advf:not(:has(.advsec.on[data-sec=Aero])) .su-aero{display:none}
 .su-live{margin:2px 0 6px}
-/* the read-out sits over the sliders and stays pinned to the top of the panel while they scroll (top is counted inside
-   #panel's 16 px top padding, so -4 px leaves room for the sheet's grab handle), the change against stock in a coloured pill */
+/* the read-out stands over every section and stays pinned under the section chips while they scroll (top is counted inside #panel's
+   16 px top padding, the chips are 52 px tall), the change against stock in a coloured pill. Sideways there isn't the height: it scrolls */
 #envBox .advf{overflow:clip}   /* clip, not hidden: same rounded corners, but sticky still finds #panel */
-#envBox .su-live:not(:empty){position:sticky;top:-4px;z-index:5;margin:2px -16px 8px;padding:8px 16px 6px;background:var(--soot);border-bottom:1px solid var(--rule);box-shadow:0 8px 16px -10px rgba(0,0,0,.45)}
-html.desk #envBox .su-live:not(:empty){top:-16px}
+#envBox .su-live:not(:empty){position:sticky;top:38px;z-index:4;margin:0 -16px 8px;padding:4px 16px 8px;background:var(--soot);border-bottom:1px solid var(--rule);box-shadow:0 8px 16px -10px rgba(0,0,0,.45)}
+html.side #envBox .su-live:not(:empty){position:static}
 .su-row b.su-up,.su-row b.su-dn,.su-row b.su-eq{display:inline-block;padding:1px 8px;border-radius:6px;font-family:var(--body);font-size:14px;background:var(--panel2)}
 .su-row b.su-up{background:color-mix(in srgb,var(--good) 20%,transparent)}.su-row b.su-dn{background:color-mix(in srgb,var(--crit) 20%,transparent)}.su-row b.su-eq{color:var(--muted)}.su-bal{display:flex;align-items:center;gap:8px;font-family:var(--body);font-size:12px;letter-spacing:0;color:var(--muted)}
-.su-track{position:relative;flex:1;height:12px;border-radius:8px;border:1px solid var(--rule);background:linear-gradient(90deg,var(--info),var(--panel2) 38%,var(--panel2) 62%,var(--warn))}
+.su-track{position:relative;flex:1;height:12px;border-radius:8px;border:1px solid var(--rule);background:linear-gradient(90deg,var(--warn),var(--panel2) 38%,var(--panel2) 62%,var(--info))}
 .su-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dim)}.su-pin{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:var(--orange);box-shadow:0 0 0 2px var(--panel);transition:left .15s}
 .su-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin:8px 0 0;font-size:13px}
 .su-w{font-family:var(--display);letter-spacing:0;text-transform:none}.su-neutral{color:var(--good)}.su-understeer{color:var(--info)}.su-oversteer{color:var(--warn)}
@@ -751,12 +750,10 @@ html.tcell #recSec .trgo,html.tcell #achFold{display:none}
 #ffBox h3{font-size:18px;font-weight:700;margin:2px 0 4px}
 #ffBox p{margin:0 0 10px;font-size:15px;color:var(--chalk);line-height:1.45}
 #ffBox .btn{min-height:46px}
-/* toast */
-#toast{position:absolute;left:50%;bottom:var(--tbot,calc(var(--tabh) + 14px));transform:translateX(-50%) translateY(20px);background:var(--chalk);color:var(--soot);padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90%;text-align:center;z-index:40}
-#toast.on{opacity:1;transform:translateX(-50%)}
+/* toast, achievements: how they look. Where they go is ui-pops.css */
+#toast{background:var(--chalk);color:var(--soot);padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;text-align:center}
 /* achievements */
-#achToast{position:absolute;left:50%;bottom:var(--abot,calc(var(--tabh) + 66px));transform:translateX(-50%) translateY(20px);display:flex;gap:12px;align-items:center;background:var(--panel2);color:var(--chalk);border:1px solid var(--edge);border-left:3px solid var(--orange);padding:10px 16px 10px 12px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:min(92%,420px);z-index:41}
-#achToast.on{opacity:1;transform:translateX(-50%)}
+#achToast{display:flex;gap:12px;align-items:center;background:var(--panel2);color:var(--chalk);border:1px solid var(--edge);border-left:3px solid var(--orange);padding:10px 16px 10px 12px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35);width:max-content}
 #achToast .at{min-width:0}#achToast small{display:block;font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted)}#achToast b{display:block;font-family:var(--display);font-size:17px;line-height:1.2}#achToast span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .ai{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent)}
 .ai svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -769,7 +766,6 @@ html.tcell #recSec .trgo,html.tcell #achFold{display:none}
 .ach .at{min-width:0}.ach b{display:block;font-size:13.5px;line-height:1.2;color:var(--chalk)}.ach span{display:block;font-size:12px;line-height:1.3;color:var(--muted);margin-top:2px}.ach small{display:block;font-family:var(--body);font-size:12px;color:var(--dim);margin-top:3px}
 .ach.off{border-style:dashed}.ach.off .ai{color:var(--dim);background:none;border-style:dashed;opacity:.6}.ach.off b{color:var(--muted)}.ach.on small{color:var(--good)}
 .ach .ai{width:34px;height:34px}.ach .ai svg{width:18px;height:18px}
-html.desk #achToast{left:calc((100% - var(--sbw))/2);bottom:auto;top:var(--atop,140px)}
 /* intro */
 #intro{position:absolute;inset:0;background:rgba(19,21,25,.94);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
 #intro .box{max-width:380px}
@@ -792,7 +788,7 @@ html.desk #achToast{left:calc((100% - var(--sbw))/2);bottom:auto;top:var(--atop,
 #intro .hdot{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px #131519}
 #intro .hdot.ok{background:var(--accent2,#4fc1b0)}
 /* Settings and its Saves page open over the start screen */
-html.pewhome #scrim{z-index:51}html.pewhome #setPane{z-index:53}html.pewhome #sheet{z-index:54}html.pewhome #toast{z-index:55}
+html.pewhome #scrim{z-index:51}html.pewhome #setPane{z-index:53}html.pewhome #sheet{z-index:54}
 /* desktop: the engine view fills the window, the panel becomes a sidebar with its tabs on top. Everything is
    scoped under html.desk so the phone column is untouched; below 900 px wide the phone layout comes back. */
 html.desk #app{--sbw:min(var(--sbw-user,clamp(400px,30vw,520px)),60vw);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) var(--sbw);grid-template-rows:52px minmax(0,1fr)}
@@ -820,7 +816,6 @@ html.desk #app.mini .hudbtns>button{height:44px;padding:0 13px 0 10px;gap:6px;fo
 html.desk #fpsHud{top:76px;left:18px}
 html.desk #tag{left:18px;bottom:16px;right:auto;width:min(460px,calc(100% - 160px));max-width:none}
 html.desk #chart{height:260px}
-html.desk #toast{left:calc((100% - var(--sbw))/2);bottom:auto;top:84px;max-width:min(560px,calc(100% - var(--sbw) - 40px))}
 /* drag strip, truck pull, salt flats and road test: their controls dock bottom-centre over the big view, in the view's dark ink */
 html.desk #dragCtl,html.desk #pullCtl,html.desk #saltCtl,html.desk #bogCtl,html.desk #boatCtl,html.desk #roadCtl,html.desk #e24Ctl,html.desk #hillCtl{position:fixed;z-index:12;left:calc((100% - var(--sbw))/2);bottom:18px;transform:translateX(-50%);width:min(660px,calc(100% - var(--sbw) - 40px));padding:12px;border-radius:10px;background:rgba(19,21,25,.8);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   --soot:#131519;--panel:#1b1e22;--panel2:#23272c;--rule:#2f343a;--chalk:#f0ece2;--muted:#b4b1aa;--dim:#9a9791;--orange:#f26a1b;--orange2:#ff8f4d;--good:#5cbf8a;--warn:#e2b24a;--crit:#ee5a5e;--info:#78a9dd;--accent2:#4fc1b0;color:var(--chalk)}
@@ -1168,7 +1163,6 @@ html.desk .rnlgb{grid-template-rows:repeat(8,46px)}html.desk .rnk span{font-size
 .trgo{display:flex;justify-content:space-between;width:100%;margin:0 0 10px;min-height:44px}.trgo b{font-weight:500;color:var(--muted)}
 html.troom #view,html.troom.desk #view,html.troom #app.mini #view{position:fixed;inset:0;z-index:40;min-height:0;flex:none;max-width:none;width:auto;height:auto;transition:none}
 html.troom #hud,html.troom #tag,html.troom #rpmbox,html.troom #fpsHud,html.troom #stripHud,html.troom #stripCap,html.troom #tdCap,html.troom #pitsOv,html.troom #dragCtl,html.troom #pullCtl,html.troom #saltCtl,html.troom #bogCtl,html.troom #roadCtl,html.troom #e24Ctl{display:none!important}
-html.troom #toast,html.troom #achToast{z-index:42}
 html.troom #tour,html.troom #tip,html.troom #ff,html.troom #les,html.troom #glPop{display:none!important}
 #troom{position:fixed;inset:0;z-index:41;pointer-events:none;color:#f0ece2;--tg:#d9a93a;--ts:#aab1ba;--tb:#c0763a}
 #troom[hidden]{display:none}
@@ -1211,13 +1205,6 @@ html.desk #troom.lst #trCard{right:calc(min(460px,40vw) + 16px)}
 #rail{position:absolute;left:0;right:0;bottom:var(--tabh);z-index:9;display:flex;flex-direction:column;background:var(--soot);border-top:1px solid var(--rule);border-radius:12px 12px 0 0;box-shadow:0 -8px 22px rgba(0,0,0,.28)}
 #app.td #rail{display:none}
 #app.rkon #panel{padding-bottom:calc(var(--tabh) + var(--rkh) + 24px)}
-html:not(.desk) #app.rkon #toast{bottom:var(--tbot,calc(var(--tabh) + var(--rkh) + 14px))}
-html:not(.desk) #app.rkon #achToast{bottom:var(--abot,calc(var(--tabh) + var(--rkh) + 66px))}
-/* phone, portrait: the achievement banner drops in at the top, over the 3D view, so it never covers the list you are reading (offers, engines, results) */
-@media (max-width:600px){
-  html:not(.desk) #app #achToast,html:not(.desk) #app.rkon #achToast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 48px);transform:translateX(-50%) translateY(-14px)}
-  html:not(.desk) #app #achToast.on,html:not(.desk) #app.rkon #achToast.on{transform:translateX(-50%)}
-}
 .rlhead{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"pk chip run";align-items:center;gap:8px;min-height:var(--rkh);padding:8px 12px 8px 14px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 .rlgrab{position:absolute;left:50%;top:0;width:72px;height:14px;margin-left:-36px;padding:0;background:none;border:0}
 .rlgrab i{display:block;width:36px;height:4px;margin:4px auto 0;border-radius:2px;background:var(--steel)}
