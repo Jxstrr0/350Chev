@@ -108,7 +108,14 @@
   /* phones: with the engine off (the app feeds rpm 0) and no sound effect for a few seconds, the context is suspended so the DSP graph stops
      costing battery; the next rpm > 0, event or gesture resumes it. iOS unlocks only inside a gesture, which the start tap and the wake listeners are. */
   var idleAt = 0, selfSusp = false, selfResume = false, holdAwake = false;   /* holdAwake: the ambience bed is playing, so no idle suspend */
+  var held = false;   /* the run is paused (app/pause.js): silent until it goes on, whatever is tapped */
+  function hold(on) {
+    held = !!on; if (!ctx) return;
+    if (held) { if (ctx.state === "running") try { ctx.suspend(); } catch (e) {} }
+    else if (ctx.state === "suspended" && !selfSusp) { selfResume = true; resume(); }   /* the graph is intact: no rebuild */
+  }
   function resume() {
+    if (held) return;
     if (ctx && ctx.state === "suspended" && ctx.resume) {
       if (selfSusp) { selfSusp = false; idleAt = 0; selfResume = true; }   /* our own idle suspend: the graph is intact, no rebuild on the way back */
       try { ctx.resume(); } catch (e) {}
@@ -365,7 +372,7 @@
   }
   function armWatch() {
     if (watchT) return;
-    watchT = setInterval(function () { if (running && !selfSusp && !(typeof document !== "undefined" && document.hidden)) watchdog(); }, 450);   /* perf: no FFT polling in a hidden tab (the context is suspended) */
+    watchT = setInterval(function () { if (running && !selfSusp && !held && !(typeof document !== "undefined" && document.hidden)) watchdog(); }, 450);   /* perf: no FFT polling in a hidden tab (the context is suspended) */
     if (ctx && !ctx._pewState) {
       ctx._pewState = true;
       var prev = ctx.state;
@@ -1070,6 +1077,7 @@
     nitrous: function (g) { st.n2oGate = (g == null) ? null : +g; },   // strip: null = the rpm window decides, 0..1 = the shot actually in
     setVolume: setVolume,
     setQuality: setQuality,
+    hold: hold,
     rebuild: function () { rebuildGraph("manual"); },
     solo: solo, peak: peak,
     alsBangs: function () { return st.alsN || 0; },   // diagnostics: anti-lag detonations played so far

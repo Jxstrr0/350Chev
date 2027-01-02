@@ -157,7 +157,7 @@ $("spons").addEventListener("click",e=>{if(!career())return;const s=spS();
   const sg=e.target.closest("[data-spsign]");if(sg){if(sg.disabled)return;const o=s.offers.find(x=>x.id==sg.dataset.spsign);if(o&&spSign(o.id)){save();hud();renderShop();toast(`SIGNED · ${spBrand(o.b).name.toUpperCase()}`);buzz(20);}return;}
   const no=e.target.closest("[data-spno]");if(no){s.offers=s.offers.filter(x=>x.id!=no.dataset.spno);save();renderShop();return;}
   const pr=e.target.closest("[data-spprim]");if(pr){s.primary=pr.dataset.spprim;spLivery();save();renderShop();toast(`${spBrand(s.primary).name.toUpperCase()} · ON THE HOOD`);return;}
-  const dr=e.target.closest("[data-spdrop]");if(dr){const a=s.active.find(x=>x.b===dr.dataset.spdrop);if(!a)return;if(!confirm(`Walk away from ${spBrand(a.b).name}? It costs ${fmt$(a.pen)} and ${a.penRep} rep.`))return;
+  const dr=e.target.closest("[data-spdrop]");if(dr){const a=s.active.find(x=>x.b===dr.dataset.spdrop);if(!a)return;if(!sure(`Walk away from ${spBrand(a.b).name}? It costs ${fmt$(a.pen)} and ${a.penRep} rep.`,"Walk away"))return;
     spBreak(a,"you walked away");spLivery();save();hud();renderShop();}});
 /* the Shop tab and the race board (the Race tab's landing: the strip with the engine, team status and Close week, the team, the sponsors) */
 function renderShop(){
@@ -201,7 +201,7 @@ $("mkOh").addEventListener("click",()=>{const h=$("overheadHint"),on=h.hidden;h.
    "1 wk" (#oneWeek) closes just one, for a shop that wants the off week's event nights. */
 function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
-  const due=pcDue();if(due&&!confirm(due))return;
+  const due=pcDue();if(due&&!sure(due,"Close the week"))return;
   const w0=C().week,paid=C().loanPaid||0;let oh=0,why="";
   for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;oh+=advanceWeek();
     why=C().cash<FORECLOSE_AT?"the bank is calling":spS().offers.length>so?"a sponsor called":rd&&!C().rndActive?"R&D finished":"";
@@ -213,7 +213,7 @@ $("nextWeek").addEventListener("click",()=>closeWeeks(pcSkip()||1));
 $("oneWeek").addEventListener("click",()=>closeWeeks(1));
 $("staff").addEventListener("click",e=>{const h=e.target.closest("[data-hire]"),f=e.target.closest("[data-fire]");
   if(h){const st=STAFF.find(x=>x.id===h.dataset.hire);if(C().cash<st.wage*2){toast(`Need ${fmt$(st.wage*2-C().cash)} more`);return;}C().cash-=st.wage*2;C().staff[st.id]=crewNew(st.id);syncShop();logEvent(`Hired ${C().staff[st.id].nm} as ${st.name.toLowerCase()} at ${fmt$(st.wage)}/week`,"");save();hud();renderShop();renderBuild();recompute();toast(`${st.name.toUpperCase()} · ON PAYROLL`);buzz(20);}
-  if(f){const st=STAFF.find(x=>x.id===f.dataset.fire);const who=(crewP(st.id)||{}).nm;if(!confirm(`Let ${who?who+", your "+st.name.toLowerCase()+",":"the "+st.name.toLowerCase()} go?`))return;delete C().staff[st.id];syncShop();
+  if(f){const st=STAFF.find(x=>x.id===f.dataset.fire);const who=(crewP(st.id)||{}).nm;if(!sure(`Let ${who?who+", your "+st.name.toLowerCase()+",":"the "+st.name.toLowerCase()} go?`,"Let them go"))return;delete C().staff[st.id];syncShop();
     if(C().cert&&(st.id==="tuner"||st.id==="machinist")){C().cert=null;logEvent(`Cert void: the ${st.name.toLowerCase()} signed it off; pull it again`,"bad");setTimeout(()=>toast("CERT VOID · re-run the dyno"),50);}logEvent(`Let the ${st.name.toLowerCase()} go`,"");save();hud();renderShop();renderBuild();recompute();}});
 /* shop: what you can afford now goes first; a big buy (over ~40% of cash) asks first */
 function shopOrder(list,ok){return list.filter(ok).concat(list.filter(x=>!ok(x)));}
@@ -241,7 +241,7 @@ function upRender(){
 }
 $("upChips").addEventListener("click",e=>{const b=e.target.closest("[data-upf]");if(!b)return;S.shopCat=b.dataset.upf;save();renderShop();buzz(4);});
 $("upOwn").addEventListener("toggle",e=>{const o=e.currentTarget.open;if(!!S.shopOwn!==o){S.shopOwn=o;save();}});
-function bigSpend(what,price,wk){return price<=C().cash*0.4||confirm(`${what} costs ${fmt$(price)}: ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash${wk?`, and adds about ${fmt$(wk)} a week to overhead`:""}. Buy it?`);}
+function bigSpend(what,price,wk){return price<=C().cash*0.4||sure(`${what} costs ${fmt$(price)}: ${Math.round(price/Math.max(1,C().cash)*100)}% of your ${fmt$(C().cash)} cash${wk?`, and adds about ${fmt$(wk)} a week to overhead`:""}. Buy it?`,"Buy it");}
 $("rnd").addEventListener("click",e=>{const b=e.target.closest("[data-rnd]");if(!b||b.disabled)return;const r=RND.find(x=>x.id===b.dataset.rnd);if(C().rndActive||C().rnd[r.id])return;if(C().cash<r.cost){toast(`Need ${fmt$(r.cost-C().cash)} more`);return;}if(!bigSpend(r.name,r.cost))return;
   C().cash-=r.cost;C().rndActive={id:r.id,done:0};logEvent(`Funded R&D: ${r.name} (${r.weeks} weeks)`,"");save();hud();renderShop();toast(`R&D STARTED · ${r.weeks} WEEKS`);buzz(20);});
 $("prestige").addEventListener("click",e=>{const b=e.target.closest("[data-prestige]");if(!b)return;const pp=PRESTIGE.find(x=>x.id===b.dataset.prestige);if(C().cash<pp.price){toast(`Need ${fmt$(pp.price-C().cash)} more`);return;}if(!bigSpend(pp.name,pp.price))return;
@@ -249,7 +249,7 @@ $("prestige").addEventListener("click",e=>{const b=e.target.closest("[data-prest
 $("borrow").addEventListener("click",()=>{if(C().loan+LOAN_STEP>LOAN_MAX)return;C().loan+=LOAN_STEP;C().cash+=LOAN_STEP;logEvent(`Borrowed ${fmt$(LOAN_STEP)} from the bank`,"");save();hud();renderShop();toast(`${fmt$(LOAN_STEP)} in the account. The bank takes ${fmt$(loanInt()+loanPay())} a week now.`);});
 $("repay").addEventListener("click",()=>{const amt=Math.min(C().loan,Math.max(0,C().cash));if(amt<=0)return;C().loan-=amt;C().cash-=amt;logEvent(`Repaid ${fmt$(amt)} to the bank`,"good");achCheck({type:"loan"});save();hud();renderShop();toast(C().loan>0?`${fmt$(C().loan)} still owed`:"Loan cleared");});
 function benchUnlock(){if(career()&&presetLocked(S.cfg)){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.profileId=null;S.name=null;}}   // a fresh career can't keep a locked build on the bench
-$("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!confirm("Hand the keys to the bank and start over? Blueprints are kept.")||!prevKeep("wipe",false,true))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
+$("foreclose").addEventListener("click",e=>{if(!e.target.closest("[data-restart]"))return;if(testing){toast("Let the run finish first");return;}if(!sure("Hand the keys to the bank and start over? Blueprints are kept.","Start over")||!prevKeep("wipe",false,true))return;S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("New shop, same dream. $20,000.");});
 $("upgrades").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b||b.disabled)return;const u=UPGRADES.find(x=>x.id===b.dataset.buy);if(u.rep>C().rep){toast(`Opens at ${u.rep} rep`);return;}if(C().cash<u.price){toast(`Need ${fmt$(u.price-C().cash)} more`);return;}if(!bigSpend(u.name,u.price,upWeek(u)))return;
   upInstall([u]);});
 /* pay for upgrades and fit them in the shop. The caller has checked the cash */
@@ -282,12 +282,12 @@ $("sheetBody").addEventListener("click",e=>{const p=e.target.closest("[data-lkk]
   const s=e.target.closest("[data-lkshop]");if(s){closeSheet();S.shopCat="all";showTab("shop");const b=document.querySelector(`#upgrades [data-buy="${s.dataset.lkshop}"]`);if(b)b.closest(".up").scrollIntoView({block:"center"});return;}
   if(!e.target.closest("[data-lkbuy]")||!LK)return;if(testing){toast("Let the run finish first");return;}
   const L=LK;LK=null;closeSheet();if(!career()||L.us.some(u=>C().owned[u.id])||C().cash<L.us.reduce((a,u)=>a+u.price,0))return;upInstall(L.us);L.go();});
-$("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(confirm("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept. The old shop stays under Saves as Previous game.")&&prevKeep("wipe",false,true))
+$("resetGame").addEventListener("click",()=>{if(testing){toast("Let the run finish first");return;}if(sure("Wipe the career save? Cash, upgrades and the team reset. Blueprints are kept. The old shop stays under Saves as Previous game.","Wipe it")&&prevKeep("wipe",false,true))
   {S.career=freshCareer();lgApply();benchUnlock();save();boot();toast("Fresh start. $20,000 and a dream.");}});
 $("slots").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.save){const i=+b.dataset.save;if(readSlot(i)&&!confirm(`Overwrite slot ${i}?`))return;toast(writeSlot(i)?`SLOT ${i} SAVED`:"Couldn't save: storage blocked on this device");renderSaves();}
-  else if(b.dataset.load){const i=+b.dataset.load;const o=readSlot(i);if(!o)return;if(!confirm(`Load slot ${i}? Your current game is kept as Previous game, under the slots.`)||!prevKeep("slot"))return;applyLoaded(o,`Loaded slot ${i}`);}
-  else if(b.dataset.clear){const i=+b.dataset.clear;if(!confirm(`Clear slot ${i}?`))return;clearSlot(i);renderSaves();toast(`SLOT ${i} CLEARED`);}});
+  if(b.dataset.save){const i=+b.dataset.save;if(readSlot(i)&&!sure(`Overwrite slot ${i}?`,"Overwrite"))return;toast(writeSlot(i)?`SLOT ${i} SAVED`:"Couldn't save: storage blocked on this device");renderSaves();}
+  else if(b.dataset.load){const i=+b.dataset.load;const o=readSlot(i);if(!o)return;if(!sure(`Load slot ${i}? Your current game is kept as Previous game, under the slots.`,"Load it")||!prevKeep("slot"))return;applyLoaded(o,`Loaded slot ${i}`);}
+  else if(b.dataset.clear){const i=+b.dataset.clear;if(!sure(`Clear slot ${i}?`,"Clear it"))return;clearSlot(i);renderSaves();toast(`SLOT ${i} CLEARED`);}});
 $("exportSave").addEventListener("click",buBackupOpen);   // Back up / Restore: save codes, app/savecode.js
 $("importSave").addEventListener("click",buRestoreOpen);
 $("bkFileSave").addEventListener("click",buFileSave);   // backup files, the storage line and the reminder: end of app/savecode.js

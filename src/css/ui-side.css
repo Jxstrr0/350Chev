@@ -43,7 +43,6 @@ html.side .hudbtns{flex-wrap:wrap}html.side .hudbtns>.thr{flex:1 1 0;min-width:1
 /* a view too narrow for the pill beside the four buttons: it waits for a running engine and takes a row of its own, or the Settings gear ends up under the panel */
 html.side #hud{container-type:inline-size}
 @container (max-width:309px){html.side .hudbtns>.thr{order:1}html.side .hudbtns>.thr.off{display:none}}
-html.side :is(#toast,#achToast){left:calc(var(--sidew) + (100% - var(--sidew) - var(--panw)) / 2);max-width:300px}
 html.side #evHub{left:var(--sidew);padding:16px calc(16px + var(--sr)) calc(20px + var(--sb)) 16px}
 
 /* sheets come in from the right */

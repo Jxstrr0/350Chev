@@ -120,7 +120,7 @@ function tropLoad(id){const T=tropBook(),e=T.retired.find(x=>x.id===id);if(!e)re
   const put=()=>benchPut(e.cfg,{name:e.name,msg:`${e.name} is on the stand.`});
   tropClose();showTab("build");if(!lockEngine(e.cfg,e.name,put))put();}
 function tropFront(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;const [e]=T.retired.splice(i,1);T.retired.unshift(e);save();tropRefresh();setTimeout(()=>tropPick("E"+id),300);}
-function tropRemove(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;if(!confirm(`Take ${T.retired[i].name} out of the trophy room? The engine is gone from the room for good (your current build is untouched).`))return;T.retired.splice(i,1);save();tropRefresh();tropCard(null);tropCountSync();}
+function tropRemove(id){const T=tropBook(),i=T.retired.findIndex(x=>x.id===id);if(i<0)return;if(!sure(`Take ${T.retired[i].name} out of the trophy room? The engine is gone from the room for good (your current build is untouched).`,"Take it out"))return;T.retired.splice(i,1);save();tropRefresh();tropCard(null);tropCountSync();}
 /* ---- the room UI ---- */
 const TR={open:false,sel:null,list:false,map:{},gl:false,hint:false};
 function tropCounts(){const T=tropBook();return{shelf:T.log.filter(e=>(e.slot||"shelf")==="shelf").length,eng:T.retired.length};}

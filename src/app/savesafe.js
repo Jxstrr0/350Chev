@@ -16,9 +16,9 @@ function prevStore(p){try{localStorage.setItem(PREV_KEY,JSON.stringify(Object.as
 /* the running game as a copy. A restore replaces the slots and the Legacy record as well, and a wipe can pay out Legacy points */
 function prevMake(why,slots,legacy,d=buMake()){const p={why,save:d.save};if(slots)p.slots=d.slots;if(legacy)p.legacy=d.legacy;return p;}
 /* true: go ahead. With no room for a copy the player decides */
-function prevKeep(why,slots,legacy){if(!S||!S.mode)return true;   // no game yet: nothing to keep
+function prevKeep(why,slots,legacy,go){if(!S||!S.mode)return true;   // no game yet: nothing to keep
   let ok=false;try{ok=prevStore(prevMake(why,slots,legacy));}catch(e){}
-  return ok||confirm("There's no room on this phone to keep a copy of your current game. Go ahead without one?");}
+  return ok||sure("There's no room on this phone to keep a copy of your current game. Go ahead without one?","Go ahead",go);}
 /* a save that can't be read is moved here before anything writes over it. Moved, not copied: it may not fit twice */
 function prevUnread(raw){let had=null;try{had=localStorage.getItem(PREV_KEY);localStorage.removeItem("pew2-save");}catch(e){return;}
   if(prevStore({why:"unread",raw:String(raw)}))return;
@@ -34,7 +34,7 @@ function prevBack(){if(testing){toast("Let the run finish first");return;}
   applyLoaded(p.save,kept?"Previous game is back. The other one is kept in its place":"Previous game is back");}
 $("slots").addEventListener("click",async e=>{const b=e.target.closest("[data-prev]");if(!b)return;const a=b.dataset.prev;
   if(a==="back")prevBack();
-  else if(a==="clear"){if(confirm("Clear the previous game? It can't be brought back after this.")){prevClear();renderSaves();}}
+  else if(a==="clear"){if(sure("Clear the previous game? It can't be brought back after this.","Clear it")){prevClear();renderSaves();}}
   else{const p=prevRead();if(!p||p.raw==null)return;
     buSheet("Unreadable save",'<p class="hint" style="margin-top:0">Everything that was in the save, as text.</p><textarea class="code" id="prevRaw" readonly spellcheck="false" aria-label="The unreadable save"></textarea>');
     const ta=$("prevRaw");ta.value=p.raw;try{await navigator.clipboard.writeText(p.raw);toast("Copied");}catch(_){buSelect(ta);toast("Code selected. Long-press it and tap Copy.");}}});
@@ -44,7 +44,7 @@ let svKind="",svQuiet=0;
 function svBar(kind,text,btn,go,later){if(svKind==="tab"&&kind!=="tab")return;let bar=$("svBar");
   if(!bar){bar=document.createElement("div");bar.id="svBar";bar.setAttribute("role","status");
     bar.innerHTML='<span></span><button type="button" class="btn sm pri"></button><button type="button" class="pwalater">Later</button>';
-    ($("app")||document.body).appendChild(bar);
+    $("pops").prepend(bar);
     bar.children[2].addEventListener("click",()=>{svQuiet=Date.now();svHide(svKind);});}
   svKind=kind;bar.children[0].textContent=text;bar.children[1].textContent=btn;bar.children[1].onclick=go;bar.children[2].hidden=!later;
   bar.classList.add("on");}

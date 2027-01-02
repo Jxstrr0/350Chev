@@ -125,7 +125,7 @@ $("clSeg").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if
 $("clNow").addEventListener("click",()=>{if(CL_ITCH)return;clForce=true;clDirty=true;clSend(false);$("clLbl").textContent="sending…";});
 /* the other phone's game goes through the Restore sheet like any code (this phone's is kept as Previous game); keeping this one sends it up */
 $("clGet").addEventListener("click",()=>{const c=clState();if(!clThere||CL_ITCH)return;clRestoreOpen();$("clIn").value=clShow(c.code);clFind(c.code,$("clErr"));});
-$("clKeep").addEventListener("click",()=>{if(!clThere||CL_ITCH||!confirm("Put this phone's game in the cloud? It replaces the other phone's copy there."))return;
+$("clKeep").addEventListener("click",()=>{if(!clThere||CL_ITCH||!sure("Put this phone's game in the cloud? It replaces the other phone's copy there.","Keep this one"))return;
   const c=clState();c.fp=clFpOf(clThere);clThere=null;clErr="";clStore(true);clForce=clDirty=true;clSend(false);clRender();});
 $("clCopy").addEventListener("click",async()=>{const c=clState();if(!c.code)return;
   try{await navigator.clipboard.writeText(clShow(c.code));toast("Cloud code copied");}catch(e){toast("Long-press the code to copy it");}});
@@ -151,6 +151,7 @@ async function clFind(text,err){const code=clClean(text);
   err.textContent="";
   /* the copy is someone else's data until it passes every check: the Restore sheet reads it like a pasted code */
   buRestoreOpen();$("codeIn").value=backup;
-  if(buRestore(backup||"\u0000",$("codeErr"))===true&&!CL_ITCH){const c=clState();   // the itch copy forgets the code: nothing to keep in shared storage
-    c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp=clFpOf(buRead(backup).data);delete c.tryFp;clThere=null;clErr="";clStore(true);clRender();}}
+  const kept=()=>{if(CL_ITCH)return;const c=clState();   // the itch copy forgets the code: nothing to keep in shared storage
+    c.code=code;c.on=true;c.last=clNum(data.savedAt)?Math.min(data.savedAt,Date.now()):Date.now();c.fp=clFpOf(buRead(backup).data);delete c.tryFp;clThere=null;clErr="";clStore(true);clRender();};
+  if(buRestore(backup||"\u0000",$("codeErr"),kept)===true)kept();}
 clRender();

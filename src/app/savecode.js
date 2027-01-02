@@ -173,16 +173,17 @@ function buWhat(o){const c=o.career||{};return o.mode==="career"?`Career, week $
 function buAsk(d){const when=buNum(d.at)?new Date(d.at).toLocaleString("en-CA",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
   const n=d.slots.filter(Boolean).length,lg=d.legacy&&d.legacy.resets?`, ${d.legacy.pts|0} Legacy point${(d.legacy.pts|0)===1?"":"s"}`:"";
   return `Restore this backup?\n\n${when?"Made "+when+"\n":""}${buWhat(d.save)}${lg}\n${n} of ${SLOTS} save slots used\n\nIt replaces your current game, all ${SLOTS} save slots and your Legacy points on this device. What you have now is kept under Saves as Previous game.`;}
-function buRestore(text,err){
+/* true: restored. The "are you sure" card answers later, so a yes runs this again, and done (the cloud restore's) once it has gone through */
+function buRestore(text,err,done){const go=()=>{if(buRestore(text,err)===true&&done)done();};
   const say=k=>{err.textContent=BU_MSG[k]||BU_MSG.damaged;err.scrollIntoView&&err.scrollIntoView({block:"nearest"});};
   err.textContent="";
   if(testing){say("busy");return;}
   let r;try{r=buRead(text);}catch(e){say(e&&e.bu||"damaged");return;}
   {const o=r.kind==="one"?r.save:r.data.save,bk=S&&buNum(S.bkAt)?S.bkAt:0;if(bk>(buNum(o.bkAt)?o.bkAt:0))o.bkAt=bk;}   // this device's last-backup time survives a restore
   if(r.kind==="one"){
-    if(!confirm("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are.")||!prevKeep("slot"))return;
+    if(!sure("This is an older save code that holds one game, not a full backup.\n\nLoad it as your current game? Your save slots and Legacy points stay as they are.","Load it",go)||!prevKeep("slot",false,false,go))return;
     closeSheet();applyLoaded(r.save,"Save code loaded");buPersist();return true;}
-  if(!confirm(buAsk(r.data))||!prevKeep("restore",true,true))return;
+  if(!sure(buAsk(r.data),"Restore it",go)||!prevKeep("restore",true,true,go))return;
   if(!buWrite(r.data)){say("store");return;}
   LG=null;   // the Legacy record is cached in memory (app/legacy.js): read the restored one next time
   closeSheet();applyLoaded(r.data.save,"Backup restored");buPersist();return true;}   // true: restored (the cloud restore, app/cloud.js, needs to know)

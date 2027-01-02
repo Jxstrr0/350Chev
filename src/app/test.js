@@ -558,9 +558,9 @@ $("mapBox").addEventListener("click",e=>{
   if(b.dataset.mm){MV.mode=b.dataset.mm;renderMap();return;}
   if(b.dataset.mo){MV.over=b.dataset.mo;renderMap();return;}
   const a=b.dataset.map;if(testing&&a!=="block")return;
-  if(a==="create"||a==="copy"){if(a==="copy"&&!confirm("Replace the map with the slider values? Your cell edits will be lost."))return;
+  if(a==="create"||a==="copy"){if(a==="copy"&&!sure("Replace the map with the slider values? Your cell edits will be lost.","Replace it"))return;
     S.cfg.map=SIM.mapFromSliders(S.cfg);S.profileId=null;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast(a==="create"?"Map started from the sliders: it runs exactly like them until you change a cell":"Map reset to the slider values");return;}
-  if(a==="reset"){if(!confirm("Delete the map and go back to the sliders?"))return;delete S.cfg.map;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast("Map removed: the sliders run the engine again");return;}
+  if(a==="reset"){if(!sure("Delete the map and go back to the sliders?","Delete it"))return;delete S.cfg.map;MV.a=MV.b=null;recompute();renderBuild();renderMap();save();toast("Map removed: the sliders run the engine again");return;}
   if(a==="block"){MV.block=!MV.block;b.classList.toggle("on",MV.block);if(MV.block&&!MV.a)toast("Tap the first corner, then the far corner");return;}
   if(a==="smooth")mapSmooth();else if(a==="interp")mapInterp();else if(a==="auto")mapAuto();});
 /* ± with hold-to-repeat */

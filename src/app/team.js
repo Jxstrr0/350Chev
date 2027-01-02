@@ -585,7 +585,7 @@ function pcRulesHtml(T){if(!quick)return"";const r=pcHardAll(T,quick);if(!r.leng
 let pcLimAsked=null;
 function pcLimitGate(cost){if(!career()||!quick)return true;const T=pcBenchTeam();if(!T)return true;const bad=pcHard(T,quick);if(!bad.length)return true;
   const h=cfgHash(S.cfg);if(pcLimAsked===h)return true;
-  if(!confirm(`This build can't race for ${T.team} (${PC_EVENTS[T.ev].n}):\n${bad.map(x=>"✗ "+x.t).join("\n")}\n\nThe pull costs ${fmt$(cost)} either way. It can still certify the engine for the Events, but not for this team. Pull anyway?`))return false;
+  if(!sure(`This build can't race for ${T.team} (${PC_EVENTS[T.ev].n}):\n${bad.map(x=>"✗ "+x.t).join("\n")}\n\nThe pull costs ${fmt$(cost)} either way. It can still certify the engine for the Events, but not for this team. Pull anyway?`,"Pull anyway"))return false;
   pcLimAsked=h;return true;}
 /* the one-line class warning on Build and Test while a team is signed: red when the bench build breaks a rule, quiet when a size limit is met */
 function pcLimitLine(){if(!career()||!quick)return{bad:false,html:""};const T=pcBenchTeam();if(!T)return{bad:false,html:""};
@@ -665,6 +665,6 @@ $("mkTeam").addEventListener("click",e=>{if(!career())return;const p=pcS(),ct=e.
   const mp=e.target.closest("[data-pcmap]");if(mp){if(!PC_MAPS[mp.dataset.pcmap]||T.map===mp.dataset.pcmap)return;T.map=mp.dataset.pcmap;save();pcRender();return;}
   if(e.target.closest("[data-pcfresh]")){const f=pcFreshCost(T);if(f>pcLeft(T)||T.hash!==cfgHash(S.cfg)||T.dh===T.round)return;T.spent+=f;T.wear=0;save();hud();pcRender();toast(`Freshened up · ${fmt$(f)}`);return;}
   if(e.target.closest("[data-pcback]")){if(testing||!T.cfg){toast("Let the run finish first");return;}benchPut(T.cfg,{name:T.eng,msg:"The season engine is back on the stand."});return;}
-  if(e.target.closest("[data-pcsit]")){if(!confirm(`Sit out round ${T.round+1}? No points and no retainer for it.`))return;pcRace(true,T);return;}
-  if(e.target.closest("[data-pcdrop]")){if(!confirm(`Walk away from ${T.team}? The season ends here with no title bonus, it costs ${Math.round(3*pcRepK(T))} rep, and ${pcFirst(T)} won't call again.`))return;C().rep=Math.max(0,C().rep-Math.round(3*pcRepK(T)));logEvent(`Walked away from ${T.team} after ${T.round} round${T.round===1?"":"s"}`,"bad");pcRemember(T,99,true);pcDrop(T);p.season++;p.offers=[];p.passN=0;pcRefill();save();hud();renderShop();return;}
+  if(e.target.closest("[data-pcsit]")){if(!sure(`Sit out round ${T.round+1}? No points and no retainer for it.`,"Sit out"))return;pcRace(true,T);return;}
+  if(e.target.closest("[data-pcdrop]")){if(!sure(`Walk away from ${T.team}? The season ends here with no title bonus, it costs ${Math.round(3*pcRepK(T))} rep, and ${pcFirst(T)} won't call again.`,"Walk away"))return;C().rep=Math.max(0,C().rep-Math.round(3*pcRepK(T)));logEvent(`Walked away from ${T.team} after ${T.round} round${T.round===1?"":"s"}`,"bad");pcRemember(T,99,true);pcDrop(T);p.season++;p.offers=[];p.passN=0;pcRefill();save();hud();renderShop();return;}
   if(e.target.closest("[data-pcok]")){p.last=null;save();pcRender();}});
