@@ -306,7 +306,7 @@ function loadCareerGuard(S) {
   /* stand-in tables with a few real ids; the guard only asks whether an id is one of a table's own entries */
   const ctx = { S, hasOwn: (o, k) => Object.prototype.hasOwnProperty.call(o, k),
     PC_EVENTS: { gasser: {}, street: {}, pull: {} }, PC_RULES: { maxCid: {}, noBoost: {} }, PC_BEATS: { rain: {} },
-    SP_OBL_TXT: { nights: () => "", pulls: () => "", rep: () => "" } };
+    SP_OBL_TXT: { nights: () => "", pulls: () => "", rep: () => "" }, RND: [{ id: "peen" }] };
   vm.createContext(ctx);
   vm.runInContext(cln + "\n" + st.slice(at, i + 1) + "\nthis.careerGuard = careerGuard; this.cleanText = cleanText;", ctx, { filename: "state.js" });
   return ctx;
@@ -338,6 +338,9 @@ check("the career guard drops a team, a last result or a sponsor deal that names
     ["last result event zz", g => { g.career.pc.last.ev = "zz"; }, g => g.career.pc.last === null && g.career.pc.team !== null],
     ["active deal goal zz", g => { g.career.spons.active[0].obl[0].k = "zz"; }, g => g.career.spons.active.length === 0 && g.career.spons.offers.length === 2],
     ["offer goal __proto__", g => { g.career.spons.offers[0].obl[0].k = "__proto__"; }, g => g.career.spons.offers.length === 1 && g.career.spons.active.length === 1],
+    ["R&D project zz", g => { g.career.rndActive = { id: "zz", done: 1 }; }, g => g.career.rndActive === null],
+    ["R&D hours not a number", g => { g.career.rndActive = { id: "peen", done: {} }; }, g => g.career.rndActive === null],
+    ["a real R&D project", g => { g.career.rndActive = { id: "peen", done: 1 }; }, g => g.career.rndActive.done === 1],
     ["deal goals not a list", g => { g.career.spons.offers[0].obl = "nights"; }, g => g.career.spons.offers.length === 1],
     ["deal is null", g => { g.career.spons.active.push(null); }, g => g.career.spons.active.length === 1],
     ["a pull result kept as NaN ft", g => { g.career.pc.team.hist = [{ r: 1, t: "Old supplier: P6 of 8 \u00b7 NaN ft" }]; g.career.pc.last.lines = ["P5 of 8 \u00b7 NaN ft, behind yours."]; },
@@ -627,6 +630,26 @@ checks.push(["cloud backup: a refusal never loops, an old answer without receive
   const k = W.log.length; await a.tap("clSeg", { target: { closest: () => ({ dataset: { cl: "0" } }) } }); await a.send(15); await a.close(); assert.strictEqual(W.log.length, k, "sent while off");
   await a.view(false); await a.tap("clSeg", { target: { closest: () => ({ dataset: { cl: "1" } }) } }); a.fine("on again"); assert.strictEqual(await W.week(), 15);
 }]);
+
+checks.push(["a cloud copy from a newer version of the game is left alone, not replaced", async () => {
+  const W = cloudWorld(), a = W.phone("a"); await a.send(10);
+  const real = W.service; W.service = async (u, o) => o.method === "PUT" ? real(u, o) : { ok: true, status: 200, json: async () => ({ savedAt: 5, receivedAt: 6, code: "PEW3:abcdefghij" }) };
+  const n = a.n.PUT; await a.send(11); assert.strictEqual(a.n.PUT, n, "sent over it"); assert.strictEqual(a.c.v().clErr, "failed"); assert.strictEqual(a.timer.ms, 60000);
+}]);
+check("a loaded game that can't start leaves the player's own game as the Previous game", () => {
+  const st = fs.readFileSync(STATE, "utf8"), at = st.indexOf("\nfunction loadUnread("), ls = fakeStorage(), kept = [];
+  const ctx = { localStorage: ls, S: null, freshState: () => ({}), prevUnread: j => kept.push(j), savMark() {}, setTimeout() {}, toast() {} }; vm.createContext(ctx);
+  vm.runInContext(st.slice(at, st.indexOf("1500);}", at) + 7) + "\nthis.loadUnread = loadUnread;", ctx);
+  ls.setItem("pew2-save", "bad"); ctx.loadUnread("bad", true); assert.deepStrictEqual(kept, []); assert.strictEqual(ls.getItem("pew2-save"), null);
+  ctx.loadUnread("old", false); assert.deepStrictEqual(kept, ["old"]);   // a save found at start-up is still put aside
+});
+check("the units patterns read a very long name quickly", () => {
+  const u = fs.readFileSync(path.join(ROOT, "src", "app", "units.js"), "utf8");
+  const ctx = {}; vm.createContext(ctx); const line = k => u.split("\n").find(l => l.startsWith("const " + k + "="));
+  vm.runInContext(line("P_NUM") + "\n" + line("P_RE") + "\nthis.P_RE = P_RE;", ctx);
+  const t = Date.now(); "1 to ".repeat(20000).concat("bar").replace(ctx.P_RE, ""); assert(Date.now() - t < 1500, (Date.now() - t) + " ms");
+  assert.strictEqual("1 of 2 bar".replace(ctx.P_RE, "x"), "x");
+});
 
 (async () => {
   let bad = 0;

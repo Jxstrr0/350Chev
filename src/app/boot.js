@@ -419,11 +419,11 @@ let visReady=false;
    stopped at "Something went wrong while loading" with no reason, however often the player reloaded. Now the loading screen
    says what is wrong, like the other Longlight games do, and the save is left as it was. Returns false when the game can't start. */
 const NO_GL={};
-function bootSafe(){
+function bootSafe(loaded){
   try{boot();return true;}
   catch(e){if(e===NO_GL)return false;
     S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);S.last=null;S.base=null;S.profileId=null;S.name=null;
-    try{boot();}catch(e2){if(e2===NO_GL)return false;loadUnread(savSeen);boot();return true;}   // not the engine then: put the save aside and start blank
+    try{boot();}catch(e2){if(e2===NO_GL)return false;loadUnread(savSeen,loaded);boot();return true;}   // not the engine then: put the save aside and start blank
     setTimeout(()=>toast("That engine couldn't be loaded: the stock engine is on the stand"),600);return true;}}
 /* ---- the start screen (1.76.163.0, Kelbo, 8 December 2026: one start screen layout in every Longlight game, each keeping its own
    look; it opens every launch, not only the first). A first visit has one button, Fire it up: First Fire, on the V6 behind it

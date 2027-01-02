@@ -67,11 +67,11 @@ const clProgress=()=>!!(S&&S.mode);
 function clFresh(days){const c=clState();return c.on&&!!c.code&&c.last>0&&Date.now()-c.last<days*864e5;}
 
 const clFpOf=d=>clFp(JSON.stringify(Object.assign({},d,{at:0})));
-/* is the copy up there still the one this phone sent? true: yes, or there is none, or it can't be read (nothing to lose) */
+/* is the copy up there still the one this phone sent? true: yes, or there is none, or it is damaged (nothing to lose) */
 async function clLook(c){clOkAt=0;const r=await fetch(CL_URL+c.code,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
   if(r.status===404){clOver=0;clOkAt=Date.now();return true;}
   if(!r.ok)throw new Error("cloud "+r.status);
-  const a=await r.json();clOver=clAt(a);let d=null;try{const b=buRead(a&&a.code);d=b.kind==="full"?b.data:null;}catch(e){}
+  const a=await r.json();clOver=clAt(a);let d=null;try{const b=buRead(a&&a.code);d=b.kind==="full"?b.data:null;}catch(e){if(e&&e.bu==="newer")throw e;}   // made by a newer version of the game: not ours to replace, so the send waits (1.76.233.1)
   if(d){const f=clFpOf(d);if(f!==c.fp){if(!clOurs(c).includes(f)){clThere=d;return false;}
       c.fp=f;delete c.tryFp;delete c.old;}}   // a send whose answer never came, or another tab's: it is the last copy now
   clOkAt=Date.now();return true;}
