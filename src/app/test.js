@@ -6,7 +6,7 @@ function renderEnv(){
   stgSoon();   /* the car at the track, behind the setup screen (stage.js) */
   if(S.env.testType==="drag"&&!testing)dragClassFix();
   const e=S.env,t=e.testType,stOnly=t==="drag"&&dragStreetOnly();let h="";
-  const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${envTxt(k,val,unit)}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div>${t==="drag"?dragEnds(k):""}</div>`;
+  const sl=(k,l,min,max,step,unit,val)=>`<div class="env"><div class="lbl"><span>${l}</span><b id="ev-${k}" class="tap" data-enum="${k}" data-unit="${unit}">${envTxt(k,val,unit)}</b></div><div class="srow"><button class="nud" data-enud="-1" data-ek="${k}">−</button><input type="range" id="er-${k}" data-e="${k}" min="${min}" max="${max}" step="${step}" value="${val}"><button class="nud" data-enud="1" data-ek="${k}">+</button></div>${dragEnds(k)}</div>`;
   if(career()&&!trackEvt(t)){const ce=simEnv(),std=isStdCell(ce);envStdShown=std;
     h+=`<p class="hint">${climateCtl()?`<b>Climate control</b> · ${std?"standard cell: a clean pull certifies the build for teams and events.":`<b>off-standard</b>: test only. Certification is at 20 °C · 500 m · coolant 90 °C · oil 100 °C. <button class="chip" data-stdcell style="margin-top:6px">Reset to standard</button>`}`:`Cell conditions: ${ce.ambientC} °C · ${ce.altitudeM} m · coolant ${ce.coolantC} °C · oil ${ce.oilC} °C.`} ${t==="endurance"?`Endurance runs ${e.hours} h on a ${e.loadProfile} profile.`:t==="overrev"?"A missed downshift to 115% of redline for half a second.":"A full-throttle sweep to redline, then held there under load."}</p>`;
     if(climateCtl())h+=`<div class="envgrid">${sl("ambientC","Ambient",-25,45,1," °C",ce.ambientC)}${sl("altitudeM","Altitude",0,3500,50," m",ce.altitudeM)}${sl("coolantC","Coolant",70,118,1," °C",ce.coolantC)}${sl("oilC","Oil temp",70,150,1," °C",ce.oilC)}</div>`;}
@@ -199,18 +199,42 @@ function evPickRender(){const box=$("evPick");if(!box)return;const cur=evCur();
   evhubRender();}
 /* Advanced: the settings a racer rarely touches fold away under the essentials (open state per test in S.advOpen) */
 /* ADV: what folds away under an event's essentials. e = sliders, k = [data-attr, key] segs (label + seg + its note), x = extra selectors,
-   m = selectors for more groups the Events tab moves out of Setup (a .seg's label and note, or the suspension grid with its read-out),
-   anything built with data-evadv goes too. The Events tab shows the fold as its Car setup tab (evLayout), the Test tab as the "Cell" fold.
+   m = selectors for more groups the Events tab moves out of Setup (a .seg's label and note), anything built with data-evadv="section" goes too.
+   The Events tab shows the fold as its Car setup tab (evLayout), the Test tab as the "Cell" fold.
+   s = the sections of Car setup, by what a racer is after: [name, what is in it in order, what to change when a run goes wrong]. One section
+   shows no chips; one with nothing in it (a swapped car has no chassis to pick) is left out. A new setting goes in the section a racer would
+   look in, with its two ends in EV_ENDS.
    The drag strip is not here: it writes its own pane, Car setup (dragSetupHtml, app/drag.js), in the same markup. */
+const SU_KEYS=["suPs","suSt","suSp","suDf","suBb","suWg","suRh"],SU_FIX=[["Pushes wide","Roll balance toward the rear, or a more open diff."],["Tail steps out","Roll balance toward the front, or a more locked diff."]];
 const ADV={cell:{e:["ambientC","altitudeM","coolantC","oilC"]},
-  pull_sled:{e:["pullHitch","pullBallast","pullBallPos","pullPsi","pullThr"],k:[["pk","pullGear"],["pk","pullTyre"]],m:['[data-pk="pullTrans"]','[data-ek="drv"]'],hint:"A higher hitch plants",sum:"hitch · ballast · tyre psi · throttle stop"},
-  salt:{e:["saltTop","saltBallast"],k:[["sk","saltAero"],["sk","saltCool"],["sk","saltChute"]],m:['[data-sk="saltShift"]'],x:["[data-saltgear]"],paint:1,s:[["Gearing",["e:saltTop","e:saltBallast","[data-saltgear]",'[data-sk="saltShift"]']],["Body",["paint","sk:saltAero","sk:saltCool","sk:saltChute"]]],sum:"gearing · ballast · aero · cooling · chutes · paint"},
-  bog:{k:[["bk","bogGear"],["bk","bogTyre"]],sum:"gear · tyres"},
-  boat:{e:["boatPitch","boatGear","boatTrim"],k:[["tk","boatImp"]],hint:"Boat drags:",sum:"prop pitch · gear · trim · prop shop"},
-  road:{e:["roadFinal"],k:[["rk","roadTyre"]],m:['[data-rk="roadCh"]','[data-ek="drv"]',".su-grid"],s:[["Chassis",['[data-rk="roadCh"]',"rk:roadTyre"]],["Drivetrain",['[data-ek="drv"]',"e:roadFinal"]],["Suspension",[".su-grid"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
-  hill:{e:["hillFinal"],k:[["hk","hillTyre"]],m:['[data-hk="hillCh"]','[data-hk="hillAero"]',".su-grid"],s:[["Car",['[data-hk="hillCh"]',"hk:hillTyre",'[data-hk="hillAero"]',"e:hillFinal"]],["Suspension",[".su-grid"]]],sum:"springs · diff · brakes · tyre psi · ride height · final drive"},
-  oval:{e:["ovalFinal"],k:[["ok","ovalTyre"],["ok","ovalGrille"]],sum:"tyres · grille · rear end"},
-  race24:{m:['[data-rk="roadCh"]'],sum:"car"}};
+  pull_sled:{e:["pullHitch","pullBallast","pullBallPos","pullPsi","pullThr"],k:[["pk","pullGear"],["pk","pullTyre"]],m:['[data-pk="pullTrans"]','[data-ek="drv"]'],s:[
+    ["Gears",["pk:pullGear","e:pullThr",'[data-pk="pullTrans"]','[data-ek="drv"]'],[["Bogs","A shorter gear, the converter, or open the throttle stop up."],["Digs a hole","A taller gear, or bring the throttle stop down."]]],
+    ["Tyres",["pk:pullTyre","e:pullPsi"]],
+    ["Weight",["e:pullHitch","e:pullBallast","e:pullBallPos"],[["Front end hops","Lower the hitch, or more weight up front."],["Tyres spin out","A higher hitch, more ballast, or less air in the tyres."]]]]},
+  salt:{e:["saltTop","saltBallast"],k:[["sk","saltAero"],["sk","saltCool"],["sk","saltChute"]],m:['[data-sk="saltShift"]'],x:["[data-saltgear]"],paint:1,s:[
+    ["Gears",["e:saltTop","[data-saltgear]",'[data-sk="saltShift"]'],[["Sits on the limiter","Raise top gear."],["Runs out of power","Lower top gear, or let Suggest gearing pick it."]]],
+    ["Grip",["sk:saltAero","e:saltBallast"],[["Nose gets light and it wanders","Fit the aero part."],["Wheels spin early","More ballast, or feather the throttle."]]],
+    ["Body",["sk:saltCool","sk:saltChute","paint"]]]},
+  bog:{k:[["bk","bogGear"],["bk","bogTyre"]],s:[["Truck",["bk:bogGear","bk:bogTyre"],[["Bogs in the deep end","A shorter gear keeps the engine in its band."],["Digs a hole","A taller gear, or let go of the throttle for a moment."],["Slow through the pit","A taller gear carries more speed in."]]]]},
+  boat:{e:["boatPitch","boatGear","boatTrim"],k:[["tk","boatImp"]],x:["[data-boatshop]"],s:[["Boat",["tk:boatImp","e:boatPitch","e:boatGear","[data-boatshop]","e:boatTrim"],()=>{const jet=S.env.boatCls==="jet";
+    return[["Slow off the line",jet?"A lighter impeller cut, or a higher drive ratio.":"Less pitch, or a higher gear number."],["Runs out of revs",jet?"A heavier impeller cut, or a lower drive ratio.":"More pitch, or a lower gear number."],["Bounces or rocks side to side","Trim it in: a lower number."]];}]]},
+  road:{e:["roadFinal",...SU_KEYS],k:[["rk","roadTyre"]],m:['[data-rk="roadCh"]','[data-ek="drv"]'],s:[
+    ["Car",['[data-rk="roadCh"]']],["Tyres",["rk:roadTyre","e:suPs"]],["Gears",["e:roadFinal",'[data-ek="drv"]']],
+    ["Corners",["e:suSp","e:suSt","e:suDf","e:suBb"],SU_FIX],["Aero",["e:suWg","e:suRh"]],["Tunes",[]]]},
+  hill:{e:["hillFinal",...SU_KEYS],k:[["hk","hillTyre"]],m:['[data-hk="hillCh"]','[data-hk="hillAero"]'],s:[
+    ["Car",['[data-hk="hillCh"]']],["Tyres",["hk:hillTyre","e:suPs"]],["Gears",["e:hillFinal"]],
+    ["Corners",["e:suSp","e:suSt","e:suDf","e:suBb"],SU_FIX],["Aero",['[data-hk="hillAero"]',"e:suWg","e:suRh"]],["Tunes",[]]]},
+  oval:{e:["ovalFinal"],k:[["ok","ovalTyre"],["ok","ovalGrille"]],s:[["Car",["ok:ovalTyre","e:ovalFinal","ok:ovalGrille"],[["Weak off the corners","A lower rear end number."],["Out of revs on the straight","A higher rear end number."],["Runs hot","Open the grille, or hold SAVE for a lap."],["Fades late in the race","Harder tyres."]]]]},
+  race24:{m:['[data-rk="roadCh"]'],s:[["Car",['[data-rk="roadCh"]']]]}};
+/* what each end of a slider does, printed under it, for every event but the strip (DRAG_ENDS, app/drag.js). Checked against the runs in
+   sim/<event>-run.js: change what a setting does there and its line here goes with it. The oval's ratio runs the other way from the road's. */
+const EV_ENDS={pullHitch:["nose stays down","plants the rear, may hop"],pullBallast:["lighter, less grip","more grip"],pullBallPos:["holds the nose down","plants the rear tyres"],pullPsi:["more bite, hops sooner","less bite, steadier"],pullThr:["less wheelspin, may bog","full power, may dig"],
+  saltTop:["pulls easily, hits the limiter","faster, if it can pull it"],saltBallast:["less to push","more rear grip"],
+  boatPitch:["revs up quickly","more top speed, more load"],boatGear:["more top speed, more load","revs up quickly"],boatTrim:["gets over the hump","slower to plane"],
+  roadFinal:["fewer revs at speed","pulls harder off corners"],hillFinal:["fewer revs at speed","pulls harder off corners"],ovalFinal:["pulls harder off corners","faster down the straight"],
+  suPs:["more bite, rolls heavy","rolls easy, less grip"],suSt:["leans over more","flatter, skips on bumps"],suSp:["tail steps out","pushes wide"],suDf:["turns in, spins a wheel","drives out, pushes wide"],suBb:["rears may lock","steady, stops longer"],suWg:["more top speed","more corner grip"],suRh:["more downforce, hits bumps","clears the bumps"]};
+/* "what went wrong, what to change" under a section */
+const fixHtml=L=>`<div class="dgfix" data-nofold>${L.map(([a,b])=>`<p><b>${a}</b>${b}</p>`).join("")}</div>`;
 function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envBox");if(!A)return;const nodes=[],kof=new Map,add=(n,kk)=>{if(n&&!nodes.includes(n)){nodes.push(n);if(kk)kof.set(n,kk);}};
   const seg=(b,kk)=>{const g=b&&b.closest(".seg");if(!g)return;const l=g.previousElementSibling;if(l&&l.classList.contains("lbl"))add(l,kk);add(g,kk);for(let n=g.nextElementSibling;n&&n.classList.contains("segbodynote");n=n.nextElementSibling)add(n,kk);};
   const evT=trackEvt(t);
@@ -218,31 +242,28 @@ function envFold(t){const key=DYNO_T.includes(t)?"cell":t,A=ADV[key],box=$("envB
   (A.k||[]).forEach(([a,k])=>seg(box.querySelector(`[data-${a}="${k}"]`),a.slice(0,-1)+"k:"+k));
   (A.x||[]).forEach(q=>{const b=box.querySelector(q);if(b)add(b.closest(".row")||b,q);});
   if(A.paint){const p=box.querySelector(".paints");if(p){const l=p.previousElementSibling,n=p.nextElementSibling;if(l&&l.classList.contains("lbl"))add(l,"paint");add(p,"paint");if(n&&n.classList.contains("llsup"))add(n,"paint");}}   // the Supporter note goes with its paints
-  if(evT){(A.m||[]).forEach(q=>{const b=box.querySelector(q);if(!b)return;
-      if(b.matches(".su-grid")){const lv=$("suLive");let l=b.previousElementSibling;if(l&&l===lv)l=l.previousElementSibling;if(l&&l.classList.contains("lbl"))add(l,q);if(lv&&box.contains(lv))add(lv,q);add(b,q);for(let n=b.nextElementSibling;n;n=n.nextElementSibling){add(n,q);if(n.matches("p.hint"))break;}}else seg(b,q);});
-    box.querySelectorAll("[data-evadv]").forEach(add);}
-  if(A.hint)box.querySelectorAll(":scope > p.hint").forEach(p=>{if(p.textContent.trim().startsWith(A.hint))add(p,"hint");});
+  if(evT){(A.m||[]).forEach(q=>{const b=box.querySelector(q);if(b)seg(b,q);});box.querySelectorAll("[data-evadv]").forEach(n=>add(n,"s:"+n.dataset.evadv));}
   if(!nodes.length)return;nodes.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
   const open=evT||!!(S.advOpen&&S.advOpen[key]),es=k=>envStore(k)[k];   // Events: the fold is the Car setup tab, always open
-  const sum=key==="cell"?`${es("ambientC")} °C · ${es("altitudeM")} m · coolant ${Math.round(uV(es("coolantC"),"°C"))} · oil ${Math.round(uV(es("oilC"),"°C"))}`:A.sum;
+  const sum=key==="cell"?`${es("ambientC")} °C · ${es("altitudeM")} m · coolant ${Math.round(uV(es("coolantC"),"°C"))} · oil ${Math.round(uV(es("oilC"),"°C"))}`:"";
   const f=document.createElement("div");f.className="acc advf"+(open?" open":"");f.dataset.adv=key;
   f.innerHTML=`<button class="acch" aria-expanded="${open}"><span class="t">${key==="cell"?"Cell":"Advanced"}</span><span class="sum">${sum}</span><span class="chev"></span></button><div class="accb"></div>`;
   const body=f.lastElementChild;
-  /* a long Advanced splits into named sections (ADV[].s): a chip row on top, one section shown; S.advSec[event] remembers which */
-  const SP=evT&&A.s&&A.s.length>1?A.s:null;
   const fill=(host,list)=>{let grid=null;for(const n of list){const g=n.parentElement;if(n.classList.contains("env")){if(!grid){grid=document.createElement("div");grid.className="envgrid";host.appendChild(grid);}grid.appendChild(n);if(g&&g.classList.contains("envgrid")&&!g.children.length)g.remove();}else{grid=null;host.appendChild(n);}}};
-  if(SP){const nm=SP.map(x=>x[0]),cur=advSecCur(nm),idx=k=>{const i=SP.findIndex(x=>x[1].includes(k));return i<0?0:i;};
-    const chips=document.createElement("div");chips.className="advchips seg n"+nm.length;chips.setAttribute("role","tablist");
-    chips.innerHTML=nm.map(x=>`<button role="tab" data-as="${x}" class="${x===cur?"on":""}" aria-selected="${x===cur}">${x}</button>`).join("");body.appendChild(chips);
-    SP.forEach(([x],i)=>{const d=document.createElement("div");d.className="advsec"+(x===cur?" on":"");d.dataset.sec=x;fill(d,nodes.filter(n=>idx(kof.get(n))===i));body.appendChild(d);});}
+  /* Car setup in sections (ADV[].s): a chip row on top, one section shown; S.advSec[event] remembers which */
+  if(evT){const SP=A.s.map(([name,keys,fix])=>({name,fix,n:[...keys,"s:"+name].flatMap(k=>nodes.filter(n=>kof.get(n)===k))})).filter(x=>x.n.length),nm=SP.map(x=>x.name),cur=advSecCur(nm),lv=$("suLive");
+    if(SP.length>1)body.innerHTML=advChips(nm,cur);
+    if(lv)body.appendChild(lv);   // the balance and lap-time read-out stands over every section
+    for(const x of SP){const d=document.createElement("div");d.className="advsec"+(x.name===cur?" on":"");d.dataset.sec=x.name;fill(d,x.n);if(x.fix)d.insertAdjacentHTML("beforeend",fixHtml(typeof x.fix==="function"?x.fix():x.fix));body.appendChild(d);}}
   else fill(body,nodes);
   box.appendChild(f);}
+const advChips=(nm,cur)=>`<div class="advchips seg" role="tablist" aria-label="${evCarWord(S.env.testType)}">${nm.map(x=>`<button role="tab" data-as="${x}" class="${x===cur?"on":""}" aria-selected="${x===cur}">${x}</button>`).join("")}</div>`;
 function advSecCur(nm){const c=(S.advSec||{})[evCur()];return nm.includes(c)?c:nm[0];}
 function advSecSet(name,scroll){const f=document.querySelector("#envBox .advf");if(!f)return;const bs=[...f.querySelectorAll(".advchips [data-as]")];if(!bs.some(b=>b.dataset.as===name))return;
   S.advSec=Object.assign({},S.advSec,{[evCur()]:name});save();
   bs.forEach(b=>{const on=b.dataset.as===name;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
   f.querySelectorAll(".advsec").forEach(d=>d.classList.toggle("on",d.dataset.sec===name));
-  if(scroll)evScrollTop(f.dataset.adv==="drag"?f:$("evTabs"));}   // the strip's section chips stay pinned, so back to the top of the section is enough
+  if(scroll)evScrollTop(f);}   // the section chips stay pinned, so back to the top of the section is enough
 /* scrolled past el: bring it back to the top of the panel */
 function evScrollTop(el){const pn=$("panel");if(!pn||!el)return;const d=el.getBoundingClientRect().top-pn.getBoundingClientRect().top;if(d<0)pn.scrollTop=Math.max(0,pn.scrollTop+d-6);}
 function advSet(f,on){if(!f)return;f.classList.toggle("open",on);const h=f.querySelector(".acch");if(h)h.setAttribute("aria-expanded",String(on));S.advOpen=Object.assign({},S.advOpen,{[f.dataset.adv]:on});save();}

@@ -37,7 +37,7 @@ function evRows(t){const box=$("envBox");if(EVR.t!==t){EVR.t=t;EVR.k="";}
     const b=d.lastElementChild;r.n.forEach(n=>b.appendChild(n));L.appendChild(d);}
   /* the first row is the way into Car setup, with what the car is running. The strip says it in its own words (dragRaceHtml) */
   if(adv){const c=document.createElement("button");c.type="button";c.className="evrh evcar";c.dataset.dgcar="";
-    c.innerHTML=`<span>${evCarWord(t).split(" ")[0]}</span><b>${esc(car?car.dataset.dgcar:evrPicks([adv.querySelector(".advsec")||adv],3))}</b><i aria-hidden="true"></i>`;L.insertBefore(c,L.firstChild);}
+    c.innerHTML=`<span>${evCarWord(t).split(" ")[0]}</span><b>${esc(car?car.dataset.dgcar:evrPicks(adv.querySelectorAll(".advsec"),3))}</b><i aria-hidden="true"></i>`;L.insertBefore(c,L.firstChild);}
   top.forEach(n=>box.insertBefore(n,adv));box.insertBefore(L,adv);
   if(EVR.k&&!rows.some(r=>r.k===EVR.k))EVR.k="";}
 /* open a row (the one that was open closes), or close it */
