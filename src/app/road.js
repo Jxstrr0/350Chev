@@ -49,21 +49,20 @@ function suLive(){const box=$("suLive");if(!box)return;const hill=S.env.testType
     if(hill){if(!(quick&&quick.rpms)){box.innerHTML="";return;}const p=hillPrepFor(S.cfg);car=SIM.hillCar(p,hillOpt());const c0=SIM.hillCar(p,Object.assign(hillOpt(),{setup:null}));
       const hk=o=>cfgHash(S.cfg)+"|"+JSON.stringify(o),hp=o=>{const k=hk(o);let t=suLapCache.get(k);if(t===undefined){if(suLapCache.size>60)suLapCache.clear();const q=SIM.hillPass(p,Object.assign({seed:5},o));t=q.time;suLapCache.set(k,t);}return t;};
       const ho=hillOpt(),ta=hp(ho),tb=ho.setup?hp(Object.assign({},ho,{setup:null})):ta,d=ta!=null&&tb!=null?ta-tb:null;
-      dl=`climb <b>${fmtHill(ta)}</b> <b class="${d==null||Math.abs(d)<0.05?"su-eq":d<0?"su-up":"su-dn"}">${d==null||Math.abs(d)<0.05?"= stock":(d<0?"−":"+")+Math.abs(d).toFixed(1)+" s"}</b> <span class="dim">vs stock · downforce ${car.clA.toFixed(2)} m² · drag ${car.cdA.toFixed(2)} m²</span>`;}
+      dl=`climb <b>${fmtHill(ta)}</b> <b class="${d==null||Math.abs(d)<0.05?"su-eq":d<0?"su-up":"su-dn"}">${d==null||Math.abs(d)<0.05?"= stock":(d<0?"−":"+")+Math.abs(d).toFixed(1)+" s"}</b> <span class="dim">vs stock<i class="su-aero"> · downforce ${car.clA.toFixed(2)} m² · drag ${car.cdA.toFixed(2)} m²</i></span>`;}
     else{const o=roadOpt(),q=quick&&quick.rpms?quick:null;if(!q){box.innerHTML="";return;}const p=SIM.roadPrep(S.cfg,q);car=SIM.roadCar(p,o);const trk=S.env.roadTrk;
       const a=suLapFor(p,o,trk),b=o.setup?suLapFor(p,Object.assign({},o,{setup:null}),trk):a,d=a.t-b.t;
       dl=`lap <b>${fmtLap(a.t,2)}</b> <b class="${Math.abs(d)<0.005?"su-eq":d<0?"su-up":"su-dn"}">${Math.abs(d)<0.005?"= stock":(d<0?"−":"+")+Math.abs(d).toFixed(2)+" s"}</b> <span class="dim">vs stock setup</span>`;
       if(b&&a.low&&suBalWord(car.bi)!=="neutral")txt=car.bi>0?`Pushing wide in ${esc(a.low)}: the fronts run out first.`:`The tail steps out on the way out of ${esc(a.low)}.`;
-      else txt=`Neutral: front and rear let go together.`;}
+      }
   }catch(err){box.innerHTML="";return;}
-  const b=car.bi,w=suBalWord(b);if(hill){txt=w==="neutral"?"Neutral: front and rear let go together.":w==="understeer"?"It pushes wide in the tight stuff: the fronts run out first.":"The tail steps out on exit: the rears run out first.";}
-  box.innerHTML=`<div class="su-bal" id="suBal" role="img" aria-label="Balance: ${w}"><span>UNDER</span><div class="su-track"><i class="su-mid"></i><i class="su-pin" style="left:${(50-50*Math.max(-1,Math.min(1,b))).toFixed(1)}%"></i></div><span>OVER</span></div>
-    <div class="su-row"><b class="su-w su-${w}">${w==="neutral"?"Neutral":w==="understeer"?"Understeer":"Oversteer"}</b><span>${dl}</span></div><p class="hint su-txt">${txt}</p>`;}
-function suEnvHtml(sl,hill){const e=S.env;suFix(e);
-  return `<div class="lbl"><span>Setup</span><button class="chip su-rst" data-su-reset>Reset to stock</button></div>
-    <div id="suLive" class="su-live"></div>
-    <div class="envgrid su-grid">${sl("suSt","Roll stiffness · soft ↔ stiff",0,100,5,"",e.suSt)}${sl("suSp","Roll balance · rear ↔ front",-100,100,5,"",e.suSp)}${sl("suWg","Wing angle · flat ↔ steep",-100,100,5,"",e.suWg)}${sl("suDf","Differential · open ↔ locked",-100,100,5,"",e.suDf)}${sl("suBb","Brake bias · rear ↔ front",-100,100,5,"",e.suBb)}${sl("suPs","Tyre pressure",24,40,1," psi",e.suPs)}${sl("suRh","Ride height · low ↔ high",-100,100,5,"",e.suRh)}</div>${suTuneHtml()}
-    <p class="hint">Springs and bars decide how the weight rolls. Stiffer at one end and that end loses grip first: stiff front pushes, stiff rear comes round: the car corners at the weaker axle's limit. A steeper wing adds downforce and drag${hill?"":" (top speed pays)"}. A locked diff pushes but drives out hard; an open one turns in but spins a wheel. Stock brakes are set safe and a bit forward: a touch rearward stops shorter, too far and the rears lock. A few psi under stock grips more, but a soft tyre rolls heavy and a heavy car wants more air. Low makes downforce until it bottoms on the bumps${hill?"":" (the street circuit is the roughest)"}. Stock is the chassis as designed.</p>`;}
+  const b=car.bi,w=suBalWord(b);if(hill){txt=w==="neutral"?"":w==="understeer"?"It pushes wide in the tight stuff: the fronts run out first.":"The tail steps out on exit: the rears run out first.";}
+  box.innerHTML=`<div class="su-bal" id="suBal" role="img" aria-label="Balance: ${w}"><span>TAIL OUT</span><div class="su-track"><i class="su-mid"></i><i class="su-pin" style="left:${(50+50*Math.max(-1,Math.min(1,b))).toFixed(1)}%"></i></div><span>PUSHES</span></div>
+    <div class="su-row"><b class="su-w su-${w}">${w==="neutral"?"Neutral":w==="understeer"?"Understeer":"Oversteer"}</b><span>${dl}</span></div>${txt?`<p class="hint su-txt">${txt}</p>`:""}`;}
+function suEnvHtml(sl){const e=S.env;suFix(e);   /* envFold puts each slider in its section (ADV, app/test.js); what the ends do is in EV_ENDS */
+  return `<div id="suLive" class="su-live"></div>
+    <div class="envgrid">${sl("suSt","Roll stiffness",0,100,5,"",e.suSt)}${sl("suSp","Roll balance",-100,100,5,"",e.suSp)}${sl("suWg","Wing angle",-100,100,5,"",e.suWg)}${sl("suDf","Differential",-100,100,5,"",e.suDf)}${sl("suBb","Brake bias",-100,100,5,"",e.suBb)}${sl("suPs","Tyre pressure",24,40,1," psi",e.suPs)}${sl("suRh","Ride height",-100,100,5,"",e.suRh)}</div>
+    <div data-evadv="Tunes">${suTuneHtml()}<div class="row"><button class="chip su-rst" data-su-reset>Reset to stock</button></div></div>`;}
 $("envBox").addEventListener("click",e=>{if(!e.target.closest("[data-su-reset]"))return;suSet(S.env,null);renderEnv();save();buzz(6);});
 /* ---- saved setups: three named slots of the setup sheet above (S.suTunes in the Test cell, C().suTunes in career), shared by the
    road test and Cloudsplitter Peak like the sheet itself. A slot is the SU_F values in order; loading one files it under the engine on the bench. ---- */
@@ -118,7 +117,7 @@ function roadEnvHtml(sl){const e=roadEnvFix(),o=roadOpt(),C0=o.car||SIM.CHASSIS[
   h+=`<div class="envgrid">${sl("roadFinal","Final drive",0.6,1.6,0.01," × fitted",(+e.roadFinal).toFixed(2))}</div>`;
   if(q){const car=SIM.roadCar(SIM.roadPrep(S.cfg,q),o),fr=Math.round(car.front*100),bal=car.bal==="under"?`nose-heavy (${fr}% front, ${C0.front*100|0}% as designed): it will push in the slow corners`:car.bal==="over"?`light in the nose (${fr}% front): the tail steps out on the way in`:`balanced (${fr}% front)`;
     h+=`<p class="hint"><b>${C0.n}</b> · ${C0.d}. With this ${Math.round(car.engKg)} kg engine and a driver: <b>${Math.round(car.m).toLocaleString("en-CA")} kg</b>, ${bal}. ${car.gears.length}-speed, final drive ${car.fd.toFixed(2)}:1 (fitted ${car.fdAuto.toFixed(2)}: top gear on the power peak at the speed the power can hold). Shorter pulls harder out of corners; taller runs out the straight.</p>`;}
-  h+=suEnvHtml(sl,false);
+  h+=suEnvHtml(sl);
   h+=`<div class="lbl"><span>Camera</span></div><div class="seg n4">${ROAD_CAMS.map(([id,n,d])=>`<button data-rk="roadCam" data-rv="${id}" class="${e.roadCam===id?"on":""}">${n}<small>${d}</small></button>`).join("")}</div>`;
   h+=`<div class="lbl"><span>Playback</span></div><div class="seg">${[1,2,4].map(v=>`<button data-rk="roadSpd" data-rv="${v}" class="${+e.roadSpd===v?"on":""}">${v}×<small>${v===1?"real time":v===2?"double speed":"quick look"}</small></button>`).join("")}</div>`;
   return h;}
