@@ -15,7 +15,8 @@ const RUN_ENV={ambientC:["Air"," °C"],altitudeM:["Altitude"," m"],coolantC:["Co
 function rlogReads(e){const nums=a=>Array.isArray(a)&&a.length>1&&a.every(Number.isFinite);   // a bent run (hand-edited storage) is skipped
   try{if(!e||![e.n,e.at,e.hp,e.nm,e.rel,e.d].every(Number.isFinite)||!nums(e.r)||!nums(e.p)||!nums(e.q)||e.p.length!==e.r.length||e.q.length!==e.r.length)return false;
     if(!e.env||typeof e.env!=="object"||!Array.isArray(e.w)||!e.w.every(x=>typeof x==="string")||![e.shown,e.out].every(x=>typeof x==="string"))return false;
-    cfgHash(e.cfg);bhFromBase(e);return true;}catch(x){return false;}}
+    if(!Number.isFinite(e.from)||(e.name!=null&&typeof e.name!=="string")||!Object.keys(RUN_ENV).every(k=>Number.isFinite(e.env[k])))return false;
+    cfgHash(e.cfg);bhFromBase(e);presetLocked(e.cfg);rlogWords(e,{cfg:SIM.DEFAULT_CFG,env:SIM.DEFAULT_ENV});return true;}catch(x){return false;}}
 function rlogRead(){let o=null;try{o=JSON.parse(localStorage.getItem(RUNS_KEY)||"null");}catch(e){}
   const l=o&&o.v===1&&Array.isArray(o.l)?cleanText(o.l).filter(rlogReads).slice(0,RUNS_MAX):[];
   return RG.d={n:Math.max(0,...l.map(e=>e.n)),l};}

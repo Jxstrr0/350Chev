@@ -135,7 +135,7 @@ function loanWeek(){const c=C();if(!(c.loan>0))return "";const i=loanInt(),p=loa
   if(c.loan<=0){c.loan=0;achCheck({type:"loan"});}return ` · loan interest ${fmt$(i)} + repayment ${fmt$(p)}${c.loan>0?"":": loan cleared"}`;}
 /* ===================== state ===================== */
 let S=null,quick=null,combosNow=[];
-const VERSION="1.76.233.0";
+const VERSION="1.76.233.1";
 /* the itch.io copy (1.76.169.0, Kelbo, 9 December 2026): itch plays the uploaded game from its own address (html-classic.itch.zone)
    inside a frame. There the studio sign-in cannot reach (no cookies in another site's frame), the service worker would cache an
    upload that itch replaces, and the studio's own support links sit beside itch's Support button, so those step aside (app/supporter.js,
@@ -177,6 +177,8 @@ function hydrate(o){if(!o||!o.cfg)return false;cleanText(o);S=freshState();suC=n
   S.cfg=Object.assign({},SIM.DEFAULT_CFG,o.cfg);S.env=Object.assign({},SIM.DEFAULT_ENV,o.env||{});
   try{cfgGuard(S.cfg);envGuard(S.env);}catch(e){S.cfg=Object.assign({},SIM.DEFAULT_CFG);S.env=Object.assign({},SIM.DEFAULT_ENV);}   // an engine the game can't run goes back to stock (below)
   if(S.dragOwn!==undefined)try{const e=Object.assign({},SIM.DEFAULT_ENV,S.dragOwn);envGuard(e);S.dragOwn={body:e.body};for(const k in BODY_SETUP.street)S.dragOwn[k]=e[k];}catch(e){delete S.dragOwn;}   // the Test cell's drag car, put aside for the street class (app/drag.js): the same check
+  for(const k of ["units","bOpen","anaSec","pSort","pFam","pCls","viewF"])if(S[k]&&typeof S[k]==="object")delete S[k];   // settings that are a word or a number (1.76.233.1)
+  if(S.base&&S.base.label!=null&&typeof S.base.label!=="string")S.base=null;
   if(S.env.dragDrive!=="auto")S.env.dragDrive="you";S.blueprints=Array.isArray(o.blueprints)?o.blueprints.filter(b=>b&&typeof b==="object"&&b.cfg&&typeof b.cfg==="object"):[];
   {const f=freshCareer(),c=S.career;for(const k in f){const d=f[k];if(Array.isArray(d)?!Array.isArray(c[k]):typeof d==="number"?typeof c[k]!=="number"||!isFinite(c[k]):d&&typeof d==="object"&&(!c[k]||typeof c[k]!=="object"||Array.isArray(c[k])))c[k]=d;}}   // a list or number the shop needs, missing or of the wrong kind, stopped the game loading for good (1.76.177.0)
   try{raidGone();}catch(e){}   // what the rally raid left in a save is cleared (below)
@@ -249,6 +251,7 @@ function envGuard(v){const D=SIM.DEFAULT_ENV;let fixed=false;
    deal is dropped. A career the game wrote itself only holds ids from these tables, so it comes through unchanged. */
 function careerGuard(){const c=S.career;if(!c||typeof c!=="object")return;
   const own=(t,k)=>typeof k==="string"&&!!t&&hasOwn(t,k);
+  const a=c.rndActive;if(a&&!(typeof a==="object"&&RND.some(r=>r.id===a.id)&&a.done>=0))c.rndActive=null;   // an R&D project the game doesn't have (1.76.233.1)
   const pc=c.pc;
   if(pc&&typeof pc==="object"){
     for(const k of["team","team2"]){const T=pc[k];
@@ -296,8 +299,10 @@ function fuelMigrate(){const m={},fitted=[];
 function load(){S=freshState();savMark();const j=savSeen;if(!j)return;
   let ok=false;try{ok=hydrate(JSON.parse(j));}catch(e){}
   if(!ok)loadUnread(j);}
-/* the save can't be read, or the game can't start with it: put it aside (app/savesafe.js) and start blank, instead of writing over it */
-function loadUnread(j){S=freshState();if(j)prevUnread(j);savMark();setTimeout(()=>toast("Your save couldn't be read. It's kept under Settings, Saves"),1500);}
+/* the save can't be read, or the game can't start with it: put it aside (app/savesafe.js) and start blank, instead of writing over it.
+   loaded: it came from a slot, a backup code or the cloud just now, so the player's own game is the Previous game already, and must stay it */
+function loadUnread(j,loaded){S=freshState();if(loaded)try{localStorage.removeItem("pew2-save");}catch(e){}else if(j)prevUnread(j);
+  savMark();setTimeout(()=>toast(loaded?"That game couldn't be started. The one you had is under Settings, Saves":"Your save couldn't be read. It's kept under Settings, Saves"),1500);}
 /* manual save slots, plus the older one-game "PEW2:" save codes (Restore still reads them; Back up codes are app/savecode.js) */
 const SLOTS=3,slotKey=i=>"pew2-slot"+i;
 function readSlot(i){try{const j=localStorage.getItem(slotKey(i));return j?cleanText(JSON.parse(j)):null;}catch(e){return null;}}
@@ -315,7 +320,7 @@ function renderSaves(){const box=$("slots");if(!box)return;let h="";for(let i=1;
     :`<div class="slot empty"><h3>Slot ${i}<small>empty</small></h3><div class="acts"><button class="pri" data-save="${i}" aria-label="Save to slot ${i}">Save</button></div></div>`;}box.innerHTML=h+prevRow();}
 function applyLoaded(o,msg){if(testing){toast("Let the run finish first");return;}if(!hydrate(o)){toast("That save didn't read right.");return;}
   dy=null;   // a daily brief puts the old engine back when it ends: not into this game (First Fire and the lessons end before a button here acts: ffGuard, LS_WALK)
-  savMark();svHide("tab");save();curTab="shop";bootSafe();toast(msg);}
+  savMark();svHide("tab");save();curTab="shop";bootSafe(true);toast(msg);}
 const C=()=>S.career;
 function rng(){C().seed=(C().seed*1664525+1013904223)>>>0;return C().seed/4294967296;}
 const career=()=>S.mode==="career";

@@ -13,8 +13,9 @@
 const BAR_PSI=14.5038;
 const pU=()=>S&&S.psi?"psi":"bar";
 const bv=b=>{if(!(S&&S.psi))return b.toFixed(1);const v=b*BAR_PSI;return v.toFixed(v<100?1:0);};
+/* at most ten numbers before a unit: with no limit, a very long name out of a save took minutes to read through (1.76.233.1) */
 const P_NUM="\\d{1,3}(?:,\\d{3})+(?!\\d)(?:\\.\\d+)?|\\d+(?:\\.\\d+)?";   // "2,000" or "1,513.4" (thousands separator) or 1.5
-const P_RE=new RegExp("((?:(?:"+P_NUM+")\\s?(?:–|-|\\/|of|to)\\s?)*)("+P_NUM+")(?:\\s?|-)bar\\b(?!s)","g");
+const P_RE=new RegExp("((?:(?:"+P_NUM+")\\s?(?:–|-|\\/|of|to)\\s?){0,9})("+P_NUM+")(?:\\s?|-)bar\\b(?!s)","g");
 const toPsiTxt=t=>t.replace(P_RE,m=>{const h=/-bar$/.test(m);return m.replace(/\s?-?bar$/,"").replace(new RegExp(P_NUM,"g"),n=>{const c=n.includes(","),v=+n.replace(/,/g,"")*BAR_PSI;return v<100?v.toFixed(1):c?Math.round(v).toLocaleString("en-CA"):v.toFixed(0);})+(h?"-psi":" psi");});
 
 /* what each unit turns into: [new unit, times]. °C and L/100 km are not a plain multiple (uNum) */
@@ -39,7 +40,7 @@ const U_NAME="L ?\\/ ?1,?000 km|\\b0[–-]\\d+ (?:km\\/h|mph)|\\b(?:60|330|660|1
 const U_CHG=/^ ?(?:a degree|hotter|cooler|off\b|out of|of crown|to exhaust|over the usual|spikes|under boost)/,U_ADD=/(?:adds|another) (?:about |roughly )?$/;
 const U_RE={},U_LAB={};
 for(const s in UNITS){const us=Object.keys(UNITS[s]).sort((a,b)=>b.length-a.length).map(u=>u.replace("/","\\/")).join("|");
-  U_RE[s]=new RegExp("("+U_NAME+")|((?:^|[\\s(·,:])[+−-]\\u2060?)?((?<![\\d/.,])(?:(?:"+P_NUM+")(?:\\s?[–→-]\\s?|\\s?\\/\\s?|\\s(?:of|to|or)\\s))*(?:"+P_NUM+"))(\\s?|-)("+us+")(?![\\w/²³]|-(?:ft|lb))","g");
+  U_RE[s]=new RegExp("("+U_NAME+")|((?:^|[\\s(·,:])[+−-]\\u2060?)?((?<![\\d/.,])(?:(?:"+P_NUM+")(?:\\s?[–→-]\\s?|\\s?\\/\\s?|\\s(?:of|to|or)\\s)){0,9}(?:"+P_NUM+"))(\\s?|-)("+us+")(?![\\w/²³]|-(?:ft|lb))","g");
   U_LAB[s]=new RegExp("^([^\\d]{0,16}?)(?<![\\w/]|timed )("+us+")(?![\\w/²³-])");}
 const U_ONE=new RegExp(P_NUM,"g"),U_ISNUM=new RegExp("^\\s*[+−-]?(?:"+P_NUM+")\\s*$");
 /* a whole piece of text in the player's units */
