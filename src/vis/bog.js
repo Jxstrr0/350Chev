@@ -230,8 +230,10 @@ function bogVehicle(cls, tyre, color, hw){
 function bogEffects(o, dt, V){ bogFxUpdate(o, dt, V); }
 var BOG_CROWD={decay:0.3, lo:0.4, hi:0.05, f0:7, f1:9, amp:0.18, body:0.4, head:0.93};
 function bogCrowd(dt){ crowdTick(BOG, dt, BOG_CROWD); }
+var BOG_POSTS=[-30,-4,20,45,70].map(function(x,i){ return [x, 7.4+(i%2), BOG_W/2+8]; });
 function bogDirect(o, dt, V){
   var ph=o.phase||"stage", v=Math.max(0,+o.v||0), U=V.userData, k=U.k||1, fx=+o.x||0, len=+o.len||70, cx=V.position.x+U.wb*k*0.5, s=BOG.shot;
+  if(o.tv && !BOG.skip && (ph==="runup"||ph==="pit")){ trackCam(BOG, BOG_POSTS, _bt.set(cx, 1.1, 0), 3.4, dt); bandLens(camAim(BOG, 0.25)); return; }   /* a replay from trackside (band.js) */
   if(o.shot) s=o.shot;
   else if(BOG.skip||ph==="done") s=(s==="front"&&BOG.doneT<1.2)?"front":"stop";
   else if(ph==="stage") s="stage";

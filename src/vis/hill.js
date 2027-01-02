@@ -226,7 +226,8 @@ function hillDirect(o, dt, W, car){
   var T=W.T, fi=(o.s||0)/T.ds, h=hillHd(T, fi), v=Math.max(0,+o.v||0), mode=o.cam||"auto", s=HILL.shot;
   var fx=Math.cos(h), fz=-Math.sin(h), cp=car.position, fov=50;
   var best=-1, bd=1e9; for(var q=0;q<W.stations.length;q++){ var st=W.stations[q], m=(st.i-fi)*T.ds; if(m>-40 && m<130 && Math.abs(m-25)<bd){ bd=Math.abs(m-25); best=q; } }
-  if(mode==="chase"||mode==="heli"||mode==="onboard") s=mode;
+  if(o.tv&&!o.pre) s=o.done?"heli":s==="heli"&&HILL.shotT<2.5?s:best>=0?"side":"heli";   /* a replay from trackside: the post at each corner, the helicopter between them */
+  else if(mode==="chase"||mode==="heli"||mode==="onboard") s=mode;
   else { if(o.pre||o.done) s=o.done?"heli":"chase";
     else if(s==="side" && (best!==HILL.st || HILL.shotT>6)) s="chase";
     else if(s==="chase" && HILL.shotT>8) s=best>=0?"side":"heli";
@@ -241,7 +242,7 @@ function hillDirect(o, dt, W, car){
     HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=56+Math.min(10,v*0.12); }
   else if(s==="heli"){ HILL.heliA+=dt*0.12; var r=62, a=h+2.4+0.5*Math.sin(HILL.heliA); _hA.set(cp.x+Math.cos(a)*r, cp.y+48, cp.z-Math.sin(a)*r); _hB.set(cp.x+fx*8, cp.y, cp.z+fz*8);
     if(HILL.snap){ HILL.chP.copy(_hA); HILL.chT.copy(_hB); } else { HILL.chP.lerp(_hA,1-Math.exp(-dt*1.6)); HILL.chT.lerp(_hB,1-Math.exp(-dt*5)); }
-    HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=40; }
+    HILL.camPos.copy(HILL.chP); HILL.camTgt.copy(HILL.chT); fov=o.tv?24:40; }
   else if(s==="onboard"){ HILL.camPos.set(cp.x-fx*0.15, cp.y+1.18, cp.z-fz*0.15); HILL.camTgt.set(cp.x+fx*20, cp.y+0.9+20*(T.grade[Math.min(T.N-1,Math.floor(fi))]||0), cp.z+fz*20); fov=68; }
   else { var st2=W.stations[HILL.st]; hillPt(W, st2.i, st2.d, 0, HILL.camPos); HILL.camPos.y=st2.y; _hC.set(cp.x, cp.y+0.7, cp.z); if(HILL.snap) HILL.camTgt.copy(_hC); else HILL.camTgt.lerp(_hC, 1-Math.exp(-dt*10));
     var dist=HILL.camPos.distanceTo(_hC); fov=clamp(2*Math.atan(6/Math.max(1,dist))*180/PI, 10, 55); }

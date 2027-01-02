@@ -470,7 +470,7 @@ function pcSettle(T,chk,out,res,auto){const p=pcS(),E=PC_EVENTS[T.ev],st=PC_STYL
   if(!out.sat){p.raced++;if(pl===1)p.wins++;if(podium!=null)p.podiums++;T.wear+=PC_WEAR*st.wear*pcMap(T).wear*pcWearK();}
   if(out.broke){T.broken=true;T.breaks=(T.breaks||0)+1;}
   const txt=pcPlaceTxt(out,T),rd=T.round+1;T.hist.push({r:rd,t:txt,pts,k:pl===1?"good":out.broke?"bad":""});
-  p.last={team:T.team,name:T.name,ev:T.ev,eng:auto?(T.eng||engineName()):engineName(),round:rd,season:p.season,txt,lines:out.lines,broke:out.broke,spent:chk?chk.need:0,own:chk&&chk.own||0,fee,bonus,rep,pts,win:pl===1,auto:!!auto,w:C().week};
+  p.last={team:T.team,name:T.name,ev:T.ev,eng:auto?(T.eng||engineName()):engineName(),round:rd,season:p.season,txt,lines:out.lines,broke:out.broke,spent:chk?chk.need:0,own:chk&&chk.own||0,fee,bonus,rep,pts,win:pl===1,pl,auto:!!auto,w:C().week};
   const tip=pcWhy(T,out,res,pl);if(tip)p.last.tip=tip;
   if(out.watch)p.last.watch=out.watch;   // a few numbers to replay the race in 3D (app/team-watch.js)
   logEvent(`Team round ${rd} (${T.team}, ${E.n.toLowerCase()}): ${txt.toLowerCase()}: ${pts} pts, ${fmt$(fee+bonus)}, ${rep>=0?"+":""}${rep} rep`,pl===1?"good":out.broke?"bad":"");

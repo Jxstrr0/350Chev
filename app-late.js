@@ -1,4 +1,4 @@
-/*pew-late 1.76.237.0*/
+/*pew-late 1.76.238.0*/
 
 
 
@@ -12,7 +12,7 @@
 
 
 
-const FEEL={ev:"",size:0.7,on:false,gear:0,ended:true,hitT:0,noise:null,wind:null,windT:0,bnT:0};
+const FEEL={ev:"",size:0.7,on:false,gear:0,ended:true,hitT:0,end:null,noise:null,wind:null,windT:0,bnT:0};
 function feelCtx(){const c=ambCtx();return c&&foleyLvl()?c:null;}
 function feelNoise(c){if(!FEEL.noise||FEEL.noise.sampleRate!==c.sampleRate){const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;FEEL.noise=b;}
   const s=c.createBufferSource();s.buffer=FEEL.noise;s.loop=true;return s;}
@@ -29,13 +29,13 @@ function feelWhoosh(g){const c=feelCtx();if(!c)return;const t=c.currentTime,s=fe
   n.gain.setValueAtTime(0.0001,t);n.gain.exponentialRampToValueAtTime(g,t+0.07);n.gain.exponentialRampToValueAtTime(0.0001,t+0.65);
   s.connect(f);f.connect(n);n.connect(foleyOut(c));s.start(t,Math.random());s.stop(t+0.7);s.onended=()=>n.disconnect();}
 const feelKick=(a,punch)=>{if(ENGINE_VIS.kick)ENGINE_VIS.kick(a,punch);};
-function feelHit(kind,a){const now=performance.now();a=Math.max(0.15,Math.min(1,a==null?FEEL.size:a));
+function feelHit(kind,a){const now=performance.now();if(kind==="land")repNote("h",kind,a);a=Math.max(0.15,Math.min(1,a==null?FEEL.size:a));
   if(kind!=="launch"&&now-FEEL.hitT<(kind==="land"?400:120))return;FEEL.hitT=now;
   if(kind==="launch"){feelThump(92,36,0.34,0.5*a,0.45*a,520);feelKick(0.55*a,a);}
   else if(kind==="shift"){feelThump(120,62,0.11,0.24*a,0.35*a,1100);feelKick(0.16*a,0.22*a);}
   else if(kind==="land"){feelThump(84,40,0.2,0.4*a,0.35*a,420);feelKick(0.5*a,0);}}
-function feelStart(ev,size){Object.assign(FEEL,{ev,size:Math.max(0.3,Math.min(1,size==null?0.7:size)),on:false,gear:0,ended:false});feelBanner(null);}
-function feelFrame(o){if(o.on&&!FEEL.on&&!FEEL.ended){feelHit("launch");FEEL.gear=o.gear||0;}
+function feelStart(ev,size){repStart(ev,size);Object.assign(FEEL,{ev,size:Math.max(0.3,Math.min(1,size==null?0.7:size)),on:false,gear:0,ended:false});feelBanner(null);}
+function feelFrame(o){repFelt(o);if(o.on&&!FEEL.on&&!FEEL.ended){feelHit("launch");FEEL.gear=o.gear||0;}
   FEEL.on=!!o.on;
   if(o.on&&o.gear&&o.gear!==FEEL.gear){const up=o.gear>FEEL.gear&&FEEL.gear>0;FEEL.gear=o.gear;
     if(up&&!(o.spd>2)){feelHit("shift");if(FEEL.ev==="drag")buzz([12]);}}
@@ -50,7 +50,7 @@ function feelWind(v){const now=performance.now();if(now-FEEL.windT<100)return;FE
   W.f.frequency.setTargetAtTime(350+Math.min(140,v)*13,t,0.15);
   clearTimeout(W.t);W.t=setTimeout(feelWindStop,1600);}
 function feelWindStop(){const W=FEEL.wind;if(!W)return;FEEL.wind=null;clearTimeout(W.t);try{W.s.stop();W.s.disconnect();W.g.disconnect();}catch(e){}}
-function feelEnd(o){if(FEEL.ended)return;FEEL.ended=true;
+function feelEnd(o){if(FEEL.ended)return;FEEL.ended=true;FEEL.end=o;repNote("e",o);
   if(!o.broke){const win=o.tone==="win",good=win||o.tone==="good";
     feelWhoosh(good?0.7:0.45);
     if(win){feelThump(96,34,0.42,0.55,0.5,480);setTimeout(()=>feelThump(128,46,0.3,0.34,0.3,700),150);}else if(good)feelThump(92,38,0.34,0.42,0.35,520);else feelThump(70,40,0.24,0.26,0.15,360);
@@ -70,6 +70,159 @@ function feelBanner(o){let b=$("feelBn");clearTimeout(FEEL.bnT);if(b)b.remove();
 
 const feelSec=s=>Math.abs(s).toFixed(3)+" s";
 const feelPlace=(pos,of)=>({tone:pos===1?"win":pos<=3?"good":"even",big:pos===1?"YOU WON":ordN(pos).toUpperCase()+" PLACE",sub:pos===1?(of>2?`beat ${of-1} others`:""):`of ${of}`});
+
+
+
+
+
+
+
+const REP_DEEP={tree:1,launch:1,otree:1,me:1,opp:1,cars:1,order:1};
+const REP_HOLD=new Set(["g","gear","color","tyreIn","redline","num","rt","ort","et","mph","oet","omph","win","won","meEt","meMph","oppEt","oppMph","amb","len","cons","night","chutes","chuteMask","slap","hp","ballast","pdial","odial","cut","gone"]);
+const REP_PRE=new Set(["burnout","staged","stage","tree"]),REP_MAX=2400,REP_LEAD=2.2;
+let REC=null;
+
+function repStart(ev,size){if(!PCW)REC=null;if(PCW||!PCW_FN[ev])return;
+  REC={ev,size,tt:S.env.testType,F:[],N:[],t:0,step:1/30,live:null,end:null,slap:0,ff:null,n2o:null,on:true,was:S.last,res:null};}
+const repOn=()=>!!(REC&&REC.on&&testing&&!PCW);
+
+function repNote(...n){if(!repOn()||REC.N.length>=400)return;const z=REC.N[REC.N.length-1];
+  if(n[1]==="fail"&&z&&z[1]==="x"&&z[0]===REC.t)return;REC.N.push([REC.t,...n]);}
+const repFelt=o=>{if(repOn())REC.ff=o;};
+function repCopy(o){const c=Object.assign({},o);for(const k in REP_DEEP){const v=c[k];if(Array.isArray(v))c[k]=v.map(x=>x&&typeof x==="object"?Object.assign({},x):x);else if(v&&typeof v==="object"&&k!=="opp")c[k]=Object.assign({},v);}
+  if(c.opp&&c.opp.x!=null)c.opp=Object.assign({},c.opp);return c;}
+function repTake(o){const R=REC;R.t+=+o.dt||0;R.slap=Math.max(R.slap,+o.slap||0);
+  const F=R.F,z=F[F.length-1],pre=!!o.pre||REP_PRE.has(o.phase);
+  if(z&&R.t-z.t<R.step-1e-4&&z.o.phase===o.phase&&!!z.o.failed===!!o.failed&&!!z.o.done===!!o.done)return;
+  const c=repCopy(o);if(R.slap)c.slap=R.slap;R.slap=0;
+  F.push({t:R.t,o:c,r:run.rpm,l:run.load,f:R.ff,n:R.n2o});
+  if(R.live==null){if(!pre)R.live=R.t;else while(F.length>2&&F[1].t<R.t-REP_LEAD-0.5)F.shift();}
+  if(F.length>REP_MAX){R.step*=2;R.F=F.filter((x,i)=>{if(i%2===0||i===F.length-1)return true;if(x.o.slap)F[i-1].o.slap=Math.max(F[i-1].o.slap||0,x.o.slap);return false;});}}
+for(const ev in PCW_FN){const fn=PCW_FN[ev],f0=ENGINE_VIS[fn];if(!f0)continue;
+  ENGINE_VIS[fn]=function(o){const r=f0.call(ENGINE_VIS,o);if(o&&o.on!==false&&repOn()&&REC.ev===ev)repTake(o);return r;};}
+{const f0=ENGINE_VIS.stripN2O;ENGINE_VIS.stripN2O=function(s){f0.call(ENGINE_VIS,s);if(repOn())REC.n2o=s?Object.assign({},s):null;};}
+
+function repOk(){const R=REC;if(!R||testing||PCW)return false;if(R.on){R.on=false;if(S.last!==R.was)R.res=S.last;R.was=null;}
+  return !!(R.res&&R.res===S.last&&R.live!=null&&R.F.length>20&&R.tt===S.env.testType&&!ff&&!LS&&!PO&&!rnLive());}
+
+function repMix(a,b,f){const c=Object.assign({},a);if(!b||f<=0)return c;
+  for(const k in a){const x=a[k],y=b[k];
+    if(typeof x==="number"&&typeof y==="number"){if(x!==y&&!REP_HOLD.has(k)&&(Math.abs(y-x)<60||k==="rpm"))c[k]=x+(y-x)*f;}
+    else if(REP_DEEP[k]&&x&&y){if(Array.isArray(x)){if(k==="cars"&&x.length===y.length)c[k]=x.map((u,i)=>repMix(u,y[i],f));}else if(k!=="opp"||x.x!=null)c[k]=repMix(x,y,f);}}
+  return c;}
+const repMph=v=>Math.round(uV(v*2.23694,"mph")),repKmh=v=>Math.round(uV(v*3.6,"km/h"));
+
+const REP_HUD={
+  pull:o=>[[uL("ft"),uV(o.x*3.28084,"ft").toFixed(0)],[uL("mph"),uV(o.v*2.23694,"mph").toFixed(1)],["slip",Math.round(100*Math.min(1,o.slip||0))+"%"]],
+  bog:o=>[[uL("km/h"),repKmh(o.v)],[uL("m")+" in",o.x>0?uV(Math.min(o.len,o.x),"m").toFixed(1):"–"],["slip",Math.round(100*Math.min(1,o.slip||0))+"%"]],
+  boat:o=>[[uL("mph"),repMph(o.me.v)],[uL("ft"),Math.round(uV(Math.max(0,o.me.x)*3.28084,"ft"))],["race",o.opp&&o.opp.x>o.me.x+1?"behind":"ahead"]],
+  salt:o=>[[uL("mph"),repMph(o.v)],["rpm",Math.round(o.rpm/50)*50],[uL("mi")+" run",uV(Math.max(0,o.x)/1609.344,"mi").toFixed(2)]],
+  road:o=>[[uL("km/h"),repKmh(o.v)],["gear",(o.g||0)+1],["rpm",Math.round(o.rpm/50)*50]],
+  hill:o=>[[uL("km/h"),repKmh(o.v)],["gear",o.g||1],[uL("km")+" to go",uV(Math.max(0,o.course.len-o.s)/1000,"km").toFixed(1)]],
+  oval:o=>{const i=o.cars.findIndex(c=>c.me),me=o.cars[i]||{s:0,v:0},L=Math.PI*2*o.track.R+2*o.track.ls;
+    return[[uL("km/h"),repKmh(me.v)],["place",o.cars.filter((c,j)=>j!==i&&!c.gone&&c.s>me.s).length+1],["lap",Math.max(1,Math.floor(me.s/L)+1)]];}};
+function repPlay(){if(!repOk())return;const R=REC,F=R.F,last=F[F.length-1].t,t0=Math.max(F[0].t,R.live-REP_LEAD),len=last-t0;
+  const P={kind:"own",ev:R.ev,R,t:t0,t0,tEnd:last+1.2,i:0,ni:0,size:R.size,hudT:0,
+    spds:len>40?[1,2,4,8]:[1,0.5],speed:1,name:engineName(),what:RC_KICK[R.tt]||"Run"};
+  while(len/P.speed>50&&P.speed<8)P.speed*=2;
+  while(P.ni<R.N.length&&R.N[P.ni][0]<t0)P.ni++;
+  pcwOpen(P,R.ev==="drag");
+  if(R.ev==="drag"){ENGINE_VIS.stripRace(null);shudStart();}else{const h=REP_HUD[R.ev](F[0].o);pcwHudInit(h[0][0],h[1][0],h[2][0]);}
+  feelStart(R.ev,P.size);if(R.ev==="road")FEEL.on=true;
+  run.on=true;P.last=performance.now();requestAnimationFrame(repStep);}
+function repStep(){const P=PCW;if(!P||P.kind!=="own")return;const now=performance.now(),dt=Math.min(0.1,(now-P.last)/1000)*P.speed;P.last=now;
+  try{const R=P.R,F=R.F,n=F.length;P.t+=dt;let slap=0;
+    while(P.i<n-2&&F[P.i+1].t<=P.t){P.i++;slap=Math.max(slap,F[P.i].o.slap||0);}
+    const a=F[P.i],b=F[P.i+1]||a,f=b.t>a.t?Math.max(0,Math.min(1,(P.t-a.t)/(b.t-a.t))):0,o=repMix(f>=1?b.o:a.o,b.o,f),done=P.t>=F[n-1].t;
+    Object.assign(o,{dt,slap,tv:PCW_TV,cam:"auto",skip:false,noPost:true});
+    while(P.ni<R.N.length&&R.N[P.ni][0]<=P.t){const [nt,k,x,y]=R.N[P.ni++];
+      if(k==="x"){P.failed=true;failFlash(300);}else if(k!=="e"&&P.t-nt>0.5*P.speed)continue;
+      else if(k==="s")sfx(x);else if(k==="f")foley(x,y);else if(k==="h")feelHit(x,y);else if(k==="e"){P.cross=P.cross||P.t;feelEnd(x);}}
+    if(P.ev==="drag"){ENGINE_VIS.stripN2O(a.n);if(soundReady)ENGINE_SOUND.nitrous(a.n&&o.phase==="run"&&!o.failed?a.n.n2o:0);}
+    ENGINE_VIS[PCW_FN[P.ev]](o);
+    run.rpm=a.r+(b.r-a.r)*f;run.load=a.l;
+    if(a.f)feelFrame(Object.assign({},a.f,{on:a.f.on&&!done,spd:P.speed}));
+    if((P.hudT+=dt/P.speed)>0.08||done){P.hudT=0;repHud(P,o);}
+    if(P.t>=P.tEnd){pcwEnd();return;}}catch(e){pcwFail(e);return;}
+  requestAnimationFrame(repStep);}
+function repHud(P,o){const R=P.R,t=Math.max(0,(P.cross||P.t)-R.live),cap=P.failed?"Broke":P.cross?"Finish":P.what;
+  if(P.ev!=="drag"){const h=REP_HUD[P.ev](o),et=P.ev==="boat"?o.meEt:null;
+    pcwHud(P,1,true,h[0][1],h[1][1],h[2][1],et!=null?et.toFixed(3):t>=60?Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0"):t.toFixed(1),`<div class="hl-c">${esc(cap)} · ${esc(P.name)}</div>`);return;}
+  if(!SH)return;const c=[["et",o.et!=null?"ET":"Clock",o.et!=null?o.et.toFixed(3):(o.phase==="run"||o.phase==="shutdown"?t:0).toFixed(2)+"<i>s</i>",""],["mph",(o.mph!=null?"Trap ":"")+uL("mph"),o.mph!=null?uV(+o.mph,"mph").toFixed(1):String(repMph(o.v)),""]];
+  if(o.race){const g=(o.x-o.ox)*3.28084;c.push(o.foul?["gap","Gap","RED","bad"]:["gap","Gap "+uL("ft"),(g>=0?"+":"−")+Math.abs(Math.round(uV(g,"ft"))),g>=0?"good":"bad"]);}
+  shudRow(c);shudSet("cap",SH.cap,esc(cap)+" · "+esc(P.name));const k=Math.min(1,run.rpm/Math.max(1,o.redline||7000));
+  shudSet("rpm",SH.rpm,`${o.phase==="run"?"G"+o.gear+" · ":""}${(Math.round(run.rpm/10)*10).toLocaleString("en-CA")} rpm`);shudSet("bar",SH.bi,`scaleX(${k.toFixed(3)})`,"transform");shudSet("lim",SH.bar,k>0.965?"shr lim":"shr","cls");}
+
+$("repBtn").addEventListener("click",()=>{if(repOk())repPlay();});
+
+
+
+
+
+
+
+
+const CLIP_MAX=26,CLIP_SIDE=720,CLIP_BPS=5e6;
+const CLIP_TYPES=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1.42E01F,opus","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+let CLIP=null,clipUrl=null;
+const clipType=()=>typeof MediaRecorder==="function"&&MediaRecorder.isTypeSupported&&HTMLCanvasElement.prototype.captureStream?CLIP_TYPES.find(t=>MediaRecorder.isTypeSupported(t))||null:null;
+function clipLabel(){const b=$("pcwClip"),on=!!CLIP;b.textContent=on?"Filming…":clipType()?"Make a clip":"Save a picture";b.disabled=on;$("pcwSpd").disabled=$("pcwSkip").disabled=on;}
+
+function clipCanvas(src){const k=Math.min(CLIP_SIDE/Math.min(src.width,src.height),1280/Math.max(src.width,src.height)),e=v=>2*Math.round(v*k/2);
+  const c=document.createElement("canvas");c.width=e(src.width);c.height=e(src.height);return c;}
+
+function clipCells(){const q=s=>[...document.querySelectorAll(s)];
+  return(SH?SH.nodes.map(n=>[n.lastChild.textContent,n.firstChild.textContent]).filter(x=>x[0]):q("#pcwLive .rdh>div").map(d=>[d.querySelector("b").textContent,d.querySelector("i").textContent])).slice(0,4);}
+function clipDraw(c,x,src,P){const W=c.width,H=c.height,u=Math.min(W,H)/720,k=Math.min(W/src.width,H/src.height),w=src.width*k,h=src.height*k;
+  const D='"Chakra Petch",sans-serif',B='Barlow,"Helvetica Neue",Arial,sans-serif';
+  if(w<W-2||h<H-2){x.fillStyle="#131519";x.fillRect(0,0,W,H);}x.drawImage(src,(W-w)/2,(H-h)/2,w,h);
+  let g=x.createLinearGradient(0,0,0,120*u);g.addColorStop(0,"rgba(13,15,18,.72)");g.addColorStop(1,"rgba(13,15,18,0)");x.fillStyle=g;x.fillRect(0,0,W,120*u);
+  g=x.createLinearGradient(0,H-170*u,0,H);g.addColorStop(0,"rgba(13,15,18,0)");g.addColorStop(0.45,"rgba(13,15,18,.7)");g.addColorStop(1,"rgba(13,15,18,.86)");x.fillStyle=g;x.fillRect(0,H-170*u,W,170*u);
+  const m=28*u;x.textBaseline="alphabetic";x.textAlign="left";
+  x.fillStyle="#f0ece2";x.font=`700 ${32*u}px ${D}`;x.fillText(phoFit(x,P.name,W-2*m),m,50*u);
+  x.fillStyle="#c9c6bd";x.font=`500 ${21*u}px ${B}`;x.fillText(phoFit(x,P.what,W-2*m),m,80*u);
+  const L=clipCells(),cw=(W-2*m)/Math.max(3,L.length);L.forEach(([v,l],i)=>{x.fillStyle="#fff";x.font=`700 ${44*u}px ${D}`;x.fillText(phoFit(x,v,cw-10*u),m+i*cw,H-78*u);x.fillStyle="#c9c6bd";x.font=`500 ${20*u}px ${B}`;x.fillText(phoFit(x,l,cw-10*u),m+i*cw,H-52*u);});
+  x.fillStyle="#f26a1b";x.font=`600 ${20*u}px ${B}`;x.fillText("Prairie Engine Works",m,H-20*u);x.textAlign="right";x.fillStyle="#c9c6bd";x.fillText("pew.longlight.games",W-m,H-20*u);
+  const E=FEEL.ended?FEEL.end:null;if(E&&(E.big||E.broke)){const y=H*0.3,t=E.broke?"BROKE":E.big;x.textAlign="center";x.font=`700 ${84*u}px ${D}`;const tw=Math.min(W-2*m,x.measureText(t).width+70*u);
+    x.fillStyle="rgba(19,21,25,.88)";x.fillRect((W-tw)/2,y-84*u,tw,(E.sub&&!E.broke?150:116)*u);x.fillStyle=E.broke||E.tone==="bad"?"#ee5a5e":E.tone==="win"?"#5cbf8a":"#f0ece2";x.fillText(phoFit(x,t,W-2*m),W/2,y);
+    if(E.sub&&!E.broke){x.fillStyle="#c9c6bd";x.font=`600 ${28*u}px ${B}`;x.fillText(phoFit(x,E.sub,tw-20*u),W/2,y+42*u);}}
+  x.textAlign="left";}
+const clipName=(P,ext)=>`prairie-${phoSlug(P.name)}-${phoSlug(P.what)}.${ext}`;
+
+function clipShot(){const P=PCW;ENGINE_VIS.onDraw(src=>{ENGINE_VIS.onDraw(null);const c=clipCanvas(src);clipDraw(c,c.getContext("2d"),src,P);phoSave(c,clipName(P,"png"),P.name,true);});}
+
+function clipSound(d,on){const h=ENGINE_SOUND.sampleHost(),c=h&&h.ctx;if(!c)return;for(const n of [h.out,ambOut(c),foleyOut(c)])if(n)try{if(on)n.connect(d);else n.disconnect(d);}catch(e){}}
+function clipMake(){if(!PCW||CLIP)return;if(!clipType()){clipShot();return;}
+  pcwAgain();const P=PCW;if(!P)return;if(P.speed!==1){P.speed=1;pcwSpdText();}
+  CLIP={P,parts:[],c:null,rec:null,t:0,audio:null};clipLabel();ENGINE_VIS.onDraw(clipFrame);}
+function clipFrame(src){const C=CLIP,P=C&&C.P;if(!C||PCW!==P){clipEnd(true);return;}
+  if(P.tEnd==null)return;
+  if(!C.c){if(P.tEnd-P.t>CLIP_MAX+4){P.pre=0;P.t=P.tEnd-CLIP_MAX;}
+    C.c=clipCanvas(src);C.x=C.c.getContext("2d");}
+  clipDraw(C.c,C.x,src,P);if(C.rec)return;
+  try{const s=C.c.captureStream(30),c=ambCtx();
+    if(c&&c.state==="running"){C.audio=c.createMediaStreamDestination();clipSound(C.audio,true);C.audio.stream.getAudioTracks().forEach(t=>s.addTrack(t));}
+    C.type=clipType();C.rec=new MediaRecorder(s,{mimeType:C.type,videoBitsPerSecond:CLIP_BPS,audioBitsPerSecond:128000});C.stream=s;
+    C.rec.ondataavailable=e=>{if(e.data&&e.data.size)C.parts.push(e.data);};C.rec.onerror=()=>clipEnd(true,"The recorder stopped. Try the clip again.");
+    C.rec.start();C.cap=performance.now();}catch(e){console.warn("Clip:",e);clipEnd(true,"This browser couldn't film that");return;}}
+
+function clipPause(on){const r=CLIP&&CLIP.rec;if(r)try{if(on&&r.state==="recording")r.pause();else if(!on&&r.state==="paused")r.resume();}catch(e){}}
+
+function clipEnd(drop,say){const C=CLIP;if(!C)return;CLIP=null;ENGINE_VIS.onDraw(null);clipLabel();if(say)toast(say);
+  const off=()=>{if(C.audio)clipSound(C.audio,false);if(C.stream)C.stream.getTracks().forEach(t=>t.stop());};
+  if(!C.rec||C.rec.state==="inactive"){off();return;}
+  C.rec.onstop=()=>{off();if(drop)return;const t=(C.rec.mimeType||C.type).split(";")[0],b=new Blob(C.parts,{type:t});if(b.size<2000){toast("The clip came out empty. Try it again.");return;}clipShow(b,C.P,t);};
+  try{C.rec.stop();}catch(e){off();}}
+
+function clipShow(b,P,t){const fn=clipName(P,t==="video/mp4"?"mp4":"webm"),can=typeof File==="function"&&navigator.canShare&&navigator.canShare({files:[new File([b],fn,{type:t})]});
+  if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(b);
+  $("sheetTitle").textContent="Your clip";
+  $("sheetBody").innerHTML=`<video id="clipVid" playsinline controls loop muted></video><div class="row clipact">${can?`<button class="btn pri" id="clipShare">Share</button>`:""}<button class="btn${can?"":" pri"}" id="clipSave">Save</button></div><p class="hint">${can?"On an iPhone, Share then Save Video puts it in Photos. ":""}The clip is only on this device. It goes when you make another or close the game.</p>`;
+  const v=$("clipVid");v.src=clipUrl;const p=v.play();if(p&&p.catch)p.catch(()=>{});
+  if(can)$("clipShare").addEventListener("click",()=>fileSave(b,fn,P.name,true,"Clip"));
+  $("clipSave").addEventListener("click",()=>fileSave(b,fn,P.name,false,"Clip"));
+  $("sheet").classList.add("on");$("scrim").classList.add("on");}
+$("pcwClip").addEventListener("click",()=>clipMake());
 
 
 

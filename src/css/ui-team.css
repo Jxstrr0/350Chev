@@ -49,7 +49,9 @@
 #mkTeam .pcres .row{gap:8px;margin-top:8px}
 #tab-events.pcw>:not(#evCtls){display:none!important}
 #pcwCtl{margin-bottom:10px}
-#pcwCtl .rdbtns #pcwSkip{flex:1}#pcwCtl .rdbtns #pcwSpd{flex:.6}#pcwCtl .rdbtns #pcwBack{flex:1.6}
+#pcwCtl .rdbtns .btn{flex:1}#pcwCtl .rdbtns #pcwCam{flex:1.7}#pcwCtl .rdbtns #pcwSpd{flex:.6}
+/* the finished clip (app/clip.js) */
+#clipVid{display:block;width:100%;max-height:min(52vh,340px);background:#000;border-radius:var(--r-lg,8px)}.clipact{gap:8px;margin-top:12px}.clipact .btn{flex:1}
 #pcwCtl #pcwLive>.hint{margin:0 0 4px}
 #evHud #pcwLive{display:block}
 html:not(.desk) #evHud[data-ev=pcwLive]{padding-top:8px}

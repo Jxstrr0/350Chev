@@ -287,8 +287,11 @@ function boatSpray(V, s, dt){
 var BOAT_CROWD={decay:0.3, lo:0.35, hi:0.35, f0:8, f1:8, amp:0.18, body:0.4, head:0.93};
 function boatCrowd(dt){ crowdTick(BOAT, dt, BOAT_CROWD); }
 /* the camera: behind the boats at the tree, low beside them off the line, a chase, the helicopter and the bank, the finish tower, a slow look after */
+var BOAT_POSTS=[10,80,150,220,BOAT_FIN-10].map(function(x,i){ return [x, 2.2+(i%2), 52]; });
 function boatDirect(o, dt){
   var ph=o.phase||"tree", me=o.me||{}, mx=+me.x||0, ox=(o.opp&&+o.opp.x)||0, v=+me.v||0, lead=Math.abs(ox-mx)<40?(mx+ox)/2:mx, s=BOAT.shot, L=(BOAT.me&&BOAT.me.userData.L)||BOAT_LOOK.outboard;
+  if(o.tv && ph==="run" && !BOAT.skip){   /* a replay from the bank (band.js): both boats while they are close */
+    trackCam(BOAT, BOAT_POSTS, _btt.set(mx+clamp((ox-mx)/2,-3.5,3.5)*(1-smoothstep(8,15,Math.abs(ox-mx))), 1.0, 0), 6, dt); bandLens(camAim(BOAT, 0.3)); return; }
   if(o.shot) s=o.shot;
   else if(BOAT.skip||ph==="done") s=lead>BOAT_FIN-20&&(s==="finish"||s==="tower")&&BOAT.doneT<2.5?s:"stop";
   else if(ph==="tree") s="tree";

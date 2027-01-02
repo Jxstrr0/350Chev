@@ -16,7 +16,7 @@ function foleyFile(id){return "sounds/fx/"+id+".mp3";}
 function foleyLvl(){return S.vol==null?1:Math.max(0,Math.min(100,+S.vol||0))/100;}
 function foleyOut(ctx){if(!FX.out||FX.out.context!==ctx){FX.out=ctx.createGain();FX.out.connect(ctx.destination);}FX.out.gain.value=foleyLvl();return FX.out;}
 /* play one: opts.delay (s), opts.gain (×), opts.stop (an id whose playing copy fades out first, e.g. the spin-up under the spin-down) */
-function foley(id,opts){const ctx=ambCtx(),d=FOLEY[id];if(!ctx||!d||!foleyLvl())return;opts=opts||{};
+function foley(id,opts){if(typeof repNote==="function")repNote("f",id,opts);const ctx=ambCtx(),d=FOLEY[id];if(!ctx||!d||!foleyLvl())return;opts=opts||{};
   const now=performance.now(),gk=d.grp||id;if(now-(FX.last[gk]||0)<d.gap)return;FX.last[gk]=now;
   if(opts.stop)FX.live.filter(v=>v.id===opts.stop).forEach(v=>{try{const t=v.g.context.currentTime;v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(0,t+0.3);v.s.stop(t+0.35);}catch(e){}});
   ambLoad(foleyFile(id)).then(b=>{const c=ambCtx();if(!b||!c||FX.n>=2)return;FX.n++;

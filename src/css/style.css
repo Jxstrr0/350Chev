@@ -47,6 +47,7 @@ html.onevent #hud{background:none}
 html.onevent #hud .brand,html.onevent #hud .right,html.onevent .hudbtns{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
 #stripCap{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:3;display:flex;align-items:center;gap:10px;pointer-events:none;font-family:var(--display);text-transform:uppercase;letter-spacing:0}
 #stripCap[hidden]{display:none}
+html.onevent #stripCap{left:64px;top:calc(18px + env(safe-area-inset-top,0px))}   /* clear of the pause button */
 html[data-tab=shop] #stripCap,html[data-tab=analysis] #stripCap{display:none}   /* a replay still running behind a menu tab: its caption would sit on the shop name */
 #stripCap b{font-size:13px;font-weight:700;color:#fff;background:#d42b20;padding:5px 10px 5px 22px;border-radius:3px;position:relative;line-height:1}
 #stripCap b::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:lamp 1s infinite}
@@ -403,8 +404,8 @@ html.desk .rd-map{width:150px;height:104px}html.desk .rd-spd b{font-size:52px}
 .stress,.stress #stressRest{display:flex;flex-direction:column;gap:6px}.stress #stressRest[hidden]{display:none}.stress #stressMore{align-self:flex-start}
 /* Events, once a pass exists: the result leads and the setup folds to the bottom (a "Change setup" chip jumps to it) */
 #testCore.resfirst{display:flex;flex-direction:column}#testCore.resfirst>*{order:9}
-#testCore.resfirst>#verdict{order:1}#testCore.resfirst>#peaks{order:2}#testCore.resfirst>#setupJump{order:3;align-self:flex-start;margin:0 0 12px}#testCore.resfirst>#testExtra{order:4}#testCore.resfirst>#stressSec{order:5}
-#testCore.resfirst>#chartwrap{order:6}#testCore.resfirst>#curveChips{order:7}#testCore.resfirst>#dynoHint{order:8}#setupJump[hidden]{display:none}
+#testCore.resfirst>#verdict{order:1}#testCore.resfirst>#peaks{order:2}#testCore.resfirst>#setupJump{order:3;align-self:flex-start;margin:0 0 12px}#testCore.resfirst>#repBtn{order:3;align-self:flex-start;margin:0 0 12px}#testCore.resfirst>#testExtra{order:4}#testCore.resfirst>#stressSec{order:5}
+#testCore.resfirst>#chartwrap{order:6}#testCore.resfirst>#curveChips{order:7}#testCore.resfirst>#dynoHint{order:8}:is(#setupJump,#repBtn)[hidden]{display:none}
 .st{--lc:var(--steel);display:grid;grid-template-columns:142px 1fr 42px;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px 8px 22px;text-align:left;width:100%;position:relative}
 .st::before{content:"";position:absolute;left:8px;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:var(--lc);box-shadow:0 0 6px var(--lc),0 0 14px var(--lc)}
 .st.good{--lc:var(--good)}.st.warn{--lc:var(--warn)}.st.crit{--lc:var(--crit)}.st.crit::before{animation:lamp .9s infinite}

@@ -1089,7 +1089,7 @@
     setSynthMix: function (m) { m = +m; SYNTH_MIX = isFinite(m) ? clamp(m, 0, 1) : 1; },
     holdAwake: function (on) { holdAwake = !!on; if (holdAwake && selfSusp) resume(); },   // ambience: keep the context running while a bed plays
     setShotHook: function (fn) { shotHook = typeof fn === "function" ? fn : null; },
-    sampleHost: function () { return { ctx: ctx, bus: bus, running: running && !!N, dead: dead, solo: SOLO, lite: LITE, diesel: !!st.diesel, n2o: !!(curProf && curProf.n2o) }; },
+    sampleHost: function () { return { ctx: ctx, bus: bus, out: limiter, running: running && !!N, dead: dead, solo: SOLO, lite: LITE, diesel: !!st.diesel, n2o: !!(curProf && curProf.n2o) }; },
     get context() { return ctx; },
     get isRunning() { return running; }
   };
