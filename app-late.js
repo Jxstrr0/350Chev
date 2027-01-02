@@ -1,4 +1,4 @@
-/*pew-late 1.76.240.0*/
+/*pew-late 1.76.241.0*/
 const FEEL={ev:"",size:.7,on:false,gear:0,ended:true,hitT:0,end:null,noise:null,wind:null,windT:0,bnT:0}
 function feelCtx(){const e=ambCtx()
 return e&&foleyLvl()?e:null}function feelNoise(e){if(!FEEL.noise||FEEL.noise.sampleRate!==e.sampleRate){const t=e.createBuffer(1,e.sampleRate*2,e.sampleRate),n=t.getChannelData(0)
@@ -59,6 +59,7 @@ if(e==="launch"){feelThump(92,36,.34,.5*t,.45*t,520)
 feelKick(.55*t,t)}else if(e==="shift"){feelThump(120,62,.11,.24*t,.35*t,1100)
 feelKick(.16*t,.22*t)}else if(e==="land"){feelThump(84,40,.2,.4*t,.35*t,420)
 feelKick(.5*t,0)}}function feelStart(e,t){repStart(e,t)
+if(typeof anRun==="function")anRun()
 Object.assign(FEEL,{ev:e,size:Math.max(.3,Math.min(1,t==null?.7:t)),on:false,gear:0,ended:false})
 feelBanner(null)}function feelFrame(e){repFelt(e)
 if(e.on&&!FEEL.on&&!FEEL.ended){feelHit("launch")

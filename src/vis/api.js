@@ -531,6 +531,8 @@ const ENGINE_VIS = {
   setFpsCap: function(f){ capMs = f>0 ? 1000/f : 0; },
   frameDue: function(t){ return frameDue(t); },
   fps: function(){ return fpsStat; },
+  /* how smoothly it ran (loop.js smoTick): [slow, okay, smooth] seconds of the visit, or with run of the run under way, which starts again from nothing */
+  smooth: function(run){ var c=(run?SMO.run:SMO.all).slice(); if(run) SMO.run=[0,0,0]; return c; },
   /* frame saver: the switch for the Ultra garage governor (loop.js ultraSaver) and the strip frame saver (loop.js evGov), and what they are doing right now */
   setSaver: function(on){ USAVE.on=!!on; if(!on){ USAVE.half=false; USAVE.low=0; } },
   saver: function(){ return {on:USAVE.on, half:USAVE.half, ultra:GFX==="ultra", lite:GFX==="lite", strip:EVGOV.on?EVGOV.lvl:-1}; },   /* strip: the strip frame saver's level (-1 = not on the strip) */

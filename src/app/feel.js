@@ -33,7 +33,7 @@ function feelHit(kind,a){const now=performance.now();if(kind==="land")repNote("h
   if(kind==="launch"){feelThump(92,36,0.34,0.5*a,0.45*a,520);feelKick(0.55*a,a);}
   else if(kind==="shift"){feelThump(120,62,0.11,0.24*a,0.35*a,1100);feelKick(0.16*a,0.22*a);}
   else if(kind==="land"){feelThump(84,40,0.2,0.4*a,0.35*a,420);feelKick(0.5*a,0);}}
-function feelStart(ev,size){repStart(ev,size);Object.assign(FEEL,{ev,size:Math.max(0.3,Math.min(1,size==null?0.7:size)),on:false,gear:0,ended:false});feelBanner(null);}
+function feelStart(ev,size){repStart(ev,size);if(typeof anRun==="function")anRun();Object.assign(FEEL,{ev,size:Math.max(0.3,Math.min(1,size==null?0.7:size)),on:false,gear:0,ended:false});feelBanner(null);}
 function feelFrame(o){repFelt(o);if(o.on&&!FEEL.on&&!FEEL.ended){feelHit("launch");FEEL.gear=o.gear||0;}
   FEEL.on=!!o.on;
   if(o.on&&o.gear&&o.gear!==FEEL.gear){const up=o.gear>FEEL.gear&&FEEL.gear>0;FEEL.gear=o.gear;   // sped up, the changes would rattle like a stick on a fence

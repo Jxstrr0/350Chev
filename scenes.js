@@ -1,4 +1,4 @@
-/*pew-scenes 1.76.240.0*/
+/*pew-scenes 1.76.241.0*/
 var STRIP_TRACK_END=780,STRIP_Q=402.336,STRIP_LANE=2.5
 var STRIP_U={uTime:{value:0},uHaze:{value:0},uShine:{value:new THREE.Vector2},uRip:{value:0},uHorC:{value:new THREE.Color(.52,.6,.7)},uCrowdLit:{value:0},uGlare:{value:0},uSunW:{value:new THREE.Vector3(0,1,0)},uGlareC:{value:new THREE.Color(1,.6,.35)}}
 var STRIP_SUN_DAY=new THREE.Vector3(-.55,.36,.75).normalize(),STRIP_MOON=new THREE.Vector3(.45,.42,-.78).normalize()
