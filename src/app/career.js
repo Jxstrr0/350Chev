@@ -4,8 +4,10 @@
    sponsors, moves R&D on and checks the goals. Selling engines to buyers, contracts, warranty, cores, build bays and
    Dyno day were removed in 1.76.33: careers from before that start over (app/state.js hydrate). */
 const degC=t=>`${t<0?"−"+(-t):t} °C`;
-/* weekly overhead: $500, plus 2% of what the plant you own cost (some late plant counts less, u.oh), plus wages */
-function overhead(){const plant=UPGRADES.reduce((a,u)=>a+(C().owned[u.id]?u.price*(u.oh||1):0),0);return 500+Math.round(plant*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10+wages();}
+/* weekly overhead: $500, plus 2% of what the plant you own cost (some late plant counts less, u.oh), plus wages. In the red the plant charge is LEAN_K of that,
+   so a shop that is losing can climb out instead of sinking further every week */
+const LEAN_K=0.5;
+function overhead(){const plant=UPGRADES.reduce((a,u)=>a+(C().owned[u.id]?u.price*(u.oh||1):0),0);return 500+Math.round(plant*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)*(C().cash<0?LEAN_K:1)/10)*10+wages();}
 /* about what one upgrade adds to weekly overhead (its share of the plant charge above), for its card and buy prompt */
 function upWeek(u){return Math.round(u.price*(u.oh||1)*0.02*(typeof lgLeaseK==="function"?lgLeaseK():1)/10)*10;}
 function rndNeed(r){return r.mach&&staffed("machinist")?Math.ceil(r.weeks*(0.75-0.025*crewL("machinist"))):r.weeks;}   // machinist: machining projects 25% shorter
@@ -20,7 +22,8 @@ function advanceWeek(){const rd=pcWeek();C().week++;ENGINE_VIS.setMood(C().week)
   logEvent(t,"");crewWeek();rndPass();prestigePass();spWeek();crateWeek();rivalsWeek();pcWeekAfter();checkGoals();achCheck({type:"week"});
   {const so=spS().offers.length;const msg=[rd||"",so?`${so} sponsor offer${so>1?"s":""} in Race › Sponsors & rivals`:""].filter(Boolean).join(" · ");if(msg)toastAfter(msg);}
   if(C().cash<FORECLOSE_AT)logEvent("The bank has called the loan. The shop is in receivership.","bad");
-  else if(C().cash<-5000)toast("The bank is calling. Win something.");}
+  else if(C().cash<-5000)toast("The bank is calling. Win something.");
+  return oh;}
 /* ===================== SPONSORS (career) =====================
    Made-up brands approach the shop on reputation and results: race nights, pulls, the salt, team results. An offer pays a
    weekly retainer and/or bonuses per win, record or top-3 class finish, for a set number of weeks, and comes with obligations.
@@ -172,7 +175,7 @@ function renderShop(){
   $("ledger").innerHTML=C().log.length?C().log.map(e=>`<div class="${esc(e.k)}"><b>wk ${esc(e.w)}</b>${esc(e.t)}</div>`).join(""):`<div>Nothing yet. Sign a team, or race an event.</div>`;
   const done=GOALS.filter(g=>C().goals[g.id]).length;$("goalCnt").textContent=`${done} / ${GOALS.length}`;
   $("goals").innerHTML=goalsHtml();
-  $("overheadHint").textContent=`Weekly overhead: ${fmt$(overhead())} (${fmt$(500)} base + ${fmt$(overhead()-500-wages())} for the plant you own, 2% of what upgrades cost${wages()?`, + ${fmt$(wages())} wages`:""}). A team round runs every other week: race it from its card here, or Close week races it with the season engine as it stands. After a round, To race week closes the off week and the race week in one tap; 1 wk closes just one.`;
+  $("overheadHint").textContent=`Weekly overhead: ${fmt$(overhead())} (${fmt$(500)} base + ${fmt$(overhead()-500-wages())} for the plant you own, ${C().cash<0?"halved while the shop is in the red":"2% of what upgrades cost"}${wages()?`, + ${fmt$(wages())} wages`:""}). A team round runs every other week: race it from its card here, or Close week races it with the season engine as it stands. After a round, To race week closes the off week and the race week in one tap; 1 wk closes just one.`;
   mkLayout();
   $("staffCnt").textContent=wages()?`${fmt$(wages())}/wk`:"";
   crewRender();   // people, levels, traits, training: app/crew.js
@@ -200,7 +203,7 @@ function closeWeeks(n){if(testing){toast("Let the run finish first");return;}
   if(simTeamNeeds()&&simWait(()=>closeWeeks(n),"Loading the race…"))return;   // a team's race day may fall in these weeks (app/simlate.js)
   const due=pcDue();if(due&&!sure(due,"Close the week"))return;
   const w0=C().week,paid=C().loanPaid||0;let oh=0,why="";
-  for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;advanceWeek();oh+=overhead();
+  for(let i=0;i<n;i++){const so=spS().offers.length,rd=C().rndActive;oh+=advanceWeek();
     why=C().cash<FORECLOSE_AT?"the bank is calling":spS().offers.length>so?"a sponsor called":rd&&!C().rndActive?"R&D finished":"";
     if(why)break;}
   save();hud();renderShop();const k=C().week-w0,early=why&&k<n;   // stopped short of race week: say why, or the skip looks broken
