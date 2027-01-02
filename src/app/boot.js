@@ -515,10 +515,12 @@ function start(hot){
   ENGINE_VIS.resize();   // the observer on #view fired before boot, while there was no renderer to size
   ENGINE_VIS.opening(()=>{   // the loading screen lifts on the finished garage, once it is drawn, or on a bare one if the room takes over 2.5 s to arrive
     if(window.__ldDone)__ldDone();
-    anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});},2500);   // app/analytics.js: the garage is up, and how long the load took
-  simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first
-  lateSoon();   // the glossary and lessons (app-late.js, app/late.js): smaller than the scenes, so asked for before them
-  scenesFetch();
+    anTrack("game_ready",{load_s:Math.round(performance.now()/100)/10});   // app/analytics.js: the garage is up, and how long the load took
+    /* the background files, only now: asked for any sooner they share a slow connection with the room's own pictures */
+    simLateSoon();   // event physics (sim-late.js, app/simlate.js): an event screen waits on it, so asked for first
+    lateSoon();   // the glossary and lessons (app-late.js, app/late.js): smaller than the scenes, so asked for before them
+    scenesFetch();
+  },2500);
 }
 /* The event scenes (the strip, the pull track, the mud pit and the rest: about a quarter of the game's code) are not in the page.
    They sit in scenes.js, fetched here in the background once the garage is up, so a first visit shows the workshop sooner. Installed

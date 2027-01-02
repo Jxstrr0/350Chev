@@ -174,6 +174,22 @@ Checked again on top of 1.76.232.0 on Lite: 5.66 to 4.60 s, busy 5.1 to 2.5 s. A
 runs of the old build do. Much of what is left is this browser drawing in software, which a phone does not do. A real phone has not
 been timed. Faster noise tables for the painted textures were tried and came out slower, so they are not in.
 
+### A quicker first visit (1.76.239.0, 2 January 2027)
+
+Three changes, all to the order of things: the background files wait for the garage, the room's files are asked for from the end of
+the page, and eleven painted surfaces are made while the page is still downloading. Old build (1.76.238.0) then the change, same
+machine, one at a time, slowed phone as in `scoreboard.js load`:
+
+| First visit, garage up (s) | Before | After |
+| --- | ---: | ---: |
+| Lite, one after the other | 10.9, 10.7 | 9.3, 9.4 |
+| Lite, `scoreboard.js load` | 10.6, 10.9, 10.5 | 8.7, 9.0 |
+| Full, one visit each | 15.7 | 14.8 |
+
+A next visit did not move (5.3 to 5.7 s before, 5.2 and 5.4 after): its files are on the phone already.
+The eleven surfaces were compared pixel by pixel with ones painted the old way: identical. On Lite about 6 of the 9.4 seconds are the
+page itself coming down (808 KB gzipped), so the next real step is a smaller page. A real phone has not been timed.
+
 ### Changes to the plan below
 
 - **Drop lanes 3 and 4** (physics tables and speed). There is almost nothing to win at startup.

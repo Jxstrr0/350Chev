@@ -347,21 +347,21 @@ function drawChart(res,upto,cv,o){o=o||{};if(!cv){DS.res=null;DS.map=null;if(typ
   const src=res||quick;const rmin=1000;const rmax=Math.max(4000,Math.ceil(Math.max(src.rpms[src.rpms.length-1],base?base.rpms[base.rpms.length-1]:0)/1000)*1000);
   const nk=uV(1,"Nm"),tmax=axisTop(nk*Math.max(...src.torque,base?Math.max(...base.torque):0))/nk,pmax=axisTop(Math.max(...src.power,base?Math.max(...base.power):0));
   const X=r=>padL+(r-rmin)/(rmax-rmin)*cw,YT=v=>padT+ch-v/tmax*ch,YP=v=>padT+ch-v/pmax*ch,YN=f=>padT+ch-clamp(f,0,1)*ch;
-  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";
-  x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.fillStyle="#9a9484";
+  x.font="500 12px 'Barlow',sans-serif";x.textBaseline="middle";const LT=INK.startsWith("#1"),AX=getComputedStyle(document.documentElement).getPropertyValue("--dim").trim()||"#9a9791";   // the scale's words
+  x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--grid").trim()||"rgba(255,255,255,.07)";x.fillStyle=AX;
   for(let r=rmin;r<=rmax;r+=1000){x.beginPath();x.moveTo(X(r),padT);x.lineTo(X(r),padT+ch);x.stroke();x.textAlign="center";x.fillText((r/1000)+"k",X(r),H-9);}
   for(let i=0;i<=4;i++){const y=padT+ch*i/4;x.beginPath();x.moveTo(padL,y);x.lineTo(padL+cw,y);x.stroke();x.textAlign="right";x.fillStyle=OR2;x.fillText(Math.round(tmax*nk*(1-i/4)),padL-4,y);x.textAlign="left";x.fillStyle=INK;x.fillText(Math.round(pmax*(1-i/4)),padL+cw+4,y);}
   {const red=S.cfg.redline;if(red<rmax-50){x.fillStyle="rgba(238,90,94,.13)";x.fillRect(X(red),padT,X(rmax)-X(red),ch);x.fillStyle="#ee5a5e";x.fillRect(X(red),padT,1.5,ch);}}   // past the redline
   const dc=dynoCap();if(dc.hp<pmax){x.strokeStyle="rgba(238,90,94,.5)";x.setLineDash([4,4]);x.beginPath();x.moveTo(padL,YP(dc.hp));x.lineTo(padL+cw,YP(dc.hp));x.stroke();x.setLineDash([]);x.fillStyle="#ee5a5e";x.textAlign="right";x.fillText("dyno limit",padL+cw,YP(dc.hp)-7);}
   const line=(R,arr,Y,col,w,N,dash)=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin="round";x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<N;i++){const px=X(R.rpms[i]),py=Y(arr[i]);i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();x.setLineDash([]);};
   if(base){const NB=base.rpms.length;if(curves.torque)line(base,base.torque,YT,"rgba(242,106,27,.45)",1.5,NB,[5,4]);if(curves.power)line(base,base.power,YP,INK_SOFT,1.5,NB,[5,4]);}
-  if(!res){x.fillStyle="#6e6a60";x.textAlign="center";x.font="12px 'Barlow',sans-serif";x.fillText("Run the test to plot this design",padL+cw/2,padT+ch/2);return;}
+  if(!res){x.fillStyle=AX;x.textAlign="center";x.font="12px 'Barlow',sans-serif";x.fillText("Run the test to plot this design",padL+cw/2,padT+ch/2);return;}
   const N=upto==null?res.rpms.length:Math.min(res.rpms.length,upto);
   if(N>1&&curves.torque){{const gr=x.createLinearGradient(0,padT,0,padT+ch);gr.addColorStop(0,"rgba(242,106,27,.24)");gr.addColorStop(1,"rgba(242,106,27,.02)");x.fillStyle=gr;}x.beginPath();x.moveTo(X(res.rpms[0]),padT+ch);for(let i=0;i<N;i++)x.lineTo(X(res.rpms[i]),YT(res.torque[i]));x.lineTo(X(res.rpms[N-1]),padT+ch);x.closePath();x.fill();}
   if(curves.torque)line(res,res.torque,YT,"#f26a1b",2.6,N);
   if(curves.power)line(res,res.power,YP,INK,2.6,N);
   const aux=[["boost",res.boostCurve,3.5,"#78a9dd",pU(),v=>S.psi?bv(v):v.toFixed(2)],["ve",res.veCurve,1.3,"#5cbf8a","VE",v=>Math.round(v*100)+"%"],["egt",res.egtCurve,1200,"#e2b24a","°C",v=>Math.round(v)]];
-  for(const [k,arr,mx,col,unit,f] of aux){if(!curves[k]||!arr)continue;line(res,arr.map(v=>v/mx),YN,col,1.4,N);if(N>0){x.fillStyle=col;x.textAlign="right";x.fillText(f(arr[N-1])+" "+unit,X(res.rpms[N-1])-3,YN(arr[N-1]/mx)-7);}}
+  for(const [k,arr,mx,col,unit,f] of aux){if(!curves[k]||!arr)continue;line(res,arr.map(v=>v/mx),YN,col,1.4,N);if(N>0){x.fillStyle=LT?INK:col;x.textAlign="right";x.fillText(f(arr[N-1])+" "+unit,X(res.rpms[N-1])-3,YN(arr[N-1]/mx)-7);}}
   if(N>0&&N<res.rpms.length){x.fillStyle=INK;x.beginPath();x.arc(X(res.rpms[N-1]),YP(res.power[N-1]),3,0,7);x.fill();}
   x.fillStyle=OR2;x.textAlign="left";x.fillText("Nm",padL+2,padT+6);x.fillStyle=INK;x.textAlign="right";x.fillText("hp",padL+cw-2,padT+6);x.lineWidth=1;
   if(upto==null&&!o.w&&(cv||DS.rpm==null))peakTags(x,{res,X,YT,YP,padT,padL,cw,INK,OR2,bg:getComputedStyle(document.documentElement).getPropertyValue("--panel").trim()||"#1b1f23"});

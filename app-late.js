@@ -1,4 +1,4 @@
-/*pew-late 1.76.238.0*/
+/*pew-late 1.76.239.0*/
 
 
 
@@ -239,7 +239,7 @@ function dragStepsShow(){const el=$("dragSteps");if(!el)return;const st=DR&&DR.d
   const k=!st?0:ph==="burnout"?(st.burning||!(st.burnT>0)?1:2):ph==="staged"?(st.rolled?3:2):0;
   if(el.dataset.k===String(k))return;el.dataset.k=k;el.style.visibility=k?"":"hidden";
   el.querySelectorAll("i").forEach((x,j)=>{x.className=j+1<k?"done":j+1===k?"on":"";});}
-function dragBtnText(t,sub){dragStepsShow();const b=$("dragBtn");if(DR&&DR.auto&&!DR.failed&&DR.d&&/^(burnout|staged|run)$/.test(DR.d.st.phase)){t="AUTO";sub="auto driver on it: tap to take over";}const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.75;margin-top:2px">${sub}</small>`:"");}
+function dragBtnText(t,sub){dragStepsShow();const b=$("dragBtn");if(DR&&DR.auto&&!DR.failed&&DR.d&&/^(burnout|staged|run)$/.test(DR.d.st.phase)){t="AUTO";sub="auto driver on it: tap to take over";}const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;margin-top:2px">${sub}</small>`:"");}
 
 function dragTopBy(b){const R=recs();if(!Array.isArray(R.topBy[b]))R.topBy[b]=[];return R.topBy[b];}
 function engBest(h){return career()?(C().dragBest||{})[h]:recs().eng[h];}
@@ -671,7 +671,7 @@ async function shareSlip(l){try{await document.fonts.ready;}catch(e){}const c=sl
 
 
 function pullRunBtn(){if(testing)return;const b=$("runTest");if(PO)b.textContent="Hook up · PULL-OFF · sled +15%";else if(pullFmt()==="series"){const s=pullSerPeek(S.env.pullCls);b.textContent=b.textContent.replace("truck pull",`series round ${s.round+1} of ${PULL_SER_N}`);}}
-function pullBtnText(t,sub){const b=$("pullBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.75;margin-top:2px">${sub}</small>`:"");}
+function pullBtnText(t,sub){const b=$("pullBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;margin-top:2px">${sub}</small>`:"");}
 function pullBreak(kind){PR.failed=true;PR.failKind=kind;if(kind==="driveline"&&PR.p&&PR.p.st&&PR.p.st.dtMsg)toast(PR.p.st.dtMsg.toUpperCase()+" · the engine is fine");run.fail=true;run.failKind=FAIL_VISUAL[kind]||(kind==="turbo"?"turbo":kind==="piston"?"knock":"rod");failFlash();}
 function pullStart(){
   $("app").classList.add("onstrip");
@@ -760,7 +760,7 @@ $("killBtn").addEventListener("click",()=>pullKill());
 (()=>{const b=$("pullBtn");
   holdBtn(b,()=>PR,pullPress,pullRelease,r=>{if(!r.p)return;if(r.p.st.done||r.failed)pullSkip();});})();
 
-function bogBtnText(t,sub){const b=$("bogBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.75;margin-top:2px">${sub}</small>`:"");}
+function bogBtnText(t,sub){const b=$("bogBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;margin-top:2px">${sub}</small>`:"");}
 function bogBreak(kind){BR.failed=true;BR.failKind=kind;run.fail=true;run.failKind=FAIL_VISUAL[kind]||(kind==="turbo"?"turbo":kind==="piston"?"knock":"rod");failFlash();}
 function bogStart(){
   $("app").classList.add("onstrip");
@@ -1075,7 +1075,7 @@ function e24Finish(){if(!ER||ER.finished)return;ER.finished=true;const R=ER.R,me
 const SALT_COLORS={altered:0x2c6b3a,roadster:0xb7261d,lakester:0xd9a52b,streamliner:0x1d4787};
 
 function saltNum(meet){let h=2166136261;const s="lsrnum|"+meet.id+"|"+(career()?C().name||"":"sandbox");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}h>>>=0;return h%10<3?String(10+(h>>>4)%90):String(100+(h>>>4)%900);}
-function saltBtnText(t,sub){const b=$("saltBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;opacity:.75;margin-top:2px">${sub}</small>`:"");}
+function saltBtnText(t,sub){const b=$("saltBtn");const k=t+"|"+(sub||"");if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=t+(sub?`<small style="display:block;font-size:12px;letter-spacing:.5px;margin-top:2px">${sub}</small>`:"");}
 function saltBreak(kind){if(kind==="driveline"){if(!SR.dl){SR.dl=true;sfx("fail");buzz([80,40,120]);toast("DRIVELINE LET GO · the engine is fine");}return;}
   SR.failed=true;SR.failKind=kind;run.fail=true;run.failKind=FAIL_VISUAL[kind]||(kind==="turbo"?"turbo":kind==="piston"?"knock":kind==="steam"?"steam":"rod");failFlash();}
 function saltStart(){
@@ -2508,7 +2508,7 @@ function tmapDraw(cv,res){const c=anaCv(cv);if(!c)return;const {x,W,H,INK,OR2,GR
   
   const q=3;for(let py=pT;py<pT+ch;py+=q){const p=1+(pT+ch-py-q/2)/ch*(top-1),a=SIM.cmpSurge(p,m.sk),b=SIM.cmpChoke(p),x0=X(a),x1=Math.min(pL+cw,X(b));
     for(let px=x0;px<x1;px+=q){const e=SIM.cmpEta((px+q/2-pL)/cw*xm,p,m.sk);x.fillStyle=e>.745?"rgba(79,193,176,.42)":e>.71?"rgba(79,193,176,.27)":e>.66?"rgba(79,193,176,.15)":"rgba(79,193,176,.07)";x.fillRect(px,py,Math.min(q,x1-px),Math.min(q,pT+ch-py));}}
-  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.fillStyle="#9a9484";x.strokeStyle=GRID;
+  x.font="500 12px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--dim").trim()||"#9a9791";x.strokeStyle=GRID;
   const sp=top>5?2:top>2.9?1:.5;for(let p=1;p<=top;p+=sp){x.beginPath();x.moveTo(pL,Y(p));x.lineTo(pL+cw,Y(p));x.stroke();x.textAlign="right";x.fillText(p.toFixed(sp<1?1:0),pL-5,Y(p));}
   const fl=m.flow*xm,sf=[5,10,20,25,50,100].find(s=>fl/s<=7)||200;for(let f=0;f<=fl;f+=sf){const px=X(f/m.flow);x.beginPath();x.moveTo(px,pT);x.lineTo(px,pT+ch);x.stroke();x.textAlign="center";x.fillText(f,px,pT+ch+10);}
   x.textAlign="right";x.fillText("air, lb/min",pL+cw,H-7);x.textAlign="left";x.fillText("pressure ratio up the side",pL,H-7);
@@ -2542,7 +2542,7 @@ function cylDraw(cv,tr,view,top){const c=anaCv(cv);if(!c||!tr)return;
   const pL=34,pR=10,pT=12,pB=22,cw=W-pL-pR,ch=H-pT-pB,pv=view==="pv",wide=tr.deg[tr.deg.length-1]>200;
   const pmax=axisTop(Math.max(top||0,tr.peak,tr.ghost?tr.ghost.peak:0)),d0=wide?-150:-100,d1=wide?210:140;
   const X=pv?v=>pL+(v/1.02)*cw:d=>pL+(d-d0)/(d1-d0)*cw,Y=p=>pT+ch-p/pmax*ch;
-  x.font="500 11px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.strokeStyle=GRID;x.fillStyle="#9a9484";
+  x.font="500 12px 'Barlow',sans-serif";x.textBaseline="middle";x.lineWidth=1;x.strokeStyle=GRID;x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--dim").trim()||"#9a9791";
   for(let i=0;i<=4;i++){const y=pT+ch*i/4;x.beginPath();x.moveTo(pL,y);x.lineTo(pL+cw,y);x.stroke();if(ch>90||i%2===0){x.textAlign="right";x.fillText(Math.round(pmax*(1-i/4)),pL-5,y);}}
   if(pv){x.textAlign="left";x.fillText("piston at the top",pL,H-9);x.textAlign="right";x.fillText("at the bottom",pL+cw,H-9);}
   else for(let d=Math.ceil(d0/(wide?60:30))*(wide?60:30);d<=d1;d+=wide?60:30){x.strokeStyle=d?GRID:soft;x.beginPath();x.moveTo(X(d),pT);x.lineTo(X(d),pT+ch);x.stroke();x.textAlign="center";x.fillText(d?(d>0?"+":"−")+Math.abs(d)+"°":"top",X(d),H-9);}

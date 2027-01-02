@@ -207,7 +207,7 @@ html.desk #sheet,html.desk #setPane{border-radius:16px}
 
 /* ---- the tach: one round rev counter, at every venue (app/tach.js) ---- */
 #rpmbox{position:absolute;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:4;display:none;width:104px;height:104px;pointer-events:none;color:var(--chalk);text-align:center;animation:tachin .3s cubic-bezier(.2,1.2,.4,1)}
-#tach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font:600 11.5px/1 var(--display);text-anchor:middle;dominant-baseline:central;fill:var(--chalk)}
+#tach{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font:600 14px/1 var(--display);text-anchor:middle;dominant-baseline:central;fill:var(--chalk)}
 #tach .tf{fill:rgba(16,18,21,.84);stroke:rgba(240,236,226,.2);stroke-width:1.5;transition:stroke .12s}
 #tach path{fill:none}
 #tach .tm{stroke:rgba(240,236,226,.45);stroke-width:1.2}#tach .tt{stroke:var(--chalk);stroke-width:2.2}#tach .tr{stroke:#e5402e;stroke-width:6}
@@ -215,7 +215,7 @@ html.desk #sheet,html.desk #setPane{border-radius:16px}
 #tach .th{fill:#2a2f35;stroke:rgba(240,236,226,.35)}
 #rpmbox.lit .tf{stroke:#ff4a36;stroke-width:4;fill:rgba(54,16,12,.88)}
 #rpmbox b{position:absolute;left:0;right:0;bottom:17px;font-family:var(--display);font-size:16px;line-height:1;font-weight:700}
-#rpmbox span{position:absolute;left:0;right:0;bottom:6px;font-size:10px;line-height:1;color:var(--muted)}
+#rpmbox span{position:absolute;left:0;right:0;bottom:5px;font-size:12px;line-height:1;color:var(--muted)}
 @keyframes tachin{from{opacity:0;transform:scale(.8)}}
 html.onevent.revs:not(.desk) #phBtn{right:124px;top:calc(10px + env(safe-area-inset-top,0px))}
 /* on the dyno it takes the place of the HUD's buttons, which come back when the pull ends */

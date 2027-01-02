@@ -13,7 +13,7 @@
 .evpick button.live:not(.on) small{display:none}
 /* the panel tabs */
 .evtabs{margin:0 0 10px;gap:4px;flex-wrap:nowrap}
-.evtabs button{flex:1 1 0;min-height:42px;padding:6px 8px;border-radius:8px;position:relative}
+.evtabs button{flex:1 1 0;min-height:44px;padding:6px 8px;border-radius:8px;position:relative}
 .evtabs button[hidden]{display:none}
 .evtabs .evdot{display:none;position:absolute;top:7px;right:calc(50% - 38px);width:7px;height:7px;border-radius:50%;background:var(--orange2)}
 .evtabs button.has:not(.on) .evdot{display:inline-block}
@@ -35,12 +35,12 @@ html.onevent:not(.desk) #tab-events.evbusy :is(#evPick,#evTabs){display:none}
 .drvrow{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .drvrow .dl{flex:0 0 auto;font-size:12px;letter-spacing:0;color:var(--muted)}
 .drvrow .drvseg{flex:1 1 auto;margin:0;flex-wrap:nowrap}
-.drvrow .drvseg button{min-height:40px;padding:6px 10px}
+.drvrow .drvseg button{min-height:44px;padding:6px 10px}
 .drvrow details.more{flex:0 0 auto}
 /* phone: event header cards (salt / bog / hill / oval / boat) shrink to one line; the picker already shows the status */
 html:not(.desk) #evSlot .saltcls{gap:6px;margin-bottom:6px}
 html:not(.desk) #evSlot .saltcls>div{display:flex;align-items:baseline;gap:6px;padding:5px 8px;flex-wrap:nowrap}
-html:not(.desk) #evSlot .saltcls span{display:inline;font-size:11px}
+html:not(.desk) #evSlot .saltcls span{display:inline;font-size:12px}
 html:not(.desk) #evSlot .saltcls b{display:inline;font-size:16px}
 html:not(.desk) #evSlot .saltcls small:not(:has(em)){display:none}
 html:not(.desk) #evSlot .e24ev{display:none}
@@ -49,7 +49,7 @@ html:not(.desk) #evSlot .e24ev{display:none}
 #evSlot .segbodynote{font-size:12px}
 /* Advanced sections: a chip row, one section on show */
 #evSlot .advchips{gap:4px;flex-wrap:nowrap}
-#evSlot .advchips button{flex:1 1 0;min-height:40px;padding:6px 6px;font-size:13px;border-radius:8px}
+#evSlot .advchips button{flex:1 1 0;min-height:44px;padding:6px 6px;font-size:13px;border-radius:8px}
 .advsec{display:none}.advsec.on{display:block}
 /* ---- Car setup, the same at every event (envFold in app/test.js; the strip's own is dragSetupHtml in app/drag.js) ---- */
 /* what each end of a slider does, under its track */

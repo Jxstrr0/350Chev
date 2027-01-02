@@ -19,7 +19,7 @@
    (since 1.76.142.0): Start, Press, Release, Skip and e24Click toast, Redraw (a result drawn at boot) waits for the file, and the Run
    button's words (pullRunBtn, boatRunBtn, ovalRunBtn) come from evRunBtn */
 const LATE_FNS={glApply:"",tropHook:"",glBrowse:"Glossary",lsMenu:"Lessons",tropOpen:"toast:Opening the trophy room…",dragStart:"toast:Loading the race…",dragPress:"toast:Loading the race…",dragRelease:"toast:Loading the race…",shareSlip:"toast:Loading the slip…",rnRunBtn:"",pullStart:"toast:Loading the race…",pullPress:"toast:Loading the race…",pullRelease:"toast:Loading the race…",pullRedraw:"",bogStart:"toast:Loading the race…",bogPress:"toast:Loading the race…",bogRelease:"toast:Loading the race…",bogRedraw:"",saltStart:"toast:Loading the race…",saltPress:"toast:Loading the race…",saltRelease:"toast:Loading the race…",saltRedraw:"",boatStart:"toast:Loading the race…",boatPress:"toast:Loading the race…",boatRelease:"toast:Loading the race…",boatRedraw:"",hillStart:"toast:Loading the race…",hillPress:"toast:Loading the race…",hillRelease:"toast:Loading the race…",hillRedraw:"",ovalStart:"toast:Loading the race…",ovalPress:"toast:Loading the race…",ovalRelease:"toast:Loading the race…",ovalSkip:"toast:Loading the race…",ovalRedraw:"",roadStart:"toast:Loading the race…",roadSkip:"toast:Loading the race…",roadRedraw:"",e24Click:"toast:Loading the race…",pullRunBtn:"",boatRunBtn:"",ovalRunBtn:"",rlogAdd:"",rlogPaint:""};
-const LATE={ok:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};   // st: 0 idle, 1 fetching, 2 failed (try again), 3 broken (ran but did not finish)
+const LATE={ok:false,up:false,st:0,t:0,q:[],ask:null,stubs:{},retry:0};   // up: the garage is drawn; st: 0 idle, 1 fetching, 2 failed (try again), 3 broken (ran but did not finish)
 function lateStub(n,how){const toast1=how.startsWith("toast:")?how.slice(6):"";
   return (...a)=>{if(!how){LATE.q.push([n,a]);lateLoad(false);return;}
     LATE.ask={n,a,t:Date.now(),toast:!!toast1};if(toast1)toast(toast1);else lateWait(how);lateLoad(true);};}
@@ -40,6 +40,7 @@ function lateFlush(){const q=LATE.q;LATE.q=[];for(const [n,a] of q)lateCall(n,a)
   if(w.toast?Date.now()-w.t<8000:$("lateWait")&&$("sheet").classList.contains("on"))lateCall(w.n,w.a);}
 function lateLoad(force){
   if(LATE.ok||LATE.st===1||LATE.st===3||typeof fetch!=="function")return;
+  if(!LATE.up&&!force)return;   // the garage's own files first; what was asked for is remembered and made when this file lands
   if(LATE.st===2&&!force&&performance.now()-LATE.t<3000)return;
   LATE.st=1;const url="app-late.js?v="+VERSION,tag="/*pew-late "+VERSION+"*/";
   const get=fresh=>fetch(url,fresh?{cache:"reload"}:{}).then(r=>{if(!r.ok)throw new Error("app-late.js "+r.status);return r.text();})
@@ -53,7 +54,7 @@ function lateLoad(force){
     if(LATE.st===2&&!e.stale&&LATE.retry++<2)setTimeout(()=>lateLoad(),10000*LATE.retry);});   // a background try: twice more, 10 s then 20 s later
 }
 /* boot.js start(): once the garage is up, while the phone is idle */
-function lateSoon(){const go=()=>lateLoad();setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go();},300);}
+function lateSoon(){LATE.up=true;const go=()=>lateLoad();setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});else go();},300);}
 window.addEventListener("online",()=>{if(!LATE.ok&&LATE.st===2)lateLoad(true);});
 /* the buttons that open the late code (Settings › Help, Records): wired here so they work, or say "Loading…", before it lands */
 $("glSeg").addEventListener("click",e=>{const b=e.target.closest("[data-gl]");if(!b)return;S.gloss=b.dataset.gl==="1";save();

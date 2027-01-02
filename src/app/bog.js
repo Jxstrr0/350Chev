@@ -40,7 +40,7 @@ function bogHint(){const c=SIM.BOG_CLASSES;return career()?`<b>Mud bog</b> · ${
 function bogPitSvg(night,pitK,field){const L=night.len,W=300,H=40,pts=[];for(let x=0;x<=L;x+=1)pts.push([x/L*W,4+Math.min(1.6,SIM.bogDepth(night,x)*pitK)/1.6*(H-8)]);
   const path="M0,4 "+pts.map(p=>"L"+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+` L${W},4 Z`;
   const mk=(field||[]).map(f=>`<line x1="${((f.cleared?L:f.m)/L*W).toFixed(1)}" x2="${((f.cleared?L:f.m)/L*W).toFixed(1)}" y1="0" y2="${H}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>`).join("");
-  const hz=night.hz.map(h=>`<text x="${(h.x/L*W).toFixed(1)}" y="${H-1}" font-size="8" text-anchor="middle" fill="var(--dim)">${h.kind==="rut"?"▾":"▴"}</text>`).join("");
+  const hz=night.hz.map(h=>`<text x="${(h.x/L*W).toFixed(1)}" y="${H-1}" font-size="12" text-anchor="middle" fill="var(--dim)">${h.kind==="rut"?"▾":"▴"}</text>`).join("");
   return `<svg class="bogpit" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Depth along the pit"><path d="${path}" fill="rgba(122,86,52,.55)" stroke="rgba(160,120,80,.9)" stroke-width="1"/>${mk}${hz}</svg>`;}
 function bogEnvHtml(sl){const e=S.env,k=bogEnvFix(),C0=SIM.BOG_CLASSES[k],V=C0.veh,G=C0.gears,lk=clsLocked(SIM.BOG_CLASSES,k),seed=bogSeed(k),night=bogNight(seed),field=bogField(k,seed),R=recs().bog||{},pb=R[k];
   const thru=field.filter(f=>f.cleared).length,lead=field.slice().sort(bogCmp)[0];

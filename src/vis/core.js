@@ -195,7 +195,7 @@ function pmTex(pm, kind, srgb){
   t.pm=pm; pm.texs.push(t); return t;
 }
 function pmBase(pm){
-  pm.base=buildMaps(pm.size, pm.fn, pm.nstr, 1); pm.cur=pm.base; pm.sets[pm.size]=pm.base;
+  pm.base=paintedAhead(pm)||buildMaps(pm.size, pm.fn, pm.nstr, 1); pm.cur=pm.base; pm.sets[pm.size]=pm.base;
   if(GFX!=="lite") pmWant(pm, 1500);   /* the first frame is being painted: leave the bigger set until the menus are up */
 }
 function pmSwap(pm, set){
